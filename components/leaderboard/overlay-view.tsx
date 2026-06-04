@@ -38,10 +38,12 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
       setIsRotating(true);
     } else {
       setIsRotating(false);
-      setActiveTab(targetRound as any);
-      setAnimTrigger((t) => t + 1);
+      if (activeTab !== targetRound) {
+        setActiveTab(targetRound as any);
+        setAnimTrigger((t) => t + 1);
+      }
     }
-  }, [settings.active_round]);
+  }, [settings.active_round, activeTab]);
 
   // Auto-rotation timer
   useEffect(() => {
