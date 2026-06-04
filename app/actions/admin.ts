@@ -207,17 +207,15 @@ export async function updateAllLeaderboardScores(formData: FormData) {
   await requireAdmin();
   const supabase = createServiceClient();
   
-  const { data: teams, error: teamsError } = await supabase
-    .from("teams")
-    .select("id")
-    .eq("payment_status", "paid");
-
-  if (teamsError || !teams) {
-    return { error: "Failed to fetch teams" };
+  const teamIds = new Set<string>();
+  for (const key of Array.from(formData.keys())) {
+    const match = key.match(/^team_([a-f0-9-]+)_r1_kills$/);
+    if (match) {
+      teamIds.add(match[1]);
+    }
   }
 
-  for (const team of teams) {
-    const teamId = team.id;
+  for (const teamId of teamIds) {
     const r1_kills = parseInt(formData.get(`team_${teamId}_r1_kills`) as string) || 0;
     const r1_rank = parseInt(formData.get(`team_${teamId}_r1_rank`) as string) || 0;
     const r2_kills = parseInt(formData.get(`team_${teamId}_r2_kills`) as string) || 0;
@@ -235,7 +233,8 @@ export async function updateAllLeaderboardScores(formData: FormData) {
 
     const { error } = await supabase
       .from("leaderboard")
-      .update({
+      .upsert({
+        team_id: teamId,
         r1_kills,
         r1_rank,
         r2_kills,
@@ -246,11 +245,11 @@ export async function updateAllLeaderboardScores(formData: FormData) {
         total_placement,
         total_points,
         updated_at: new Date().toISOString(),
-      })
-      .eq("team_id", teamId);
+      }, { onConflict: "team_id" });
 
     if (error) {
       console.error(`Error updating team ${teamId}:`, error.message);
+      return { error: `Failed to update score for team ${teamId}: ${error.message}` };
     }
   }
 
