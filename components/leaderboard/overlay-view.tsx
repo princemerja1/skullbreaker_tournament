@@ -59,6 +59,32 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
     return () => clearInterval(interval);
   }, [isRotating, rotationSpeed]);
 
+  // Force document body styling for overlay transparency in OBS
+  useEffect(() => {
+    // Disable scrolling
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    // Set background color
+    if (theme === "transparent") {
+      document.body.style.backgroundColor = "transparent";
+      document.documentElement.style.backgroundColor = "transparent";
+    } else if (theme === "greenscreen") {
+      document.body.style.backgroundColor = "#00ff00";
+      document.documentElement.style.backgroundColor = "#00ff00";
+    } else {
+      document.body.style.backgroundColor = "#09090b";
+      document.documentElement.style.backgroundColor = "#09090b";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+      document.documentElement.style.overflow = "";
+      document.body.style.backgroundColor = "";
+      document.documentElement.style.backgroundColor = "";
+    };
+  }, [theme]);
+
   const selectTab = (tab: "overall" | "r1" | "r2" | "r3") => {
     setActiveTab(tab);
     setAnimTrigger((t) => t + 1);
@@ -157,123 +183,122 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
 
   const renderTableColumn = (tableData: any[], startIndexOffset: number) => {
     return (
-      <div className="flex-1 flex flex-col">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-gradient-to-r from-red-800 to-red-950 text-white font-teko uppercase tracking-widest text-[22px] border-b-2 border-red-600">
-              <th className="px-4 py-3.5 text-center w-16 font-bold">Rank</th>
-              <th className="px-4 py-3.5 font-bold">Team Name</th>
-              <th className="px-4 py-3.5 text-center w-20 font-bold">Pos</th>
-              <th className="px-4 py-3.5 text-center w-20 font-bold">Kills</th>
-              <th className="px-4 py-3.5 text-center w-24 font-bold bg-red-900/60">Total</th>
-            </tr>
-          </thead>
-          <tbody className="font-mono text-base divide-y divide-zinc-900/80">
-            {tableData.map((row, index) => {
-              const displayRank = row.rank;
-              const rankColor =
-                displayRank === 1
-                  ? "text-yellow-500 font-extrabold"
-                  : displayRank === 2
-                  ? "text-zinc-300 font-bold"
-                  : displayRank === 3
-                  ? "text-amber-650 font-bold"
-                  : "text-zinc-400";
+      <div className="flex-1 flex flex-col h-full">
+        {/* Flex Table Header */}
+        <div className="flex bg-gradient-to-r from-red-800 to-red-950 text-white font-teko uppercase tracking-widest text-[22px] border-b-2 border-red-600 h-14 items-center">
+          <div className="text-center w-16 font-bold">Rank</div>
+          <div className="flex-1 font-bold pl-4">Team Name</div>
+          <div className="text-center w-20 font-bold">Pos</div>
+          <div className="text-center w-20 font-bold">Kills</div>
+          <div className="text-center w-24 font-bold bg-red-900/60 h-full flex items-center justify-center">Total</div>
+        </div>
 
-              return (
-                <tr
-                  key={row.id}
-                  style={{ animationDelay: `${index * 40}ms` }}
-                  className="animate-slide-in-row opacity-0 bg-zinc-950/70 border-b border-zinc-900/60 hover:bg-zinc-900/40 transition-colors h-[54px]"
-                >
-                  {/* Rank Column */}
-                  <td className={`px-4 py-1.5 text-center font-orbitron font-bold text-[17px] ${rankColor}`}>
-                    {displayRank === 1 ? (
-                      <span className="flex items-center justify-center gap-0.5">
-                        👑 1
-                      </span>
-                    ) : (
-                      <span>{displayRank}</span>
-                    )}
-                  </td>
+        {/* Flex Table Body - rows stretch dynamically to fill remaining height */}
+        <div className="flex-1 flex flex-col justify-between font-mono text-base mt-2 gap-2 h-full">
+          {tableData.map((row, index) => {
+            const displayRank = row.rank;
+            const rankColor =
+              displayRank === 1
+                ? "text-yellow-500 font-extrabold"
+                : displayRank === 2
+                ? "text-zinc-300 font-bold"
+                : displayRank === 3
+                ? "text-amber-650 font-bold"
+                : "text-zinc-400";
 
-                  {/* Team Column */}
-                  <td className="px-4 py-1.5 font-sans font-bold text-zinc-100">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        {row.team?.logo_url ? (
-                          <img
-                            src={row.team.logo_url}
-                            alt={row.team.team_name}
-                            className="h-8 w-8 rounded-full object-cover border border-zinc-800 bg-zinc-900"
-                          />
-                        ) : (
-                          <div className="h-8 w-8 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 font-bold border border-zinc-700">
-                            {row.team?.team_name.slice(0, 2).toUpperCase() ?? "—"}
-                          </div>
-                        )}
-                        <span className="tracking-wide text-[15px] sm:text-base truncate max-w-[200px]">
-                          {row.team?.team_name ?? "—"}
-                        </span>
-                      </div>
-                      
-                      {/* WWCD Chicken indicator icon */}
-                      {row.isWinner && (
-                        <span className="text-[11px] bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 px-2.5 py-0.5 rounded font-mono font-bold animate-pulse flex items-center gap-0.5">
-                          🍗 WWCD
-                        </span>
+            return (
+              <div
+                key={row.id}
+                style={{ animationDelay: `${index * 40}ms` }}
+                className="animate-slide-in-row opacity-0 bg-zinc-950/70 border border-zinc-900/60 hover:bg-zinc-900/40 transition-colors flex items-center flex-1 h-full"
+              >
+                {/* Rank Column */}
+                <div className={`w-16 text-center font-orbitron font-bold text-[17px] ${rankColor}`}>
+                  {displayRank === 1 ? (
+                    <span className="flex items-center justify-center gap-0.5">
+                      👑 1
+                    </span>
+                  ) : (
+                    <span>{displayRank}</span>
+                  )}
+                </div>
+
+                {/* Team Column */}
+                <div className="flex-1 font-sans font-bold text-zinc-100 pl-4 pr-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      {row.team?.logo_url ? (
+                        <img
+                          src={row.team.logo_url}
+                          alt={row.team.team_name}
+                          className="h-8 w-8 rounded-full object-cover border border-zinc-800 bg-zinc-900"
+                        />
+                      ) : (
+                        <div className="h-8 w-8 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 font-bold border border-zinc-700">
+                          {row.team?.team_name.slice(0, 2).toUpperCase() ?? "—"}
+                        </div>
                       )}
+                      <span className="tracking-wide text-[15px] sm:text-base truncate max-w-[200px]">
+                        {row.team?.team_name ?? "—"}
+                      </span>
                     </div>
-                  </td>
+                    
+                    {/* WWCD Chicken indicator icon */}
+                    {row.isWinner && (
+                      <span className="text-[11px] bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 px-2.5 py-0.5 rounded font-mono font-bold animate-pulse flex items-center gap-0.5">
+                        🍗 WWCD
+                      </span>
+                    )}
+                  </div>
+                </div>
 
-                  {/* Pos Points Column */}
-                  <td className="px-4 py-1.5 text-center text-zinc-300 font-bold font-orbitron text-base">
-                    {row.posPoints}
-                  </td>
+                {/* Pos Points Column */}
+                <div className="w-20 text-center text-zinc-300 font-bold font-orbitron text-base">
+                  {row.posPoints}
+                </div>
 
-                  {/* Kills Column */}
-                  <td className="px-4 py-1.5 text-center text-zinc-400 font-bold font-orbitron text-base">
-                    {row.kills}
-                  </td>
+                {/* Kills Column */}
+                <div className="w-20 text-center text-zinc-400 font-bold font-orbitron text-base">
+                  {row.kills}
+                </div>
 
-                  {/* Total Points Column */}
-                  <td className={`px-4 py-1.5 text-center font-orbitron font-black text-lg bg-red-950/20 ${
-                    displayRank === 1 ? "text-yellow-500" : "text-brand-hover"
-                  }`}>
-                    {row.totalPoints}
-                  </td>
-                </tr>
-              );
-            })}
+                {/* Total Points Column */}
+                <div className={`w-24 h-full flex items-center justify-center font-orbitron font-black text-lg bg-red-950/20 ${
+                  displayRank === 1 ? "text-yellow-500" : "text-brand-hover"
+                }`}>
+                  {row.totalPoints}
+                </div>
+              </div>
+            );
+          })}
 
-            {/* Empty Rows Padding to keep tables aligned */}
-            {tableData.length < 8 &&
-              Array.from({ length: 8 - tableData.length }).map((_, i) => (
-                <tr key={`empty-${i}`} className="bg-zinc-950/30 border-b border-zinc-900/60 h-[54px]">
-                  <td className="px-4 py-1.5 text-center text-zinc-700 font-bold font-orbitron">-</td>
-                  <td className="px-4 py-1.5 text-zinc-600 font-sans text-sm italic">No team registered</td>
-                  <td className="px-4 py-1.5 text-center text-zinc-700">-</td>
-                  <td className="px-4 py-1.5 text-center text-zinc-700">-</td>
-                  <td className="px-4 py-1.5 text-center text-zinc-700 bg-red-950/5">-</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+          {/* Empty Rows Padding to keep tables aligned */}
+          {tableData.length < 8 &&
+            Array.from({ length: 8 - tableData.length }).map((_, i) => (
+              <div key={`empty-${i}`} className="bg-zinc-950/30 border border-zinc-900/60 flex items-center flex-1 h-full">
+                <div className="w-16 text-center text-zinc-700 font-bold font-orbitron">-</div>
+                <div className="flex-1 font-sans text-sm italic text-zinc-650 pl-4">-</div>
+                <div className="w-20 text-center text-zinc-700">-</div>
+                <div className="w-20 text-center text-zinc-700">-</div>
+                <div className="w-24 text-center text-zinc-700 bg-red-950/5 h-full flex items-center justify-center">-</div>
+              </div>
+            ))}
+        </div>
       </div>
     );
   };
 
   return (
     <div
-      className={`min-h-screen w-full flex flex-col justify-between p-8 sm:p-10 transition-colors duration-300 relative ${getThemeClass()}`}
+      className={`fixed inset-0 w-screen h-screen flex flex-col justify-between p-8 sm:p-10 transition-colors duration-300 overflow-hidden ${getThemeClass()}`}
     >
       {/* Background Graphic Vignette Accent */}
       {theme === "transparent" && (
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.1)_0%,transparent_70%)] pointer-events-none" />
       )}
 
-      {/* Main Overlay Frame Wrapper (Optimized size for 2560x1600 widescreen resolution) */}
-      <div className={`flex-1 rounded-3xl p-8 sm:p-10 border-2 border-red-800/40 flex flex-col justify-between relative z-10 max-w-[1760px] w-full mx-auto ${getOverlayCardClass()}`}>
+      {/* Main Overlay Frame Wrapper (Stretched to take 100% of available viewport heights without scrollbars) */}
+      <div className={`flex-1 rounded-3xl p-8 sm:p-10 border-2 border-red-800/40 flex flex-col justify-between relative z-10 w-full max-w-[2400px] h-full mx-auto overflow-hidden ${getOverlayCardClass()}`}>
         
         {/* Top Banner overlay container */}
         <div className="flex items-center justify-between border-b border-red-950/40 pb-6 mb-6">
@@ -309,8 +334,8 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
           </div>
         </div>
 
-        {/* Dual Column Points Table Grid */}
-        <div className="flex-1 flex flex-col lg:flex-row gap-8 items-stretch justify-center" key={`${activeTab}-${animTrigger}`}>
+        {/* Dual Column Points Table Grid - takes 100% height of parent */}
+        <div className="flex-1 flex flex-col lg:flex-row gap-8 items-stretch justify-center h-full overflow-hidden" key={`${activeTab}-${animTrigger}`}>
           {renderTableColumn(left, 0)}
           {renderTableColumn(right, left.length)}
         </div>
@@ -327,7 +352,7 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
       </div>
 
       {/* STREAMER DOCK CONTROLS (Only visible on hover/focus - invisible on OBS livestream display) */}
-      <div className="opacity-0 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300 bg-zinc-950/95 border border-zinc-800 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 max-w-[1760px] mx-auto w-full mt-4 text-xs select-none shadow-2xl relative z-20">
+      <div className="opacity-0 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300 bg-zinc-950/95 border border-zinc-800 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 max-w-[2400px] mx-auto w-full mt-4 text-xs select-none shadow-2xl relative z-20">
         <div className="flex items-center gap-2">
           <SettingsIcon className="h-4 w-4 text-brand animate-spin" />
           <div>
