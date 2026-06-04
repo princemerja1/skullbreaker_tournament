@@ -202,3 +202,62 @@ export async function exportTeamsCsv(): Promise<string> {
   );
   return [headers.join(","), ...rows].join("\n");
 }
+
+export async function updateAllLeaderboardScores(formData: FormData) {
+  await requireAdmin();
+  const supabase = createServiceClient();
+  
+  const { data: teams, error: teamsError } = await supabase
+    .from("teams")
+    .select("id")
+    .eq("payment_status", "paid");
+
+  if (teamsError || !teams) {
+    return { error: "Failed to fetch teams" };
+  }
+
+  for (const team of teams) {
+    const teamId = team.id;
+    const r1_kills = parseInt(formData.get(`team_${teamId}_r1_kills`) as string) || 0;
+    const r1_rank = parseInt(formData.get(`team_${teamId}_r1_rank`) as string) || 0;
+    const r2_kills = parseInt(formData.get(`team_${teamId}_r2_kills`) as string) || 0;
+    const r2_rank = parseInt(formData.get(`team_${teamId}_r2_rank`) as string) || 0;
+    const r3_kills = parseInt(formData.get(`team_${teamId}_r3_kills`) as string) || 0;
+    const r3_rank = parseInt(formData.get(`team_${teamId}_r3_rank`) as string) || 0;
+
+    const r1_placement = getPlacementPoints(r1_rank);
+    const r2_placement = getPlacementPoints(r2_rank);
+    const r3_placement = getPlacementPoints(r3_rank);
+
+    const total_kills = r1_kills + r2_kills + r3_kills;
+    const total_placement = r1_placement + r2_placement + r3_placement;
+    const total_points = total_kills + total_placement;
+
+    const { error } = await supabase
+      .from("leaderboard")
+      .update({
+        r1_kills,
+        r1_rank,
+        r2_kills,
+        r2_rank,
+        r3_kills,
+        r3_rank,
+        total_kills,
+        total_placement,
+        total_points,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("team_id", teamId);
+
+    if (error) {
+      console.error(`Error updating team ${teamId}:`, error.message);
+    }
+  }
+
+  await recalculateRanks();
+
+  revalidatePath("/");
+  revalidatePath("/leaderboard");
+  revalidatePath("/secret-admin");
+  return { success: true };
+}
