@@ -22,6 +22,7 @@ export async function getSettings(): Promise<Settings> {
       r1_map: "Erangel",
       r2_map: "Miramar",
       r3_map: "Sanhok",
+      active_round: "overall",
       updated_at: new Date().toISOString(),
     };
   }

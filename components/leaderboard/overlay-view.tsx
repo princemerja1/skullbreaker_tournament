@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { LeaderboardEntry, Settings } from "@/types";
 import { formatRank, getPlacementPoints } from "@/lib/utils";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
@@ -12,11 +13,35 @@ interface OverlayViewProps {
 }
 
 export function OverlayView({ entries, settings }: OverlayViewProps) {
-  const [activeTab, setActiveTab] = useState<"overall" | "r1" | "r2" | "r3">("overall");
-  const [isRotating, setIsRotating] = useState(true);
+  const router = useRouter();
+  
+  // Set initial states based on database setting
+  const initialRound = settings.active_round === "auto" ? "overall" : (settings.active_round as any || "overall");
+  const [activeTab, setActiveTab] = useState<"overall" | "r1" | "r2" | "r3">(initialRound);
+  const [isRotating, setIsRotating] = useState(settings.active_round === "auto");
   const [rotationSpeed, setRotationSpeed] = useState(12000); // 12 seconds per slide
   const [theme, setTheme] = useState<"transparent" | "greenscreen" | "carbon">("transparent");
   const [animTrigger, setAnimTrigger] = useState(0);
+
+  // Poll database settings and score updates every 5 seconds
+  useEffect(() => {
+    const pollInterval = setInterval(() => {
+      router.refresh();
+    }, 5000);
+    return () => clearInterval(pollInterval);
+  }, [router]);
+
+  // Sync state when settings.active_round updates from database
+  useEffect(() => {
+    const targetRound = settings.active_round || "overall";
+    if (targetRound === "auto") {
+      setIsRotating(true);
+    } else {
+      setIsRotating(false);
+      setActiveTab(targetRound as any);
+      setAnimTrigger((t) => t + 1);
+    }
+  }, [settings.active_round]);
 
   // Auto-rotation timer
   useEffect(() => {

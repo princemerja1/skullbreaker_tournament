@@ -114,6 +114,7 @@ export async function updateSettings(formData: FormData) {
     r1_map: formData.get("r1_map") || undefined,
     r2_map: formData.get("r2_map") || undefined,
     r3_map: formData.get("r3_map") || undefined,
+    active_round: formData.get("active_round") || undefined,
   });
   if (!parsed.success) {
     return { error: "Invalid settings" };
@@ -133,6 +134,7 @@ export async function updateSettings(formData: FormData) {
     r1_map: parsed.data.r1_map ?? current?.r1_map ?? "Erangel",
     r2_map: parsed.data.r2_map ?? current?.r2_map ?? "Miramar",
     r3_map: parsed.data.r3_map ?? current?.r3_map ?? "Sanhok",
+    active_round: parsed.data.active_round ?? current?.active_round ?? "overall",
     updated_at: new Date().toISOString(),
   };
 

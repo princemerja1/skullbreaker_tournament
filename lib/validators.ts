@@ -90,6 +90,7 @@ export const settingsUpdateSchema = z.object({
   r1_map: z.string().optional(),
   r2_map: z.string().optional(),
   r3_map: z.string().optional(),
+  active_round: z.string().optional(),
 });
 
 export const adminLoginSchema = z.object({

@@ -314,6 +314,20 @@ export function AdminDashboard({
                 <option value="Vikendi">Vikendi</option>
               </select>
             </div>
+            <div>
+              <Label>Overlay Display Round</Label>
+              <select
+                name="active_round"
+                defaultValue={settings.active_round ?? "overall"}
+                className="flex h-10 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white"
+              >
+                <option value="overall">Overall Standings</option>
+                <option value="r1">Round 1 ({settings.r1_map})</option>
+                <option value="r2">Round 2 ({settings.r2_map})</option>
+                <option value="r3">Round 3 ({settings.r3_map})</option>
+                <option value="auto">Auto Cycle / Rotate</option>
+              </select>
+            </div>
             <div className="flex items-end w-full">
               <Button type="submit" className="w-full sm:w-auto">Save Settings</Button>
             </div>

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 
 const links = [
@@ -10,6 +13,9 @@ const links = [
 ];
 
 export function SiteHeader() {
+  const pathname = usePathname();
+  if (pathname?.includes("/overlay")) return null;
+
   return (
     <header className="sticky top-0 z-50 border-b border-red-950/50 bg-black/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">

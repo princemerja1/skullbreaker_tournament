@@ -12,6 +12,7 @@ export interface Settings {
   r1_map: string;
   r2_map: string;
   r3_map: string;
+  active_round: string;
   updated_at: string;
 }
 
