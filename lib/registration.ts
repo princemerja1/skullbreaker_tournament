@@ -67,7 +67,6 @@ export async function confirmRegistration(
       payment_status: "paid",
       payment_id: paymentId,
       razorpay_order_id: orderId,
-      payment_gateway: payload.gateway ?? "razorpay",
     })
     .select("id")
     .single();

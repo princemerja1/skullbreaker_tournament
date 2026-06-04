@@ -50,31 +50,42 @@ export async function deleteTeam(teamId: string) {
 
 export async function updateLeaderboardScore(formData: FormData) {
   await requireAdmin();
+
   const parsed = leaderboardUpdateSchema.safeParse({
     team_id: formData.get("team_id"),
-    kills: formData.get("kills"),
-    placement_points: formData.get("placement_points"),
+    r1_kills: formData.get("r1_kills"),
+    r1_placement: formData.get("r1_placement"),
+    r2_kills: formData.get("r2_kills"),
+    r2_placement: formData.get("r2_placement"),
+    r3_kills: formData.get("r3_kills"),
+    r3_placement: formData.get("r3_placement"),
   });
   if (!parsed.success) {
     return { error: "Invalid score data" };
   }
 
-  const { team_id, kills, placement_points } = parsed.data;
-  const total_points = kills + placement_points;
+  const { team_id, r1_kills, r1_placement, r2_kills, r2_placement, r3_kills, r3_placement } = parsed.data;
+  const total_kills = r1_kills + r2_kills + r3_kills;
+  const total_placement = r1_placement + r2_placement + r3_placement;
+  const total_points = total_kills + total_placement;
+
   const supabase = createServiceClient();
 
   const { error } = await supabase
     .from("leaderboard")
-    .upsert(
-      {
-        team_id,
-        kills,
-        placement_points,
-        total_points,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "team_id" }
-    );
+    .update({
+      r1_kills,
+      r1_placement,
+      r2_kills,
+      r2_placement,
+      r3_kills,
+      r3_placement,
+      total_kills,
+      total_placement,
+      total_points,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("team_id", team_id);
 
   if (error) return { error: error.message };
 
@@ -149,7 +160,6 @@ export async function exportTeamsCsv(): Promise<string> {
     "captain_name",
     "captain_bgmi_id",
     "whatsapp",
-    "payment_gateway",
     "payment_id",
     "created_at",
   ];
@@ -160,7 +170,6 @@ export async function exportTeamsCsv(): Promise<string> {
       t.captain_name,
       t.captain_bgmi_id,
       t.whatsapp,
-      t.payment_gateway,
       t.payment_id ?? "",
       t.created_at,
     ]

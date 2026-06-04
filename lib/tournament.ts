@@ -55,25 +55,37 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
     .select(`
       id,
       team_id,
-      kills,
-      placement_points,
+      r1_kills,
+      r1_placement,
+      r2_kills,
+      r2_placement,
+      r3_kills,
+      r3_placement,
+      total_kills,
+      total_placement,
       total_points,
       rank,
       teams ( team_name, logo_url )
     `)
     .order("total_points", { ascending: false })
-    .order("kills", { ascending: false });
+    .order("total_kills", { ascending: false });
 
   if (error || !data) return [];
 
-  return data.map((row) => {
+  return data.map((row: any) => {
     const teams = row.teams as { team_name: string; logo_url: string } | { team_name: string; logo_url: string }[] | null;
     const team = Array.isArray(teams) ? teams[0] : teams;
     return {
       id: row.id,
       team_id: row.team_id,
-      kills: row.kills,
-      placement_points: row.placement_points,
+      r1_kills: row.r1_kills,
+      r1_placement: row.r1_placement,
+      r2_kills: row.r2_kills,
+      r2_placement: row.r2_placement,
+      r3_kills: row.r3_kills,
+      r3_placement: row.r3_placement,
+      total_kills: row.total_kills,
+      total_placement: row.total_placement,
       total_points: row.total_points,
       rank: row.rank,
       team: team

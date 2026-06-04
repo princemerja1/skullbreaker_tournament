@@ -23,7 +23,6 @@ export interface Team {
   payment_status: PaymentStatus;
   payment_id: string | null;
   razorpay_order_id: string | null;
-  payment_gateway: "razorpay" | "phonepe";
   created_at: string;
 }
 
@@ -38,8 +37,14 @@ export interface Player {
 export interface LeaderboardEntry {
   id: string;
   team_id: string;
-  kills: number;
-  placement_points: number;
+  r1_kills: number;
+  r1_placement: number;
+  r2_kills: number;
+  r2_placement: number;
+  r3_kills: number;
+  r3_placement: number;
+  total_kills: number;
+  total_placement: number;
   total_points: number;
   rank: number | null;
   team?: Pick<Team, "team_name" | "logo_url">;
@@ -56,7 +61,6 @@ export interface RegistrationPayload {
     bgmi_id: string;
     is_substitute: boolean;
   }[];
-  gateway?: "razorpay" | "phonepe";
 }
 
 export interface PendingRegistration {

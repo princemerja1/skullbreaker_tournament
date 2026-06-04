@@ -18,7 +18,29 @@ import { Download, LogOut, Search, Trash2 } from "lucide-react";
 
 interface AdminTeam extends Team {
   players?: { player_name: string; bgmi_id: string; is_substitute: boolean }[];
-  leaderboard?: { kills: number; placement_points: number; total_points: number; rank: number | null } | { kills: number; placement_points: number; total_points: number; rank: number | null }[];
+  leaderboard?: {
+    r1_kills: number;
+    r1_placement: number;
+    r2_kills: number;
+    r2_placement: number;
+    r3_kills: number;
+    r3_placement: number;
+    total_kills: number;
+    total_placement: number;
+    total_points: number;
+    rank: number | null;
+  } | {
+    r1_kills: number;
+    r1_placement: number;
+    r2_kills: number;
+    r2_placement: number;
+    r3_kills: number;
+    r3_placement: number;
+    total_kills: number;
+    total_placement: number;
+    total_points: number;
+    rank: number | null;
+  }[];
 }
 
 interface AdminDashboardProps {
@@ -185,7 +207,6 @@ export function AdminDashboard({
                 <th className="py-2 pr-4">Team</th>
                 <th className="py-2 pr-4">Captain</th>
                 <th className="py-2 pr-4">WhatsApp</th>
-                <th className="py-2 pr-4">Gateway</th>
                 <th className="py-2 pr-4">Actions</th>
               </tr>
             </thead>
@@ -198,7 +219,6 @@ export function AdminDashboard({
                   <td className="py-3 pr-4">{team.team_name}</td>
                   <td className="py-3 pr-4">{team.captain_name}</td>
                   <td className="py-3 pr-4">{team.whatsapp}</td>
-                  <td className="py-3 pr-4 capitalize text-zinc-400">{team.payment_gateway}</td>
                   <td className="py-3">
                     <Button
                       type="button"
@@ -229,30 +249,77 @@ export function AdminDashboard({
               <form
                 key={team.id}
                 action={async (fd) => {
-                  await updateLeaderboardScore(fd);
+                  const res = await updateLeaderboardScore(fd);
+                  if (res?.error) {
+                    alert(res.error);
+                  }
                   router.refresh();
                 }}
-                className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-800 p-4"
+                className="flex flex-col gap-4 rounded-lg border border-zinc-800 p-4 lg:flex-row lg:items-end lg:gap-3"
               >
                 <input type="hidden" name="team_id" value={team.id} />
-                <div className="min-w-[120px] flex-1 font-medium">{team.team_name}</div>
-                <div>
-                  <Label className="text-xs">Kills</Label>
-                  <Input name="kills" type="number" defaultValue={lb?.kills ?? 0} className="w-20" />
+                <div className="min-w-[140px] font-medium text-white lg:mb-1">{team.team_name}</div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 flex-1">
+                  {/* Round 1 */}
+                  <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
+                    <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 1</span>
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <Label className="text-[9px] text-zinc-400">Kills</Label>
+                        <Input name="r1_kills" type="number" defaultValue={lb?.r1_kills ?? 0} className="h-8 w-full text-xs" />
+                      </div>
+                      <div className="flex-1">
+                        <Label className="text-[9px] text-zinc-400">Place</Label>
+                        <Input name="r1_placement" type="number" defaultValue={lb?.r1_placement ?? 0} className="h-8 w-full text-xs" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Round 2 */}
+                  <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
+                    <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 2</span>
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <Label className="text-[9px] text-zinc-400">Kills</Label>
+                        <Input name="r2_kills" type="number" defaultValue={lb?.r2_kills ?? 0} className="h-8 w-full text-xs" />
+                      </div>
+                      <div className="flex-1">
+                        <Label className="text-[9px] text-zinc-400">Place</Label>
+                        <Input name="r2_placement" type="number" defaultValue={lb?.r2_placement ?? 0} className="h-8 w-full text-xs" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Round 3 */}
+                  <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
+                    <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 3</span>
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <Label className="text-[9px] text-zinc-400">Kills</Label>
+                        <Input name="r3_kills" type="number" defaultValue={lb?.r3_kills ?? 0} className="h-8 w-full text-xs" />
+                      </div>
+                      <div className="flex-1">
+                        <Label className="text-[9px] text-zinc-400">Place</Label>
+                        <Input name="r3_placement" type="number" defaultValue={lb?.r3_placement ?? 0} className="h-8 w-full text-xs" />
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <Label className="text-xs">Placement Pts</Label>
-                  <Input
-                    name="placement_points"
-                    type="number"
-                    defaultValue={lb?.placement_points ?? 0}
-                    className="w-24"
-                  />
+
+                <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-end lg:gap-1 min-w-[120px]">
+                  <div className="text-xs text-zinc-400 font-medium">
+                    Total Kills: <span className="text-white font-bold">{lb?.total_kills ?? 0}</span>
+                  </div>
+                  <div className="text-xs text-zinc-400 font-medium">
+                    Total Place: <span className="text-white font-bold">{lb?.total_placement ?? 0}</span>
+                  </div>
+                  <div className="text-sm font-semibold text-brand">
+                    Points: {lb?.total_points ?? 0} | #{lb?.rank ?? "—"}
+                  </div>
                 </div>
-                <div className="text-sm text-zinc-500">
-                  Total: {(lb?.kills ?? 0) + (lb?.placement_points ?? 0)} | Rank: {lb?.rank ?? "—"}
-                </div>
-                <Button type="submit" size="sm">
+
+                <Button type="submit" size="sm" className="w-full lg:w-auto h-8">
                   Save
                 </Button>
               </form>

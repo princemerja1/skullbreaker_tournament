@@ -31,7 +31,6 @@ CREATE TABLE teams (
   payment_status TEXT NOT NULL DEFAULT 'paid' CHECK (payment_status IN ('pending', 'paid', 'failed')),
   payment_id TEXT,
   razorpay_order_id TEXT UNIQUE,
-  payment_gateway TEXT NOT NULL DEFAULT 'razorpay' CHECK (payment_gateway IN ('razorpay', 'phonepe')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -54,8 +53,14 @@ CREATE INDEX idx_players_team_id ON players(team_id);
 CREATE TABLE leaderboard (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   team_id UUID UNIQUE NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
-  kills INTEGER NOT NULL DEFAULT 0,
-  placement_points INTEGER NOT NULL DEFAULT 0,
+  r1_kills INTEGER NOT NULL DEFAULT 0,
+  r1_placement INTEGER NOT NULL DEFAULT 0,
+  r2_kills INTEGER NOT NULL DEFAULT 0,
+  r2_placement INTEGER NOT NULL DEFAULT 0,
+  r3_kills INTEGER NOT NULL DEFAULT 0,
+  r3_placement INTEGER NOT NULL DEFAULT 0,
+  total_kills INTEGER NOT NULL DEFAULT 0,
+  total_placement INTEGER NOT NULL DEFAULT 0,
   total_points INTEGER NOT NULL DEFAULT 0,
   rank INTEGER,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -94,8 +99,14 @@ CREATE OR REPLACE FUNCTION create_leaderboard_for_team()
 RETURNS TRIGGER AS $$
 BEGIN
   IF NEW.payment_status = 'paid' THEN
-    INSERT INTO leaderboard (team_id, kills, placement_points, total_points)
-    VALUES (NEW.id, 0, 0, 0)
+    INSERT INTO leaderboard (
+      team_id,
+      r1_kills, r1_placement,
+      r2_kills, r2_placement,
+      r3_kills, r3_placement,
+      total_kills, total_placement, total_points
+    )
+    VALUES (NEW.id, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     ON CONFLICT (team_id) DO NOTHING;
   END IF;
   RETURN NEW;

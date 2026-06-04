@@ -33,7 +33,6 @@ export const registrationFormSchema = z.object({
     .length(4, "Exactly 4 main players required"),
   substitute_name: z.string().max(50).optional().or(z.literal("")),
   substitute_bgmi_id: z.string().optional().or(z.literal("")),
-  gateway: z.enum(["razorpay", "phonepe"]),
 }).superRefine((data, ctx) => {
   const hasSubName = !!data.substitute_name?.trim();
   const hasSubId = !!data.substitute_bgmi_id?.trim();
@@ -73,8 +72,12 @@ export type RegistrationFormInput = z.infer<typeof registrationFormSchema>;
 
 export const leaderboardUpdateSchema = z.object({
   team_id: z.string().uuid(),
-  kills: z.coerce.number().int().min(0).max(999),
-  placement_points: z.coerce.number().int().min(0).max(999),
+  r1_kills: z.coerce.number().int().min(0).max(999),
+  r1_placement: z.coerce.number().int().min(0).max(999),
+  r2_kills: z.coerce.number().int().min(0).max(999),
+  r2_placement: z.coerce.number().int().min(0).max(999),
+  r3_kills: z.coerce.number().int().min(0).max(999),
+  r3_placement: z.coerce.number().int().min(0).max(999),
 });
 
 export const settingsUpdateSchema = z.object({

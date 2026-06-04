@@ -8,24 +8,41 @@ export default async function LeaderboardPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-brand">Leaderboard</h1>
-        <p className="mt-2 text-zinc-400">Sorted by total points (kills + placement)</p>
+        <h1 className="text-3xl font-bold text-brand">Tournament Leaderboard</h1>
+        <p className="mt-2 text-zinc-400">
+          Scores across all 3 rounds. Tied ranks resolved by recent match WWCD, position points, and kills.
+        </p>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-zinc-800">
-        <table className="w-full min-w-[600px] text-left text-sm">
-          <thead className="border-b border-zinc-800 bg-zinc-900/80">
+      <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950/20">
+        <table className="w-full min-w-[800px] text-left text-sm">
+          <thead className="border-b border-zinc-800 bg-zinc-900/50">
             <tr>
-              <th className="px-4 py-3 font-semibold text-brand">Rank</th>
+              <th className="px-4 py-3 font-semibold text-brand w-16">Rank</th>
               <th className="px-4 py-3 font-semibold text-brand">Team</th>
-              <th className="px-4 py-3 font-semibold text-brand">Kills</th>
-              <th className="px-4 py-3 font-semibold text-brand">Placement Pts</th>
-              <th className="px-4 py-3 font-semibold text-brand">Total</th>
+              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>Round 1</th>
+              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>Round 2</th>
+              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>Round 3</th>
+              <th className="px-4 py-3 font-semibold text-zinc-300 text-center border-l border-zinc-800/80" colSpan={2}>Total Stats</th>
+              <th className="px-4 py-3 font-semibold text-brand text-right border-l border-zinc-800/80">Total Points</th>
+            </tr>
+            <tr className="border-b border-zinc-800 bg-zinc-900/30 text-[11px] text-zinc-500">
+              <th></th>
+              <th></th>
+              <th className="px-2 py-1.5 text-center border-l border-zinc-800/80">Kills</th>
+              <th className="px-2 py-1.5 text-center">Place</th>
+              <th className="px-2 py-1.5 text-center border-l border-zinc-800/80">Kills</th>
+              <th className="px-2 py-1.5 text-center">Place</th>
+              <th className="px-2 py-1.5 text-center border-l border-zinc-800/80">Kills</th>
+              <th className="px-2 py-1.5 text-center">Place</th>
+              <th className="px-2 py-1.5 text-center border-l border-zinc-800/80">Kills</th>
+              <th className="px-2 py-1.5 text-center">Place</th>
+              <th className="px-4 py-1.5 text-right border-l border-zinc-800/80"></th>
             </tr>
           </thead>
           <tbody>
             {entries.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
+                <td colSpan={11} className="px-4 py-8 text-center text-zinc-500">
                   Scores will appear after matches are played.
                 </td>
               </tr>
@@ -33,17 +50,45 @@ export default async function LeaderboardPage() {
               entries.map((entry, i) => (
                 <tr
                   key={entry.id}
-                  className="border-b border-zinc-800/50 hover:bg-zinc-900/50"
+                  className="border-b border-zinc-800/50 hover:bg-zinc-900/20"
                 >
                   <td className="px-4 py-3 font-bold text-zinc-300">
-                    {entry.rank ?? i + 1}
+                    #{entry.rank ?? i + 1}
                   </td>
                   <td className="px-4 py-3 font-medium text-white">
-                    {entry.team?.team_name ?? "—"}
+                    <div className="flex items-center gap-2">
+                      {entry.team?.logo_url ? (
+                        <img
+                          src={entry.team.logo_url}
+                          alt={entry.team.team_name}
+                          className="h-6 w-6 rounded-full object-cover border border-zinc-800 bg-zinc-900"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = "none";
+                          }}
+                        />
+                      ) : null}
+                      <span>{entry.team?.team_name ?? "—"}</span>
+                    </div>
                   </td>
-                  <td className="px-4 py-3 text-zinc-400">{entry.kills}</td>
-                  <td className="px-4 py-3 text-zinc-400">{entry.placement_points}</td>
-                  <td className="px-4 py-3 font-semibold text-brand">
+
+                  {/* R1 */}
+                  <td className="px-2 py-3 text-center text-zinc-400 border-l border-zinc-800/50">{entry.r1_kills}</td>
+                  <td className="px-2 py-3 text-center text-zinc-400">{entry.r1_placement}</td>
+
+                  {/* R2 */}
+                  <td className="px-2 py-3 text-center text-zinc-400 border-l border-zinc-800/50">{entry.r2_kills}</td>
+                  <td className="px-2 py-3 text-center text-zinc-400">{entry.r2_placement}</td>
+
+                  {/* R3 */}
+                  <td className="px-2 py-3 text-center text-zinc-400 border-l border-zinc-800/50">{entry.r3_kills}</td>
+                  <td className="px-2 py-3 text-center text-zinc-400">{entry.r3_placement}</td>
+
+                  {/* Totals */}
+                  <td className="px-2 py-3 text-center text-zinc-300 font-medium border-l border-zinc-800/50">{entry.total_kills}</td>
+                  <td className="px-2 py-3 text-center text-zinc-300 font-medium">{entry.total_placement}</td>
+
+                  {/* Final Points */}
+                  <td className="px-4 py-3 font-bold text-brand text-right border-l border-zinc-800/50 bg-brand/5">
                     {entry.total_points}
                   </td>
                 </tr>
