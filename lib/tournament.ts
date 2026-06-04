@@ -19,6 +19,9 @@ export async function getSettings(): Promise<Settings> {
       tournament_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       banner_url: null,
       tournament_status: "open",
+      r1_map: "Erangel",
+      r2_map: "Miramar",
+      r3_map: "Sanhok",
       updated_at: new Date().toISOString(),
     };
   }

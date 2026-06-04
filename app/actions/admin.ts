@@ -111,6 +111,9 @@ export async function updateSettings(formData: FormData) {
     tournament_date: formData.get("tournament_date"),
     banner_url: formData.get("banner_url") || "",
     tournament_status: formData.get("tournament_status"),
+    r1_map: formData.get("r1_map") || undefined,
+    r2_map: formData.get("r2_map") || undefined,
+    r3_map: formData.get("r3_map") || undefined,
   });
   if (!parsed.success) {
     return { error: "Invalid settings" };
@@ -119,7 +122,7 @@ export async function updateSettings(formData: FormData) {
   const supabase = createServiceClient();
   const { data: current } = await supabase
     .from("settings")
-    .select("id")
+    .select("*")
     .limit(1)
     .single();
 
@@ -127,6 +130,9 @@ export async function updateSettings(formData: FormData) {
     ...parsed.data,
     tournament_date: new Date(parsed.data.tournament_date).toISOString(),
     banner_url: parsed.data.banner_url || null,
+    r1_map: parsed.data.r1_map ?? current?.r1_map ?? "Erangel",
+    r2_map: parsed.data.r2_map ?? current?.r2_map ?? "Miramar",
+    r3_map: parsed.data.r3_map ?? current?.r3_map ?? "Sanhok",
     updated_at: new Date().toISOString(),
   };
 
@@ -139,6 +145,7 @@ export async function updateSettings(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/register");
   revalidatePath("/secret-admin");
+  revalidatePath("/leaderboard");
   return { success: true };
 }
 

@@ -13,11 +13,14 @@ CREATE TABLE settings (
   tournament_date TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '7 days'),
   banner_url TEXT,
   tournament_status TEXT NOT NULL DEFAULT 'open' CHECK (tournament_status IN ('open', 'closed', 'completed')),
+  r1_map TEXT NOT NULL DEFAULT 'Erangel',
+  r2_map TEXT NOT NULL DEFAULT 'Miramar',
+  r3_map TEXT NOT NULL DEFAULT 'Sanhok',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-INSERT INTO settings (tournament_name, entry_fee, max_teams, tournament_date)
-VALUES ('BGMI Squad Tournament', 30, 16, NOW() + INTERVAL '7 days');
+INSERT INTO settings (tournament_name, entry_fee, max_teams, tournament_date, r1_map, r2_map, r3_map)
+VALUES ('BGMI Squad Tournament', 30, 16, NOW() + INTERVAL '7 days', 'Erangel', 'Miramar', 'Sanhok');
 
 -- Teams (confirmed registrations only have payment_status = 'paid')
 CREATE TABLE teams (

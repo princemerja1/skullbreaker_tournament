@@ -60,6 +60,105 @@ export function AdminDashboard({
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
+  const [activeRoundTab, setActiveRoundTab] = useState<1 | 2 | 3>(1);
+  const [currentR1Map, setCurrentR1Map] = useState(settings.r1_map || "Erangel");
+  const [currentR2Map, setCurrentR2Map] = useState(settings.r2_map || "Miramar");
+  const [currentR3Map, setCurrentR3Map] = useState(settings.r3_map || "Sanhok");
+
+  const [scores, setScores] = useState(() => {
+    return teams.map((team) => {
+      const lb = Array.isArray(team.leaderboard)
+        ? team.leaderboard[0]
+        : team.leaderboard;
+      return {
+        team_id: team.id,
+        team_name: team.team_name,
+        logo_url: team.logo_url,
+        registration_id: team.registration_id,
+        r1_kills: lb?.r1_kills ?? 0,
+        r1_rank: lb?.r1_rank ?? 0,
+        r2_kills: lb?.r2_kills ?? 0,
+        r2_rank: lb?.r2_rank ?? 0,
+        r3_kills: lb?.r3_kills ?? 0,
+        r3_rank: lb?.r3_rank ?? 0,
+        total_kills: lb?.total_kills ?? 0,
+        total_placement: lb?.total_placement ?? 0,
+        total_points: lb?.total_points ?? 0,
+        rank: lb?.rank ?? null,
+      };
+    });
+  });
+
+  const [prevTeams, setPrevTeams] = useState(teams);
+  if (teams !== prevTeams) {
+    setPrevTeams(teams);
+    setScores(
+      teams.map((team) => {
+        const lb = Array.isArray(team.leaderboard)
+          ? team.leaderboard[0]
+          : team.leaderboard;
+        return {
+          team_id: team.id,
+          team_name: team.team_name,
+          logo_url: team.logo_url,
+          registration_id: team.registration_id,
+          r1_kills: lb?.r1_kills ?? 0,
+          r1_rank: lb?.r1_rank ?? 0,
+          r2_kills: lb?.r2_kills ?? 0,
+          r2_rank: lb?.r2_rank ?? 0,
+          r3_kills: lb?.r3_kills ?? 0,
+          r3_rank: lb?.r3_rank ?? 0,
+          total_kills: lb?.total_kills ?? 0,
+          total_placement: lb?.total_placement ?? 0,
+          total_points: lb?.total_points ?? 0,
+          rank: lb?.rank ?? null,
+        };
+      })
+    );
+  }
+
+  const updateScoreField = (
+    teamId: string,
+    field: "r1_kills" | "r1_rank" | "r2_kills" | "r2_rank" | "r3_kills" | "r3_rank",
+    value: number
+  ) => {
+    setScores((prev) =>
+      prev.map((s) => {
+        if (s.team_id !== teamId) return s;
+        const nextState = { ...s, [field]: value };
+        const r1Points = getPlacementPoints(nextState.r1_rank);
+        const r2Points = getPlacementPoints(nextState.r2_rank);
+        const r3Points = getPlacementPoints(nextState.r3_rank);
+        nextState.total_kills =
+          Number(nextState.r1_kills) + Number(nextState.r2_kills) + Number(nextState.r3_kills);
+        nextState.total_placement = r1Points + r2Points + r3Points;
+        nextState.total_points = nextState.total_kills + nextState.total_placement;
+        return nextState;
+      })
+    );
+  };
+
+  const sortedScores = [...scores].sort((a, b) => {
+    if (b.total_points !== a.total_points) {
+      return b.total_points - a.total_points;
+    }
+    if (b.total_kills !== a.total_kills) {
+      return b.total_kills - a.total_kills;
+    }
+    return a.team_name.localeCompare(b.team_name);
+  });
+
+  const getUsedRanksForRound = (roundNum: 1 | 2 | 3) => {
+    const used = new Set<number>();
+    scores.forEach((s) => {
+      const val = roundNum === 1 ? s.r1_rank : roundNum === 2 ? s.r2_rank : s.r3_rank;
+      if (val > 0) {
+        used.add(val);
+      }
+    });
+    return used;
+  };
+
   const filtered = teams.filter(
     (t) =>
       t.team_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -172,6 +271,45 @@ export function AdminDashboard({
                 <option value="completed">Completed</option>
               </select>
             </div>
+            <div>
+              <Label>Round 1 Map</Label>
+              <select
+                name="r1_map"
+                defaultValue={settings.r1_map}
+                className="flex h-10 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white"
+              >
+                <option value="Erangel">Erangel</option>
+                <option value="Miramar">Miramar</option>
+                <option value="Sanhok">Sanhok</option>
+                <option value="Vikendi">Vikendi</option>
+              </select>
+            </div>
+            <div>
+              <Label>Round 2 Map</Label>
+              <select
+                name="r2_map"
+                defaultValue={settings.r2_map}
+                className="flex h-10 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white"
+              >
+                <option value="Erangel">Erangel</option>
+                <option value="Miramar">Miramar</option>
+                <option value="Sanhok">Sanhok</option>
+                <option value="Vikendi">Vikendi</option>
+              </select>
+            </div>
+            <div>
+              <Label>Round 3 Map</Label>
+              <select
+                name="r3_map"
+                defaultValue={settings.r3_map}
+                className="flex h-10 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white"
+              >
+                <option value="Erangel">Erangel</option>
+                <option value="Miramar">Miramar</option>
+                <option value="Sanhok">Sanhok</option>
+                <option value="Vikendi">Vikendi</option>
+              </select>
+            </div>
             <div className="flex items-end">
               <Button type="submit">Save Settings</Button>
             </div>
@@ -237,123 +375,199 @@ export function AdminDashboard({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Leaderboard Management</CardTitle>
+        <CardHeader className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <CardTitle>Leaderboard Management</CardTitle>
+            <div className="flex items-center gap-2 bg-zinc-900/60 p-1 rounded-lg border border-zinc-800">
+              {([1, 2, 3] as const).map((rNum) => (
+                <button
+                  key={rNum}
+                  type="button"
+                  onClick={() => setActiveRoundTab(rNum)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                    activeRoundTab === rNum
+                      ? "bg-brand text-black shadow-lg shadow-brand/20 font-bold"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Round {rNum}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Map Selection for Current Tab */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-zinc-900/30 border border-zinc-800/80 p-4 rounded-xl">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Round {activeRoundTab} Map:</span>
+              <select
+                value={activeRoundTab === 1 ? currentR1Map : activeRoundTab === 2 ? currentR2Map : currentR3Map}
+                onChange={async (e) => {
+                  const mapVal = e.target.value;
+                  const fd = new FormData();
+                  fd.append("tournament_name", settings.tournament_name);
+                  fd.append("entry_fee", String(settings.entry_fee));
+                  fd.append("max_teams", String(settings.max_teams));
+                  fd.append("tournament_date", settings.tournament_date);
+                  fd.append("banner_url", settings.banner_url || "");
+                  fd.append("tournament_status", settings.tournament_status);
+                  
+                  if (activeRoundTab === 1) {
+                    fd.append("r1_map", mapVal);
+                    setCurrentR1Map(mapVal);
+                  }
+                  if (activeRoundTab === 2) {
+                    fd.append("r2_map", mapVal);
+                    setCurrentR2Map(mapVal);
+                  }
+                  if (activeRoundTab === 3) {
+                    fd.append("r3_map", mapVal);
+                    setCurrentR3Map(mapVal);
+                  }
+
+                  const res = await updateSettings(fd);
+                  if (res?.error) {
+                    alert(res.error);
+                  } else {
+                    router.refresh();
+                  }
+                }}
+                className="h-8 rounded-md border border-zinc-700 bg-zinc-900 px-2 text-xs text-white"
+              >
+                <option value="Erangel">Erangel</option>
+                <option value="Miramar">Miramar</option>
+                <option value="Sanhok">Sanhok</option>
+                <option value="Vikendi">Vikendi</option>
+              </select>
+            </div>
+            <p className="text-[11px] text-zinc-500">
+              * The table below shows teams sorted by total points in real-time.
+            </p>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {teams.map((team) => {
-            const lb = Array.isArray(team.leaderboard)
-              ? team.leaderboard[0]
-              : team.leaderboard;
+          {sortedScores.map((s) => {
+            const usedRanks = getUsedRanksForRound(activeRoundTab);
+            const currentVal = activeRoundTab === 1 ? s.r1_rank : activeRoundTab === 2 ? s.r2_rank : s.r3_rank;
+            const currentKills = activeRoundTab === 1 ? s.r1_kills : activeRoundTab === 2 ? s.r2_kills : s.r3_kills;
+
             return (
               <form
-                key={team.id}
+                key={s.team_id}
                 action={async (fd) => {
                   const res = await updateLeaderboardScore(fd);
                   if (res?.error) {
                     alert(res.error);
+                  } else {
+                    router.refresh();
                   }
-                  router.refresh();
                 }}
-                className="flex flex-col gap-4 rounded-lg border border-zinc-800 p-4 lg:flex-row lg:items-end lg:gap-3"
+                className="flex flex-col gap-4 rounded-lg border border-zinc-800 p-4 lg:flex-row lg:items-center lg:gap-4 bg-zinc-950/20 hover:border-zinc-700/80 transition-colors"
               >
-                <input type="hidden" name="team_id" value={team.id} />
-                <div className="min-w-[140px] font-medium text-white lg:mb-1">{team.team_name}</div>
+                <input type="hidden" name="team_id" value={s.team_id} />
+                
+                {/* Keep other fields preserved on submission */}
+                {activeRoundTab !== 1 && (
+                  <>
+                    <input type="hidden" name="r1_kills" value={s.r1_kills} />
+                    <input type="hidden" name="r1_rank" value={s.r1_rank} />
+                  </>
+                )}
+                {activeRoundTab !== 2 && (
+                  <>
+                    <input type="hidden" name="r2_kills" value={s.r2_kills} />
+                    <input type="hidden" name="r2_rank" value={s.r2_rank} />
+                  </>
+                )}
+                {activeRoundTab !== 3 && (
+                  <>
+                    <input type="hidden" name="r3_kills" value={s.r3_kills} />
+                    <input type="hidden" name="r3_rank" value={s.r3_rank} />
+                  </>
+                )}
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 flex-1">
-                  {/* Round 1 */}
-                  <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 1</span>
-                    <div className="flex gap-2">
-                      <div className="flex-[2_2_0%]">
-                        <Label className="text-[9px] text-zinc-400">Kills</Label>
-                        <Input name="r1_kills" type="number" defaultValue={lb?.r1_kills ?? 0} className="h-8 w-full text-xs px-2" />
-                      </div>
-                      <div className="flex-[3_3_0%]">
-                        <Label className="text-[9px] text-zinc-400">Rank</Label>
-                        <select
-                          name="r1_rank"
-                          defaultValue={lb?.r1_rank ?? 0}
-                          className="flex h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-1 text-xs text-white"
-                        >
-                          <option value={0}>None</option>
-                          {Array.from({ length: 16 }, (_, i) => i + 1).map((r) => (
-                            <option key={r} value={r}>
-                              #{r} ({getPlacementPoints(r)} pt)
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                {/* Team Details */}
+                <div className="flex items-center gap-3 min-w-[200px] flex-1">
+                  {s.logo_url ? (
+                    <img
+                      src={s.logo_url}
+                      alt={s.team_name}
+                      className="h-8 w-8 rounded-full object-cover border border-zinc-800 bg-zinc-900"
+                    />
+                  ) : (
+                    <div className="h-8 w-8 rounded-full bg-zinc-850 flex items-center justify-center text-[10px] text-zinc-400 font-bold">
+                      {s.team_name.slice(0, 2).toUpperCase()}
                     </div>
-                  </div>
-
-                  {/* Round 2 */}
-                  <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 2</span>
-                    <div className="flex gap-2">
-                      <div className="flex-[2_2_0%]">
-                        <Label className="text-[9px] text-zinc-400">Kills</Label>
-                        <Input name="r2_kills" type="number" defaultValue={lb?.r2_kills ?? 0} className="h-8 w-full text-xs px-2" />
-                      </div>
-                      <div className="flex-[3_3_0%]">
-                        <Label className="text-[9px] text-zinc-400">Rank</Label>
-                        <select
-                          name="r2_rank"
-                          defaultValue={lb?.r2_rank ?? 0}
-                          className="flex h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-1 text-xs text-white"
-                        >
-                          <option value={0}>None</option>
-                          {Array.from({ length: 16 }, (_, i) => i + 1).map((r) => (
-                            <option key={r} value={r}>
-                              #{r} ({getPlacementPoints(r)} pt)
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Round 3 */}
-                  <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 3</span>
-                    <div className="flex gap-2">
-                      <div className="flex-[2_2_0%]">
-                        <Label className="text-[9px] text-zinc-400">Kills</Label>
-                        <Input name="r3_kills" type="number" defaultValue={lb?.r3_kills ?? 0} className="h-8 w-full text-xs px-2" />
-                      </div>
-                      <div className="flex-[3_3_0%]">
-                        <Label className="text-[9px] text-zinc-400">Rank</Label>
-                        <select
-                          name="r3_rank"
-                          defaultValue={lb?.r3_rank ?? 0}
-                          className="flex h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-1 text-xs text-white"
-                        >
-                          <option value={0}>None</option>
-                          {Array.from({ length: 16 }, (_, i) => i + 1).map((r) => (
-                            <option key={r} value={r}>
-                              #{r} ({getPlacementPoints(r)} pt)
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
+                  )}
+                  <div>
+                    <div className="font-semibold text-white text-sm">{s.team_name}</div>
+                    <div className="text-[10px] text-zinc-500 font-mono">ID: {s.registration_id}</div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-end lg:gap-1 min-w-[120px]">
-                  <div className="text-xs text-zinc-400 font-medium">
-                    Total Kills: <span className="text-white font-bold">{lb?.total_kills ?? 0}</span>
+                {/* Active Round Controls */}
+                <div className="flex items-center gap-4 min-w-[280px]">
+                  <div className="flex-1">
+                    <Label className="text-[10px] text-zinc-400 font-medium">Kills (R{activeRoundTab})</Label>
+                    <Input
+                      type="number"
+                      name={activeRoundTab === 1 ? "r1_kills" : activeRoundTab === 2 ? "r2_kills" : "r3_kills"}
+                      value={currentKills}
+                      onChange={(e) => {
+                        const val = Math.max(0, parseInt(e.target.value) || 0);
+                        updateScoreField(
+                          s.team_id,
+                          activeRoundTab === 1 ? "r1_kills" : activeRoundTab === 2 ? "r2_kills" : "r3_kills",
+                          val
+                        );
+                      }}
+                      className="h-8 text-xs bg-zinc-900 border-zinc-800"
+                    />
                   </div>
-                  <div className="text-xs text-zinc-400 font-medium">
-                    Total Place: <span className="text-white font-bold">{lb?.total_placement ?? 0}</span>
-                  </div>
-                  <div className="text-sm font-semibold text-brand">
-                    Points: {lb?.total_points ?? 0} | #{lb?.rank ?? "—"}
+                  <div className="flex-1">
+                    <Label className="text-[10px] text-zinc-400 font-medium">Rank (R{activeRoundTab})</Label>
+                    <select
+                      name={activeRoundTab === 1 ? "r1_rank" : activeRoundTab === 2 ? "r2_rank" : "r3_rank"}
+                      value={currentVal}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value) || 0;
+                        updateScoreField(
+                          s.team_id,
+                          activeRoundTab === 1 ? "r1_rank" : activeRoundTab === 2 ? "r2_rank" : "r3_rank",
+                          val
+                        );
+                      }}
+                      className="flex h-8 w-full rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs text-white"
+                    >
+                      <option value={0}>None</option>
+                      {Array.from({ length: 16 }, (_, i) => i + 1).map((r) => {
+                        const isDisabled = r !== currentVal && usedRanks.has(r);
+                        return (
+                          <option key={r} value={r} disabled={isDisabled}>
+                            #{r} ({getPlacementPoints(r)} pt) {isDisabled ? " (Taken)" : ""}
+                          </option>
+                        );
+                      })}
+                    </select>
                   </div>
                 </div>
 
-                <Button type="submit" size="sm" className="w-full lg:w-auto h-8">
-                  Save
+                {/* Real-time Summary */}
+                <div className="flex flex-row items-center justify-between gap-4 lg:flex-col lg:items-end lg:gap-1 min-w-[150px] py-1 border-t border-zinc-900 lg:border-none">
+                  <div className="text-[11px] text-zinc-400 font-medium">
+                    Total Kills: <span className="text-white font-bold">{s.total_kills}</span>
+                  </div>
+                  <div className="text-[11px] text-zinc-400 font-medium">
+                    Total Place: <span className="text-white font-bold">{s.total_placement}</span>
+                  </div>
+                  <div className="text-xs font-semibold text-brand">
+                    Points: {s.total_points} | #{s.rank ?? "—"}
+                  </div>
+                </div>
+
+                {/* Save Button */}
+                <Button type="submit" size="sm" className="h-8 px-4 w-full lg:w-auto">
+                  Save R{activeRoundTab}
                 </Button>
               </form>
             );

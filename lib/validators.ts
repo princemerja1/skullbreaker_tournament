@@ -87,6 +87,9 @@ export const settingsUpdateSchema = z.object({
   tournament_date: z.string().min(1),
   banner_url: z.string().url().optional().or(z.literal("")),
   tournament_status: z.enum(["open", "closed", "completed"]),
+  r1_map: z.string().optional(),
+  r2_map: z.string().optional(),
+  r3_map: z.string().optional(),
 });
 
 export const adminLoginSchema = z.object({

@@ -9,6 +9,9 @@ export interface Settings {
   tournament_date: string;
   banner_url: string | null;
   tournament_status: TournamentStatus;
+  r1_map: string;
+  r2_map: string;
+  r3_map: string;
   updated_at: string;
 }
 

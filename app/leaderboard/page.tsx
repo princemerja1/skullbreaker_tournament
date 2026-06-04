@@ -1,10 +1,13 @@
-import { getLeaderboard } from "@/lib/tournament";
+import { getLeaderboard, getSettings } from "@/lib/tournament";
 import { formatRank, getPlacementPoints } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export default async function LeaderboardPage() {
-  const entries = await getLeaderboard();
+  const [entries, settings] = await Promise.all([
+    getLeaderboard(),
+    getSettings(),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -20,9 +23,18 @@ export default async function LeaderboardPage() {
             <tr>
               <th className="px-4 py-3 font-semibold text-brand w-16">Rank</th>
               <th className="px-4 py-3 font-semibold text-brand">Team</th>
-              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>Round 1</th>
-              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>Round 2</th>
-              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>Round 3</th>
+              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>
+                Round 1
+                <span className="block text-[10px] text-zinc-500 font-normal mt-0.5">({settings.r1_map || "Erangel"})</span>
+              </th>
+              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>
+                Round 2
+                <span className="block text-[10px] text-zinc-500 font-normal mt-0.5">({settings.r2_map || "Miramar"})</span>
+              </th>
+              <th className="px-4 py-3 font-semibold text-zinc-400 text-center border-l border-zinc-800/80" colSpan={2}>
+                Round 3
+                <span className="block text-[10px] text-zinc-500 font-normal mt-0.5">({settings.r3_map || "Sanhok"})</span>
+              </th>
               <th className="px-4 py-3 font-semibold text-zinc-300 text-center border-l border-zinc-800/80" colSpan={2}>Total Stats</th>
               <th className="px-4 py-3 font-semibold text-brand text-right border-l border-zinc-800/80">Total Points</th>
             </tr>
