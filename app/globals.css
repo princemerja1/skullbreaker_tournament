@@ -111,6 +111,21 @@ body {
   animation: slide-in-row 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes frame-entrance {
+  0% {
+    opacity: 0;
+    transform: scale(0.97);
+    border-color: rgba(220, 38, 38, 0);
+    box-shadow: 0 0 0px rgba(0,0,0,0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    border-color: rgba(220, 38, 38, 0.25);
+    box-shadow: 0 0 10px rgba(220, 38, 38, 0.1);
+  }
+}
+
 @keyframes border-pulse {
   0%, 100% {
     border-color: rgba(220, 38, 38, 0.25);
@@ -123,7 +138,27 @@ body {
 }
 
 .animate-border-pulse {
-  animation: border-pulse 4s infinite ease-in-out;
+  animation: 
+    frame-entrance 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+    border-pulse 4s infinite ease-in-out 1.2s;
+}
+
+@keyframes logo-entrance {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) translateY(-20px);
+    filter: drop-shadow(0 0 0px rgba(220, 38, 38, 0));
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.15) translateY(0);
+    filter: drop-shadow(0 0 40px rgba(220, 38, 38, 1));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: drop-shadow(0 0 12px rgba(220, 38, 38, 0.5));
+  }
 }
 
 @keyframes logo-glow {
@@ -138,5 +173,7 @@ body {
 }
 
 .animate-logo-glow {
-  animation: logo-glow 3.5s infinite ease-in-out;
+  animation: 
+    logo-entrance 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+    logo-glow 3.5s infinite ease-in-out 1.5s;
 }
