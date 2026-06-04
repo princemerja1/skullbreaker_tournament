@@ -150,7 +150,18 @@ export async function getAdminTeams() {
     .select(`
       *,
       players ( player_name, bgmi_id, is_substitute ),
-      leaderboard ( kills, placement_points, total_points, rank )
+      leaderboard (
+        r1_kills,
+        r1_rank,
+        r2_kills,
+        r2_rank,
+        r3_kills,
+        r3_rank,
+        total_kills,
+        total_placement,
+        total_points,
+        rank
+      )
     `)
     .eq("payment_status", "paid")
     .order("created_at", { ascending: true });
