@@ -50,7 +50,7 @@ export default async function HomePage() {
         )}
         
         <div className="relative mx-auto max-w-6xl px-4 flex flex-col items-center text-center">
-          <div className="mb-6 animate-pulse-glow rounded-full p-2 border border-brand/20 bg-black/60">
+          <div className="mb-6 animate-pulse-glow">
             <SkullbreakerLogo
               href={null}
               showWordmark={false}
