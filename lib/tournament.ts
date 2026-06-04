@@ -1,0 +1,112 @@
+import { createServiceClient } from "@/lib/supabase/server";
+import type { LeaderboardEntry, Settings, Team } from "@/types";
+
+export async function getSettings(): Promise<Settings> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from("settings")
+    .select("*")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .single();
+
+  if (error || !data) {
+    return {
+      id: "default",
+      tournament_name: "BGMI Squad Tournament",
+      entry_fee: 30,
+      max_teams: 16,
+      tournament_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      banner_url: null,
+      tournament_status: "open",
+      updated_at: new Date().toISOString(),
+    };
+  }
+  return data as Settings;
+}
+
+export async function getConfirmedTeamCount(): Promise<number> {
+  const supabase = createServiceClient();
+  const { count, error } = await supabase
+    .from("teams")
+    .select("*", { count: "exact", head: true })
+    .eq("payment_status", "paid");
+
+  if (error) return 0;
+  return count ?? 0;
+}
+
+export async function getPublicTeams(): Promise<Pick<Team, "id" | "team_name" | "logo_url">[]> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from("teams")
+    .select("id, team_name, logo_url")
+    .eq("payment_status", "paid")
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
+  return data;
+}
+
+export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from("leaderboard")
+    .select(`
+      id,
+      team_id,
+      kills,
+      placement_points,
+      total_points,
+      rank,
+      teams ( team_name, logo_url )
+    `)
+    .order("total_points", { ascending: false })
+    .order("kills", { ascending: false });
+
+  if (error || !data) return [];
+
+  return data.map((row) => {
+    const teams = row.teams as { team_name: string; logo_url: string } | { team_name: string; logo_url: string }[] | null;
+    const team = Array.isArray(teams) ? teams[0] : teams;
+    return {
+      id: row.id,
+      team_id: row.team_id,
+      kills: row.kills,
+      placement_points: row.placement_points,
+      total_points: row.total_points,
+      rank: row.rank,
+      team: team
+        ? { team_name: team.team_name, logo_url: team.logo_url }
+        : undefined,
+    };
+  });
+}
+
+export async function isTeamNameTaken(teamName: string): Promise<boolean> {
+  const supabase = createServiceClient();
+  const normalized = teamName.trim().toLowerCase();
+
+  const { data: teams } = await supabase
+    .from("teams")
+    .select("team_name")
+    .ilike("team_name", teamName.trim());
+
+  if (teams && teams.length > 0) return true;
+
+  const { data: pending } = await supabase
+    .from("pending_registrations")
+    .select("team_name")
+    .gt("expires_at", new Date().toISOString());
+
+  if (!pending) return false;
+  return pending.some(
+    (p) => p.team_name.trim().toLowerCase() === normalized
+  );
+}
+
+export async function hasAvailableSlots(): Promise<boolean> {
+  const settings = await getSettings();
+  const count = await getConfirmedTeamCount();
+  return count < settings.max_teams && settings.tournament_status === "open";
+}
