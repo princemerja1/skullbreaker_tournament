@@ -14,10 +14,13 @@ export default async function SecretAdminPage() {
     redirect("/secret-admin/login");
   }
 
-  const settings = await getSettings();
-  const teams = await getAdminTeams();
-  const registeredCount = await getConfirmedTeamCount();
+  const [settings, teams] = await Promise.all([
+    getSettings(),
+    getAdminTeams(),
+  ]);
+  const registeredCount = teams.length;
   const totalRevenue = registeredCount * settings.entry_fee;
+
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">

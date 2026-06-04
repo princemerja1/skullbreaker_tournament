@@ -1,11 +1,15 @@
 import { RegistrationForm } from "@/components/register/registration-form";
-import { getSettings, hasAvailableSlots } from "@/lib/tournament";
+import { getSettings, getConfirmedTeamCount } from "@/lib/tournament";
 
 export const dynamic = "force-dynamic";
 
 export default async function RegisterPage() {
-  const settings = await getSettings();
-  const slotsAvailable = await hasAvailableSlots();
+  const [settings, registered] = await Promise.all([
+    getSettings(),
+    getConfirmedTeamCount(),
+  ]);
+  const slotsAvailable = registered < settings.max_teams && settings.tournament_status === "open";
+
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">

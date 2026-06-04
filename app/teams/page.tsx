@@ -4,8 +4,11 @@ import { getPublicTeams, getSettings } from "@/lib/tournament";
 export const dynamic = "force-dynamic";
 
 export default async function TeamsPage() {
-  const teams = await getPublicTeams();
-  const settings = await getSettings();
+  const [teams, settings] = await Promise.all([
+    getPublicTeams(),
+    getSettings(),
+  ]);
+
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">

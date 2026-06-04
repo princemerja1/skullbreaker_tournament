@@ -22,10 +22,13 @@ const prizes = [
 ];
 
 export default async function HomePage() {
-  const settings = await getSettings();
-  const registered = await getConfirmedTeamCount();
+  const [settings, registered] = await Promise.all([
+    getSettings(),
+    getConfirmedTeamCount(),
+  ]);
   const slotsLeft = Math.max(0, settings.max_teams - registered);
-  const open = await hasAvailableSlots();
+  const open = registered < settings.max_teams && settings.tournament_status === "open";
+
 
   return (
     <div className="hero-gradient grid-pattern">

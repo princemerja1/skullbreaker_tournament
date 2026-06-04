@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { registrationFormSchema } from "@/lib/validators";
 import { getRazorpayInstance } from "@/lib/razorpay";
-import { createPhonePePayment } from "@/lib/phonepe";
 import { createServiceClient } from "@/lib/supabase/server";
-import { getSettings, hasAvailableSlots, isTeamNameTaken } from "@/lib/tournament";
+import { getSettings, getConfirmedTeamCount, isTeamNameTaken } from "@/lib/tournament";
 import { uploadTeamLogo } from "@/lib/registration";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { formatIndianPhone } from "@/lib/utils";
@@ -37,19 +36,24 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data;
-    const settings = await getSettings();
+    const [settings, registered, nameTaken] = await Promise.all([
+      getSettings(),
+      getConfirmedTeamCount(),
+      isTeamNameTaken(data.team_name),
+    ]);
 
     if (settings.tournament_status !== "open") {
       return NextResponse.json({ error: "Registration is closed" }, { status: 403 });
     }
 
-    if (!(await hasAvailableSlots())) {
+    if (registered >= settings.max_teams) {
       return NextResponse.json({ error: "All team slots are filled" }, { status: 403 });
     }
 
-    if (await isTeamNameTaken(data.team_name)) {
+    if (nameTaken) {
       return NextResponse.json({ error: "Team name already taken" }, { status: 409 });
     }
+
 
     const logoResult = await uploadTeamLogo(logo, "pending");
     if ("error" in logoResult) {
@@ -70,7 +74,6 @@ export async function POST(request: Request) {
       });
     }
 
-    const gateway = data.gateway || "razorpay";
     const payload: RegistrationPayload = {
       team_name: data.team_name.trim(),
       logo_url: logoResult.url,
@@ -78,51 +81,22 @@ export async function POST(request: Request) {
       captain_bgmi_id: data.captain_bgmi_id.trim(),
       whatsapp: formatIndianPhone(data.whatsapp),
       players,
-      gateway,
     };
 
     const amountPaise = settings.entry_fee * 100;
-    let orderId = "";
-    let redirectUrl = "";
-    let razorpayAmount = 0;
-    let razorpayCurrency = "INR";
-
-    if (gateway === "phonepe") {
-      const transactionId = `TXN${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
-      const phonepeRes = await createPhonePePayment(
-        amountPaise,
-        transactionId,
-        payload.team_name,
-        payload.whatsapp
-      );
-
-      if (!phonepeRes.success || !phonepeRes.url) {
-        return NextResponse.json(
-          { error: phonepeRes.error || "Failed to create PhonePe payment" },
-          { status: 500 }
-        );
-      }
-
-      orderId = transactionId;
-      redirectUrl = phonepeRes.url;
-    } else {
-      const razorpay = getRazorpayInstance();
-      const order = await razorpay.orders.create({
-        amount: amountPaise,
-        currency: "INR",
-        receipt: `reg_${Date.now()}`,
-        notes: {
-          team_name: payload.team_name,
-        },
-      });
-      orderId = order.id;
-      razorpayAmount = order.amount;
-      razorpayCurrency = order.currency;
-    }
+    const razorpay = getRazorpayInstance();
+    const order = await razorpay.orders.create({
+      amount: amountPaise,
+      currency: "INR",
+      receipt: `reg_${Date.now()}`,
+      notes: {
+        team_name: payload.team_name,
+      },
+    });
 
     const supabase = createServiceClient();
     const { error: pendingError } = await supabase.from("pending_registrations").insert({
-      razorpay_order_id: orderId,
+      razorpay_order_id: order.id,
       team_name: payload.team_name,
       payload,
       logo_url: logoResult.url,
@@ -135,19 +109,10 @@ export async function POST(request: Request) {
       );
     }
 
-    if (gateway === "phonepe") {
-      return NextResponse.json({
-        gateway: "phonepe",
-        url: redirectUrl,
-        orderId,
-      });
-    }
-
     return NextResponse.json({
-      gateway: "razorpay",
-      orderId,
-      amount: razorpayAmount,
-      currency: razorpayCurrency,
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
     });
   } catch (err) {
     console.error("create-order:", err);

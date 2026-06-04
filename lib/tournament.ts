@@ -87,26 +87,30 @@ export async function isTeamNameTaken(teamName: string): Promise<boolean> {
   const supabase = createServiceClient();
   const normalized = teamName.trim().toLowerCase();
 
-  const { data: teams } = await supabase
-    .from("teams")
-    .select("team_name")
-    .ilike("team_name", teamName.trim());
+  const [teamsResult, pendingResult] = await Promise.all([
+    supabase
+      .from("teams")
+      .select("team_name")
+      .ilike("team_name", teamName.trim()),
+    supabase
+      .from("pending_registrations")
+      .select("team_name")
+      .gt("expires_at", new Date().toISOString())
+  ]);
 
-  if (teams && teams.length > 0) return true;
+  if (teamsResult.data && teamsResult.data.length > 0) return true;
 
-  const { data: pending } = await supabase
-    .from("pending_registrations")
-    .select("team_name")
-    .gt("expires_at", new Date().toISOString());
-
-  if (!pending) return false;
-  return pending.some(
+  if (!pendingResult.data) return false;
+  return pendingResult.data.some(
     (p) => p.team_name.trim().toLowerCase() === normalized
   );
 }
 
 export async function hasAvailableSlots(): Promise<boolean> {
-  const settings = await getSettings();
-  const count = await getConfirmedTeamCount();
+  const [settings, count] = await Promise.all([
+    getSettings(),
+    getConfirmedTeamCount()
+  ]);
   return count < settings.max_teams && settings.tournament_status === "open";
 }
+
