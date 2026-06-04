@@ -307,16 +307,16 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
       )}
 
       {/* Main Overlay Frame Wrapper (Stretched to take 100% of available viewport heights without scrollbars) */}
-      <div className={`flex-1 rounded-3xl p-8 sm:p-10 border-2 border-red-800/40 flex flex-col justify-between relative z-10 w-full max-w-[2400px] h-full mx-auto overflow-hidden ${getOverlayCardClass()}`}>
+      <div className={`flex-1 rounded-3xl p-8 sm:p-10 border-2 flex flex-col justify-between relative z-10 w-full max-w-[2400px] h-full mx-auto overflow-hidden animate-border-pulse ${getOverlayCardClass()}`}>
         
         {/* Top Banner overlay container */}
         <div className="flex items-center justify-between border-b border-red-950/40 pb-6 mb-6">
-          {/* Left: Brand/Skullbreaker Logo (Larger esports branding) */}
-          <div className="flex items-center gap-4">
+          {/* Left: Brand/Skullbreaker Logo (Larger esports branding with pulsing glow) */}
+          <div className="flex items-center gap-4 animate-logo-glow">
             <SkullbreakerLogo
               href={null}
               showWordmark
-              imageClassName="h-16 sm:h-24 w-auto drop-shadow-[0_0_20px_rgba(220,38,38,0.75)] scale-110"
+              imageClassName="h-16 sm:h-24 w-auto"
               priority
             />
           </div>
