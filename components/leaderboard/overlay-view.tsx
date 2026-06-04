@@ -311,12 +311,12 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
         
         {/* Top Banner overlay container */}
         <div className="flex items-center justify-between border-b border-red-950/40 pb-6 mb-6">
-          {/* Left: Brand/Skullbreaker Logo */}
+          {/* Left: Brand/Skullbreaker Logo (Larger esports branding) */}
           <div className="flex items-center gap-4">
             <SkullbreakerLogo
               href={null}
               showWordmark
-              imageClassName="h-12 sm:h-16 w-auto drop-shadow-[0_0_15px_rgba(220,38,38,0.6)]"
+              imageClassName="h-16 sm:h-24 w-auto drop-shadow-[0_0_20px_rgba(220,38,38,0.75)] scale-110"
               priority
             />
           </div>
