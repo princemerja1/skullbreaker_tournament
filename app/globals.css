@@ -96,4 +96,17 @@ body {
   background-size: 4px 4px;
   pointer-events: none;
 }
+@keyframes slide-in-row {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
 
+.animate-slide-in-row {
+  animation: slide-in-row 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
