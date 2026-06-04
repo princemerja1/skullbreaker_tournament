@@ -63,9 +63,6 @@ export default async function LeaderboardPage() {
                           src={entry.team.logo_url}
                           alt={entry.team.team_name}
                           className="h-6 w-6 rounded-full object-cover border border-zinc-800 bg-zinc-900"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = "none";
-                          }}
                         />
                       ) : null}
                       <span>{entry.team?.team_name ?? "—"}</span>
