@@ -179,3 +179,47 @@ body {
     logo-entrance 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards,
     logo-glow 3.5s infinite ease-in-out 1.5s;
 }
+
+@keyframes podium-rise {
+  0% {
+    transform: translateY(320px) scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-podium-rise-4 {
+  opacity: 0;
+  animation: podium-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-podium-rise-3 {
+  opacity: 0;
+  animation: podium-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.4s;
+}
+
+.animate-podium-rise-2 {
+  opacity: 0;
+  animation: podium-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.8s;
+}
+
+@keyframes champion-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(234, 179, 8, 0.15);
+    border-color: rgba(234, 179, 8, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 45px rgba(234, 179, 8, 0.55);
+    border-color: rgba(234, 179, 8, 0.95);
+  }
+}
+
+.animate-podium-rise-1 {
+  opacity: 0;
+  animation: 
+    podium-rise 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards 1.2s,
+    champion-glow 3s infinite ease-in-out 2.6s;
+}
