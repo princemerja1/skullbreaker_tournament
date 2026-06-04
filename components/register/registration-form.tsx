@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -56,6 +56,13 @@ export function RegistrationForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    const errorParam = new URLSearchParams(window.location.search).get("error");
+    if (errorParam) {
+      setSubmitError(errorParam);
+    }
+  }, []);
+
   const {
     register,
     handleSubmit,
@@ -71,6 +78,7 @@ export function RegistrationForm({
       ],
       substitute_name: "",
       substitute_bgmi_id: "",
+      gateway: "razorpay",
     },
   });
 
@@ -117,6 +125,16 @@ export function RegistrationForm({
       if (!orderRes.ok) {
         setSubmitError(orderJson.error ?? "Failed to create payment order");
         setIsSubmitting(false);
+        return;
+      }
+
+      if (orderJson.gateway === "phonepe") {
+        if (orderJson.url) {
+          window.location.href = orderJson.url;
+        } else {
+          setSubmitError("Failed to retrieve PhonePe checkout URL");
+          setIsSubmitting(false);
+        }
         return;
       }
 
@@ -271,6 +289,44 @@ export function RegistrationForm({
             </div>
             {errors.players?.message && (
               <p className="text-sm text-red-400">{String(errors.players.message)}</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Payment Method</CardTitle>
+            <CardDescription>Choose how you want to pay</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <label className="flex-1 flex items-center gap-3 rounded-lg border border-zinc-800 p-4 hover:border-brand/50 cursor-pointer transition [&:has(:checked)]:border-brand [&:has(:checked)]:bg-brand/5">
+                <input
+                  type="radio"
+                  value="razorpay"
+                  {...register("gateway")}
+                  className="h-4 w-4 accent-brand"
+                />
+                <div className="text-left">
+                  <p className="font-semibold text-white text-sm">Razorpay</p>
+                  <p className="text-xs text-zinc-500">UPI, Cards, NetBanking</p>
+                </div>
+              </label>
+              <label className="flex-1 flex items-center gap-3 rounded-lg border border-zinc-800 p-4 hover:border-brand/50 cursor-pointer transition [&:has(:checked)]:border-brand [&:has(:checked)]:bg-brand/5">
+                <input
+                  type="radio"
+                  value="phonepe"
+                  {...register("gateway")}
+                  className="h-4 w-4 accent-brand"
+                />
+                <div className="text-left">
+                  <p className="font-semibold text-white text-sm">PhonePe</p>
+                  <p className="text-xs text-zinc-500">PhonePe App, UPI</p>
+                </div>
+              </label>
+            </div>
+            {errors.gateway && (
+              <p className="mt-2 text-sm text-red-400">{errors.gateway.message}</p>
             )}
           </CardContent>
         </Card>

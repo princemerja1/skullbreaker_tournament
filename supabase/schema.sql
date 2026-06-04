@@ -31,6 +31,7 @@ CREATE TABLE teams (
   payment_status TEXT NOT NULL DEFAULT 'paid' CHECK (payment_status IN ('pending', 'paid', 'failed')),
   payment_id TEXT,
   razorpay_order_id TEXT UNIQUE,
+  payment_gateway TEXT NOT NULL DEFAULT 'razorpay' CHECK (payment_gateway IN ('razorpay', 'phonepe')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

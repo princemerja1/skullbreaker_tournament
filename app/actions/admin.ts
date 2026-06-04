@@ -149,6 +149,7 @@ export async function exportTeamsCsv(): Promise<string> {
     "captain_name",
     "captain_bgmi_id",
     "whatsapp",
+    "payment_gateway",
     "payment_id",
     "created_at",
   ];
@@ -159,6 +160,7 @@ export async function exportTeamsCsv(): Promise<string> {
       t.captain_name,
       t.captain_bgmi_id,
       t.whatsapp,
+      t.payment_gateway,
       t.payment_id ?? "",
       t.created_at,
     ]

@@ -33,6 +33,7 @@ export const registrationFormSchema = z.object({
     .length(4, "Exactly 4 main players required"),
   substitute_name: z.string().max(50).optional().or(z.literal("")),
   substitute_bgmi_id: z.string().optional().or(z.literal("")),
+  gateway: z.enum(["razorpay", "phonepe"]),
 }).superRefine((data, ctx) => {
   const hasSubName = !!data.substitute_name?.trim();
   const hasSubId = !!data.substitute_bgmi_id?.trim();

@@ -23,6 +23,7 @@ export interface Team {
   payment_status: PaymentStatus;
   payment_id: string | null;
   razorpay_order_id: string | null;
+  payment_gateway: "razorpay" | "phonepe";
   created_at: string;
 }
 
@@ -55,6 +56,7 @@ export interface RegistrationPayload {
     bgmi_id: string;
     is_substitute: boolean;
   }[];
+  gateway?: "razorpay" | "phonepe";
 }
 
 export interface PendingRegistration {

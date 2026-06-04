@@ -185,6 +185,7 @@ export function AdminDashboard({
                 <th className="py-2 pr-4">Team</th>
                 <th className="py-2 pr-4">Captain</th>
                 <th className="py-2 pr-4">WhatsApp</th>
+                <th className="py-2 pr-4">Gateway</th>
                 <th className="py-2 pr-4">Actions</th>
               </tr>
             </thead>
@@ -197,6 +198,7 @@ export function AdminDashboard({
                   <td className="py-3 pr-4">{team.team_name}</td>
                   <td className="py-3 pr-4">{team.captain_name}</td>
                   <td className="py-3 pr-4">{team.whatsapp}</td>
+                  <td className="py-3 pr-4 capitalize text-zinc-400">{team.payment_gateway}</td>
                   <td className="py-3">
                     <Button
                       type="button"
