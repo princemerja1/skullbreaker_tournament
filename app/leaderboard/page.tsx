@@ -1,4 +1,5 @@
 import { getLeaderboard } from "@/lib/tournament";
+import { formatRank, getPlacementPoints } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export default async function LeaderboardPage() {
       <div className="mb-8 text-center">
         <h1 className="text-3xl font-bold text-brand">Tournament Leaderboard</h1>
         <p className="mt-2 text-zinc-400">
-          Scores across all 3 rounds. Tied ranks resolved by recent match WWCD, position points, and kills.
+          Scores are automatically calculated based on the standard 16-Team Match Point System.
         </p>
       </div>
       <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950/20">
@@ -29,13 +30,13 @@ export default async function LeaderboardPage() {
               <th></th>
               <th></th>
               <th className="px-2 py-1.5 text-center border-l border-zinc-800/80">Kills</th>
-              <th className="px-2 py-1.5 text-center">Place</th>
+              <th className="px-2 py-1.5 text-center">Rank</th>
               <th className="px-2 py-1.5 text-center border-l border-zinc-800/80">Kills</th>
-              <th className="px-2 py-1.5 text-center">Place</th>
+              <th className="px-2 py-1.5 text-center">Rank</th>
               <th className="px-2 py-1.5 text-center border-l border-zinc-800/80">Kills</th>
-              <th className="px-2 py-1.5 text-center">Place</th>
+              <th className="px-2 py-1.5 text-center">Rank</th>
               <th className="px-2 py-1.5 text-center border-l border-zinc-800/80">Kills</th>
-              <th className="px-2 py-1.5 text-center">Place</th>
+              <th className="px-2 py-1.5 text-center">Place Pts</th>
               <th className="px-4 py-1.5 text-right border-l border-zinc-800/80"></th>
             </tr>
           </thead>
@@ -73,15 +74,48 @@ export default async function LeaderboardPage() {
 
                   {/* R1 */}
                   <td className="px-2 py-3 text-center text-zinc-400 border-l border-zinc-800/50">{entry.r1_kills}</td>
-                  <td className="px-2 py-3 text-center text-zinc-400">{entry.r1_placement}</td>
+                  <td className="px-2 py-3 text-center text-zinc-300">
+                    {entry.r1_rank > 0 ? (
+                      <span>
+                        {formatRank(entry.r1_rank)}
+                        <span className="text-[10px] text-zinc-500 ml-1">
+                          ({getPlacementPoints(entry.r1_rank)})
+                        </span>
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
 
                   {/* R2 */}
                   <td className="px-2 py-3 text-center text-zinc-400 border-l border-zinc-800/50">{entry.r2_kills}</td>
-                  <td className="px-2 py-3 text-center text-zinc-400">{entry.r2_placement}</td>
+                  <td className="px-2 py-3 text-center text-zinc-300">
+                    {entry.r2_rank > 0 ? (
+                      <span>
+                        {formatRank(entry.r2_rank)}
+                        <span className="text-[10px] text-zinc-500 ml-1">
+                          ({getPlacementPoints(entry.r2_rank)})
+                        </span>
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
 
                   {/* R3 */}
                   <td className="px-2 py-3 text-center text-zinc-400 border-l border-zinc-800/50">{entry.r3_kills}</td>
-                  <td className="px-2 py-3 text-center text-zinc-400">{entry.r3_placement}</td>
+                  <td className="px-2 py-3 text-center text-zinc-300">
+                    {entry.r3_rank > 0 ? (
+                      <span>
+                        {formatRank(entry.r3_rank)}
+                        <span className="text-[10px] text-zinc-500 ml-1">
+                          ({getPlacementPoints(entry.r3_rank)})
+                        </span>
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
 
                   {/* Totals */}
                   <td className="px-2 py-3 text-center text-zinc-300 font-medium border-l border-zinc-800/50">{entry.total_kills}</td>

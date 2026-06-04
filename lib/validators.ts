@@ -73,11 +73,11 @@ export type RegistrationFormInput = z.infer<typeof registrationFormSchema>;
 export const leaderboardUpdateSchema = z.object({
   team_id: z.string().uuid(),
   r1_kills: z.coerce.number().int().min(0).max(999),
-  r1_placement: z.coerce.number().int().min(0).max(999),
+  r1_rank: z.coerce.number().int().min(0).max(16),
   r2_kills: z.coerce.number().int().min(0).max(999),
-  r2_placement: z.coerce.number().int().min(0).max(999),
+  r2_rank: z.coerce.number().int().min(0).max(16),
   r3_kills: z.coerce.number().int().min(0).max(999),
-  r3_placement: z.coerce.number().int().min(0).max(999),
+  r3_rank: z.coerce.number().int().min(0).max(16),
 });
 
 export const settingsUpdateSchema = z.object({

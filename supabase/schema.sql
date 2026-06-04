@@ -54,11 +54,11 @@ CREATE TABLE leaderboard (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   team_id UUID UNIQUE NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
   r1_kills INTEGER NOT NULL DEFAULT 0,
-  r1_placement INTEGER NOT NULL DEFAULT 0,
+  r1_rank INTEGER NOT NULL DEFAULT 0,
   r2_kills INTEGER NOT NULL DEFAULT 0,
-  r2_placement INTEGER NOT NULL DEFAULT 0,
+  r2_rank INTEGER NOT NULL DEFAULT 0,
   r3_kills INTEGER NOT NULL DEFAULT 0,
-  r3_placement INTEGER NOT NULL DEFAULT 0,
+  r3_rank INTEGER NOT NULL DEFAULT 0,
   total_kills INTEGER NOT NULL DEFAULT 0,
   total_placement INTEGER NOT NULL DEFAULT 0,
   total_points INTEGER NOT NULL DEFAULT 0,
@@ -101,9 +101,9 @@ BEGIN
   IF NEW.payment_status = 'paid' THEN
     INSERT INTO leaderboard (
       team_id,
-      r1_kills, r1_placement,
-      r2_kills, r2_placement,
-      r3_kills, r3_placement,
+      r1_kills, r1_rank,
+      r2_kills, r2_rank,
+      r3_kills, r3_rank,
       total_kills, total_placement, total_points
     )
     VALUES (NEW.id, 0, 0, 0, 0, 0, 0, 0, 0, 0)

@@ -38,11 +38,11 @@ export interface LeaderboardEntry {
   id: string;
   team_id: string;
   r1_kills: number;
-  r1_placement: number;
+  r1_rank: number;
   r2_kills: number;
-  r2_placement: number;
+  r2_rank: number;
   r3_kills: number;
-  r3_placement: number;
+  r3_rank: number;
   total_kills: number;
   total_placement: number;
   total_points: number;

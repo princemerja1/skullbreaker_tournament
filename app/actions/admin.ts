@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth";
 import { recalculateRanks } from "@/lib/leaderboard";
 import { adminLoginSchema, leaderboardUpdateSchema, settingsUpdateSchema } from "@/lib/validators";
+import { getPlacementPoints } from "@/lib/utils";
 
 export async function adminLogin(
   formData: FormData
@@ -54,17 +55,22 @@ export async function updateLeaderboardScore(formData: FormData) {
   const parsed = leaderboardUpdateSchema.safeParse({
     team_id: formData.get("team_id"),
     r1_kills: formData.get("r1_kills"),
-    r1_placement: formData.get("r1_placement"),
+    r1_rank: formData.get("r1_rank"),
     r2_kills: formData.get("r2_kills"),
-    r2_placement: formData.get("r2_placement"),
+    r2_rank: formData.get("r2_rank"),
     r3_kills: formData.get("r3_kills"),
-    r3_placement: formData.get("r3_placement"),
+    r3_rank: formData.get("r3_rank"),
   });
   if (!parsed.success) {
     return { error: "Invalid score data" };
   }
 
-  const { team_id, r1_kills, r1_placement, r2_kills, r2_placement, r3_kills, r3_placement } = parsed.data;
+  const { team_id, r1_kills, r1_rank, r2_kills, r2_rank, r3_kills, r3_rank } = parsed.data;
+  
+  const r1_placement = getPlacementPoints(r1_rank);
+  const r2_placement = getPlacementPoints(r2_rank);
+  const r3_placement = getPlacementPoints(r3_rank);
+
   const total_kills = r1_kills + r2_kills + r3_kills;
   const total_placement = r1_placement + r2_placement + r3_placement;
   const total_points = total_kills + total_placement;
@@ -75,11 +81,11 @@ export async function updateLeaderboardScore(formData: FormData) {
     .from("leaderboard")
     .update({
       r1_kills,
-      r1_placement,
+      r1_rank,
       r2_kills,
-      r2_placement,
+      r2_rank,
       r3_kills,
-      r3_placement,
+      r3_rank,
       total_kills,
       total_placement,
       total_points,

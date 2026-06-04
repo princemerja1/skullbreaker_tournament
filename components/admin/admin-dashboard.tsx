@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getPlacementPoints } from "@/lib/utils";
 import type { Settings, Team } from "@/types";
 import { Download, LogOut, Search, Trash2 } from "lucide-react";
 
@@ -20,22 +20,22 @@ interface AdminTeam extends Team {
   players?: { player_name: string; bgmi_id: string; is_substitute: boolean }[];
   leaderboard?: {
     r1_kills: number;
-    r1_placement: number;
+    r1_rank: number;
     r2_kills: number;
-    r2_placement: number;
+    r2_rank: number;
     r3_kills: number;
-    r3_placement: number;
+    r3_rank: number;
     total_kills: number;
     total_placement: number;
     total_points: number;
     rank: number | null;
   } | {
     r1_kills: number;
-    r1_placement: number;
+    r1_rank: number;
     r2_kills: number;
-    r2_placement: number;
+    r2_rank: number;
     r3_kills: number;
-    r3_placement: number;
+    r3_rank: number;
     total_kills: number;
     total_placement: number;
     total_points: number;
@@ -265,13 +265,24 @@ export function AdminDashboard({
                   <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
                     <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 1</span>
                     <div className="flex gap-2">
-                      <div className="flex-1">
+                      <div className="flex-[2_2_0%]">
                         <Label className="text-[9px] text-zinc-400">Kills</Label>
-                        <Input name="r1_kills" type="number" defaultValue={lb?.r1_kills ?? 0} className="h-8 w-full text-xs" />
+                        <Input name="r1_kills" type="number" defaultValue={lb?.r1_kills ?? 0} className="h-8 w-full text-xs px-2" />
                       </div>
-                      <div className="flex-1">
-                        <Label className="text-[9px] text-zinc-400">Place</Label>
-                        <Input name="r1_placement" type="number" defaultValue={lb?.r1_placement ?? 0} className="h-8 w-full text-xs" />
+                      <div className="flex-[3_3_0%]">
+                        <Label className="text-[9px] text-zinc-400">Rank</Label>
+                        <select
+                          name="r1_rank"
+                          defaultValue={lb?.r1_rank ?? 0}
+                          className="flex h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-1 text-xs text-white"
+                        >
+                          <option value={0}>None</option>
+                          {Array.from({ length: 16 }, (_, i) => i + 1).map((r) => (
+                            <option key={r} value={r}>
+                              #{r} ({getPlacementPoints(r)} pt)
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>
@@ -280,13 +291,24 @@ export function AdminDashboard({
                   <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
                     <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 2</span>
                     <div className="flex gap-2">
-                      <div className="flex-1">
+                      <div className="flex-[2_2_0%]">
                         <Label className="text-[9px] text-zinc-400">Kills</Label>
-                        <Input name="r2_kills" type="number" defaultValue={lb?.r2_kills ?? 0} className="h-8 w-full text-xs" />
+                        <Input name="r2_kills" type="number" defaultValue={lb?.r2_kills ?? 0} className="h-8 w-full text-xs px-2" />
                       </div>
-                      <div className="flex-1">
-                        <Label className="text-[9px] text-zinc-400">Place</Label>
-                        <Input name="r2_placement" type="number" defaultValue={lb?.r2_placement ?? 0} className="h-8 w-full text-xs" />
+                      <div className="flex-[3_3_0%]">
+                        <Label className="text-[9px] text-zinc-400">Rank</Label>
+                        <select
+                          name="r2_rank"
+                          defaultValue={lb?.r2_rank ?? 0}
+                          className="flex h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-1 text-xs text-white"
+                        >
+                          <option value={0}>None</option>
+                          {Array.from({ length: 16 }, (_, i) => i + 1).map((r) => (
+                            <option key={r} value={r}>
+                              #{r} ({getPlacementPoints(r)} pt)
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>
@@ -295,13 +317,24 @@ export function AdminDashboard({
                   <div className="rounded border border-zinc-900 bg-zinc-950/40 p-2 space-y-1">
                     <span className="text-[10px] uppercase font-bold text-zinc-500 block">Round 3</span>
                     <div className="flex gap-2">
-                      <div className="flex-1">
+                      <div className="flex-[2_2_0%]">
                         <Label className="text-[9px] text-zinc-400">Kills</Label>
-                        <Input name="r3_kills" type="number" defaultValue={lb?.r3_kills ?? 0} className="h-8 w-full text-xs" />
+                        <Input name="r3_kills" type="number" defaultValue={lb?.r3_kills ?? 0} className="h-8 w-full text-xs px-2" />
                       </div>
-                      <div className="flex-1">
-                        <Label className="text-[9px] text-zinc-400">Place</Label>
-                        <Input name="r3_placement" type="number" defaultValue={lb?.r3_placement ?? 0} className="h-8 w-full text-xs" />
+                      <div className="flex-[3_3_0%]">
+                        <Label className="text-[9px] text-zinc-400">Rank</Label>
+                        <select
+                          name="r3_rank"
+                          defaultValue={lb?.r3_rank ?? 0}
+                          className="flex h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-1 text-xs text-white"
+                        >
+                          <option value={0}>None</option>
+                          {Array.from({ length: 16 }, (_, i) => i + 1).map((r) => (
+                            <option key={r} value={r}>
+                              #{r} ({getPlacementPoints(r)} pt)
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>
