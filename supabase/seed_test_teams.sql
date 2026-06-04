@@ -11,53 +11,53 @@ DECLARE
   t9 UUID; t10 UUID; t11 UUID; t12 UUID; t13 UUID; t14 UUID; t15 UUID; t16 UUID;
 BEGIN
   -- Insert Teams and capture their IDs
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-001', 'Team Soul', 'Mortal', '9876543210', 'paid', 'https://placehold.co/100') RETURNING id INTO t1;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-001', 'Team Soul', 'Mortal', '5123456789', '9876543210', 'paid', 'https://placehold.co/100') RETURNING id INTO t1;
   
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-002', 'GodLike Esports', 'JONATHAN', '9876543211', 'paid', 'https://placehold.co/100') RETURNING id INTO t2;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-002', 'GodLike Esports', 'JONATHAN', '5223456789', '9876543211', 'paid', 'https://placehold.co/100') RETURNING id INTO t2;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-003', 'Global Esports', 'Mavi', '9876543212', 'paid', 'https://placehold.co/100') RETURNING id INTO t3;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-003', 'Global Esports', 'Mavi', '5323456789', '9876543212', 'paid', 'https://placehold.co/100') RETURNING id INTO t3;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-004', 'Team XSpark', 'Scout', '9876543213', 'paid', 'https://placehold.co/100') RETURNING id INTO t4;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-004', 'Team XSpark', 'Scout', '5423456789', '9876543213', 'paid', 'https://placehold.co/100') RETURNING id INTO t4;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-005', 'Orangutan Esports', 'Ash', '9876543214', 'paid', 'https://placehold.co/100') RETURNING id INTO t5;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-005', 'Orangutan Esports', 'Ash', '5523456789', '9876543214', 'paid', 'https://placehold.co/100') RETURNING id INTO t5;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-006', 'Revenant Esports', 'Sensei', '9876543215', 'paid', 'https://placehold.co/100') RETURNING id INTO t6;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-006', 'Revenant Esports', 'Sensei', '5623456789', '9876543215', 'paid', 'https://placehold.co/100') RETURNING id INTO t6;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-007', 'Hydra Esports', 'Dynamo', '9876543216', 'paid', 'https://placehold.co/100') RETURNING id INTO t7;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-007', 'Hydra Esports', 'Dynamo', '5723456789', '9876543216', 'paid', 'https://placehold.co/100') RETURNING id INTO t7;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-008', 'Gods Reign', 'Destro', '9876543217', 'paid', 'https://placehold.co/100') RETURNING id INTO t8;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-008', 'Gods Reign', 'Destro', '5823456789', '9876543217', 'paid', 'https://placehold.co/100') RETURNING id INTO t8;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-009', 'Entity Gaming', 'Saumraj', '9876543218', 'paid', 'https://placehold.co/100') RETURNING id INTO t9;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-009', 'Entity Gaming', 'Saumraj', '5923456789', '9876543218', 'paid', 'https://placehold.co/100') RETURNING id INTO t9;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-010', 'Team 8Bit', 'Goldy', '9876543219', 'paid', 'https://placehold.co/100') RETURNING id INTO t10;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-010', 'Team 8Bit', 'Goldy', '5023456789', '9876543219', 'paid', 'https://placehold.co/100') RETURNING id INTO t10;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-011', 'Blind Esports', 'Spower', '9876543220', 'paid', 'https://placehold.co/100') RETURNING id INTO t11;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-011', 'Blind Esports', 'Spower', '5113456789', '9876543220', 'paid', 'https://placehold.co/100') RETURNING id INTO t11;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-012', 'Enigma Gaming', 'Owais', '9876543221', 'paid', 'https://placehold.co/100') RETURNING id INTO t12;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-012', 'Enigma Gaming', 'Owais', '5223456780', '9876543221', 'paid', 'https://placehold.co/100') RETURNING id INTO t12;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-013', 'Reckoning Esports', 'Punk', '9876543222', 'paid', 'https://placehold.co/100') RETURNING id INTO t13;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-013', 'Reckoning Esports', 'Punk', '5333456789', '9876543222', 'paid', 'https://placehold.co/100') RETURNING id INTO t13;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-014', 'Medusa Gaming', 'Viper', '9876543223', 'paid', 'https://placehold.co/100') RETURNING id INTO t14;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-014', 'Medusa Gaming', 'Viper', '5443456789', '9876543223', 'paid', 'https://placehold.co/100') RETURNING id INTO t14;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-015', 'Maniac Esports', 'Regaltos', '9876543224', 'paid', 'https://placehold.co/100') RETURNING id INTO t15;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-015', 'Maniac Esports', 'Regaltos', '5553456789', '9876543224', 'paid', 'https://placehold.co/100') RETURNING id INTO t15;
 
-  INSERT INTO teams (registration_id, team_name, captain_name, whatsapp, payment_status, logo_url)
-  VALUES ('CTX-BGMI-016', 'Skull Breakers', 'Alpha', '9876543225', 'paid', 'https://placehold.co/100') RETURNING id INTO t16;
+  INSERT INTO teams (registration_id, team_name, captain_name, captain_bgmi_id, whatsapp, payment_status, logo_url)
+  VALUES ('CTX-BGMI-016', 'Skull Breakers', 'Alpha', '5663456789', '9876543225', 'paid', 'https://placehold.co/100') RETURNING id INTO t16;
 
   -- Insert Players for Team 1
   INSERT INTO players (team_id, player_name, bgmi_id) VALUES 
