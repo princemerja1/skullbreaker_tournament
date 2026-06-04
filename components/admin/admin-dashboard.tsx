@@ -91,7 +91,10 @@ export function AdminDashboard({
   });
 
   const [prevTeams, setPrevTeams] = useState(teams);
-  if (teams !== prevTeams) {
+  const teamsChanged = teams.length !== prevTeams.length || 
+    teams.some((t, i) => t.id !== prevTeams[i]?.id);
+
+  if (teamsChanged) {
     setPrevTeams(teams);
     setScores(
       teams.map((team) => {
