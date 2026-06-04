@@ -50,7 +50,7 @@ export interface LeaderboardEntry {
   total_placement: number;
   total_points: number;
   rank: number | null;
-  team?: Pick<Team, "team_name" | "logo_url">;
+  team?: Pick<Team, "team_name" | "logo_url" | "registration_id">;
 }
 
 export interface RegistrationPayload {

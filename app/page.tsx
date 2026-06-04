@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Trophy, Users, Calendar, IndianRupee } from "lucide-react";
+import { Trophy, Users, Calendar, IndianRupee, Skull, Target, Flame, Sparkles, ScrollText, ArrowRight } from "lucide-react";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,17 +8,16 @@ import { CountdownTimer } from "@/components/home/countdown-timer";
 import {
   getSettings,
   getConfirmedTeamCount,
-  hasAvailableSlots,
 } from "@/lib/tournament";
 import { formatCurrency } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 const prizes = [
-  { place: "1st", amount: "₹200" },
-  { place: "2nd", amount: "₹100" },
-  { place: "3rd", amount: "₹50" },
-  { place: "4th", amount: "Free slot in next tournament" },
+  { place: "1st", amount: "₹200", badge: "Champion", icon: Trophy, color: "text-yellow-500 border-yellow-500/30 bg-yellow-500/5" },
+  { place: "2nd", amount: "₹100", badge: "Runner Up", icon: Trophy, color: "text-zinc-300 border-zinc-300/30 bg-zinc-300/5" },
+  { place: "3rd", amount: "₹50", badge: "3rd Place", icon: Trophy, color: "text-amber-600 border-amber-600/30 bg-amber-600/5" },
+  { place: "4th", amount: "Free Entry", badge: "Next Tourney", icon: Sparkles, color: "text-brand border-brand/30 bg-brand/5" },
 ];
 
 export default async function HomePage() {
@@ -28,12 +27,16 @@ export default async function HomePage() {
   ]);
   const slotsLeft = Math.max(0, settings.max_teams - registered);
   const open = registered < settings.max_teams && settings.tournament_status === "open";
-
+  const progressPercent = Math.min(100, (registered / settings.max_teams) * 100);
 
   return (
-    <div className="hero-gradient grid-pattern">
-      <section className="relative overflow-hidden border-b border-red-950/40">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(220,38,38,0.12),transparent_70%)]" />
+    <div className="hero-gradient grid-pattern relative min-h-screen">
+      {/* Background radial ambient glow */}
+      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-brand/5 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute top-1/2 right-1/4 w-[500px] h-[500px] bg-orange-500/[0.03] rounded-full blur-[150px] pointer-events-none" />
+
+      {/* Hero Section */}
+      <section className="relative overflow-hidden border-b border-zinc-900/80 py-16 sm:py-24">
         {settings.banner_url && (
           <div className="absolute inset-0 opacity-15">
             <Image
@@ -45,33 +48,38 @@ export default async function HomePage() {
             />
           </div>
         )}
-        <div className="relative mx-auto max-w-6xl px-4 py-12 sm:py-20">
-          <div className="mb-8 flex justify-center sm:justify-start">
+        
+        <div className="relative mx-auto max-w-6xl px-4 flex flex-col items-center text-center">
+          <div className="mb-6 animate-pulse-glow rounded-full p-2 border border-brand/20 bg-black/60">
             <SkullbreakerLogo
               href={null}
-              showWordmark
-              imageClassName="h-24 w-auto sm:h-32 drop-shadow-[0_0_28px_rgba(220,38,38,0.45)]"
+              showWordmark={false}
+              imageClassName="h-16 w-auto sm:h-20 drop-shadow-[0_0_20px_rgba(220,38,38,0.5)]"
               priority
             />
           </div>
-          <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-silver">
-            Battlegrounds Mobile India
-          </p>
-          <h1 className="text-4xl font-black tracking-tight text-white sm:text-6xl">
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-hover tracking-wider uppercase mb-4">
+            <Flame className="h-3.5 w-3.5 text-brand animate-pulse" />
+            BGMI Competitive Arena
+          </div>
+
+          <h1 className="text-5xl sm:text-8xl font-teko uppercase tracking-widest text-white leading-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
             {settings.tournament_name}
           </h1>
-          <p className="mt-4 max-w-xl text-lg text-zinc-400">
-            Squad tournament — {settings.max_teams} teams, {formatCurrency(settings.entry_fee)} entry.
-            Register now and compete for prizes.
+
+          <p className="mt-4 max-w-xl text-sm sm:text-base text-zinc-400 font-sans tracking-wide">
+            Gear up for the ultimate squad showdown. Compete with top tier teams, climb the leaderboard, and claim the chicken dinner.
           </p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link href={open ? "/register" : "#"}>
-              <Button size="lg" disabled={!open}>
+
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-md px-4">
+            <Link href={open ? "/register" : "#"} className="w-full sm:w-auto">
+              <Button size="lg" className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase hover:scale-[1.02] transition-transform duration-200" disabled={!open}>
                 {open ? "Register Your Team" : "Registration Full"}
               </Button>
             </Link>
-            <Link href="/teams">
-              <Button variant="outline" size="lg">
+            <Link href="/teams" className="w-full sm:w-auto">
+              <Button variant="outline" size="lg" className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase border-zinc-800 hover:bg-zinc-900/60 hover:text-white transition-colors duration-200">
                 View Teams
               </Button>
             </Link>
@@ -79,95 +87,134 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base text-zinc-300">
-                <Users className="h-5 w-5 text-brand" />
-                Registered Teams
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold text-white">
-                {registered} / {settings.max_teams}
+      {/* Stats Section */}
+      <section className="mx-auto max-w-6xl px-4 py-12 relative z-10">
+        <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+          <Card className="bgmi-metallic-card">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Teams</p>
+                <Users className="h-4 w-4 text-brand" />
+              </div>
+              <p className="text-3xl font-bold font-orbitron text-white mt-2">
+                {registered} <span className="text-sm text-zinc-600 font-normal">/ {settings.max_teams}</span>
               </p>
+              {/* Progress Bar */}
+              <div className="mt-3 w-full bg-zinc-900 border border-zinc-800/80 rounded-full h-1.5 overflow-hidden">
+                <div className="bg-gradient-to-r from-brand to-orange-500 h-full rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
+              </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base text-zinc-300">
-                <Trophy className="h-5 w-5 text-brand" />
-                Slots Left
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold text-brand">{slotsLeft}</p>
+
+          <Card className="bgmi-metallic-card">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Slots Left</p>
+                <Target className="h-4 w-4 text-yellow-500" />
+              </div>
+              <p className="text-3xl font-bold font-orbitron text-brand mt-2">{slotsLeft}</p>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2.5">Available Slots</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base text-zinc-300">
-                <IndianRupee className="h-5 w-5 text-brand" />
-                Entry Fee
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold text-white">{formatCurrency(settings.entry_fee)}</p>
-              <p className="text-sm text-zinc-500">per team</p>
+
+          <Card className="bgmi-metallic-card">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Entry Fee</p>
+                <IndianRupee className="h-4 w-4 text-green-500" />
+              </div>
+              <p className="text-3xl font-bold font-orbitron text-white mt-2">{formatCurrency(settings.entry_fee)}</p>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2.5">Per Squad</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base text-zinc-300">
-                <Calendar className="h-5 w-5 text-brand" />
-                Tournament Date
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-lg font-semibold text-white">
+
+          <Card className="bgmi-metallic-card">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Date & Time</p>
+                <Calendar className="h-4 w-4 text-blue-500" />
+              </div>
+              <p className="text-sm font-semibold text-zinc-200 mt-3 font-mono leading-tight">
                 {new Date(settings.tournament_date).toLocaleString("en-IN", {
                   dateStyle: "medium",
                   timeStyle: "short",
                 })}
               </p>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2">IST Schedule</p>
             </CardContent>
           </Card>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <h2 className="mb-6 text-center text-2xl font-bold text-brand">Tournament Starts In</h2>
-        <div className="mx-auto max-w-lg">
-          <CountdownTimer targetDate={settings.tournament_date} />
+      {/* Countdown section */}
+      <section className="mx-auto max-w-6xl px-4 py-8 relative z-10">
+        <div className="rounded-2xl border border-zinc-900/80 bg-zinc-950/40 p-6 sm:p-10 bgmi-metallic-card text-center shadow-xl">
+          <h2 className="text-2xl sm:text-4xl font-teko uppercase tracking-widest text-brand mb-6">Tournament Starts In</h2>
+          <div className="mx-auto max-w-lg">
+            <CountdownTimer targetDate={settings.tournament_date} />
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <h2 className="mb-6 text-2xl font-bold text-white">Prize Pool</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {prizes.map((p) => (
-            <Card key={p.place} className="border-brand/25">
-              <CardContent className="pt-6 text-center">
-                <p className="text-sm text-zinc-500">{p.place} Place</p>
-                <p className="mt-1 text-xl font-bold text-brand">{p.amount}</p>
-              </CardContent>
-            </Card>
-          ))}
+      {/* Prize Pool Section */}
+      <section className="mx-auto max-w-6xl px-4 py-12 relative z-10">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl sm:text-5xl font-teko uppercase tracking-wider text-white">Prize Pool Distribution</h2>
+          <div className="h-0.5 w-16 bg-brand mx-auto mt-2" />
+        </div>
+        <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+          {prizes.map((p) => {
+            const Icon = p.icon;
+            return (
+              <Card key={p.place} className={`bgmi-metallic-card border ${p.color}`}>
+                <CardContent className="pt-6 text-center flex flex-col items-center">
+                  <div className="rounded-full bg-black/40 p-3 border border-zinc-800 mb-3">
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono">{p.badge}</p>
+                  <p className="text-3xl font-bold font-teko text-white uppercase tracking-wide mt-1">{p.place} Place</p>
+                  <p className="mt-1 text-2xl font-bold font-orbitron text-brand-hover">{p.amount}</p>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12 pb-20">
-        <h2 className="mb-4 text-2xl font-bold text-white">Quick Rules</h2>
-        <ul className="list-inside list-disc space-y-2 text-zinc-400">
-          <li>Squad only — 4 main players (+ optional substitute)</li>
-          <li>One player cannot join multiple teams</li>
-          <li>Organizers&apos; decision is final</li>
-          <li>No refunds after registration closes</li>
-        </ul>
-        <Link href="/rules" className="mt-4 inline-block">
-          <Button variant="ghost">Read full rules →</Button>
-        </Link>
+      {/* Quick Rules Section */}
+      <section className="mx-auto max-w-6xl px-4 py-12 pb-24 relative z-10">
+        <div className="rounded-2xl border border-zinc-900 bg-zinc-950/30 p-6 sm:p-8 bgmi-metallic-card">
+          <div className="flex items-center gap-3 mb-6">
+            <ScrollText className="h-6 w-6 text-brand" />
+            <h2 className="text-2xl sm:text-3xl font-teko uppercase tracking-wider text-white">Quick Rules Overview</h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 text-sm text-zinc-400">
+            <div className="flex gap-2">
+              <span className="text-brand font-mono">01.</span>
+              <p>Squad only matches. Every squad must consist of 4 main players (optional 1 substitute player).</p>
+            </div>
+            <div className="flex gap-2">
+              <span className="text-brand font-mono">02.</span>
+              <p>Players must use their registered BGMI IDs. Double team entries for individual players are strictly prohibited.</p>
+            </div>
+            <div className="flex gap-2">
+              <span className="text-brand font-mono">03.</span>
+              <p>Standard competitive settings. Emulator players are strictly blocked from joining the lobby.</p>
+            </div>
+            <div className="flex gap-2">
+              <span className="text-brand font-mono">04.</span>
+              <p>Matches are audited in real-time. Any team caught exploiting bugs or cheating will be banned instantly.</p>
+            </div>
+          </div>
+          <div className="mt-8 pt-6 border-t border-zinc-900 flex justify-end">
+            <Link href="/rules">
+              <Button variant="ghost" className="font-semibold text-xs tracking-wider uppercase hover:text-brand hover:bg-transparent flex items-center gap-1.5">
+                Read Full Rulebook
+                <ArrowRight className="h-4 w-4 text-brand" />
+              </Button>
+            </Link>
+          </div>
+        </div>
       </section>
     </div>
   );

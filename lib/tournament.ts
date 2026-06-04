@@ -68,7 +68,7 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
       total_placement,
       total_points,
       rank,
-      teams ( team_name, logo_url )
+      teams ( team_name, logo_url, registration_id )
     `)
     .order("total_points", { ascending: false })
     .order("total_kills", { ascending: false });
@@ -76,7 +76,7 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   if (error || !data) return [];
 
   return data.map((row: any) => {
-    const teams = row.teams as { team_name: string; logo_url: string } | { team_name: string; logo_url: string }[] | null;
+    const teams = row.teams as { team_name: string; logo_url: string; registration_id: string } | { team_name: string; logo_url: string; registration_id: string }[] | null;
     const team = Array.isArray(teams) ? teams[0] : teams;
     return {
       id: row.id,
@@ -92,7 +92,7 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
       total_points: row.total_points,
       rank: row.rank,
       team: team
-        ? { team_name: team.team_name, logo_url: team.logo_url }
+        ? { team_name: team.team_name, logo_url: team.logo_url, registration_id: team.registration_id }
         : undefined,
     };
   });

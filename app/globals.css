@@ -21,6 +21,8 @@
   --color-card: var(--card);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-orbitron: var(--font-orbitron);
+  --font-teko: var(--font-teko);
 }
 
 body {
@@ -62,3 +64,36 @@ body {
 .glow-brand {
   box-shadow: 0 0 24px var(--brand-glow);
 }
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(220, 38, 38, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba(220, 38, 38, 0.45);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s infinite ease-in-out;
+}
+
+.bgmi-metallic-card {
+  background: linear-gradient(135deg, #070708 0%, #111113 100%);
+  border: 1px solid rgba(220, 38, 38, 0.15);
+  position: relative;
+  overflow: hidden;
+}
+
+.bgmi-metallic-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(rgba(220, 38, 38, 0.02) 50%, transparent 50%), linear-gradient(90deg, rgba(220, 38, 38, 0.02) 50%, transparent 50%);
+  background-size: 4px 4px;
+  pointer-events: none;
+}
+
