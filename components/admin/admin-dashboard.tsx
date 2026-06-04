@@ -314,8 +314,8 @@ export function AdminDashboard({
                 <option value="Vikendi">Vikendi</option>
               </select>
             </div>
-            <div className="flex items-end">
-              <Button type="submit">Save Settings</Button>
+            <div className="flex items-end w-full">
+              <Button type="submit" className="w-full sm:w-auto">Save Settings</Button>
             </div>
           </form>
           {message && <p className="mt-2 text-sm text-zinc-400">{message}</p>}
@@ -323,19 +323,19 @@ export function AdminDashboard({
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <CardTitle>Team Management</CardTitle>
-          <div className="flex gap-2">
-            <div className="relative">
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-auto">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-zinc-500" />
               <Input
                 placeholder="Search teams…"
-                className="pl-8 w-48"
+                className="pl-8 w-full sm:w-48"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <Button type="button" variant="secondary" size="sm" onClick={handleExport}>
+            <Button type="button" variant="secondary" size="sm" onClick={handleExport} className="w-full sm:w-auto">
               <Download className="h-4 w-4" />
               Export CSV
             </Button>
@@ -434,7 +434,7 @@ export function AdminDashboard({
                   <input type="hidden" name={`team_${s.team_id}_r3_rank`} value={s.r3_rank} />
 
                   {/* Team Details */}
-                  <div className="flex items-center gap-3 min-w-[200px] flex-1">
+                  <div className="flex items-center gap-3 w-full lg:w-auto lg:min-w-[200px] lg:flex-1">
                     {s.logo_url ? (
                       <img
                         src={s.logo_url}
@@ -453,7 +453,7 @@ export function AdminDashboard({
                   </div>
 
                   {/* Active Round Controls */}
-                  <div className="flex items-center gap-4 min-w-[280px]">
+                  <div className="flex items-center gap-4 w-full lg:w-auto lg:min-w-[280px]">
                     <div className="flex-1">
                       <Label className="text-[10px] text-zinc-400 font-medium">Kills (R{activeRoundTab})</Label>
                       <Input
@@ -498,7 +498,7 @@ export function AdminDashboard({
                   </div>
 
                   {/* Real-time Summary */}
-                  <div className="flex flex-row items-center justify-between gap-4 lg:flex-col lg:items-end lg:gap-1 min-w-[150px] py-1 border-t border-zinc-900 lg:border-none">
+                  <div className="flex flex-row items-center justify-between gap-4 lg:flex-col lg:items-end lg:gap-1 w-full lg:w-auto lg:min-w-[150px] py-1.5 border-t border-zinc-900 lg:border-none">
                     <div className="text-[11px] text-zinc-400 font-medium">
                       Total Kills: <span className="text-white font-bold">{s.total_kills}</span>
                     </div>
