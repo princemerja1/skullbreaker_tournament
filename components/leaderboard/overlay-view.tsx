@@ -206,10 +206,12 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
                 ? "text-amber-650 font-bold"
                 : "text-zinc-400";
 
+            const globalIndex = startIndexOffset + index;
+
             return (
               <div
                 key={row.id}
-                style={{ animationDelay: `${index * 40}ms` }}
+                style={{ animationDelay: `${globalIndex * 120}ms` }}
                 className="animate-slide-in-row opacity-0 bg-zinc-950/70 border border-zinc-900/60 hover:bg-zinc-900/40 transition-colors flex items-center flex-1 h-full"
               >
                 {/* Rank Column */}
@@ -274,15 +276,22 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
 
           {/* Empty Rows Padding to keep tables aligned */}
           {tableData.length < 8 &&
-            Array.from({ length: 8 - tableData.length }).map((_, i) => (
-              <div key={`empty-${i}`} className="bg-zinc-950/30 border border-zinc-900/60 flex items-center flex-1 h-full">
-                <div className="w-16 text-center text-zinc-700 font-bold font-orbitron">-</div>
-                <div className="flex-1 font-sans text-sm italic text-zinc-650 pl-4">-</div>
-                <div className="w-20 text-center text-zinc-700">-</div>
-                <div className="w-20 text-center text-zinc-700">-</div>
-                <div className="w-24 text-center text-zinc-700 bg-red-950/5 h-full flex items-center justify-center">-</div>
-              </div>
-            ))}
+            Array.from({ length: 8 - tableData.length }).map((_, i) => {
+              const globalIndex = startIndexOffset + tableData.length + i;
+              return (
+                <div
+                  key={`empty-${i}`}
+                  style={{ animationDelay: `${globalIndex * 120}ms` }}
+                  className="animate-slide-in-row opacity-0 bg-zinc-950/30 border border-zinc-900/60 flex items-center flex-1 h-full"
+                >
+                  <div className="w-16 text-center text-zinc-700 font-bold font-orbitron">-</div>
+                  <div className="flex-1 font-sans text-sm italic text-zinc-650 pl-4">-</div>
+                  <div className="w-20 text-center text-zinc-700">-</div>
+                  <div className="w-20 text-center text-zinc-700">-</div>
+                  <div className="w-24 text-center text-zinc-700 bg-red-950/5 h-full flex items-center justify-center">-</div>
+                </div>
+              );
+            })}
         </div>
       </div>
     );
