@@ -50,7 +50,7 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
     };
   }, [theme]);
 
-  // Static prize pool configuration
+  // Static prize pool configuration (Scaled up heights for 2560x1600 viewport)
   const PRIZES = [
     {
       place: 1,
@@ -60,11 +60,11 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
       icon: Trophy,
       bgColor: "bg-gradient-to-b from-yellow-950/20 via-zinc-950/90 to-zinc-950/95",
       borderColor: "border-yellow-500/40",
-      glowColor: "shadow-[0_0_30px_rgba(234,179,8,0.15)]",
+      glowColor: "shadow-[0_0_40px_rgba(234,179,8,0.2)]",
       textColor: "text-yellow-400",
       accentBg: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
       animationClass: "animate-podium-rise-1",
-      heightClass: "h-[580px]",
+      heightClass: "h-[860px]",
     },
     {
       place: 2,
@@ -74,11 +74,11 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
       icon: Trophy,
       bgColor: "bg-gradient-to-b from-zinc-800/10 via-zinc-950/90 to-zinc-950/95",
       borderColor: "border-zinc-400/30",
-      glowColor: "shadow-[0_0_20px_rgba(255,255,255,0.05)]",
+      glowColor: "shadow-[0_0_30px_rgba(255,255,255,0.06)]",
       textColor: "text-zinc-300",
       accentBg: "bg-zinc-400/10 text-zinc-300 border-zinc-400/20",
       animationClass: "animate-podium-rise-2",
-      heightClass: "h-[510px]",
+      heightClass: "h-[760px]",
     },
     {
       place: 3,
@@ -92,7 +92,7 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
       textColor: "text-amber-500",
       accentBg: "bg-amber-600/10 text-amber-500 border-amber-600/20",
       animationClass: "animate-podium-rise-3",
-      heightClass: "h-[450px]",
+      heightClass: "h-[660px]",
     },
     {
       place: 4,
@@ -106,7 +106,7 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
       textColor: "text-red-400",
       accentBg: "bg-red-950/30 text-red-400 border-red-900/20",
       animationClass: "animate-podium-rise-4",
-      heightClass: "h-[390px]",
+      heightClass: "h-[560px]",
     },
   ];
 
@@ -129,7 +129,7 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
 
   return (
     <div
-      className={`fixed inset-0 w-screen h-screen flex flex-col justify-between p-8 sm:p-10 transition-colors duration-300 overflow-hidden ${getThemeClass()}`}
+      className={`fixed inset-0 w-screen h-screen flex flex-col justify-between p-12 transition-colors duration-300 overflow-hidden ${getThemeClass()}`}
     >
       {/* Background Graphic Vignette Accent */}
       {theme === "transparent" && (
@@ -137,39 +137,39 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
       )}
 
       {/* Main Container Frame */}
-      <div className={`flex-1 rounded-3xl p-8 sm:p-10 border-2 flex flex-col justify-between relative z-10 w-full max-w-[2400px] h-full mx-auto overflow-hidden animate-border-pulse ${getOverlayCardClass()}`}>
+      <div className={`flex-1 rounded-[40px] p-12 sm:p-14 border-2 flex flex-col justify-between relative z-10 w-full max-w-[2400px] h-full mx-auto overflow-hidden animate-border-pulse ${getOverlayCardClass()}`}>
         
-        {/* Top Header Section */}
-        <div className="flex items-center justify-between border-b border-red-950/40 pb-6 mb-4">
+        {/* Top Header Section (Enlarged) */}
+        <div className="flex items-center justify-between border-b border-red-950/40 pb-8 mb-6">
           {/* Logo */}
-          <div className="flex items-center gap-4 animate-logo-glow">
+          <div className="flex items-center gap-6 animate-logo-glow">
             <SkullbreakerLogo
               href={null}
               showWordmark
-              imageClassName="h-16 sm:h-24 w-auto"
+              imageClassName="h-24 sm:h-32 w-auto"
               priority
             />
           </div>
 
           {/* Title */}
           <div className="flex flex-col items-center justify-center text-center">
-            <div className="text-4xl sm:text-6xl lg:text-7xl font-teko uppercase font-black tracking-widest text-white leading-none">
+            <div className="text-6xl sm:text-7xl lg:text-8xl font-teko uppercase font-black tracking-widest text-white leading-none">
               {settings.tournament_name}
             </div>
-            <div className="text-lg sm:text-2xl lg:text-3xl font-orbitron font-bold text-yellow-500 uppercase tracking-widest mt-2 flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-yellow-500 animate-pulse" />
+            <div className="text-xl sm:text-3xl lg:text-4xl font-orbitron font-bold text-yellow-500 uppercase tracking-widest mt-3 flex items-center gap-3">
+              <Sparkles className="h-7 w-7 text-yellow-500 animate-pulse" />
               Tournament Winners
-              <Sparkles className="h-5 w-5 text-yellow-500 animate-pulse" />
+              <Sparkles className="h-7 w-7 text-yellow-500 animate-pulse" />
             </div>
           </div>
 
           {/* Right Brand Indicator */}
           <div className="text-right flex flex-col items-end">
-            <div className="flex items-center gap-3 text-sm sm:text-base font-bold text-zinc-300 font-orbitron uppercase tracking-widest bg-red-950/40 border border-red-900/30 px-3.5 py-1.5 rounded-lg">
-              <span className="h-2.5 w-2.5 rounded-full bg-yellow-500 animate-ping" />
+            <div className="flex items-center gap-4 text-base sm:text-lg font-bold text-zinc-300 font-orbitron uppercase tracking-widest bg-red-950/40 border border-red-900/30 px-5 py-2.5 rounded-xl">
+              <span className="h-3.5 w-3.5 rounded-full bg-yellow-500 animate-ping" />
               PRIZE POOL CARD
             </div>
-            <div className="text-xs font-mono text-zinc-500 tracking-widest mt-2 uppercase font-semibold">
+            <div className="text-sm font-mono text-zinc-500 tracking-widest mt-2 uppercase font-semibold">
               CHAMPIONS PODIUM
             </div>
           </div>
@@ -178,7 +178,7 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
         {/* Podium Columns Container */}
         <div 
           key={animTrigger}
-          className="flex-1 flex items-end justify-center gap-8 max-w-[1800px] w-full mx-auto mb-6 px-4"
+          className="flex-1 flex items-end justify-center gap-10 max-w-[2000px] w-full mx-auto mb-8 px-6"
         >
           {PRIZES.map((prize, idx) => {
             const entry = entries[idx];
@@ -187,58 +187,58 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
             return (
               <div
                 key={prize.place}
-                className={`flex-1 ${prize.heightClass} rounded-3xl border-2 ${prize.borderColor} ${prize.bgColor} ${prize.glowColor} ${prize.animationClass} p-8 flex flex-col justify-between relative overflow-hidden transition-all`}
+                className={`flex-1 ${prize.heightClass} rounded-[32px] border-2 ${prize.borderColor} ${prize.bgColor} ${prize.glowColor} ${prize.animationClass} p-10 flex flex-col justify-between relative overflow-hidden transition-all`}
               >
-                {/* Background Rank Watermark */}
-                <div className="absolute -right-6 -top-6 text-[150px] font-teko font-black text-white/5 pointer-events-none select-none">
+                {/* Background Rank Watermark (Larger) */}
+                <div className="absolute -right-8 -top-8 text-[220px] font-teko font-black text-white/5 pointer-events-none select-none">
                   #{prize.place}
                 </div>
 
                 {/* Top Section of Card: Badge & Icon */}
                 <div className="flex justify-between items-start">
-                  <div className={`px-4 py-1.5 rounded-lg font-orbitron font-black text-xs border ${prize.accentBg}`}>
+                  <div className={`px-5 py-2 rounded-xl font-orbitron font-black text-sm border ${prize.accentBg}`}>
                     {prize.badge}
                   </div>
-                  <IconComponent className={`h-8 w-8 ${prize.textColor}`} />
+                  <IconComponent className={`h-10 w-10 ${prize.textColor}`} />
                 </div>
 
                 {/* Middle Section of Card: Team Branding & Stats */}
-                <div className="flex-1 flex flex-col justify-center items-center text-center my-6">
+                <div className="flex-1 flex flex-col justify-center items-center text-center my-8">
                   {entry ? (
                     <>
-                      {/* Team Logo */}
+                      {/* Team Logo (Enlarged) */}
                       {entry.team?.logo_url ? (
                         <img
                           src={entry.team.logo_url}
                           alt={entry.team.team_name}
-                          className="h-20 w-20 rounded-full object-cover border-2 border-zinc-800 bg-zinc-900 shadow-xl mb-4"
+                          className="h-28 w-28 rounded-full object-cover border-2 border-zinc-800 bg-zinc-900 shadow-xl mb-6"
                         />
                       ) : (
-                        <div className="h-20 w-20 rounded-full bg-zinc-800 flex items-center justify-center text-2xl text-zinc-400 font-bold border-2 border-zinc-700 shadow-xl mb-4">
+                        <div className="h-28 w-28 rounded-full bg-zinc-800 flex items-center justify-center text-3xl text-zinc-400 font-bold border-2 border-zinc-700 shadow-xl mb-6">
                           {entry.team?.team_name.slice(0, 2).toUpperCase() ?? "—"}
                         </div>
                       )}
 
                       {/* Team Name */}
-                      <div className="text-2xl sm:text-3xl font-sans font-black text-white tracking-wide uppercase leading-tight mb-2">
+                      <div className="text-3xl sm:text-4xl font-sans font-black text-white tracking-wide uppercase leading-tight mb-4">
                         {entry.team?.team_name ?? "—"}
                       </div>
 
                       {/* Team Performance Subtitles */}
-                      <div className="flex gap-4 font-mono text-zinc-400 text-sm mt-1">
+                      <div className="flex gap-6 font-mono text-zinc-400 text-base mt-2">
                         <div>KILLS: <span className="text-zinc-200 font-bold">{entry.total_kills}</span></div>
                         <div>POINTS: <span className={`${prize.textColor} font-black`}>{entry.total_points}</span></div>
                       </div>
                     </>
                   ) : (
                     <>
-                      <div className="h-20 w-20 rounded-full bg-zinc-900/50 border border-zinc-850 flex items-center justify-center text-zinc-700 mb-4 font-mono text-2xl font-bold">
+                      <div className="h-28 w-28 rounded-full bg-zinc-900/50 border border-zinc-850 flex items-center justify-center text-zinc-750 mb-6 font-mono text-3xl font-bold">
                         ?
                       </div>
-                      <div className="text-lg font-sans font-bold text-zinc-650 tracking-wide uppercase italic">
+                      <div className="text-2xl font-sans font-bold text-zinc-650 tracking-wide uppercase italic">
                         To Be Determined
                       </div>
-                      <div className="text-xs font-mono text-zinc-700 mt-1">
+                      <div className="text-sm font-mono text-zinc-700 mt-2">
                         STANDINGS UNFINISHED
                       </div>
                     </>
@@ -246,11 +246,11 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
                 </div>
 
                 {/* Bottom Section of Card: Prize Indicator */}
-                <div className="border-t border-zinc-900/60 pt-4 text-center">
-                  <div className="text-xs font-mono text-zinc-500 uppercase tracking-widest mb-1">
+                <div className="border-t border-zinc-900/60 pt-6 text-center">
+                  <div className="text-sm font-mono text-zinc-500 uppercase tracking-widest mb-2">
                     Prize Reward
                   </div>
-                  <div className={`text-4xl sm:text-5xl font-teko font-black uppercase tracking-wider ${prize.textColor}`}>
+                  <div className={`text-6xl sm:text-7xl font-teko font-black uppercase tracking-wider ${prize.textColor}`}>
                     {prize.amount}
                   </div>
                 </div>
