@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { LeaderboardEntry, Settings } from "@/types";
 import { formatRank, getPlacementPoints } from "@/lib/utils";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
-import { Trophy, Medal, Play, Pause, Monitor, Tv, Eye, Layout, Settings as SettingsIcon } from "lucide-react";
+import { Trophy, Medal, Flame, Settings as SettingsIcon, Play, Pause } from "lucide-react";
 
 interface OverlayViewProps {
   entries: LeaderboardEntry[];
@@ -14,7 +14,7 @@ interface OverlayViewProps {
 
 export function OverlayView({ entries, settings }: OverlayViewProps) {
   const router = useRouter();
-  
+
   // Set initial states based on database setting
   const initialRound = settings.active_round === "auto" ? "overall" : (settings.active_round as any || "overall");
   const [activeTab, setActiveTab] = useState<"overall" | "r1" | "r2" | "r3">(initialRound);
@@ -99,23 +99,51 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
       });
   };
 
+  // Divide entries into two columns (1-8 and 9-16) for dual points table layout
+  const getDividedTables = () => {
+    if (activeTab === "overall") {
+      const formatted = entries.map((entry, i) => ({
+        id: entry.id,
+        team: entry.team,
+        rank: entry.rank ?? i + 1,
+        posPoints: entry.total_placement,
+        kills: entry.total_kills,
+        totalPoints: entry.total_points,
+        isWinner: i === 0, // Winner Winner Chicken Dinner for overall #1
+      }));
+      const half = Math.ceil(formatted.length / 2);
+      return {
+        left: formatted.slice(0, half),
+        right: formatted.slice(half),
+      };
+    } else {
+      const formatted = getRoundData(activeTab).map((row, i) => ({
+        id: row.id,
+        team: row.team,
+        rank: i + 1,
+        posPoints: row.placementPts,
+        kills: row.kills,
+        totalPoints: row.roundPoints,
+        isWinner: row.rank === 1, // Winner Winner Chicken Dinner for round rank 1
+      }));
+      const half = Math.ceil(formatted.length / 2);
+      return {
+        left: formatted.slice(0, half),
+        right: formatted.slice(half),
+      };
+    }
+  };
+
   // Theme styles classes
   const getThemeClass = () => {
     if (theme === "greenscreen") return "bg-[#00ff00]";
     if (theme === "carbon") return "bg-zinc-950 text-white";
-    return "bg-black/40 backdrop-blur-md text-white";
+    return "bg-gradient-to-br from-zinc-950 via-black to-zinc-900 text-white";
   };
 
   const getOverlayCardClass = () => {
-    if (theme === "greenscreen") return "bg-black/90 border border-zinc-800 text-white";
-    return "bg-zinc-950/80 border border-zinc-800/80 text-white shadow-2xl backdrop-blur-md";
-  };
-
-  const getOverlayRowClass = (index: number) => {
-    if (theme === "greenscreen") return "border-b border-zinc-900 bg-zinc-950/40";
-    return `border-b border-zinc-900/60 hover:bg-zinc-900/20 ${
-      index % 2 === 0 ? "bg-zinc-900/5" : "bg-zinc-950/10"
-    }`;
+    if (theme === "greenscreen") return "bg-black/95 border border-zinc-800 text-white";
+    return "bg-black/50 border border-red-950/30 text-white shadow-2xl backdrop-blur-md";
   };
 
   const activeMapName =
@@ -125,218 +153,177 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
       ? settings.r2_map
       : settings.r3_map;
 
+  const { left, right } = getDividedTables();
+
+  const renderTableColumn = (tableData: any[], startIndexOffset: number) => {
+    return (
+      <div className="flex-1 min-w-[320px] flex flex-col">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-gradient-to-r from-red-800 to-red-950 text-white font-teko uppercase tracking-widest text-base border-b-2 border-red-600">
+              <th className="px-3 py-2 text-center w-12 font-bold">Rank</th>
+              <th className="px-3 py-2 font-bold">Team Name</th>
+              <th className="px-3 py-2 text-center w-14 font-bold">Pos</th>
+              <th className="px-3 py-2 text-center w-14 font-bold">Kills</th>
+              <th className="px-3 py-2 text-center w-16 font-bold bg-red-900/60">Total</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono text-[13px] divide-y divide-zinc-900/80">
+            {tableData.map((row, index) => {
+              const displayRank = row.rank;
+              const isTopRank = displayRank <= 3;
+              const rankColor =
+                displayRank === 1
+                  ? "text-yellow-500 font-extrabold"
+                  : displayRank === 2
+                  ? "text-zinc-300 font-bold"
+                  : displayRank === 3
+                  ? "text-amber-600 font-bold"
+                  : "text-zinc-400";
+
+              return (
+                <tr
+                  key={row.id}
+                  style={{ animationDelay: `${index * 40}ms` }}
+                  className="animate-slide-in-row opacity-0 bg-zinc-950/70 border-b border-zinc-900/60 hover:bg-zinc-900/40 transition-colors h-11"
+                >
+                  {/* Rank Column */}
+                  <td className={`px-3 py-1.5 text-center font-orbitron font-bold text-sm ${rankColor}`}>
+                    {displayRank === 1 ? (
+                      <span className="flex items-center justify-center gap-0.5">
+                        👑 1
+                      </span>
+                    ) : (
+                      <span>{displayRank}</span>
+                    )}
+                  </td>
+
+                  {/* Team Column */}
+                  <td className="px-3 py-1.5 font-sans font-bold text-zinc-100">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {row.team?.logo_url ? (
+                          <img
+                            src={row.team.logo_url}
+                            alt={row.team.team_name}
+                            className="h-6 w-6 rounded-full object-cover border border-zinc-800 bg-zinc-900"
+                          />
+                        ) : (
+                          <div className="h-6 w-6 rounded-full bg-zinc-800 flex items-center justify-center text-[9px] text-zinc-400 font-bold border border-zinc-700">
+                            {row.team?.team_name.slice(0, 2).toUpperCase() ?? "—"}
+                          </div>
+                        )}
+                        <span className="tracking-wide text-xs truncate max-w-[130px]">
+                          {row.team?.team_name ?? "—"}
+                        </span>
+                      </div>
+                      
+                      {/* WWCD Chicken indicator icon */}
+                      {row.isWinner && (
+                        <span className="text-[10px] bg-yellow-500/10 border border-yellow-500/30 text-yellow-500 px-1.5 py-0.5 rounded font-mono font-bold animate-pulse flex items-center gap-0.5">
+                          🍗 WWCD
+                        </span>
+                      )}
+                    </div>
+                  </td>
+
+                  {/* Pos Points Column */}
+                  <td className="px-3 py-1.5 text-center text-zinc-300 font-semibold font-orbitron">
+                    {row.posPoints}
+                  </td>
+
+                  {/* Kills Column */}
+                  <td className="px-3 py-1.5 text-center text-zinc-400 font-semibold font-orbitron">
+                    {row.kills}
+                  </td>
+
+                  {/* Total Points Column */}
+                  <td className={`px-3 py-1.5 text-center font-orbitron font-extrabold text-sm bg-red-950/20 ${
+                    displayRank === 1 ? "text-yellow-500" : "text-brand-hover"
+                  }`}>
+                    {row.totalPoints}
+                  </td>
+                </tr>
+              );
+            })}
+
+            {/* Empty Rows Padding to keep tables aligned */}
+            {tableData.length < 8 &&
+              Array.from({ length: 8 - tableData.length }).map((_, i) => (
+                <tr key={`empty-${i}`} className="bg-zinc-950/30 border-b border-zinc-900/60 h-11">
+                  <td className="px-3 py-1.5 text-center text-zinc-700 font-bold font-orbitron">-</td>
+                  <td className="px-3 py-1.5 text-zinc-600 font-sans text-xs italic">No team registered</td>
+                  <td className="px-3 py-1.5 text-center text-zinc-700">-</td>
+                  <td className="px-3 py-1.5 text-center text-zinc-700">-</td>
+                  <td className="px-3 py-1.5 text-center text-zinc-700 bg-red-950/5">-</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
   return (
     <div
-      className={`min-h-screen w-full flex flex-col justify-between p-6 transition-colors duration-300 font-sans ${getThemeClass()}`}
+      className={`min-h-screen w-full flex flex-col justify-between p-6 transition-colors duration-300 relative ${getThemeClass()}`}
     >
-      {/* Top Banner overlay container */}
-      <div className={`rounded-2xl p-5 flex items-center justify-between gap-6 relative z-10 ${getOverlayCardClass()}`}>
-        {/* Left: Brand/Skullbreaker Logo */}
-        <div className="flex items-center gap-4">
-          <SkullbreakerLogo
-            href={null}
-            showWordmark
-            imageClassName="h-10 sm:h-12 w-auto drop-shadow-[0_0_12px_rgba(220,38,38,0.4)]"
-            priority
-          />
+      {/* Background Graphic Vignette Accent */}
+      {theme === "transparent" && (
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.08)_0%,transparent_70%)] pointer-events-none" />
+      )}
+
+      {/* Main Overlay Frame Wrapper */}
+      <div className={`flex-1 rounded-3xl p-6 border-2 border-red-800/40 flex flex-col justify-between relative z-10 ${getOverlayCardClass()}`}>
+        
+        {/* Top Banner overlay container */}
+        <div className="flex items-center justify-between border-b border-red-950/40 pb-5 mb-5">
+          {/* Left: Brand/Skullbreaker Logo */}
+          <div className="flex items-center gap-3">
+            <SkullbreakerLogo
+              href={null}
+              showWordmark
+              imageClassName="h-10 sm:h-12 w-auto drop-shadow-[0_0_12px_rgba(220,38,38,0.5)]"
+              priority
+            />
+          </div>
+
+          {/* Center: Esports Stylized Header */}
+          <div className="flex flex-col items-center justify-center text-center">
+            <div className="text-3xl sm:text-5xl font-teko uppercase font-black tracking-widest text-white leading-none">
+              {settings.tournament_name}
+            </div>
+            <div className="text-sm sm:text-lg font-orbitron font-bold text-yellow-500 uppercase tracking-widest mt-1">
+              {activeTab === "overall" ? "Overall Standings" : `Round ${activeTab.slice(1)} Standings`}
+            </div>
+          </div>
+
+          {/* Right: Active Tab Standings Status Indicator */}
+          <div className="text-right flex flex-col items-end">
+            <div className="flex items-center gap-2 text-xs font-bold text-zinc-400 font-orbitron uppercase tracking-widest">
+              <span className="h-2 w-2 rounded-full bg-red-600 animate-ping" />
+              {activeTab !== "overall" ? `MAP: ${activeMapName || "Erangel"}` : "OVERALL STATS"}
+            </div>
+            <div className="text-[10px] font-mono text-zinc-500 tracking-wider mt-1 uppercase font-semibold">
+              Battlegrounds Mobile India
+            </div>
+          </div>
         </div>
 
-        {/* Center: Esports Stylized BGMI Logo & Tournament Name */}
-        <div className="flex flex-col items-center justify-center text-center">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] sm:text-xs font-bold tracking-[0.4em] text-yellow-500 uppercase leading-none font-sans">
-              BATTLEGROUNDS
-            </span>
-          </div>
-          <div className="text-xl sm:text-3.5xl font-teko uppercase font-black tracking-wider text-white leading-none mt-1">
-            MOBILE INDIA
-          </div>
-          <span className="text-[9px] sm:text-[11px] font-orbitron font-semibold text-zinc-500 uppercase tracking-widest mt-1">
-            {settings.tournament_name}
-          </span>
+        {/* Dual Column Points Table Grid */}
+        <div className="flex-1 flex flex-col lg:flex-row gap-6 items-stretch justify-center" key={`${activeTab}-${animTrigger}`}>
+          {renderTableColumn(left, 0)}
+          {renderTableColumn(right, left.length)}
         </div>
 
-        {/* Right: Active Tab Standings Status Indicator */}
-        <div className="text-right flex flex-col items-end">
-          <div className="inline-flex items-center gap-1.5 rounded bg-brand/10 border border-brand/40 px-3 py-1 text-xs font-bold text-brand-hover tracking-widest font-orbitron uppercase mb-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand animate-ping" />
-            LIVE OVERLAY
+        {/* Footer Branding Strip */}
+        <div className="mt-5 pt-3 border-t border-red-950/30 flex items-center justify-between text-[11px] text-zinc-500 font-mono">
+          <div>ORGANIZED BY: SKULLBREAKER ESPORTS</div>
+          <div className="flex items-center gap-2">
+            <Flame className="h-3.5 w-3.5 text-red-600 animate-pulse" />
+            COMPETITIVE BGMI LOBBY
           </div>
-          <div className="text-2xl sm:text-3.5xl font-teko font-bold uppercase tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-500 leading-none">
-            {activeTab === "overall" ? "Overall Standings" : `Round ${activeTab.slice(1)} Standings`}
-          </div>
-          {activeTab !== "overall" && (
-            <span className="text-[10px] sm:text-xs font-mono text-zinc-400 mt-1 uppercase tracking-widest font-semibold">
-              Map: {activeMapName || "Erangel"}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Main Table / Data Block */}
-      <div className="flex-1 my-6 flex items-center justify-center relative z-10">
-        <div className={`w-full max-w-6xl rounded-2xl overflow-hidden border border-zinc-800/80 shadow-2xl ${getOverlayCardClass()}`}>
-          {activeTab === "overall" ? (
-            <table className="w-full text-left text-sm" key={`overall-${animTrigger}`}>
-              <thead className="border-b border-zinc-850 bg-zinc-900/50 font-teko uppercase tracking-wider text-zinc-400 text-lg">
-                <tr>
-                  <th className="px-5 py-4 text-brand font-bold text-center w-20">Rank</th>
-                  <th className="px-5 py-4 font-bold">Team Name</th>
-                  <th className="px-4 py-4 text-center border-l border-zinc-900/60 w-24">R1 Pts</th>
-                  <th className="px-4 py-4 text-center border-l border-zinc-900/60 w-24">R2 Pts</th>
-                  <th className="px-4 py-4 text-center border-l border-zinc-900/60 w-24">R3 Pts</th>
-                  <th className="px-4 py-4 text-center border-l border-zinc-900/60 w-28">Total Kills</th>
-                  <th className="px-4 py-4 text-brand text-right border-l border-zinc-900/60 w-32 pr-6">Total Points</th>
-                </tr>
-              </thead>
-              <tbody className="font-mono text-sm">
-                {entries.slice(0, 16).map((entry, i) => {
-                  const rank = entry.rank ?? i + 1;
-                  const rankBadge =
-                    rank === 1 ? (
-                      <div className="flex items-center justify-center gap-1.5 text-yellow-500 font-bold">
-                        <Trophy className="h-5 w-5" /> 1
-                      </div>
-                    ) : rank === 2 ? (
-                      <div className="flex items-center justify-center gap-1.5 text-zinc-300 font-bold">
-                        <Medal className="h-5 w-5" /> 2
-                      </div>
-                    ) : rank === 3 ? (
-                      <div className="flex items-center justify-center gap-1.5 text-amber-600 font-bold">
-                        <Medal className="h-5 w-5" /> 3
-                      </div>
-                    ) : (
-                      <span className="text-zinc-500 font-bold text-base">#{rank}</span>
-                    );
-
-                  const r1Pts = entry.r1_rank > 0 ? entry.r1_kills + getPlacementPoints(entry.r1_rank) : 0;
-                  const r2Pts = entry.r2_rank > 0 ? entry.r2_kills + getPlacementPoints(entry.r2_rank) : 0;
-                  const r3Pts = entry.r3_rank > 0 ? entry.r3_kills + getPlacementPoints(entry.r3_rank) : 0;
-
-                  return (
-                    <tr
-                      key={entry.id}
-                      style={{ animationDelay: `${i * 30}ms` }}
-                      className={`animate-slide-in-row opacity-0 ${getOverlayRowClass(i)}`}
-                    >
-                      <td className="px-5 py-3 text-center font-orbitron font-bold">
-                        {rankBadge}
-                      </td>
-                      <td className="px-5 py-3 font-sans font-bold text-zinc-200">
-                        <div className="flex items-center gap-3">
-                          {entry.team?.logo_url ? (
-                            <img
-                              src={entry.team.logo_url}
-                              alt={entry.team.team_name}
-                              className="h-8 w-8 rounded-full object-cover border border-zinc-800 bg-zinc-900"
-                            />
-                          ) : (
-                            <div className="h-8 w-8 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 font-bold border border-zinc-700">
-                              {entry.team?.team_name.slice(0, 2).toUpperCase() ?? "—"}
-                            </div>
-                          )}
-                          <div>
-                            <span className="tracking-wide text-[15px]">{entry.team?.team_name ?? "—"}</span>
-                            <span className="block text-[10px] text-zinc-500 font-mono font-normal">ID: {entry.team?.registration_id}</span>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3 text-center text-zinc-400 border-l border-zinc-900/40">{r1Pts}</td>
-                      <td className="px-4 py-3 text-center text-zinc-400 border-l border-zinc-900/40">{r2Pts}</td>
-                      <td className="px-4 py-3 text-center text-zinc-400 border-l border-zinc-900/40">{r3Pts}</td>
-
-                      <td className="px-4 py-3 text-center text-zinc-300 font-bold border-l border-zinc-900/40 font-orbitron">{entry.total_kills}</td>
-                      <td className={`px-4 py-3 font-orbitron font-bold text-right border-l border-zinc-900/40 text-[17px] pr-6 ${
-                        rank === 1 ? "text-yellow-500 bg-yellow-500/[0.04]" : "text-brand bg-brand/[0.02]"
-                      }`}>
-                        {entry.total_points}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          ) : (
-            <table className="w-full text-left text-sm" key={`round-${activeTab}-${animTrigger}`}>
-              <thead className="border-b border-zinc-850 bg-zinc-900/50 font-teko uppercase tracking-wider text-zinc-400 text-lg">
-                <tr>
-                  <th className="px-5 py-4 text-brand font-bold text-center w-20">Rank</th>
-                  <th className="px-5 py-4 font-bold">Team Name</th>
-                  <th className="px-5 py-4 text-center border-l border-zinc-900/60 w-32">Finish Rank</th>
-                  <th className="px-5 py-4 text-center border-l border-zinc-900/60 w-32">Placement Pts</th>
-                  <th className="px-5 py-4 text-center border-l border-zinc-900/60 w-32">Finish Kills</th>
-                  <th className="px-5 py-4 text-brand text-right border-l border-zinc-900/60 w-36 pr-6">Round Points</th>
-                </tr>
-              </thead>
-              <tbody className="font-mono text-sm">
-                {getRoundData(activeTab).slice(0, 16).map((row, i) => {
-                  const rank = i + 1;
-                  const rankBadge =
-                    rank === 1 ? (
-                      <div className="flex items-center justify-center gap-1.5 text-yellow-500 font-bold">
-                        <Trophy className="h-5 w-5" /> 1
-                      </div>
-                    ) : rank === 2 ? (
-                      <div className="flex items-center justify-center gap-1.5 text-zinc-300 font-bold">
-                        <Medal className="h-5 w-5" /> 2
-                      </div>
-                    ) : rank === 3 ? (
-                      <div className="flex items-center justify-center gap-1.5 text-amber-600 font-bold">
-                        <Medal className="h-5 w-5" /> 3
-                      </div>
-                    ) : (
-                      <span className="text-zinc-500 font-bold text-base">#{rank}</span>
-                    );
-
-                  return (
-                    <tr
-                      key={row.id}
-                      style={{ animationDelay: `${i * 30}ms` }}
-                      className={`animate-slide-in-row opacity-0 ${getOverlayRowClass(i)}`}
-                    >
-                      <td className="px-5 py-3 text-center font-orbitron font-bold">
-                        {rankBadge}
-                      </td>
-                      <td className="px-5 py-3 font-sans font-bold text-zinc-200">
-                        <div className="flex items-center gap-3">
-                          {row.team?.logo_url ? (
-                            <img
-                              src={row.team.logo_url}
-                              alt={row.team.team_name}
-                              className="h-8 w-8 rounded-full object-cover border border-zinc-800 bg-zinc-900"
-                            />
-                          ) : (
-                            <div className="h-8 w-8 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 font-bold border border-zinc-700">
-                              {row.team?.team_name.slice(0, 2).toUpperCase() ?? "—"}
-                            </div>
-                          )}
-                          <div>
-                            <span className="tracking-wide text-[15px]">{row.team?.team_name ?? "—"}</span>
-                            <span className="block text-[10px] text-zinc-500 font-mono font-normal">ID: {row.team?.registration_id}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3 text-center text-zinc-300 border-l border-zinc-900/40 font-semibold font-orbitron">
-                        {row.rank > 0 ? formatRank(row.rank) : "—"}
-                      </td>
-                      <td className="px-5 py-3 text-center text-zinc-400 border-l border-zinc-900/40 font-orbitron">
-                        {row.placementPts}
-                      </td>
-                      <td className="px-5 py-3 text-center text-zinc-400 border-l border-zinc-900/40 font-orbitron">
-                        {row.kills}
-                      </td>
-                      <td className={`px-5 py-3 font-orbitron font-bold text-right border-l border-zinc-900/40 text-[17px] pr-6 ${
-                        rank === 1 ? "text-yellow-500 bg-yellow-500/[0.04]" : "text-brand bg-brand/[0.02]"
-                      }`}>
-                        {row.roundPoints}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
+          <div>TWITCH / YOUTUBE STREAM ENGINE</div>
         </div>
       </div>
 
