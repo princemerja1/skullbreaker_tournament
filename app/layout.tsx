@@ -29,6 +29,11 @@ export const metadata: Metadata = {
   title: "BGMI Squad Tournament | Skullbreaker",
   description:
     "Register your BGMI squad for the Skullbreaker tournament. ₹30 entry, 16 teams, exciting prizes.",
+  icons: {
+    icon: "/SkullBreaker.webp",
+    shortcut: "/SkullBreaker.webp",
+    apple: "/SkullBreaker.webp",
+  },
 };
 
 export default function RootLayout({
