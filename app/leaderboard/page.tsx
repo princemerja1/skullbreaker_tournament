@@ -39,8 +39,7 @@ export default async function LeaderboardPage() {
               Tournament Not Started
             </h3>
             <p className="text-xs text-zinc-500 mt-1">
-              The leaderboard will go live once the tournament begins. Enable
-              the "Tournament Started" flag in the admin panel.
+              The leaderboard will go live once the tournament begins.
             </p>
           </div>
         ) : entries.length === 0 ? (
