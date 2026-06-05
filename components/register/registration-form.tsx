@@ -95,7 +95,7 @@ export function RegistrationForm({
   } = useForm<RegistrationFormInput>({
     resolver: zodResolver(registrationFormSchema),
     defaultValues: {
-      accepted_rules: false,
+      accepted_rules: false as unknown as true,
       players: [
         { player_name: "" },
         { player_name: "" },
@@ -368,7 +368,7 @@ export function RegistrationForm({
             id="accept_rules"
             type="checkbox"
             checked={acceptedRules ?? false}
-            onChange={(e) => setValue("accepted_rules", e.target.checked)}
+            onChange={(e) => setValue("accepted_rules", e.target.checked as unknown as true)}
             className="h-4 w-4"
           />
           <label
