@@ -59,6 +59,7 @@ export async function confirmRegistration(
     .from("teams")
     .insert({
       registration_id: registrationId,
+      user_id: payload.user_id,
       team_name: payload.team_name,
       logo_url: pending.logo_url,
       captain_name: payload.captain_name,

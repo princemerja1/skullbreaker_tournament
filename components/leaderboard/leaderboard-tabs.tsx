@@ -59,13 +59,15 @@ export function LeaderboardTabs({ entries, settings }: LeaderboardTabsProps) {
 
   return (
     <div className="space-y-6">
-      {/* Tabs list bar */}
-      <div className="flex border-b border-zinc-900 overflow-x-auto whitespace-nowrap scrollbar-none">
+      {/* Desktop tabs list bar */}
+      <div className="hidden sm:flex border-b border-zinc-900 overflow-x-auto whitespace-nowrap scrollbar-none touch-pan-x touch-manipulation">
         {tabs.map((tab) => (
           <button
             key={tab.id}
+            type="button"
+            aria-pressed={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`px-5 py-3 border-b-2 text-xs sm:text-sm font-bold tracking-wider font-orbitron transition-all ${
+            className={`shrink-0 min-w-[120px] px-4 py-3 border-b-2 text-xs sm:text-sm font-bold tracking-wider font-orbitron transition-all cursor-pointer select-none touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
               activeTab === tab.id
                 ? "border-brand text-brand-hover bg-brand/5"
                 : "border-transparent text-zinc-500 hover:text-zinc-300"
@@ -74,6 +76,24 @@ export function LeaderboardTabs({ entries, settings }: LeaderboardTabsProps) {
             {tab.label}
           </button>
         ))}
+      </div>
+
+      {/* Mobile dropdown */}
+      <div className="sm:hidden">
+        <label className="block text-xs font-medium uppercase tracking-[0.24em] text-zinc-400 mb-2">
+          View
+        </label>
+        <select
+          value={activeTab}
+          onChange={(event) => setActiveTab(event.target.value as any)}
+          className="w-full rounded-lg border border-zinc-800 bg-zinc-950/90 px-4 py-3 text-sm text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+        >
+          {tabs.map((tab) => (
+            <option key={tab.id} value={tab.id}>
+              {tab.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Leaderboard content rendering */}
@@ -104,13 +124,13 @@ export function LeaderboardTabs({ entries, settings }: LeaderboardTabsProps) {
                 <tr className="border-b border-zinc-900 bg-zinc-900/30 text-[10px] font-mono text-zinc-500">
                   <th></th>
                   <th></th>
-                  <th className="px-2 py-2 text-center border-l border-zinc-900">Kills</th>
+                  <th className="px-2 py-2 text-center border-l border-zinc-900">Finishes</th>
                   <th className="px-2 py-2 text-center">Rank</th>
-                  <th className="px-2 py-2 text-center border-l border-zinc-900">Kills</th>
+                  <th className="px-2 py-2 text-center border-l border-zinc-900">Finishes</th>
                   <th className="px-2 py-2 text-center">Rank</th>
-                  <th className="px-2 py-2 text-center border-l border-zinc-900">Kills</th>
+                  <th className="px-2 py-2 text-center border-l border-zinc-900">Finishes</th>
                   <th className="px-2 py-2 text-center">Rank</th>
-                  <th className="px-2 py-2 text-center border-l border-zinc-900">Kills</th>
+                  <th className="px-2 py-2 text-center border-l border-zinc-900">Finishes</th>
                   <th className="px-2 py-2 text-center">Place</th>
                   <th className="px-4 py-2 text-right border-l border-zinc-900"></th>
                 </tr>
@@ -290,27 +310,27 @@ export function LeaderboardTabs({ entries, settings }: LeaderboardTabsProps) {
                       <div className="mt-0.5 text-xs text-zinc-300 font-mono font-semibold">
                         {entry.r1_rank > 0 ? `#${entry.r1_rank}` : "—"}
                       </div>
-                      <div className="text-[9px] text-zinc-400 font-mono">{entry.r1_kills} Kills</div>
+                      <div className="text-[9px] text-zinc-400 font-mono">{entry.r1_kills} Finishes</div>
                     </div>
                     <div className="rounded bg-zinc-900/30 p-1.5 border border-zinc-900/60">
                       <div className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">R2</div>
                       <div className="mt-0.5 text-xs text-zinc-300 font-mono font-semibold">
                         {entry.r2_rank > 0 ? `#${entry.r2_rank}` : "—"}
                       </div>
-                      <div className="text-[9px] text-zinc-400 font-mono">{entry.r2_kills} Kills</div>
+                      <div className="text-[9px] text-zinc-400 font-mono">{entry.r2_kills} Finishes</div>
                     </div>
                     <div className="rounded bg-zinc-900/30 p-1.5 border border-zinc-900/60">
                       <div className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">R3</div>
                       <div className="mt-0.5 text-xs text-zinc-300 font-mono font-semibold">
                         {entry.r3_rank > 0 ? `#${entry.r3_rank}` : "—"}
                       </div>
-                      <div className="text-[9px] text-zinc-400 font-mono">{entry.r3_kills} Kills</div>
+                      <div className="text-[9px] text-zinc-400 font-mono">{entry.r3_kills} Finishes</div>
                     </div>
                   </div>
 
                   <div className="mt-2.5 flex items-center justify-between rounded bg-brand/5 border border-brand/10 px-3 py-1.5 text-[10px] text-zinc-400">
                     <div>
-                      Total Kills: <span className="text-white font-bold font-mono">{entry.total_kills}</span>
+                      Total Finishes: <span className="text-white font-bold font-mono">{entry.total_kills}</span>
                     </div>
                     <div>
                       Placement Pts: <span className="text-white font-bold font-mono">{entry.total_placement}</span>
@@ -332,7 +352,7 @@ export function LeaderboardTabs({ entries, settings }: LeaderboardTabsProps) {
                   <th className="px-4 py-3.5 font-bold">Team</th>
                   <th className="px-4 py-3.5 text-center border-l border-zinc-900">Finish Rank</th>
                   <th className="px-4 py-3.5 text-center border-l border-zinc-900">Placement Pts</th>
-                  <th className="px-4 py-3.5 text-center border-l border-zinc-900">Finish Kills</th>
+                  <th className="px-4 py-3.5 text-center border-l border-zinc-900">Finishes</th>
                   <th className="px-4 py-3.5 text-brand text-right border-l border-zinc-900">Round Points</th>
                 </tr>
               </thead>
@@ -473,7 +493,7 @@ export function LeaderboardTabs({ entries, settings }: LeaderboardTabsProps) {
                     </div>
                     <div className="w-px h-3 bg-zinc-800" />
                     <div>
-                      Kills: <span className="text-white font-bold font-mono">{row.kills}</span>
+                      Finishes: <span className="text-white font-bold font-mono">{row.kills}</span>
                     </div>
                   </div>
                 </div>

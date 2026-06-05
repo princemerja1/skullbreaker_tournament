@@ -31,6 +31,18 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+.epic-bg {
+  background-color: #050505;
+  background-image: 
+    radial-gradient(ellipse at top, rgba(220, 38, 38, 0.12), transparent 70%),
+    radial-gradient(circle at 15% 50%, rgba(153, 27, 27, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(153, 27, 27, 0.1) 0%, transparent 40%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+  background-attachment: fixed;
+}
+
 .hero-gradient {
   background:
     radial-gradient(ellipse 80% 50% at 50% -20%, var(--brand-glow), transparent),
@@ -171,6 +183,12 @@ body {
     transform: scale(1.04) translateY(-3px);
     filter: drop-shadow(0 0 28px rgba(220, 38, 38, 0.9));
   }
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .animate-logo-glow {

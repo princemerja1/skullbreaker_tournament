@@ -19,6 +19,7 @@ export interface Settings {
 export interface Team {
   id: string;
   registration_id: string;
+  user_id?: string;
   team_name: string;
   logo_url: string;
   captain_name: string;
@@ -55,6 +56,7 @@ export interface LeaderboardEntry {
 }
 
 export interface RegistrationPayload {
+  user_id?: string;
   team_name: string;
   logo_url: string;
   captain_name: string;

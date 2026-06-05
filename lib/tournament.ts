@@ -102,6 +102,7 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
 export async function isTeamNameTaken(teamName: string): Promise<boolean> {
   const supabase = createServiceClient();
   const normalized = teamName.trim().toLowerCase();
+  const now = new Date().toISOString();
 
   const [teamsResult, pendingResult] = await Promise.all([
     supabase
@@ -111,15 +112,14 @@ export async function isTeamNameTaken(teamName: string): Promise<boolean> {
     supabase
       .from("pending_registrations")
       .select("team_name")
-      .gt("expires_at", new Date().toISOString())
+      .filter("expires_at", "gt", now)
+      .ilike("team_name", teamName.trim())
   ]);
 
   if (teamsResult.data && teamsResult.data.length > 0) return true;
 
   if (!pendingResult.data) return false;
-  return pendingResult.data.some(
-    (p) => p.team_name.trim().toLowerCase() === normalized
-  );
+  return pendingResult.data.length > 0;
 }
 
 export async function hasAvailableSlots(): Promise<boolean> {
@@ -130,3 +130,14 @@ export async function hasAvailableSlots(): Promise<boolean> {
   return count < settings.max_teams && settings.tournament_status === "open";
 }
 
+export async function getUserProfileTeam(userId: string) {
+  const supabase = createServiceClient();
+  const { data: team, error } = await supabase
+    .from("teams")
+    .select(`*, players(*)`)
+    .eq("user_id", userId)
+    .maybeSingle();
+    
+  if (error || !team) return null;
+  return team;
+}

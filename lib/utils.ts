@@ -21,14 +21,13 @@ export function formatIndianPhone(phone: string): string {
 }
 
 export function getPlacementPoints(rank: number): number {
-  if (rank === 1) return 15;
-  if (rank === 2) return 12;
-  if (rank === 3) return 10;
-  if (rank === 4) return 8;
-  if (rank === 5) return 6;
-  if (rank === 6) return 4;
-  if (rank === 7) return 2;
-  if (rank >= 8 && rank <= 10) return 1;
+  if (rank === 1) return 10;
+  if (rank === 2) return 6;
+  if (rank === 3) return 5;
+  if (rank === 4) return 4;
+  if (rank === 5) return 3;
+  if (rank === 6) return 2;
+  if (rank === 7) return 1;
   return 0;
 }
 

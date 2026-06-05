@@ -53,8 +53,15 @@ export const registrationFormSchema = z.object({
       });
     }
   }
+  if (data.captain_bgmi_id !== data.players[0]?.bgmi_id) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Captain's BGMI ID must exactly match Player 1's BGMI ID",
+      path: ["players", 0, "bgmi_id"],
+    });
+  }
+
   const allIds = [
-    data.captain_bgmi_id,
     ...data.players.map((p) => p.bgmi_id),
     ...(hasSubId ? [data.substitute_bgmi_id!] : []),
   ];

@@ -36,6 +36,13 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  minimumScale: 1,
+  maximumScale: 1,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -43,7 +50,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} ${teko.variable} dark h-full`}>
-      <body className="min-h-full flex flex-col bg-black text-zinc-100 font-sans">
+      <body className="min-h-full flex flex-col epic-bg text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover">
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />

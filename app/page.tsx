@@ -38,7 +38,7 @@ export default async function HomePage() {
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-zinc-900/80 py-16 sm:py-24">
         {settings.banner_url && (
-          <div className="absolute inset-0 opacity-15">
+          <div className="absolute inset-0  opacity-15">
             <Image
               src={settings.banner_url}
               alt="Tournament banner"

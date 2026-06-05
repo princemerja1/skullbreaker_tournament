@@ -61,8 +61,11 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
             <p className="mt-1">Save your Registration ID. Organizers may contact you on WhatsApp.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Link href="/profile">
+              <Button className="bg-brand hover:bg-brand-hover text-white">View My Profile</Button>
+            </Link>
             <Link href="/teams">
-              <Button>View Teams</Button>
+              <Button variant="outline">View All Teams</Button>
             </Link>
             <Link href="/">
               <Button variant="secondary">Home</Button>

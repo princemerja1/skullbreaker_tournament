@@ -1,4 +1,4 @@
-import { RegistrationForm } from "@/components/register/registration-form";
+import { RegisterWrapper } from "@/components/register/register-wrapper";
 import { getSettings, getConfirmedTeamCount } from "@/lib/tournament";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export default async function RegisterPage() {
           </p>
         )}
       </div>
-      <RegistrationForm
+      <RegisterWrapper
         entryFee={settings.entry_fee}
         tournamentName={settings.tournament_name}
         slotsAvailable={slotsAvailable}

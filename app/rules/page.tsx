@@ -61,6 +61,10 @@ const ruleSections = [
     icon: Award,
     rules: [
       {
+        title: "Points System",
+        body: "Placement points: 1st (10), 2nd (6), 3rd (5), 4th (4), 5th (3), 6th (2), 7th (1). Every kill counts for 1 point.",
+      },
+      {
         title: "Hacker Compensation",
         body: "If your squad is entirely wiped out by a confirmed hacker, a 6-point compensation will be credited to your team.",
       },

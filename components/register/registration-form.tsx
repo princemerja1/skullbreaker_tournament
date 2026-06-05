@@ -37,18 +37,39 @@ interface RazorpayOptions {
   prefill?: { name?: string; contact?: string };
   theme?: { color?: string };
   modal?: { ondismiss?: () => void };
+  image?: string;
 }
 
 interface RegistrationFormProps {
   entryFee: number;
   tournamentName: string;
   slotsAvailable: boolean;
+  userId: string;
+}
+
+async function convertPngToWhiteBackground(file: File): Promise<File> {
+  const imageBitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = imageBitmap.width;
+  canvas.height = imageBitmap.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Unable to create canvas context");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(imageBitmap, 0, 0);
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new Error("Failed to convert logo image");
+
+  return new File([blob], file.name, { type: "image/png" });
 }
 
 export function RegistrationForm({
   entryFee,
   tournamentName,
   slotsAvailable,
+  userId,
 }: RegistrationFormProps) {
   const router = useRouter();
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -74,7 +95,7 @@ export function RegistrationForm({
     },
   });
 
-  function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.type !== "image/png") {
@@ -85,9 +106,20 @@ export function RegistrationForm({
       setSubmitError("Logo must be under 1 MB");
       return;
     }
-    setLogoFile(file);
-    setLogoPreview(URL.createObjectURL(file));
-    setSubmitError(null);
+
+    try {
+      const converted = await convertPngToWhiteBackground(file);
+      if (converted.size > 1024 * 1024) {
+        setSubmitError("Logo must be under 1 MB after conversion");
+        return;
+      }
+      setLogoFile(converted);
+      setLogoPreview(URL.createObjectURL(converted));
+      setSubmitError(null);
+    } catch (error) {
+      console.error("Logo conversion failed", error);
+      setSubmitError("Unable to prepare logo. Please try a different PNG.");
+    }
   }
 
   async function onSubmit(data: RegistrationFormInput) {
@@ -107,6 +139,7 @@ export function RegistrationForm({
       const formData = new FormData();
       formData.append("logo", logoFile);
       formData.append("data", JSON.stringify(data));
+      formData.append("user_id", userId);
 
       const orderRes = await fetch("/api/create-order", {
         method: "POST",
@@ -133,6 +166,7 @@ export function RegistrationForm({
         currency: orderJson.currency,
         name: tournamentName,
         description: `Team registration — ${data.team_name}`,
+        image: `${window.location.origin}/SkullBreaker.webp`,
         order_id: orderJson.orderId,
         prefill: {
           name: data.captain_name,
@@ -190,6 +224,7 @@ export function RegistrationForm({
             </div>
             <div>
               <Label htmlFor="logo">Team Logo (PNG, 512×512 recommended, max 1 MB) *</Label>
+            <p className="text-xs text-zinc-500 mt-1">Transparent PNGs will be converted to a white background.</p>
               <div className="mt-2 flex items-center gap-4">
                 {logoPreview && (
                   // eslint-disable-next-line @next/next/no-img-element

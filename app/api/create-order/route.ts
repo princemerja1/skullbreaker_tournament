@@ -22,8 +22,9 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const logo = formData.get("logo");
     const dataRaw = formData.get("data");
+    const userId = formData.get("user_id");
 
-    if (!(logo instanceof File) || typeof dataRaw !== "string") {
+    if (!(logo instanceof File) || typeof dataRaw !== "string" || typeof userId !== "string") {
       return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
     }
 
@@ -36,6 +37,12 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data;
+    const supabase = createServiceClient();
+    
+    // Clear any previous cancelled attempts by this user to free up the team name
+    // Delete all pending registrations for this user (expired or not)
+    await supabase.from("pending_registrations").delete().filter("payload->>user_id", "eq", userId);
+
     const [settings, registered, nameTaken] = await Promise.all([
       getSettings(),
       getConfirmedTeamCount(),
@@ -75,6 +82,7 @@ export async function POST(request: Request) {
     }
 
     const payload: RegistrationPayload = {
+      user_id: userId,
       team_name: data.team_name.trim(),
       logo_url: logoResult.url,
       captain_name: data.captain_name.trim(),
@@ -94,7 +102,6 @@ export async function POST(request: Request) {
       },
     });
 
-    const supabase = createServiceClient();
     const { error: pendingError } = await supabase.from("pending_registrations").insert({
       razorpay_order_id: order.id,
       team_name: payload.team_name,

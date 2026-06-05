@@ -26,6 +26,7 @@ VALUES ('BGMI Squad Tournament', 30, 16, NOW() + INTERVAL '7 days', 'Erangel', '
 CREATE TABLE teams (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   registration_id TEXT UNIQUE NOT NULL,
+  user_id UUID,
   team_name TEXT UNIQUE NOT NULL,
   logo_url TEXT NOT NULL,
   captain_name TEXT NOT NULL,
@@ -38,6 +39,7 @@ CREATE TABLE teams (
 );
 
 CREATE INDEX idx_teams_payment_status ON teams(payment_status);
+CREATE INDEX idx_teams_user_id ON teams(user_id);
 CREATE INDEX idx_teams_team_name ON teams(team_name);
 
 -- Players
