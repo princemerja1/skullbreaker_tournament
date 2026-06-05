@@ -197,10 +197,10 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
       <div className="flex-1 flex flex-col h-full">
         {/* Flex Table Header */}
         <div className="flex bg-gradient-to-r from-red-800 to-red-950 text-white font-teko uppercase tracking-widest text-3xl border-b-2 border-red-600 h-16 items-center">
-          <div className="text-center w-16 font-bold">Rank</div>
+          <div className="text-center w-20 font-bold">Rank</div>
           <div className="flex-1 font-bold pl-4">Team Name</div>
           <div className="text-center w-28 font-bold">Pos</div>
-          <div className="text-center w-28 font-bold">Finishes</div>
+          <div className="text-center w-36 font-bold">Finishes</div>
           <div className="text-center w-36 font-bold bg-red-900/60 h-full flex items-center justify-center">Total</div>
         </div>
 
@@ -269,9 +269,9 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
                 <div className="w-28 text-center text-zinc-300 font-bold font-orbitron text-xl">
                   {row.posPoints}
                 </div>
-
+                    
                 {/* Finishes Column */}
-                <div className="w-28 text-center text-zinc-400 font-bold font-orbitron text-xl">
+                <div className="w-36 text-center text-zinc-400 font-bold font-orbitron text-xl">
                   {row.kills}
                 </div>
 
@@ -295,10 +295,10 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
                   style={{ animationDelay: `${globalIndex * 120}ms` }}
                   className="animate-slide-in-row opacity-0 bg-zinc-950/30 border border-zinc-900/60 flex items-center flex-1 h-full"
                 >
-                  <div className="w-16 text-center text-zinc-700 font-bold font-orbitron">-</div>
+                  <div className="w-20 text-center text-zinc-700 font-bold font-orbitron">-</div>
                   <div className="flex-1 font-sans text-base italic text-zinc-650 pl-4">-</div>
                   <div className="w-28 text-center text-zinc-700">-</div>
-                  <div className="w-28 text-center text-zinc-700">-</div>
+                  <div className="w-36 text-center text-zinc-700">-</div>
                   <div className="w-36 text-center text-zinc-700 bg-red-950/5 h-full flex items-center justify-center">-</div>
                 </div>
               );

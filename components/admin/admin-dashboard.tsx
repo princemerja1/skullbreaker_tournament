@@ -347,9 +347,8 @@ export function AdminDashboard({
                 className="flex h-10 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white"
               >
                 <option value="Erangel">Erangel</option>
+                <option value="Rondo">Rondo</option>
                 <option value="Miramar">Miramar</option>
-                <option value="Sanhok">Sanhok</option>
-                <option value="Vikendi">Vikendi</option>
               </select>
             </div>
             <div>
@@ -360,9 +359,8 @@ export function AdminDashboard({
                 className="flex h-10 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white"
               >
                 <option value="Erangel">Erangel</option>
+                <option value="Rondo">Rondo</option>
                 <option value="Miramar">Miramar</option>
-                <option value="Sanhok">Sanhok</option>
-                <option value="Vikendi">Vikendi</option>
               </select>
             </div>
             <div>
@@ -373,9 +371,8 @@ export function AdminDashboard({
                 className="flex h-10 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white"
               >
                 <option value="Erangel">Erangel</option>
+                <option value="Rondo">Rondo</option>
                 <option value="Miramar">Miramar</option>
-                <option value="Sanhok">Sanhok</option>
-                <option value="Vikendi">Vikendi</option>
               </select>
             </div>
             <div>
