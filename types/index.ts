@@ -9,10 +9,14 @@ export interface Settings {
   tournament_date: string;
   banner_url: string | null;
   tournament_status: TournamentStatus;
+  tournament_started: boolean;
   r1_map: string;
   r2_map: string;
   r3_map: string;
   active_round: string;
+  r1_room_id: string | null;
+  r2_room_id: string | null;
+  r3_room_id: string | null;
   updated_at: string;
 }
 
@@ -28,6 +32,9 @@ export interface Team {
   payment_status: PaymentStatus;
   payment_id: string | null;
   razorpay_order_id: string | null;
+  r1_room_id?: string | null;
+  r2_room_id?: string | null;
+  r3_room_id?: string | null;
   created_at: string;
 }
 

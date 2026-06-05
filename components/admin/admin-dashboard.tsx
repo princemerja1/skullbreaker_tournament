@@ -224,6 +224,14 @@ export function AdminDashboard({
             <p className="text-2xl font-bold capitalize">{settings.tournament_status}</p>
           </CardContent>
         </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-sm text-zinc-500">Tournament Started</p>
+            <p className="text-2xl font-bold">
+              {settings.tournament_started ? "Live" : "Upcoming"}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -275,6 +283,24 @@ export function AdminDashboard({
                 <option value="completed">Completed</option>
               </select>
             </div>
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <Label>Tournament Started</Label>
+                <p className="text-sm text-zinc-400">Enable this when matches begin</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  id="tournament_started"
+                  name="tournament_started"
+                  type="checkbox"
+                  defaultChecked={settings.tournament_started}
+                  className="h-5 w-5 rounded border border-zinc-700 bg-zinc-900 text-brand focus:ring-brand"
+                />
+                <label htmlFor="tournament_started" className="text-sm text-zinc-200">
+                  Started
+                </label>
+              </div>
+            </div>
             <div>
               <Label>Round 1 Map</Label>
               <select
@@ -313,6 +339,18 @@ export function AdminDashboard({
                 <option value="Sanhok">Sanhok</option>
                 <option value="Vikendi">Vikendi</option>
               </select>
+            </div>
+            <div>
+              <Label>Round 1 Room ID</Label>
+              <Input name="r1_room_id" defaultValue={settings.r1_room_id ?? ""} />
+            </div>
+            <div>
+              <Label>Round 2 Room ID</Label>
+              <Input name="r2_room_id" defaultValue={settings.r2_room_id ?? ""} />
+            </div>
+            <div>
+              <Label>Round 3 Room ID</Label>
+              <Input name="r3_room_id" defaultValue={settings.r3_room_id ?? ""} />
             </div>
             <div>
               <Label>Overlay Display Round</Label>

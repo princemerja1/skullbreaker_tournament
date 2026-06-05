@@ -1,7 +1,15 @@
 "use server";
 
-import { getUserProfileTeam } from "@/lib/tournament";
+import { getSettings, getUserProfileTeam } from "@/lib/tournament";
 
 export async function getTeamProfile(userId: string) {
-  return await getUserProfileTeam(userId);
+  const team = await getUserProfileTeam(userId);
+  if (!team) return null;
+
+  if (team.payment_status === "paid") {
+    const settings = await getSettings();
+    return { team, settings };
+  }
+
+  return { team, settings: null };
 }

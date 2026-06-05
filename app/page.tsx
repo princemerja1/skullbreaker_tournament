@@ -31,10 +31,6 @@ export default async function HomePage() {
 
   return (
     <div className="hero-gradient grid-pattern relative min-h-screen">
-      {/* Background radial ambient glow */}
-      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-brand/5 rounded-full blur-[150px] pointer-events-none" />
-      <div className="absolute top-1/2 right-1/4 w-[500px] h-[500px] bg-orange-500/[0.03] rounded-full blur-[150px] pointer-events-none" />
-
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-zinc-900/80 py-16 sm:py-24">
         {settings.banner_url && (
@@ -48,41 +44,66 @@ export default async function HomePage() {
             />
           </div>
         )}
-        
-        <div className="relative mx-auto max-w-6xl px-4 flex flex-col items-center text-center">
-          <div className="mb-6 animate-pulse-glow">
-            <SkullbreakerLogo
-              href={null}
-              showWordmark={false}
-              imageClassName="h-16 w-auto sm:h-20 drop-shadow-[0_0_20px_rgba(220,38,38,0.5)]"
-              priority
-            />
+
+        <div className="relative mx-auto max-w-6xl px-4 flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex-1 text-center lg:text-left">
+            <div className="mb-6" />
+
+            <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-hover tracking-wider uppercase mb-4">
+              <Flame className="h-3.5 w-3.5 text-brand" />
+              BGMI Competitive Arena
+            </div>
+
+            <h1 className="text-5xl sm:text-8xl font-teko uppercase tracking-widest text-white leading-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
+              {settings.tournament_name}
+            </h1>
+
+            <p className="mt-4 max-w-xl text-sm sm:text-base text-zinc-400 font-sans tracking-wide">
+              Gear up for the ultimate squad showdown. Compete with top tier teams, climb the leaderboard, and claim the chicken dinner.
+            </p>
+
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 w-full max-w-md px-4 sm:px-0">
+              <Link href={open ? "/register" : "#"} className="w-full sm:w-auto">
+                <Button size="lg" className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase hover:scale-[1.02] transition-transform duration-200" disabled={!open}>
+                  {open ? "Register Your Team" : "Registration Full"}
+                </Button>
+              </Link>
+              <Link href="/teams" className="w-full sm:w-auto">
+                <Button variant="outline" size="lg" className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase border-zinc-800 hover:bg-zinc-900/60 hover:text-white transition-colors duration-200">
+                  View Teams
+                </Button>
+              </Link>
+            </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-hover tracking-wider uppercase mb-4">
-            <Flame className="h-3.5 w-3.5 text-brand animate-pulse" />
-            BGMI Competitive Arena
-          </div>
+          <div className="flex-1 max-w-3xl rounded-3xl border border-zinc-900 bg-zinc-950/70 p-4 shadow-2xl lg:p-6">
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-zinc-500">Live Stream</p>
+                <h2 className="text-2xl sm:text-3xl font-teko uppercase tracking-wider text-white">
+                  {settings.tournament_started ? "Watch Live Now" : "Stream Coming Soon"}
+                </h2>
+              </div>
+              <span className="inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs uppercase tracking-[0.3em] text-brand font-semibold">YouTube Live</span>
+            </div>
 
-          <h1 className="text-5xl sm:text-8xl font-teko uppercase tracking-widest text-white leading-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
-            {settings.tournament_name}
-          </h1>
-
-          <p className="mt-4 max-w-xl text-sm sm:text-base text-zinc-400 font-sans tracking-wide">
-            Gear up for the ultimate squad showdown. Compete with top tier teams, climb the leaderboard, and claim the chicken dinner.
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-md px-4">
-            <Link href={open ? "/register" : "#"} className="w-full sm:w-auto">
-              <Button size="lg" className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase hover:scale-[1.02] transition-transform duration-200" disabled={!open}>
-                {open ? "Register Your Team" : "Registration Full"}
-              </Button>
-            </Link>
-            <Link href="/teams" className="w-full sm:w-auto">
-              <Button variant="outline" size="lg" className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase border-zinc-800 hover:bg-zinc-900/60 hover:text-white transition-colors duration-200">
-                View Teams
-              </Button>
-            </Link>
+            {settings.tournament_started ? (
+              <div className="overflow-hidden rounded-3xl border border-zinc-900 bg-black/90">
+                <div className="aspect-video w-full bg-black">
+                  <iframe
+                    src="https://www.youtube.com/embed/live_stream?channel=YOUR_CHANNEL_ID"
+                    title="YouTube Live Stream"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    className="h-full w-full"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-zinc-900 bg-zinc-950/90 p-8 text-center">
+                <p className="text-sm uppercase tracking-[0.3em] text-zinc-500 mb-4">Live stream will begin when the tournament starts</p>
+              </div>
+            )}
           </div>
         </div>
       </section>

@@ -19,14 +19,21 @@ export async function getSettings(): Promise<Settings> {
       tournament_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       banner_url: null,
       tournament_status: "open",
+      tournament_started: false,
       r1_map: "Erangel",
       r2_map: "Miramar",
       r3_map: "Sanhok",
+      r1_room_id: null,
+      r2_room_id: null,
+      r3_room_id: null,
       active_round: "overall",
       updated_at: new Date().toISOString(),
     };
   }
-  return data as Settings;
+  return {
+    tournament_started: false,
+    ...data,
+  } as Settings;
 }
 
 export async function getConfirmedTeamCount(): Promise<number> {

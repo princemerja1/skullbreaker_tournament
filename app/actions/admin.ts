@@ -111,9 +111,13 @@ export async function updateSettings(formData: FormData) {
     tournament_date: formData.get("tournament_date"),
     banner_url: formData.get("banner_url") || "",
     tournament_status: formData.get("tournament_status"),
+    tournament_started: formData.get("tournament_started") === "on",
     r1_map: formData.get("r1_map") || undefined,
     r2_map: formData.get("r2_map") || undefined,
     r3_map: formData.get("r3_map") || undefined,
+    r1_room_id: formData.get("r1_room_id")?.toString() || undefined,
+    r2_room_id: formData.get("r2_room_id")?.toString() || undefined,
+    r3_room_id: formData.get("r3_room_id")?.toString() || undefined,
     active_round: formData.get("active_round") || undefined,
   });
   if (!parsed.success) {
@@ -131,9 +135,13 @@ export async function updateSettings(formData: FormData) {
     ...parsed.data,
     tournament_date: new Date(parsed.data.tournament_date).toISOString(),
     banner_url: parsed.data.banner_url || null,
+    tournament_started: parsed.data.tournament_started ?? current?.tournament_started ?? false,
     r1_map: parsed.data.r1_map ?? current?.r1_map ?? "Erangel",
     r2_map: parsed.data.r2_map ?? current?.r2_map ?? "Miramar",
     r3_map: parsed.data.r3_map ?? current?.r3_map ?? "Sanhok",
+    r1_room_id: (parsed.data.r1_room_id?.trim() || current?.r1_room_id) ?? null,
+    r2_room_id: (parsed.data.r2_room_id?.trim() || current?.r2_room_id) ?? null,
+    r3_room_id: (parsed.data.r3_room_id?.trim() || current?.r3_room_id) ?? null,
     active_round: parsed.data.active_round ?? current?.active_round ?? "overall",
     updated_at: new Date().toISOString(),
   };

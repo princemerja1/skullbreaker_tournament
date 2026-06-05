@@ -13,6 +13,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<any>(null);
   const [team, setTeam] = useState<any>(null);
+  const [settings, setSettings] = useState<any>(null);
   const supabase = createBrowserClient();
 
   useEffect(() => {
@@ -58,7 +59,8 @@ export default function ProfilePage() {
   async function fetchTeam(userId: string) {
     try {
       const data = await getTeamProfile(userId);
-      setTeam(data);
+      setTeam(data?.team ?? null);
+      setSettings(data?.settings ?? null);
     } catch (err) {
       console.error("Error fetching team profile:", err);
     } finally {
@@ -163,6 +165,30 @@ export default function ProfilePage() {
           </Card>
         </div>
       </div>
+
+      {team.payment_status === "paid" && settings && (
+        <Card className="border-zinc-800 bg-zinc-900/50 shadow-xl mt-6">
+          <CardHeader>
+            <CardTitle>Match Room IDs</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-3xl border border-zinc-800 bg-black/60 p-5 text-center">
+                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">Round 1</p>
+                <p className="text-lg font-semibold text-white">{settings.r1_room_id || "Not assigned"}</p>
+              </div>
+              <div className="rounded-3xl border border-zinc-800 bg-black/60 p-5 text-center">
+                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">Round 2</p>
+                <p className="text-lg font-semibold text-white">{settings.r2_room_id || "Not assigned"}</p>
+              </div>
+              <div className="rounded-3xl border border-zinc-800 bg-black/60 p-5 text-center">
+                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">Round 3</p>
+                <p className="text-lg font-semibold text-white">{settings.r3_room_id || "Not assigned"}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

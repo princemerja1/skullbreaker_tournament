@@ -94,9 +94,13 @@ export const settingsUpdateSchema = z.object({
   tournament_date: z.string().min(1),
   banner_url: z.string().url().optional().or(z.literal("")),
   tournament_status: z.enum(["open", "closed", "completed"]),
+  tournament_started: z.preprocess((value) => value === "on" || value === true, z.boolean()).optional(),
   r1_map: z.string().optional(),
   r2_map: z.string().optional(),
   r3_map: z.string().optional(),
+  r1_room_id: z.string().optional(),
+  r2_room_id: z.string().optional(),
+  r3_room_id: z.string().optional(),
   active_round: z.string().optional(),
 });
 
