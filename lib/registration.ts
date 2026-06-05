@@ -63,7 +63,6 @@ export async function confirmRegistration(
       team_name: payload.team_name,
       logo_url: pending.logo_url,
       captain_name: payload.captain_name,
-      captain_bgmi_id: payload.captain_bgmi_id,
       whatsapp: payload.whatsapp,
       payment_status: "paid",
       payment_id: paymentId,
@@ -82,7 +81,6 @@ export async function confirmRegistration(
   const playerRows = payload.players.map((p) => ({
     team_id: team.id,
     player_name: p.player_name,
-    bgmi_id: p.bgmi_id,
     is_substitute: p.is_substitute,
   }));
 

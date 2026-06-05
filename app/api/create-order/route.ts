@@ -74,14 +74,12 @@ export async function POST(request: Request) {
 
     const players = data.players.map((p, i) => ({
       player_name: i === 0 ? data.captain_name : p.player_name,
-      bgmi_id: i === 0 ? data.captain_bgmi_id : p.bgmi_id,
       is_substitute: false,
     }));
 
-    if (data.substitute_name?.trim() && data.substitute_bgmi_id?.trim()) {
+    if (data.substitute_name?.trim()) {
       players.push({
         player_name: data.substitute_name.trim(),
-        bgmi_id: data.substitute_bgmi_id.trim(),
         is_substitute: true,
       });
     }
@@ -91,9 +89,9 @@ export async function POST(request: Request) {
       team_name: data.team_name.trim(),
       logo_url: logoResult.url,
       captain_name: data.captain_name.trim(),
-      captain_bgmi_id: data.captain_bgmi_id.trim(),
       whatsapp: formatIndianPhone(data.whatsapp),
       players,
+      accepted_rules: data.accepted_rules ?? true,
     };
 
     const amountPaise = settings.entry_fee * 100;

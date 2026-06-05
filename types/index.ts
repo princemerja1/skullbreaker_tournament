@@ -27,7 +27,6 @@ export interface Team {
   team_name: string;
   logo_url: string;
   captain_name: string;
-  captain_bgmi_id: string;
   whatsapp: string;
   payment_status: PaymentStatus;
   payment_id: string | null;
@@ -42,7 +41,6 @@ export interface Player {
   id: string;
   team_id: string;
   player_name: string;
-  bgmi_id: string;
   is_substitute: boolean;
 }
 
@@ -67,13 +65,12 @@ export interface RegistrationPayload {
   team_name: string;
   logo_url: string;
   captain_name: string;
-  captain_bgmi_id: string;
   whatsapp: string;
   players: {
     player_name: string;
-    bgmi_id: string;
     is_substitute: boolean;
   }[];
+  accepted_rules?: boolean;
 }
 
 export interface PendingRegistration {

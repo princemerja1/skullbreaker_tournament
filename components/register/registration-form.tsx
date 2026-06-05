@@ -84,24 +84,29 @@ export function RegistrationForm({
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRazorpayReady, setIsRazorpayReady] = useState(false);
 
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<RegistrationFormInput>({
     resolver: zodResolver(registrationFormSchema),
     defaultValues: {
+      accepted_rules: false,
       players: [
-        { player_name: "", bgmi_id: "" },
-        { player_name: "", bgmi_id: "" },
-        { player_name: "", bgmi_id: "" },
-        { player_name: "", bgmi_id: "" },
+        { player_name: "" },
+        { player_name: "" },
+        { player_name: "" },
+        { player_name: "" },
       ],
       substitute_name: "",
-      substitute_bgmi_id: "",
     },
   });
+
+  const acceptedRules = watch("accepted_rules");
 
   async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -136,7 +141,10 @@ export function RegistrationForm({
       setSubmitError("All team slots are filled. Registration is closed.");
       return;
     }
-    // logo is optional — if not provided we'll generate initials on the server
+    if (!isRazorpayReady) {
+      setSubmitError("Payment gateway is still loading. Please wait a moment.");
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -215,7 +223,8 @@ export function RegistrationForm({
     <>
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
-        strategy="lazyOnload"
+        strategy="afterInteractive"
+        onLoad={() => setIsRazorpayReady(true)}
       />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         <Card>
@@ -241,10 +250,13 @@ export function RegistrationForm({
             </div>
             <div>
               <Label htmlFor="logo">
-                Team Logo (optional — PNG, JPG, or WEBP; 512×512 recommended, max 5 MB)
+                Team Logo (optional — PNG, JPG, or WEBP; 512×512 recommended,
+                max 5 MB)
               </Label>
               <p className="text-xs text-zinc-500 mt-1">
-                Transparent images will be converted to a white background. If you don't upload a logo, initials from your team name will be used.
+                Transparent images will be converted to a white background. If
+                you don't upload a logo, initials from your team name will be
+                used.
               </p>
               <div className="mt-2 flex items-center gap-4">
                 {logoPreview && (
@@ -285,15 +297,7 @@ export function RegistrationForm({
                 </p>
               )}
             </div>
-            <div>
-              <Label htmlFor="captain_bgmi_id">IGL BGMI ID *</Label>
-              <Input id="captain_bgmi_id" {...register("captain_bgmi_id")} />
-              {errors.captain_bgmi_id && (
-                <p className="mt-1 text-sm text-red-400">
-                  {errors.captain_bgmi_id.message}
-                </p>
-              )}
-            </div>
+
             <div className="sm:col-span-2">
               <Label htmlFor="whatsapp">WhatsApp Number *</Label>
               <Input
@@ -313,9 +317,7 @@ export function RegistrationForm({
         <Card>
           <CardHeader>
             <CardTitle>Squad Members</CardTitle>
-            <CardDescription>
-              Player 1 is the IGL (same BGMI ID as above)
-            </CardDescription>
+            <CardDescription>Player 1 is the IGL</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {[0, 1, 2, 3].map((i) => (
@@ -336,15 +338,6 @@ export function RegistrationForm({
                     </p>
                   )}
                 </div>
-                <div>
-                  <Label>BGMI ID *</Label>
-                  <Input {...register(`players.${i}.bgmi_id`)} />
-                  {errors.players?.[i]?.bgmi_id && (
-                    <p className="mt-1 text-sm text-red-400">
-                      {errors.players[i]?.bgmi_id?.message}
-                    </p>
-                  )}
-                </div>
               </div>
             ))}
             <div className="grid gap-4 rounded-lg border border-dashed border-zinc-700 p-4 sm:grid-cols-2">
@@ -354,15 +347,6 @@ export function RegistrationForm({
               <div>
                 <Label>Substitute In-game Name</Label>
                 <Input {...register("substitute_name")} />
-              </div>
-              <div>
-                <Label>Substitute BGMI ID</Label>
-                <Input {...register("substitute_bgmi_id")} />
-                {errors.substitute_bgmi_id && (
-                  <p className="mt-1 text-sm text-red-400">
-                    {errors.substitute_bgmi_id.message}
-                  </p>
-                )}
               </div>
             </div>
             {errors.players?.message && (
@@ -379,11 +363,41 @@ export function RegistrationForm({
           </div>
         )}
 
+        <div className="flex items-center gap-2">
+          <input
+            id="accept_rules"
+            type="checkbox"
+            checked={acceptedRules ?? false}
+            onChange={(e) => setValue("accepted_rules", e.target.checked)}
+            className="h-4 w-4"
+          />
+          <label
+            htmlFor="accept_rules"
+            className="text-sm text-zinc-300 flex items-center gap-2"
+          >
+            I have read and agree to the
+            <a
+              href="/rules"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand underline"
+            >
+              Rules & Regulations
+            </a>
+          </label>
+        </div>
+        {errors.accepted_rules && (
+          <p className="text-sm text-red-400">{errors.accepted_rules.message}</p>
+        )}
+        <p className="text-sm text-zinc-500">
+          Check the box to enable payment and register.
+        </p>
+
         <Button
           type="submit"
           size="lg"
           className="w-full"
-          disabled={isSubmitting || !slotsAvailable}
+          disabled={isSubmitting}
         >
           {isSubmitting ? (
             <>

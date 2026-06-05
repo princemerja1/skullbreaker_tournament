@@ -166,7 +166,7 @@ export async function getAdminTeams() {
     .from("teams")
     .select(`
       *,
-      players ( player_name, bgmi_id, is_substitute ),
+      players ( player_name, is_substitute ),
       leaderboard (
         r1_kills,
         r1_rank,
@@ -192,7 +192,6 @@ export async function exportTeamsCsv(): Promise<string> {
     "registration_id",
     "team_name",
     "captain_name",
-    "captain_bgmi_id",
     "whatsapp",
     "payment_id",
     "created_at",
@@ -202,7 +201,6 @@ export async function exportTeamsCsv(): Promise<string> {
       t.registration_id,
       t.team_name,
       t.captain_name,
-      t.captain_bgmi_id,
       t.whatsapp,
       t.payment_id ?? "",
       t.created_at,

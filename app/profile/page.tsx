@@ -128,7 +128,8 @@ export default function ProfilePage() {
 
               <div className="pt-4 border-t border-zinc-800 space-y-2">
                 <p className="text-sm text-zinc-400">
-                  IGL: <span className="text-zinc-200">{team.captain_name}</span>
+                  IGL:{" "}
+                  <span className="text-zinc-200">{team.captain_name}</span>
                 </p>
                 <p className="text-sm text-zinc-400">
                   WhatsApp:{" "}
@@ -171,9 +172,6 @@ export default function ProfilePage() {
                     </p>
                     <p className="text-lg font-bold text-white">
                       {player.player_name}
-                    </p>
-                    <p className="font-mono text-sm text-zinc-400 mt-1">
-                      {player.bgmi_id}
                     </p>
                   </div>
                 ))}

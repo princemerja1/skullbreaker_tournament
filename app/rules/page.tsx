@@ -1,5 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertTriangle, Shield, Video, Award, Clock, FileText } from "lucide-react";
+import {
+  AlertTriangle,
+  Shield,
+  Video,
+  Award,
+  Clock,
+  FileText,
+} from "lucide-react";
 
 const ruleSections = [
   {
@@ -8,15 +15,15 @@ const ruleSections = [
     rules: [
       {
         title: "Deathcam & POV Mandatory",
-        body: "Both Deathcam and POV recordings are strictly compulsory. Without both, organizers will not investigate any allegations of cheating or rule breaks.",
+        body: "Deathcam and POV (both) are compulsory for any allegation or dispute. Without both, organizers will not investigate or award placement points.",
       },
       {
-        title: "Level 40+ Only",
-        body: "All players must be level 40 or above. Low-level accounts (including exactly level 40) will be kicked from the room. No exceptions or DM requests regarding kicks will be resolved within 3 minutes of the match start time. If a slot stealer is present, wait in slots 1 or 2 and DM organizers 3 minutes prior.",
+        title: "Account Level Requirement",
+        body: "Minimum account level: 35+. Accounts with level below or exactly 35 will be removed from the room. No special requests; kicks will be enforced up to 3 minutes before match start.",
       },
       {
-        title: "Result Screenshots",
-        body: "Screenshots of the final match results are compulsory. No placement points (PP) or kill points will be credited without screenshot verification.",
+        title: "Slot Guidance",
+        body: "If someone is occupying your slot, wait in slots 1 or 2 and DM organizers at least 3 minutes prior to start. Do not send kick requests after the match starts.",
       },
     ],
   },
@@ -25,16 +32,16 @@ const ruleSections = [
     icon: AlertTriangle,
     rules: [
       {
-        title: "No Emergency Pickups",
-        body: "Emergency Pickups and custom backpacks are not allowed. If used, the team receives 0 points, and affected opposing teams may receive up to 10 grace points.",
+        title: "No Emergency Pickups / Custom Backpacks",
+        body: "Emergency pickups and custom backpacks are not allowed. Violations lead to 0 points for the match; opposing teams may receive up to 10 grace points.",
       },
       {
-        title: "No Self-Revive Kits",
-        body: "Using a self-revive kit leads to immediate disqualification for the current match. No compensation will be given to other squads killed by self-revived players.",
+        title: "Auto-Revive & Self-Revive Kits",
+        body: "Auto-revive grants 0 points. Using self-revive kits results in immediate disqualification from the current match (no compensation to other teams).",
       },
       {
-        title: "Auto-Revive & Solo Ban",
-        body: "Auto-revive rewards 0 points. Playing as a solo player is strictly prohibited and results in disqualification.",
+        title: "Solo Play Not Allowed",
+        body: "Playing as a solo is strictly prohibited and will result in disqualification.",
       },
     ],
   },
@@ -43,16 +50,16 @@ const ruleSections = [
     icon: Video,
     rules: [
       {
-        title: "Whole Gameplay Capture",
-        body: "All 4 players must record their entire match with sound. You must show your active background applications at least three times during the match, and once immediately after WWCD or elimination. Unedited, uncropped video must be ready to upload.",
+        title: "Full Match Recording",
+        body: "All 4 players must record the entire match with audio. Show background apps at least three times during the match and once after WWCD or elimination. Keep unedited, uncropped POVs ready for verification.",
       },
       {
-        title: "iOS Purchase History Check",
-        body: "Prize money is reserved only for teams that provide full recordings. iOS users must show their game being launched from App Store 'Purchased History' inside their POV, or they will receive 0 placement points.",
+        title: "iOS Users",
+        body: "iOS players must show the game being launched from App Store 'Purchased History' in their POV. Failure to provide this will result in no placement points.",
       },
       {
-        title: "Random POV Requests",
-        body: "Organizers have the right to inspect any player's POV or summon all 4 players to a Discord call within 2 to 3 hours of the match. Failing to comply leads to a ban and point forfeiture.",
+        title: "Random Verification",
+        body: "Management may request any player's POV or call all 4 players on Discord within 24-36 hours of the match. Non-compliance may lead to bans and point forfeiture.",
       },
     ],
   },
@@ -66,11 +73,11 @@ const ruleSections = [
       },
       {
         title: "Hacker Compensation",
-        body: "If your squad is entirely wiped out by a confirmed hacker, a 6-point compensation will be credited to your team.",
+        body: "If a confirmed hacker wipes your whole team, a compensation of 6 points will be awarded.",
       },
       {
         title: "Tie-Breaker Hierarchy",
-        body: "Ties between teams are resolved using the following order: (1) Recent match WWCD, (2) Cumulative Placement Points, (3) Total Kills. If still tied, the team with the higher placement in the second match will take priority.",
+        body: "Ties are resolved by: (1) Recent match WWCD, (2) Cumulative placement points, (3) Total kills, (4) Higher placement in the second match if still tied.",
       },
     ],
   },
@@ -79,30 +86,34 @@ const ruleSections = [
     icon: Clock,
     rules: [
       {
-        title: "Early Room Entry",
-        body: "All players must join the custom room at least 5 minutes before the start time. Organizers are not responsible for slot scammers occupying slots once the match begins.",
+        title: "Room Entry",
+        body: "All players must join the room at least 5 minutes before start. Organizers are not responsible for random players occupying your slot after the match starts.",
       },
       {
-        title: "Timeouts & Missing Players",
-        body: "Management is not responsible for random players entering slots or players failing to join due to last-second issues at start time.",
+        title: "No Refunds",
+        body: "No refunds will be issued if you fail to join the match on time or are kicked for rule violations.",
       },
     ],
   },
   {
-    title: "Refunds & Slot Validity",
+    title: "Miscellaneous",
     icon: FileText,
     rules: [
       {
-        title: "No Refunds",
-        body: "No refunds are issued if you fail to join the room on time or get kicked for failing requirements.",
+        title: "Screenshots Required",
+        body: "Screenshots of final match results are compulsory. Without screenshots, placement or kill points will not be awarded.",
+      },
+      {
+        title: "Prize Eligibility",
+        body: "Prize money is awarded only to teams that provide full unedited recordings with audio. iOS users must include purchase history in POV.",
       },
       {
         title: "Free Slot Validity",
-        body: "Free slots won from placing 4th are valid for a maximum of 3 days.",
+        body: "Free slots won (e.g., from placing 4th) are valid for a maximum of 3 days.",
       },
       {
         title: "Final Decision",
-        body: "Failing to follow any rules forfeits all prize claims. In all disputes, the organizers' final decision is absolute.",
+        body: "Organizers' decisions are final. Failure to follow rules forfeits prize claims.",
       },
     ],
   },
@@ -112,9 +123,12 @@ export default function RulesPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
       <div className="mb-12 text-center">
-        <h1 className="text-3xl font-bold text-brand sm:text-4xl">Official Rules & Regulations</h1>
+        <h1 className="text-3xl font-bold text-brand sm:text-4xl">
+          Official Rules & Regulations
+        </h1>
         <p className="mt-2 text-zinc-400">
-          Make sure your squad understands all points. Ignorance of rules will not prevent disqualification.
+          Make sure your squad understands all points. Ignorance of rules will
+          not prevent disqualification.
         </p>
       </div>
 
@@ -125,13 +139,20 @@ export default function RulesPage() {
             <div key={section.title} className="space-y-4">
               <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
                 <Icon className="h-5 w-5 text-brand" />
-                <h2 className="text-lg font-bold text-white uppercase tracking-wider">{section.title}</h2>
+                <h2 className="text-lg font-bold text-white uppercase tracking-wider">
+                  {section.title}
+                </h2>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {section.rules.map((rule) => (
-                  <Card key={rule.title} className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                  <Card
+                    key={rule.title}
+                    className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition"
+                  >
                     <CardHeader className="pb-2">
-                      <CardTitle className="text-sm font-semibold text-zinc-200">{rule.title}</CardTitle>
+                      <CardTitle className="text-sm font-semibold text-zinc-200">
+                        {rule.title}
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
                       {rule.title === "Points System" ? (
@@ -145,22 +166,55 @@ export default function RulesPage() {
                                 </tr>
                               </thead>
                               <tbody>
-                                <tr><td className="py-1 pr-4">1st</td><td className="py-1">10</td></tr>
-                                <tr><td className="py-1 pr-4">2nd</td><td className="py-1">6</td></tr>
-                                <tr><td className="py-1 pr-4">3rd</td><td className="py-1">5</td></tr>
-                                <tr><td className="py-1 pr-4">4th</td><td className="py-1">4</td></tr>
-                                <tr><td className="py-1 pr-4">5th</td><td className="py-1">3</td></tr>
-                                <tr><td className="py-1 pr-4">6th</td><td className="py-1">2</td></tr>
-                                <tr><td className="py-1 pr-4">7th</td><td className="py-1">1</td></tr>
-                                <tr><td className="py-1 pr-4">8th</td><td className="py-1">1</td></tr>
-                                <tr className="border-t border-zinc-800"><td className="py-2 pr-4">Per Kill</td><td className="py-2">1 point</td></tr>
+                                <tr>
+                                  <td className="py-1 pr-4">1st</td>
+                                  <td className="py-1">10</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-1 pr-4">2nd</td>
+                                  <td className="py-1">6</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-1 pr-4">3rd</td>
+                                  <td className="py-1">5</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-1 pr-4">4th</td>
+                                  <td className="py-1">4</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-1 pr-4">5th</td>
+                                  <td className="py-1">3</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-1 pr-4">6th</td>
+                                  <td className="py-1">2</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-1 pr-4">7th</td>
+                                  <td className="py-1">1</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-1 pr-4">8th</td>
+                                  <td className="py-1">1</td>
+                                </tr>
+                                <tr className="border-t border-zinc-800">
+                                  <td className="py-2 pr-4">Per Kill</td>
+                                  <td className="py-2">1 point</td>
+                                </tr>
                               </tbody>
                             </table>
                           </div>
-                          <p className="mt-2 text-xs text-zinc-400">Match points = placement points + kill points (1 per kill). Tournament points = sum of match points across rounds.</p>
+                          <p className="mt-2 text-xs text-zinc-400">
+                            Match points = placement points + kill points (1 per
+                            kill). Tournament points = sum of match points
+                            across rounds.
+                          </p>
                         </div>
                       ) : (
-                        <p className="text-xs text-zinc-400 leading-relaxed">{rule.body}</p>
+                        <p className="text-xs text-zinc-400 leading-relaxed">
+                          {rule.body}
+                        </p>
                       )}
                     </CardContent>
                   </Card>
@@ -173,4 +227,3 @@ export default function RulesPage() {
     </div>
   );
 }
-

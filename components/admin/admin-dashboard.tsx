@@ -18,7 +18,7 @@ import type { Settings, Team } from "@/types";
 import { Download, LogOut, Search, Trash2 } from "lucide-react";
 
 interface AdminTeam extends Team {
-  players?: { player_name: string; bgmi_id: string; is_substitute: boolean }[];
+  players?: { player_name: string; is_substitute: boolean }[];
   leaderboard?:
     | {
         r1_kills: number;

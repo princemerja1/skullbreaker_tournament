@@ -34,7 +34,6 @@ CREATE TABLE teams (
   team_name TEXT UNIQUE NOT NULL,
   logo_url TEXT NOT NULL,
   captain_name TEXT NOT NULL,
-  captain_bgmi_id TEXT NOT NULL,
   whatsapp TEXT NOT NULL,
   payment_status TEXT NOT NULL DEFAULT 'paid' CHECK (payment_status IN ('pending', 'paid', 'failed')),
   payment_id TEXT,
@@ -51,7 +50,6 @@ CREATE TABLE players (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
   player_name TEXT NOT NULL,
-  bgmi_id TEXT NOT NULL,
   is_substitute BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
