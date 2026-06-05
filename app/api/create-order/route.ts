@@ -3,7 +3,7 @@ import { registrationFormSchema } from "@/lib/validators";
 import { getRazorpayInstance } from "@/lib/razorpay";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSettings, getConfirmedTeamCount, isTeamNameTaken } from "@/lib/tournament";
-import { uploadTeamLogo } from "@/lib/registration";
+import { uploadTeamLogo, createInitialsLogoAndUpload } from "@/lib/registration";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { formatIndianPhone } from "@/lib/utils";
 import type { RegistrationPayload } from "@/types";
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const dataRaw = formData.get("data");
     const userId = formData.get("user_id");
 
-    if (!(logo instanceof File) || typeof dataRaw !== "string" || typeof userId !== "string") {
+    if (typeof dataRaw !== "string" || typeof userId !== "string") {
       return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
     }
 
@@ -62,7 +62,12 @@ export async function POST(request: Request) {
     }
 
 
-    const logoResult = await uploadTeamLogo(logo, "pending");
+    let logoResult;
+    if (logo instanceof File) {
+      logoResult = await uploadTeamLogo(logo, "pending");
+    } else {
+      logoResult = await createInitialsLogoAndUpload(data.team_name, "pending");
+    }
     if ("error" in logoResult) {
       return NextResponse.json({ error: logoResult.error }, { status: 400 });
     }

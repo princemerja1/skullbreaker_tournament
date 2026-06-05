@@ -1,23 +1,55 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Trophy, Users, Calendar, IndianRupee, Skull, Target, Flame, Sparkles, ScrollText, ArrowRight } from "lucide-react";
+import {
+  Trophy,
+  Users,
+  Calendar,
+  IndianRupee,
+  Skull,
+  Target,
+  Flame,
+  Sparkles,
+  ScrollText,
+  ArrowRight,
+} from "lucide-react";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CountdownTimer } from "@/components/home/countdown-timer";
-import {
-  getSettings,
-  getConfirmedTeamCount,
-} from "@/lib/tournament";
+import { getSettings, getConfirmedTeamCount } from "@/lib/tournament";
 import { formatCurrency } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 const prizes = [
-  { place: "1st", amount: "₹200", badge: "Champion", icon: Trophy, color: "text-yellow-500 border-yellow-500/30 bg-yellow-500/5" },
-  { place: "2nd", amount: "₹100", badge: "Runner Up", icon: Trophy, color: "text-zinc-300 border-zinc-300/30 bg-zinc-300/5" },
-  { place: "3rd", amount: "₹50", badge: "3rd Place", icon: Trophy, color: "text-amber-600 border-amber-600/30 bg-amber-600/5" },
-  { place: "4th", amount: "Free Entry", badge: "Next Tourney", icon: Sparkles, color: "text-brand border-brand/30 bg-brand/5" },
+  {
+    place: "1st",
+    amount: "₹200",
+    badge: "Champion",
+    icon: Trophy,
+    color: "text-yellow-500 border-yellow-500/30 bg-yellow-500/5",
+  },
+  {
+    place: "2nd",
+    amount: "₹100",
+    badge: "Runner Up",
+    icon: Trophy,
+    color: "text-zinc-300 border-zinc-300/30 bg-zinc-300/5",
+  },
+  {
+    place: "3rd",
+    amount: "₹50",
+    badge: "3rd Place",
+    icon: Trophy,
+    color: "text-amber-600 border-amber-600/30 bg-amber-600/5",
+  },
+  {
+    place: "4th",
+    amount: "Free Entry",
+    badge: "Next Tourney",
+    icon: Sparkles,
+    color: "text-brand border-brand/30 bg-brand/5",
+  },
 ];
 
 export default async function HomePage() {
@@ -26,8 +58,12 @@ export default async function HomePage() {
     getConfirmedTeamCount(),
   ]);
   const slotsLeft = Math.max(0, settings.max_teams - registered);
-  const open = registered < settings.max_teams && settings.tournament_status === "open";
-  const progressPercent = Math.min(100, (registered / settings.max_teams) * 100);
+  const open =
+    registered < settings.max_teams && settings.tournament_status === "open";
+  const progressPercent = Math.min(
+    100,
+    (registered / settings.max_teams) * 100,
+  );
 
   return (
     <div className="hero-gradient grid-pattern relative min-h-screen">
@@ -59,17 +95,29 @@ export default async function HomePage() {
             </h1>
 
             <p className="mt-4 max-w-xl text-sm sm:text-base text-zinc-400 font-sans tracking-wide">
-              Gear up for the ultimate squad showdown. Compete with top tier teams, climb the leaderboard, and claim the chicken dinner.
+              Gear up for the ultimate squad showdown. Compete with top tier
+              teams, climb the leaderboard, and claim the chicken dinner.
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 w-full max-w-md px-4 sm:px-0">
-              <Link href={open ? "/register" : "#"} className="w-full sm:w-auto">
-                <Button size="lg" className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase hover:scale-[1.02] transition-transform duration-200" disabled={!open}>
+              <Link
+                href={open ? "/register" : "#"}
+                className="w-full sm:w-auto"
+              >
+                <Button
+                  size="lg"
+                  className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase hover:scale-[1.02] transition-transform duration-200"
+                  disabled={!open}
+                >
                   {open ? "Register Your Team" : "Registration Full"}
                 </Button>
               </Link>
               <Link href="/teams" className="w-full sm:w-auto">
-                <Button variant="outline" size="lg" className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase border-zinc-800 hover:bg-zinc-900/60 hover:text-white transition-colors duration-200">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full font-bold px-8 py-6 text-base tracking-wide uppercase border-zinc-800 hover:bg-zinc-900/60 hover:text-white transition-colors duration-200"
+                >
                   View Teams
                 </Button>
               </Link>
@@ -79,12 +127,18 @@ export default async function HomePage() {
           <div className="flex-1 max-w-3xl rounded-3xl border border-zinc-900 bg-zinc-950/70 p-4 shadow-2xl lg:p-6">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-zinc-500">Live Stream</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-zinc-500">
+                  Live Stream
+                </p>
                 <h2 className="text-2xl sm:text-3xl font-teko uppercase tracking-wider text-white">
-                  {settings.tournament_started ? "Watch Live Now" : "Stream Coming Soon"}
+                  {settings.tournament_started
+                    ? "Watch Live Now"
+                    : "Stream Coming Soon"}
                 </h2>
               </div>
-              <span className="inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs uppercase tracking-[0.3em] text-brand font-semibold">YouTube Live</span>
+              <span className="inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs uppercase tracking-[0.3em] text-brand font-semibold">
+                YouTube Live
+              </span>
             </div>
 
             {settings.tournament_started ? (
@@ -101,7 +155,9 @@ export default async function HomePage() {
               </div>
             ) : (
               <div className="rounded-3xl border border-zinc-900 bg-zinc-950/90 p-8 text-center">
-                <p className="text-sm uppercase tracking-[0.3em] text-zinc-500 mb-4">Live stream will begin when the tournament starts</p>
+                <p className="text-sm uppercase tracking-[0.3em] text-zinc-500 mb-4">
+                  Live stream will begin when the tournament starts
+                </p>
               </div>
             )}
           </div>
@@ -114,15 +170,23 @@ export default async function HomePage() {
           <Card className="bgmi-metallic-card">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Teams</p>
+                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">
+                  Teams
+                </p>
                 <Users className="h-4 w-4 text-brand" />
               </div>
               <p className="text-3xl font-bold font-orbitron text-white mt-2">
-                {registered} <span className="text-sm text-zinc-600 font-normal">/ {settings.max_teams}</span>
+                {registered}{" "}
+                <span className="text-sm text-zinc-600 font-normal">
+                  / {settings.max_teams}
+                </span>
               </p>
               {/* Progress Bar */}
               <div className="mt-3 w-full bg-zinc-900 border border-zinc-800/80 rounded-full h-1.5 overflow-hidden">
-                <div className="bg-gradient-to-r from-brand to-orange-500 h-full rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
+                <div
+                  className="bg-gradient-to-r from-brand to-orange-500 h-full rounded-full transition-all duration-500"
+                  style={{ width: `${progressPercent}%` }}
+                />
               </div>
             </CardContent>
           </Card>
@@ -130,29 +194,43 @@ export default async function HomePage() {
           <Card className="bgmi-metallic-card">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Slots Left</p>
+                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">
+                  Slots Left
+                </p>
                 <Target className="h-4 w-4 text-yellow-500" />
               </div>
-              <p className="text-3xl font-bold font-orbitron text-brand mt-2">{slotsLeft}</p>
-              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2.5">Available Slots</p>
+              <p className="text-3xl font-bold font-orbitron text-brand mt-2">
+                {slotsLeft}
+              </p>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2.5">
+                Available Slots
+              </p>
             </CardContent>
           </Card>
 
           <Card className="bgmi-metallic-card">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Entry Fee</p>
+                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">
+                  Entry Fee
+                </p>
                 <IndianRupee className="h-4 w-4 text-green-500" />
               </div>
-              <p className="text-3xl font-bold font-orbitron text-white mt-2">{formatCurrency(settings.entry_fee)}</p>
-              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2.5">Per Squad</p>
+              <p className="text-3xl font-bold font-orbitron text-white mt-2">
+                {formatCurrency(settings.entry_fee)}
+              </p>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2.5">
+                Per Squad
+              </p>
             </CardContent>
           </Card>
 
           <Card className="bgmi-metallic-card">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Date & Time</p>
+                <p className="text-xs text-zinc-400 uppercase tracking-widest font-mono">
+                  Date & Time
+                </p>
                 <Calendar className="h-4 w-4 text-blue-500" />
               </div>
               <p className="text-sm font-semibold text-zinc-200 mt-3 font-mono leading-tight">
@@ -161,7 +239,9 @@ export default async function HomePage() {
                   timeStyle: "short",
                 })}
               </p>
-              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2">IST Schedule</p>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-2">
+                IST Schedule
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -170,7 +250,9 @@ export default async function HomePage() {
       {/* Countdown section */}
       <section className="mx-auto max-w-6xl px-4 py-8 relative z-10">
         <div className="rounded-2xl border border-zinc-900/80 bg-zinc-950/40 p-6 sm:p-10 bgmi-metallic-card text-center shadow-xl">
-          <h2 className="text-2xl sm:text-4xl font-teko uppercase tracking-widest text-brand mb-6">Tournament Starts In</h2>
+          <h2 className="text-2xl sm:text-4xl font-teko uppercase tracking-widest text-brand mb-6">
+            Tournament Starts In
+          </h2>
           <div className="mx-auto max-w-lg">
             <CountdownTimer targetDate={settings.tournament_date} />
           </div>
@@ -180,21 +262,32 @@ export default async function HomePage() {
       {/* Prize Pool Section */}
       <section className="mx-auto max-w-6xl px-4 py-12 relative z-10">
         <div className="text-center mb-8">
-          <h2 className="text-3xl sm:text-5xl font-teko uppercase tracking-wider text-white">Prize Pool Distribution</h2>
+          <h2 className="text-3xl sm:text-5xl font-teko uppercase tracking-wider text-white">
+            Prize Pool Distribution
+          </h2>
           <div className="h-0.5 w-16 bg-brand mx-auto mt-2" />
         </div>
         <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
           {prizes.map((p) => {
             const Icon = p.icon;
             return (
-              <Card key={p.place} className={`bgmi-metallic-card border ${p.color}`}>
+              <Card
+                key={p.place}
+                className={`bgmi-metallic-card border ${p.color}`}
+              >
                 <CardContent className="pt-6 text-center flex flex-col items-center">
                   <div className="rounded-full bg-black/40 p-3 border border-zinc-800 mb-3">
                     <Icon className="h-6 w-6" />
                   </div>
-                  <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono">{p.badge}</p>
-                  <p className="text-3xl font-bold font-teko text-white uppercase tracking-wide mt-1">{p.place} Place</p>
-                  <p className="mt-1 text-2xl font-bold font-orbitron text-brand-hover">{p.amount}</p>
+                  <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono">
+                    {p.badge}
+                  </p>
+                  <p className="text-3xl font-bold font-teko text-white uppercase tracking-wide mt-1">
+                    {p.place} Place
+                  </p>
+                  <p className="mt-1 text-2xl font-bold font-orbitron text-brand-hover">
+                    {p.amount}
+                  </p>
                 </CardContent>
               </Card>
             );
@@ -207,29 +300,46 @@ export default async function HomePage() {
         <div className="rounded-2xl border border-zinc-900 bg-zinc-950/30 p-6 sm:p-8 bgmi-metallic-card">
           <div className="flex items-center gap-3 mb-6">
             <ScrollText className="h-6 w-6 text-brand" />
-            <h2 className="text-2xl sm:text-3xl font-teko uppercase tracking-wider text-white">Quick Rules Overview</h2>
+            <h2 className="text-2xl sm:text-3xl font-teko uppercase tracking-wider text-white">
+              Quick Rules Overview
+            </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 text-sm text-zinc-400">
             <div className="flex gap-2">
               <span className="text-brand font-mono">01.</span>
-              <p>Squad only matches. Every squad must consist of 4 main players (optional 1 substitute player).</p>
+              <p>
+                Squad only matches. Every squad must consist of 4 main players
+                (optional 1 substitute player).
+              </p>
             </div>
             <div className="flex gap-2">
               <span className="text-brand font-mono">02.</span>
-              <p>Players must use their registered BGMI IDs. Double team entries for individual players are strictly prohibited.</p>
+              <p>
+                Players must use their registered BGMI IDs. Double team entries
+                for individual players are strictly prohibited.
+              </p>
             </div>
             <div className="flex gap-2">
               <span className="text-brand font-mono">03.</span>
-              <p>Standard competitive settings. Emulator players are strictly blocked from joining the lobby.</p>
+              <p>
+                Standard competitive settings. Emulator players are strictly
+                blocked from joining the lobby.
+              </p>
             </div>
             <div className="flex gap-2">
               <span className="text-brand font-mono">04.</span>
-              <p>Matches are audited in real-time. Any team caught exploiting bugs or cheating will be banned instantly.</p>
+              <p>
+                Matches are audited in real-time. Any team caught exploiting
+                bugs or cheating will be banned instantly.
+              </p>
             </div>
           </div>
           <div className="mt-8 pt-6 border-t border-zinc-900 flex justify-end">
             <Link href="/rules">
-              <Button variant="ghost" className="font-semibold text-xs tracking-wider uppercase hover:text-brand hover:bg-transparent flex items-center gap-1.5">
+              <Button
+                variant="ghost"
+                className="font-semibold text-xs tracking-wider uppercase hover:text-brand hover:bg-transparent flex items-center gap-1.5"
+              >
                 Read Full Rulebook
                 <ArrowRight className="h-4 w-4 text-brand" />
               </Button>

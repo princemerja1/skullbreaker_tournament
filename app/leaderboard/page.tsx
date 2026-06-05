@@ -25,7 +25,8 @@ export default async function LeaderboardPage() {
           Tournament Leaderboard
         </h1>
         <p className="mt-2 text-zinc-400 max-w-xl mx-auto text-xs sm:text-sm">
-          Scores are automatically calculated based on the standard 16-Team Match Point System.
+          Scores are automatically calculated based on the standard 16-Team
+          Match Point System.
         </p>
       </div>
 
@@ -34,16 +35,23 @@ export default async function LeaderboardPage() {
         {!settings.tournament_started ? (
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/20 p-12 text-center bgmi-metallic-card">
             <ShieldAlert className="h-12 w-12 text-zinc-600 mx-auto mb-4" />
-            <h3 className="text-lg font-bold text-zinc-400 uppercase tracking-wider font-orbitron">Tournament Not Started</h3>
+            <h3 className="text-lg font-bold text-zinc-400 uppercase tracking-wider font-orbitron">
+              Tournament Not Started
+            </h3>
             <p className="text-xs text-zinc-500 mt-1">
-              The leaderboard will go live once the tournament begins. Enable the "Tournament Started" flag in the admin panel.
+              The leaderboard will go live once the tournament begins. Enable
+              the "Tournament Started" flag in the admin panel.
             </p>
           </div>
         ) : entries.length === 0 ? (
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/20 p-12 text-center bgmi-metallic-card">
             <ShieldAlert className="h-12 w-12 text-zinc-600 mx-auto mb-4" />
-            <h3 className="text-lg font-bold text-zinc-400 uppercase tracking-wider font-orbitron">No Data Available</h3>
-            <p className="text-xs text-zinc-500 mt-1">Scores will appear after matches are played.</p>
+            <h3 className="text-lg font-bold text-zinc-400 uppercase tracking-wider font-orbitron">
+              No Data Available
+            </h3>
+            <p className="text-xs text-zinc-500 mt-1">
+              Scores will appear after matches are played.
+            </p>
           </div>
         ) : (
           <LeaderboardTabs entries={entries} settings={settings} />

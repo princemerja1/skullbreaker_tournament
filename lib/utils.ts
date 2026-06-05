@@ -28,6 +28,7 @@ export function getPlacementPoints(rank: number): number {
   if (rank === 5) return 3;
   if (rank === 6) return 2;
   if (rank === 7) return 1;
+  if (rank === 8) return 1;
   return 0;
 }
 

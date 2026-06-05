@@ -93,7 +93,11 @@ export default function ProfilePage() {
     <div className="mx-auto max-w-4xl px-4 py-12 animate-slide-in-row">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold text-brand">Team Profile</h1>
-        <Button variant="outline" size="sm" onClick={() => supabase.auth.signOut()}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => supabase.auth.signOut()}
+        >
           Sign Out
         </Button>
       </div>
@@ -114,22 +118,29 @@ export default function ProfilePage() {
                 />
               </div>
               <div className="text-center">
-                <h2 className="text-2xl font-bold text-white">{team.team_name}</h2>
-                <p className="font-mono text-brand mt-1">{team.registration_id}</p>
+                <h2 className="text-2xl font-bold text-white">
+                  {team.team_name}
+                </h2>
+                <p className="font-mono text-brand mt-1">
+                  {team.registration_id}
+                </p>
               </div>
 
               <div className="pt-4 border-t border-zinc-800 space-y-2">
                 <p className="text-sm text-zinc-400">
-                  Captain: <span className="text-zinc-200">{team.captain_name}</span>
+                  IGL: <span className="text-zinc-200">{team.captain_name}</span>
                 </p>
                 <p className="text-sm text-zinc-400">
-                  WhatsApp: <span className="text-zinc-200">{team.whatsapp}</span>
+                  WhatsApp:{" "}
+                  <span className="text-zinc-200">{team.whatsapp}</span>
                 </p>
                 <p className="text-sm text-zinc-400">
                   Payment Status:{" "}
                   <span
                     className={
-                      team.payment_status === "paid" ? "text-green-400" : "text-yellow-400"
+                      team.payment_status === "paid"
+                        ? "text-green-400"
+                        : "text-yellow-400"
                     }
                   >
                     {team.payment_status.toUpperCase()}
@@ -153,11 +164,17 @@ export default function ProfilePage() {
                     className="rounded-lg border border-zinc-800 bg-black/40 p-4"
                   >
                     <p className="text-xs text-brand uppercase tracking-wider mb-1">
-                      {player.is_substitute ? "Substitute" : `Player ${idx + 1}`}
-                      {idx === 0 && !player.is_substitute ? " (Captain)" : ""}
+                      {player.is_substitute
+                        ? "Substitute"
+                        : `Player ${idx + 1}`}
+                      {idx === 0 && !player.is_substitute ? " (IGL)" : ""}
                     </p>
-                    <p className="text-lg font-bold text-white">{player.player_name}</p>
-                    <p className="font-mono text-sm text-zinc-400 mt-1">{player.bgmi_id}</p>
+                    <p className="text-lg font-bold text-white">
+                      {player.player_name}
+                    </p>
+                    <p className="font-mono text-sm text-zinc-400 mt-1">
+                      {player.bgmi_id}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -174,16 +191,28 @@ export default function ProfilePage() {
           <CardContent>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-3xl border border-zinc-800 bg-black/60 p-5 text-center">
-                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">Round 1</p>
-                <p className="text-lg font-semibold text-white">{settings.r1_room_id || "Not assigned"}</p>
+                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">
+                  Round 1
+                </p>
+                <p className="text-lg font-semibold text-white">
+                  {settings.r1_room_id || "Not assigned"}
+                </p>
               </div>
               <div className="rounded-3xl border border-zinc-800 bg-black/60 p-5 text-center">
-                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">Round 2</p>
-                <p className="text-lg font-semibold text-white">{settings.r2_room_id || "Not assigned"}</p>
+                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">
+                  Round 2
+                </p>
+                <p className="text-lg font-semibold text-white">
+                  {settings.r2_room_id || "Not assigned"}
+                </p>
               </div>
               <div className="rounded-3xl border border-zinc-800 bg-black/60 p-5 text-center">
-                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">Round 3</p>
-                <p className="text-lg font-semibold text-white">{settings.r3_room_id || "Not assigned"}</p>
+                <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">
+                  Round 3
+                </p>
+                <p className="text-lg font-semibold text-white">
+                  {settings.r3_room_id || "Not assigned"}
+                </p>
               </div>
             </div>
           </CardContent>

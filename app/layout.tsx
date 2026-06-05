@@ -49,7 +49,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} ${teko.variable} dark h-full`}>
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} ${teko.variable} dark h-full`}
+    >
       <body className="min-h-full flex flex-col epic-bg text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover">
         <SiteHeader />
         <main className="flex-1">{children}</main>

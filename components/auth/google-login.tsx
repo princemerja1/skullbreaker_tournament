@@ -20,7 +20,12 @@ export function GoogleLogin() {
   };
 
   return (
-    <Button onClick={handleLogin} disabled={isLoading} variant="outline" className="w-full text-zinc-900 font-bold bg-white hover:bg-zinc-200">
+    <Button
+      onClick={handleLogin}
+      disabled={isLoading}
+      variant="outline"
+      className="w-full text-zinc-900 font-bold bg-white hover:bg-zinc-200"
+    >
       {isLoading ? "Redirecting..." : "Sign in with Google"}
     </Button>
   );

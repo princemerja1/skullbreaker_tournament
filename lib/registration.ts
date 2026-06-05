@@ -101,27 +101,70 @@ export async function confirmRegistration(
 }
 
 export async function uploadTeamLogo(
-  file: File,
+  file: File | null,
   prefix: string
 ): Promise<{ url: string } | { error: string }> {
   const supabase = createServiceClient();
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "png";
-  if (ext !== "png") {
-    return { error: "Logo must be PNG format" };
+  if (!file) return { error: "No file provided" };
+
+  const allowed = ["image/png", "image/jpeg", "image/webp"];
+  if (!allowed.includes(file.type)) {
+    return { error: "Logo must be PNG, JPG or WEBP format" };
   }
-  if (file.size > 1024 * 1024) {
-    return { error: "Logo must be under 1 MB" };
+  if (file.size > 5 * 1024 * 1024) {
+    return { error: "Logo must be under 5 MB" };
   }
 
-  const path = `${prefix}/${crypto.randomUUID()}.png`;
+  let ext = "png";
+  if (file.type === "image/jpeg") ext = "jpg";
+  if (file.type === "image/webp") ext = "webp";
+
+  const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
   const { error } = await supabase.storage
     .from("team-logos")
     .upload(path, buffer, {
-      contentType: "image/png",
+      contentType: file.type,
       upsert: false,
     });
+
+  if (error) return { error: error.message };
+
+  const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
+  return { url: data.publicUrl };
+}
+
+export async function createInitialsLogoAndUpload(
+  teamName: string,
+  prefix: string
+): Promise<{ url: string } | { error: string }> {
+  const supabase = createServiceClient();
+
+  const words = (teamName || "").trim().split(/\s+/).filter(Boolean);
+  let initials = "";
+  if (words.length === 0) initials = "TE";
+  else if (words.length === 1) initials = words[0].slice(0, 2).toUpperCase();
+  else initials = (words[0][0] + words[1][0]).toUpperCase();
+
+  const bg = "#111827"; // dark background
+  const fg = "#ffffff";
+  const size = 512;
+  const fontSize = 200;
+
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 ${size} ${size}'>` +
+    `<rect width='100%' height='100%' fill='${bg}' rx='48'/>` +
+    `<text x='50%' y='50%' dy='0.35em' text-anchor='middle' font-family='Inter, system-ui, Arial, sans-serif' font-weight='700' font-size='${fontSize}' fill='${fg}'>${initials}</text>` +
+    `</svg>`;
+
+  const path = `${prefix}/${crypto.randomUUID()}.svg`;
+  const buffer = Buffer.from(svg, "utf8");
+
+  const { error } = await supabase.storage.from("team-logos").upload(path, buffer, {
+    contentType: "image/svg+xml",
+    upsert: false,
+  });
 
   if (error) return { error: error.message };
 

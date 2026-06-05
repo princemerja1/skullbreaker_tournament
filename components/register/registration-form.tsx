@@ -9,7 +9,13 @@ import { Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   registrationFormSchema,
   type RegistrationFormInput,
@@ -47,7 +53,7 @@ interface RegistrationFormProps {
   userId: string;
 }
 
-async function convertPngToWhiteBackground(file: File): Promise<File> {
+async function convertImageToPngWithWhiteBackground(file: File): Promise<File> {
   const imageBitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   canvas.width = imageBitmap.width;
@@ -59,7 +65,9 @@ async function convertPngToWhiteBackground(file: File): Promise<File> {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(imageBitmap, 0, 0);
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/png"),
+  );
   if (!blob) throw new Error("Failed to convert logo image");
 
   return new File([blob], file.name, { type: "image/png" });
@@ -98,19 +106,20 @@ export function RegistrationForm({
   async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.type !== "image/png") {
-      setSubmitError("Logo must be PNG format");
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setSubmitError("Logo must be PNG, JPG or WEBP format");
       return;
     }
-    if (file.size > 1024 * 1024) {
-      setSubmitError("Logo must be under 1 MB");
+    if (file.size > 5 * 1024 * 1024) {
+      setSubmitError("Logo must be under 5 MB");
       return;
     }
 
     try {
-      const converted = await convertPngToWhiteBackground(file);
-      if (converted.size > 1024 * 1024) {
-        setSubmitError("Logo must be under 1 MB after conversion");
+      const converted = await convertImageToPngWithWhiteBackground(file);
+      if (converted.size > 5 * 1024 * 1024) {
+        setSubmitError("Logo must be under 5 MB after conversion");
         return;
       }
       setLogoFile(converted);
@@ -118,7 +127,7 @@ export function RegistrationForm({
       setSubmitError(null);
     } catch (error) {
       console.error("Logo conversion failed", error);
-      setSubmitError("Unable to prepare logo. Please try a different PNG.");
+      setSubmitError("Unable to prepare logo. Please try a different image.");
     }
   }
 
@@ -127,17 +136,14 @@ export function RegistrationForm({
       setSubmitError("All team slots are filled. Registration is closed.");
       return;
     }
-    if (!logoFile) {
-      setSubmitError("Please upload your team logo (PNG, max 1 MB)");
-      return;
-    }
+    // logo is optional — if not provided we'll generate initials on the server
 
     setIsSubmitting(true);
     setSubmitError(null);
 
     try {
       const formData = new FormData();
-      formData.append("logo", logoFile);
+      if (logoFile) formData.append("logo", logoFile);
       formData.append("data", JSON.stringify(data));
       formData.append("user_id", userId);
 
@@ -207,33 +213,58 @@ export function RegistrationForm({
 
   return (
     <>
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+      <Script
+        src="https://checkout.razorpay.com/v1/checkout.js"
+        strategy="lazyOnload"
+      />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         <Card>
           <CardHeader>
             <CardTitle>Team Information</CardTitle>
-            <CardDescription>Entry fee: {formatCurrency(entryFee)} per team</CardDescription>
+            <CardDescription>
+              Entry fee: {formatCurrency(entryFee)} per team
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <Label htmlFor="team_name">Team Name *</Label>
-              <Input id="team_name" {...register("team_name")} placeholder="Your squad name" />
+              <Input
+                id="team_name"
+                {...register("team_name")}
+                placeholder="Your squad name"
+              />
               {errors.team_name && (
-                <p className="mt-1 text-sm text-red-400">{errors.team_name.message}</p>
+                <p className="mt-1 text-sm text-red-400">
+                  {errors.team_name.message}
+                </p>
               )}
             </div>
             <div>
-              <Label htmlFor="logo">Team Logo (PNG, 512×512 recommended, max 1 MB) *</Label>
-            <p className="text-xs text-zinc-500 mt-1">Transparent PNGs will be converted to a white background.</p>
+              <Label htmlFor="logo">
+                Team Logo (optional — PNG, JPG, or WEBP; 512×512 recommended, max 5 MB)
+              </Label>
+              <p className="text-xs text-zinc-500 mt-1">
+                Transparent images will be converted to a white background. If you don't upload a logo, initials from your team name will be used.
+              </p>
               <div className="mt-2 flex items-center gap-4">
                 {logoPreview && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logoPreview} alt="Logo preview" className="h-16 w-16 rounded-lg object-cover border border-zinc-700" />
+                  <img
+                    src={logoPreview}
+                    alt="Logo preview"
+                    className="h-16 w-16 rounded-lg object-cover border border-zinc-700"
+                  />
                 )}
                 <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-zinc-600 px-4 py-3 text-sm text-zinc-400 hover:border-brand/50">
                   <Upload className="h-4 w-4" />
-                  Choose PNG
-                  <input id="logo" type="file" accept="image/png" className="hidden" onChange={handleLogoChange} />
+                  Choose image
+                  <input
+                    id="logo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={handleLogoChange}
+                  />
                 </label>
               </div>
             </div>
@@ -242,23 +273,39 @@ export function RegistrationForm({
 
         <Card>
           <CardHeader>
-            <CardTitle>Captain</CardTitle>
+            <CardTitle>IGL</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="captain_name">Captain Name *</Label>
+              <Label htmlFor="captain_name">IGL Name *</Label>
               <Input id="captain_name" {...register("captain_name")} />
-              {errors.captain_name && <p className="mt-1 text-sm text-red-400">{errors.captain_name.message}</p>}
+              {errors.captain_name && (
+                <p className="mt-1 text-sm text-red-400">
+                  {errors.captain_name.message}
+                </p>
+              )}
             </div>
             <div>
-              <Label htmlFor="captain_bgmi_id">Captain BGMI ID *</Label>
+              <Label htmlFor="captain_bgmi_id">IGL BGMI ID *</Label>
               <Input id="captain_bgmi_id" {...register("captain_bgmi_id")} />
-              {errors.captain_bgmi_id && <p className="mt-1 text-sm text-red-400">{errors.captain_bgmi_id.message}</p>}
+              {errors.captain_bgmi_id && (
+                <p className="mt-1 text-sm text-red-400">
+                  {errors.captain_bgmi_id.message}
+                </p>
+              )}
             </div>
             <div className="sm:col-span-2">
               <Label htmlFor="whatsapp">WhatsApp Number *</Label>
-              <Input id="whatsapp" {...register("whatsapp")} placeholder="9876543210 or +919876543210" />
-              {errors.whatsapp && <p className="mt-1 text-sm text-red-400">{errors.whatsapp.message}</p>}
+              <Input
+                id="whatsapp"
+                {...register("whatsapp")}
+                placeholder="9876543210 or +919876543210"
+              />
+              {errors.whatsapp && (
+                <p className="mt-1 text-sm text-red-400">
+                  {errors.whatsapp.message}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -266,46 +313,62 @@ export function RegistrationForm({
         <Card>
           <CardHeader>
             <CardTitle>Squad Members</CardTitle>
-            <CardDescription>Player 1 is the captain (same BGMI ID as above)</CardDescription>
+            <CardDescription>
+              Player 1 is the IGL (same BGMI ID as above)
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="grid gap-4 rounded-lg border border-zinc-800 p-4 sm:grid-cols-2">
+              <div
+                key={i}
+                className="grid gap-4 rounded-lg border border-zinc-800 p-4 sm:grid-cols-2"
+              >
                 <p className="sm:col-span-2 text-sm font-medium text-brand/90">
-                  Player {i + 1}{i === 0 ? " (Captain)" : ""}
+                  Player {i + 1}
+                  {i === 0 ? " (IGL)" : ""}
                 </p>
                 <div>
-                  <Label>Name *</Label>
+                  <Label>In-game Name *</Label>
                   <Input {...register(`players.${i}.player_name`)} />
                   {errors.players?.[i]?.player_name && (
-                    <p className="mt-1 text-sm text-red-400">{errors.players[i]?.player_name?.message}</p>
+                    <p className="mt-1 text-sm text-red-400">
+                      {errors.players[i]?.player_name?.message}
+                    </p>
                   )}
                 </div>
                 <div>
                   <Label>BGMI ID *</Label>
                   <Input {...register(`players.${i}.bgmi_id`)} />
                   {errors.players?.[i]?.bgmi_id && (
-                    <p className="mt-1 text-sm text-red-400">{errors.players[i]?.bgmi_id?.message}</p>
+                    <p className="mt-1 text-sm text-red-400">
+                      {errors.players[i]?.bgmi_id?.message}
+                    </p>
                   )}
                 </div>
               </div>
             ))}
             <div className="grid gap-4 rounded-lg border border-dashed border-zinc-700 p-4 sm:grid-cols-2">
-              <p className="sm:col-span-2 text-sm font-medium text-zinc-400">Substitute (optional)</p>
+              <p className="sm:col-span-2 text-sm font-medium text-zinc-400">
+                Substitute (optional)
+              </p>
               <div>
-                <Label>Substitute Name</Label>
+                <Label>Substitute In-game Name</Label>
                 <Input {...register("substitute_name")} />
               </div>
               <div>
                 <Label>Substitute BGMI ID</Label>
                 <Input {...register("substitute_bgmi_id")} />
                 {errors.substitute_bgmi_id && (
-                  <p className="mt-1 text-sm text-red-400">{errors.substitute_bgmi_id.message}</p>
+                  <p className="mt-1 text-sm text-red-400">
+                    {errors.substitute_bgmi_id.message}
+                  </p>
                 )}
               </div>
             </div>
             {errors.players?.message && (
-              <p className="text-sm text-red-400">{String(errors.players.message)}</p>
+              <p className="text-sm text-red-400">
+                {String(errors.players.message)}
+              </p>
             )}
           </CardContent>
         </Card>
@@ -316,7 +379,12 @@ export function RegistrationForm({
           </div>
         )}
 
-        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting || !slotsAvailable}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={isSubmitting || !slotsAvailable}
+        >
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -62,7 +62,7 @@ const ruleSections = [
     rules: [
       {
         title: "Points System",
-        body: "Placement points: 1st (10), 2nd (6), 3rd (5), 4th (4), 5th (3), 6th (2), 7th (1). Every kill counts for 1 point.",
+        body: "",
       },
       {
         title: "Hacker Compensation",
@@ -134,7 +134,34 @@ export default function RulesPage() {
                       <CardTitle className="text-sm font-semibold text-zinc-200">{rule.title}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-xs text-zinc-400 leading-relaxed">{rule.body}</p>
+                      {rule.title === "Points System" ? (
+                        <div className="text-xs text-zinc-400 leading-relaxed">
+                          <div className="overflow-auto">
+                            <table className="w-full table-auto text-left text-sm">
+                              <thead>
+                                <tr>
+                                  <th className="py-2 pr-4">Position</th>
+                                  <th className="py-2">Points</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr><td className="py-1 pr-4">1st</td><td className="py-1">10</td></tr>
+                                <tr><td className="py-1 pr-4">2nd</td><td className="py-1">6</td></tr>
+                                <tr><td className="py-1 pr-4">3rd</td><td className="py-1">5</td></tr>
+                                <tr><td className="py-1 pr-4">4th</td><td className="py-1">4</td></tr>
+                                <tr><td className="py-1 pr-4">5th</td><td className="py-1">3</td></tr>
+                                <tr><td className="py-1 pr-4">6th</td><td className="py-1">2</td></tr>
+                                <tr><td className="py-1 pr-4">7th</td><td className="py-1">1</td></tr>
+                                <tr><td className="py-1 pr-4">8th</td><td className="py-1">1</td></tr>
+                                <tr className="border-t border-zinc-800"><td className="py-2 pr-4">Per Kill</td><td className="py-2">1 point</td></tr>
+                              </tbody>
+                            </table>
+                          </div>
+                          <p className="mt-2 text-xs text-zinc-400">Match points = placement points + kill points (1 per kill). Tournament points = sum of match points across rounds.</p>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-zinc-400 leading-relaxed">{rule.body}</p>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
