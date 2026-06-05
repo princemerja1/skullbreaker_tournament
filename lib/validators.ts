@@ -36,13 +36,13 @@ export const registrationFormSchema = z.object({
   }
 
   // Ensure captain name matches player 1's in-game name
-  if (data.captain_name !== data.players[0]?.player_name) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "IGL name must exactly match Player 1's In-game Name",
-      path: ["players", 0, "player_name"],
-    });
-  }
+  // if (data.captain_name !== data.players[0]?.player_name) {
+  //   ctx.addIssue({
+  //     code: z.ZodIssueCode.custom,
+  //     message: "IGL name must exactly match Player 1's In-game Name",
+  //     path: ["players", 0, "player_name"],
+  //   });
+  // }
 
   const allNames = [
     ...data.players.map((p) => p.player_name.trim()),

@@ -2,8 +2,15 @@ import { NextResponse } from "next/server";
 import { registrationFormSchema } from "@/lib/validators";
 import { getRazorpayInstance } from "@/lib/razorpay";
 import { createServiceClient } from "@/lib/supabase/server";
-import { getSettings, getConfirmedTeamCount, isTeamNameTaken } from "@/lib/tournament";
-import { uploadTeamLogo, createInitialsLogoAndUpload } from "@/lib/registration";
+import {
+  getSettings,
+  getConfirmedTeamCount,
+  isTeamNameTaken,
+} from "@/lib/tournament";
+import {
+  uploadTeamLogo,
+  createInitialsLogoAndUpload,
+} from "@/lib/registration";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { formatIndianPhone } from "@/lib/utils";
 import type { RegistrationPayload } from "@/types";
@@ -14,7 +21,7 @@ export async function POST(request: Request) {
   if (!limit.success) {
     return NextResponse.json(
       { error: "Too many requests. Please wait a minute." },
-      { status: 429 }
+      { status: 429 },
     );
   }
 
@@ -32,16 +39,19 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Validation failed" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const data = parsed.data;
     const supabase = createServiceClient();
-    
+
     // Clear any previous cancelled attempts by this user to free up the team name
     // Delete all pending registrations for this user (expired or not)
-    await supabase.from("pending_registrations").delete().filter("payload->>user_id", "eq", userId);
+    await supabase
+      .from("pending_registrations")
+      .delete()
+      .filter("payload->>user_id", "eq", userId);
 
     const [settings, registered, nameTaken] = await Promise.all([
       getSettings(),
@@ -50,17 +60,25 @@ export async function POST(request: Request) {
     ]);
 
     if (settings.tournament_status !== "open") {
-      return NextResponse.json({ error: "Registration is closed" }, { status: 403 });
+      return NextResponse.json(
+        { error: "Registration is closed" },
+        { status: 403 },
+      );
     }
 
     if (registered >= settings.max_teams) {
-      return NextResponse.json({ error: "All team slots are filled" }, { status: 403 });
+      return NextResponse.json(
+        { error: "All team slots are filled" },
+        { status: 403 },
+      );
     }
 
     if (nameTaken) {
-      return NextResponse.json({ error: "Team name already taken" }, { status: 409 });
+      return NextResponse.json(
+        { error: "Team name already taken" },
+        { status: 409 },
+      );
     }
-
 
     let logoResult;
     if (logo instanceof File) {
@@ -72,8 +90,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: logoResult.error }, { status: 400 });
     }
 
-    const players = data.players.map((p, i) => ({
-      player_name: i === 0 ? data.captain_name : p.player_name,
+    const players = data.players.map((p) => ({
+      player_name: p.player_name,
       is_substitute: false,
     }));
 
@@ -105,17 +123,19 @@ export async function POST(request: Request) {
       },
     });
 
-    const { error: pendingError } = await supabase.from("pending_registrations").insert({
-      razorpay_order_id: order.id,
-      team_name: payload.team_name,
-      payload,
-      logo_url: logoResult.url,
-    });
+    const { error: pendingError } = await supabase
+      .from("pending_registrations")
+      .insert({
+        razorpay_order_id: order.id,
+        team_name: payload.team_name,
+        payload,
+        logo_url: logoResult.url,
+      });
 
     if (pendingError) {
       return NextResponse.json(
         { error: "Could not reserve registration. Try again." },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -126,6 +146,9 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("create-order:", err);
-    return NextResponse.json({ error: "Failed to create order" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create order" },
+      { status: 500 },
+    );
   }
 }

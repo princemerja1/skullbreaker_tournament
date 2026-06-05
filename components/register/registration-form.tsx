@@ -368,7 +368,9 @@ export function RegistrationForm({
             id="accept_rules"
             type="checkbox"
             checked={acceptedRules ?? false}
-            onChange={(e) => setValue("accepted_rules", e.target.checked as unknown as true)}
+            onChange={(e) =>
+              setValue("accepted_rules", e.target.checked as unknown as true)
+            }
             className="h-4 w-4"
           />
           <label
@@ -387,7 +389,9 @@ export function RegistrationForm({
           </label>
         </div>
         {errors.accepted_rules && (
-          <p className="text-sm text-red-400">{errors.accepted_rules.message}</p>
+          <p className="text-sm text-red-400">
+            {errors.accepted_rules.message}
+          </p>
         )}
         <p className="text-sm text-zinc-500">
           Check the box to enable payment and register.
