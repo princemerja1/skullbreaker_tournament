@@ -289,7 +289,7 @@ export function RegistrationForm({
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="captain_name">IGL Name *</Label>
+              <Label htmlFor="captain_name">IGL Full Name *</Label>
               <Input id="captain_name" {...register("captain_name")} />
               {errors.captain_name && (
                 <p className="mt-1 text-sm text-red-400">
