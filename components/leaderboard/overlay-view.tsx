@@ -175,6 +175,7 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
   const getThemeClass = () => {
     if (theme === "greenscreen") return "bg-[#00ff00]";
     if (theme === "carbon") return "bg-zinc-950 text-white";
+    if (theme === "transparent" && settings.banner_url) return "text-white";
     return "bg-gradient-to-br from-zinc-950 via-black to-zinc-900 text-white";
   };
 
@@ -311,11 +312,23 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
   return (
     <div
       className={`fixed inset-0 w-screen h-screen flex flex-col justify-between p-8 sm:p-10 transition-colors duration-300 overflow-hidden ${getThemeClass()}`}
+      style={
+        settings.banner_url && theme !== "greenscreen"
+          ? {
+              backgroundImage: `url(${settings.banner_url})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+            }
+          : undefined
+      }
     >
-      {/* Background Graphic Vignette Accent */}
-      {theme === "transparent" && (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.1)_0%,transparent_70%)] pointer-events-none" />
-      )}
+      {/* Background Graphic Vignette Accent or Dark Overlay for Banner */}
+      {settings.banner_url && theme !== "greenscreen" ? (
+        <div className="absolute inset-0 bg-zinc-950/70 pointer-events-none z-0 backdrop-blur-[2px]" />
+      ) : theme === "transparent" ? (
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.1)_0%,transparent_70%)] pointer-events-none z-0" />
+      ) : null}
 
       {/* Main Overlay Frame Wrapper (Stretched to take 100% of available viewport heights without scrollbars) */}
       <div className={`flex-1 rounded-3xl p-8 sm:p-10 border-2 flex flex-col justify-between relative z-10 w-full max-w-[2400px] h-full mx-auto overflow-hidden animate-border-pulse ${getOverlayCardClass()}`}>
