@@ -63,6 +63,12 @@ export function AdminDashboard({
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
+  const getSlotNo = (registrationId: string) => {
+    if (!registrationId) return 999;
+    const match = registrationId.match(/CTX-BGMI-(\d+)/);
+    return match ? parseInt(match[1], 10) + 4 : 999;
+  };
+
   const [activeRoundTab, setActiveRoundTab] = useState<1 | 2 | 3>(1);
   const [currentR1Map, setCurrentR1Map] = useState(
     settings.r1_map || "Erangel",
@@ -159,13 +165,7 @@ export function AdminDashboard({
   };
 
   const sortedScores = [...scores].sort((a, b) => {
-    if (b.total_points !== a.total_points) {
-      return b.total_points - a.total_points;
-    }
-    if (b.total_kills !== a.total_kills) {
-      return b.total_kills - a.total_kills;
-    }
-    return a.team_name.localeCompare(b.team_name);
+    return getSlotNo(a.registration_id) - getSlotNo(b.registration_id);
   });
 
   const getUsedRanksForRound = (roundNum: 1 | 2 | 3) => {
@@ -449,6 +449,7 @@ export function AdminDashboard({
           <table className="w-full min-w-[800px] text-left text-sm">
             <thead>
               <tr className="border-b border-zinc-800 text-zinc-500">
+                <th className="py-2 pr-4">Slot</th>
                 <th className="py-2 pr-4">ID</th>
                 <th className="py-2 pr-4">Team</th>
                 <th className="py-2 pr-4">Captain</th>
@@ -459,6 +460,9 @@ export function AdminDashboard({
             <tbody>
               {filtered.map((team) => (
                 <tr key={team.id} className="border-b border-zinc-800/50">
+                  <td className="py-3 pr-4 font-bold text-white">
+                    Slot {getSlotNo(team.registration_id) === 999 ? "N/A" : getSlotNo(team.registration_id)}
+                  </td>
                   <td className="py-3 pr-4 font-mono text-xs text-brand">
                     {team.registration_id}
                   </td>
@@ -515,7 +519,7 @@ export function AdminDashboard({
               </div>
             </div>
             <p className="text-[11px] text-zinc-500">
-              * The list below shows teams sorted by total points in real-time.
+              * The list below shows teams sorted by their assigned Room Slot.
               Adjust scores and click "Save Leaderboard" at the bottom to
               submit.
             </p>
@@ -587,8 +591,11 @@ export function AdminDashboard({
                       </div>
                     )}
                     <div>
-                      <div className="font-semibold text-white text-sm">
+                      <div className="font-semibold text-white text-sm flex items-center gap-2">
                         {s.team_name}
+                        <span className="bg-brand/20 text-brand text-[10px] px-1.5 py-0.5 rounded font-mono font-bold border border-brand/20">
+                          Slot {getSlotNo(s.registration_id) === 999 ? "N/A" : getSlotNo(s.registration_id)}
+                        </span>
                       </div>
                       <div className="text-[10px] text-zinc-500 font-mono">
                         ID: {s.registration_id}

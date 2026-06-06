@@ -1,5 +1,4 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { ReceiptRefund } from "lucide-react"; // Using an icon, let's use RotateCcw or CircleDollarSign
 import { CircleDollarSign } from "lucide-react";
 
 export const metadata = {

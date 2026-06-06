@@ -127,6 +127,15 @@ export default function ProfilePage() {
               </div>
 
               <div className="pt-4 border-t border-zinc-800 space-y-2">
+                <div className="flex items-center justify-between bg-brand/10 border border-brand/20 p-3 rounded-lg mb-4">
+                  <span className="text-sm font-semibold text-brand tracking-wider uppercase">Room Slot</span>
+                  <span className="text-xl font-orbitron font-bold text-white">
+                    {team.registration_id ? (() => {
+                      const match = team.registration_id.match(/CTX-BGMI-(\d+)/);
+                      return match ? `Slot ${parseInt(match[1], 10) + 4}` : "Pending";
+                    })() : "Pending"}
+                  </span>
+                </div>
                 <p className="text-sm text-zinc-400">
                   IGL:{" "}
                   <span className="text-zinc-200">{team.captain_name}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -85,6 +85,12 @@ export function RegistrationForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRazorpayReady, setIsRazorpayReady] = useState(false);
+  
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.Razorpay) {
+      setIsRazorpayReady(true);
+    }
+  }, []);
 
   const {
     register,
@@ -141,7 +147,7 @@ export function RegistrationForm({
       setSubmitError("All team slots are filled. Registration is closed.");
       return;
     }
-    if (!isRazorpayReady) {
+    if (!isRazorpayReady && typeof window.Razorpay === "undefined") {
       setSubmitError("Payment gateway is still loading. Please wait a moment.");
       return;
     }
