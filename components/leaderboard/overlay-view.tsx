@@ -197,16 +197,16 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
     return (
       <div className="flex-1 flex flex-col h-full">
         {/* Flex Table Header */}
-        <div className="flex bg-gradient-to-r from-red-800 to-red-950 text-white font-teko uppercase tracking-widest text-3xl border-b-2 border-red-600 h-16 items-center">
-          <div className="text-center w-20 font-bold">Rank</div>
-          <div className="flex-1 font-bold pl-4">Team Name</div>
-          <div className="text-center w-28 font-bold">Pos</div>
-          <div className="text-center w-36 font-bold">Finishes</div>
-          <div className="text-center w-36 font-bold bg-red-900/60 h-full flex items-center justify-center">Total</div>
+        <div className="flex bg-gradient-to-r from-red-800 to-red-950 text-white font-teko uppercase tracking-widest text-4xl border-b-2 border-red-600 h-20 items-center shadow-lg z-10">
+          <div className="text-center w-24 font-bold">Rank</div>
+          <div className="flex-1 font-bold pl-6">Team Name</div>
+          <div className="text-center w-32 font-bold">Pos</div>
+          <div className="text-center w-40 font-bold">Finishes</div>
+          <div className="text-center w-40 font-bold bg-red-900/60 h-full flex items-center justify-center">Total</div>
         </div>
 
         {/* Flex Table Body - rows stretch dynamically to fill remaining height */}
-        <div className="flex-1 flex flex-col justify-between font-mono text-lg mt-2 gap-2 h-full">
+        <div className="flex-1 flex flex-col justify-between font-mono mt-3 gap-3 h-full">
           {tableData.map((row, index) => {
             const displayRank = row.rank;
             const rankColor =
@@ -224,12 +224,12 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
               <div
                 key={row.id}
                 style={{ animationDelay: `${globalIndex * 120}ms` }}
-                className="animate-slide-in-row opacity-0 bg-zinc-950/70 border border-zinc-900/60 hover:bg-zinc-900/40 transition-colors flex items-center flex-1 h-full"
+                className="animate-slide-in-row opacity-0 bg-zinc-950/70 border border-zinc-900/60 hover:bg-zinc-900/40 transition-colors flex items-center flex-1 h-full py-2 px-1 shadow-sm"
               >
                 {/* Rank Column */}
-                <div className={`w-16 text-center font-orbitron font-bold text-xl ${rankColor}`}>
+                <div className={`w-24 text-center font-orbitron font-bold text-3xl ${rankColor}`}>
                   {displayRank === 1 ? (
-                    <span className="flex items-center justify-center gap-0.5">
+                    <span className="flex items-center justify-center gap-1">
                       👑 1
                     </span>
                   ) : (
@@ -238,28 +238,28 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
                 </div>
 
                 {/* Team Column */}
-                <div className="flex-1 font-sans font-bold text-zinc-100 text-2xl pl-4 pr-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                <div className="flex-1 font-sans font-bold text-zinc-100 pl-4 pr-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-5">
                       {row.team?.logo_url ? (
                         <img
                           src={row.team.logo_url}
                           alt={row.team.team_name}
-                          className="h-10 w-10 rounded-full object-cover border border-zinc-800 bg-zinc-900"
+                          className="h-20 w-20 rounded-full object-cover border-2 border-zinc-700 bg-zinc-900 shadow-md flex-shrink-0"
                         />
                       ) : (
-                        <div className="h-10 w-10 rounded-full bg-zinc-800 flex items-center justify-center text-xs text-zinc-400 font-bold border border-zinc-700">
+                        <div className="h-20 w-20 rounded-full bg-zinc-800 flex items-center justify-center text-2xl text-zinc-400 font-bold border-2 border-zinc-700 shadow-md flex-shrink-0">
                           {row.team?.team_name.slice(0, 2).toUpperCase() ?? "—"}
                         </div>
                       )}
-                      <span className="tracking-wide text-lg sm:text-xl truncate max-w-[200px] xl:max-w-[300px]">
+                      <span className="tracking-wider text-2xl sm:text-3xl truncate max-w-[250px] xl:max-w-[400px]">
                         {row.team?.team_name ?? "—"}
                       </span>
                     </div>
                     
                     {/* WWCD Chicken indicator icon */}
                     {row.isWinner && (
-                      <span className="text-[13px] bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 px-2.5 py-0.5 rounded font-mono font-bold animate-pulse flex items-center gap-0.5">
+                      <span className="text-base bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 px-3 py-1 rounded font-mono font-bold animate-pulse flex items-center gap-1.5 shadow-[0_0_10px_rgba(234,179,8,0.2)]">
                         🍗 WWCD
                       </span>
                     )}
@@ -267,17 +267,17 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
                 </div>
 
                 {/* Pos Points Column */}
-                <div className="w-28 text-center text-zinc-300 font-bold font-orbitron text-xl">
+                <div className="w-32 text-center text-zinc-300 font-bold font-orbitron text-3xl">
                   {row.posPoints}
                 </div>
                     
                 {/* Finishes Column */}
-                <div className="w-36 text-center text-zinc-400 font-bold font-orbitron text-xl">
+                <div className="w-40 text-center text-zinc-400 font-bold font-orbitron text-3xl">
                   {row.kills}
                 </div>
 
                 {/* Total Points Column */}
-                <div className={`w-36 h-full flex items-center justify-center font-orbitron font-black text-2xl bg-red-950/20 ${
+                <div className={`w-40 h-full flex items-center justify-center font-orbitron font-black text-4xl bg-red-950/20 border-l border-red-950/30 ${
                   displayRank === 1 ? "text-yellow-500" : "text-brand-hover"
                 }`}>
                   {row.totalPoints}
@@ -294,13 +294,13 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
                 <div
                   key={`empty-${i}`}
                   style={{ animationDelay: `${globalIndex * 120}ms` }}
-                  className="animate-slide-in-row opacity-0 bg-zinc-950/30 border border-zinc-900/60 flex items-center flex-1 h-full"
+                  className="animate-slide-in-row opacity-0 bg-zinc-950/30 border border-zinc-900/60 flex items-center flex-1 h-full py-2 px-1"
                 >
-                  <div className="w-20 text-center text-zinc-700 font-bold font-orbitron">-</div>
-                  <div className="flex-1 font-sans text-base italic text-zinc-650 pl-4">-</div>
-                  <div className="w-28 text-center text-zinc-700">-</div>
-                  <div className="w-36 text-center text-zinc-700">-</div>
-                  <div className="w-36 text-center text-zinc-700 bg-red-950/5 h-full flex items-center justify-center">-</div>
+                  <div className="w-24 text-center text-zinc-700 font-bold font-orbitron text-3xl">-</div>
+                  <div className="flex-1 font-sans text-2xl italic text-zinc-650 pl-6">-</div>
+                  <div className="w-32 text-center text-zinc-700 text-3xl">-</div>
+                  <div className="w-40 text-center text-zinc-700 text-3xl">-</div>
+                  <div className="w-40 text-center text-zinc-700 bg-red-950/5 h-full flex items-center justify-center text-4xl border-l border-red-950/10">-</div>
                 </div>
               );
             })}
