@@ -363,7 +363,7 @@ export function RegistrationForm({
           </div>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-start gap-3 mt-4 bg-zinc-950/50 p-4 rounded-xl border border-zinc-900/80">
           <input
             id="accept_rules"
             type="checkbox"
@@ -371,31 +371,41 @@ export function RegistrationForm({
             onChange={(e) =>
               setValue("accepted_rules", e.target.checked as unknown as true)
             }
-            className="h-4 w-4"
+            className="h-5 w-5 mt-0.5 accent-brand rounded border-zinc-700 bg-zinc-900"
           />
-          <label
-            htmlFor="accept_rules"
-            className="text-sm text-zinc-300 flex items-center gap-2"
-          >
-            I have read and agree to the
-            <a
-              href="/rules"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand underline"
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="accept_rules"
+              className="text-sm text-zinc-300"
             >
-              Rules & Regulations
-            </a>
-          </label>
+              I agree to the{" "}
+              <a href="/rules" target="_blank" className="text-brand hover:underline">Rulebook</a>,{" "}
+              <a href="/terms" target="_blank" className="text-brand hover:underline">Terms & Conditions</a>,{" "}
+              <a href="/privacy" target="_blank" className="text-brand hover:underline">Privacy Policy</a>, and{" "}
+              <a href="/refund" target="_blank" className="text-brand hover:underline">Refund Policy</a>.
+            </label>
+            {errors.accepted_rules && (
+              <p className="text-sm text-red-400">
+                {errors.accepted_rules.message}
+              </p>
+            )}
+            <p className="text-xs text-zinc-500">
+              Check this box to enable the payment button.
+            </p>
+          </div>
         </div>
-        {errors.accepted_rules && (
-          <p className="text-sm text-red-400">
-            {errors.accepted_rules.message}
+
+        <div className="space-y-3 bg-red-950/10 p-4 rounded-xl border border-red-900/30 text-xs text-zinc-400 font-mono leading-relaxed">
+          <p>
+            <strong className="text-zinc-200 font-sans">Fee Notice:</strong> Registration fee is for tournament participation/operations and does not guarantee any prize.
           </p>
-        )}
-        <p className="text-sm text-zinc-500">
-          Check the box to enable payment and register.
-        </p>
+          <p>
+            <strong className="text-zinc-200 font-sans">Payout Notice:</strong> Prize money is awarded only to eligible winners after result verification.
+          </p>
+          <p className="text-red-400/90">
+            <strong className="text-red-400 font-sans">Fraud Notice:</strong> False payment claims, fake screenshots, and identity/roster mismatch may lead to immediate rejection or ban without refund.
+          </p>
+        </div>
 
         <Button
           type="submit"

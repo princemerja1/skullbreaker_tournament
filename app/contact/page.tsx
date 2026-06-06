@@ -1,66 +1,106 @@
-import { Mail, Phone } from "lucide-react";
-import type { Metadata } from "next";
+import { Card, CardContent } from "@/components/ui/card";
+import { Mail, MessageCircle, Phone, Clock, ArrowRight } from "lucide-react";
+import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "Contact Us | Skullbreaker",
-  description: "Get in touch with the Skullbreaker tournament organizers.",
+export const metadata = {
+  title: "Contact Support | Skullbreaker Esports",
 };
 
 export default function ContactPage() {
-  const contacts = [
-    { name: "Prince Merja", phone: "+91 9724768500", role: "Tournament Organizer" },
-    { name: "James Vidja", phone: "+91 8511923798", role: "Operations Lead" },
-    { name: "Radhe Kalariya", phone: "+91 7046492578", role: "Support Coordinator" },
-  ];
-
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
-      <div className="text-center mb-12">
-        <h1 className="font-teko text-5xl uppercase tracking-widest text-white sm:text-6xl animate-logo-glow">
-          Contact <span className="text-brand">Us</span>
-        </h1>
-        <p className="mt-4 text-zinc-400 font-mono text-sm max-w-xl mx-auto">
-          Need help with registration, match scheduling, or general inquiries? 
-          Reach out to our management team directly.
-        </p>
-      </div>
-
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {contacts.map((contact, index) => (
-          <div
-            key={contact.name}
-            className="rounded-2xl border border-zinc-800 bg-zinc-950/50 p-6 bgmi-metallic-card transition-all hover:border-brand/40 hover:shadow-[0_0_20px_rgba(220,38,38,0.15)] group"
-            style={{ animationDelay: `${index * 100}ms` }}
-          >
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand mb-4 group-hover:scale-110 transition-transform">
-              <Phone className="h-5 w-5" />
-            </div>
-            <h3 className="font-orbitron font-bold text-xl text-zinc-100 uppercase tracking-wider">
-              {contact.name}
-            </h3>
-            <p className="text-zinc-500 font-mono text-xs mt-1 uppercase tracking-widest">
-              {contact.role}
-            </p>
-            <div className="mt-4 pt-4 border-t border-zinc-800">
-              <a
-                href={`tel:${contact.phone.replace(/\s+/g, '')}`}
-                className="flex items-center gap-2 text-zinc-300 hover:text-brand font-mono font-semibold transition-colors"
-              >
-                {contact.phone}
-              </a>
-            </div>
+    <div className="hero-gradient grid-pattern relative min-h-screen pt-16 sm:pt-24 pb-16">
+      <div className="mx-auto max-w-4xl px-4 relative z-10">
+        <div className="mb-12 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-4 py-2 text-xs font-semibold text-brand-hover tracking-wider uppercase mb-6">
+            <MessageCircle className="h-4 w-4 text-brand" />
+            24/7 Player Support
           </div>
-        ))}
-      </div>
+          <h1 className="text-5xl sm:text-7xl font-teko uppercase tracking-widest text-white mb-4 drop-shadow-lg">
+            Contact <span className="text-brand">Support</span>
+          </h1>
+          <p className="text-zinc-400 font-sans text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+            Need help with registration, payments, or have a dispute regarding a match? Our admin team is ready to assist you. Choose the appropriate channel below.
+          </p>
+        </div>
 
-      {/* Support Message Box */}
-      <div className="mt-12 rounded-2xl border border-red-950 bg-gradient-to-br from-red-950/20 to-black p-8 text-center max-w-2xl mx-auto">
-        <Mail className="h-8 w-8 text-brand mx-auto mb-4 opacity-80" />
-        <h2 className="font-orbitron font-bold text-lg text-zinc-200 mb-2">General Inquiries</h2>
-        <p className="text-zinc-400 text-sm">
-          For business collaborations, sponsorships, or partnership opportunities, 
-          please contact us via WhatsApp on any of the numbers provided above.
-        </p>
+        <div className="grid sm:grid-cols-2 gap-6 mb-8">
+          {/* WhatsApp Card */}
+          <Card className="bgmi-metallic-card group relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_40px_-10px_rgba(220,38,38,0.3)]">
+            <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+              <MessageCircle className="h-32 w-32" />
+            </div>
+            <CardContent className="p-8 relative z-10 flex flex-col h-full">
+              <div className="h-12 w-12 rounded-full bg-brand/20 border border-brand/40 flex items-center justify-center mb-6">
+                <MessageCircle className="h-6 w-6 text-brand" />
+              </div>
+              <h3 className="text-2xl font-teko uppercase tracking-wider text-white mb-2">WhatsApp Support</h3>
+              <p className="text-zinc-400 text-sm mb-6 flex-1 leading-relaxed">
+                Primary contact for fast response. Use this for quick queries, registration issues, and immediate match disputes.
+              </p>
+              <div className="bg-black/50 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-zinc-500 uppercase tracking-widest font-mono mb-1">Official Number</p>
+                  <p className="text-white font-mono font-bold tracking-wide">
+                    {process.env.NEXT_PUBLIC_ORGANIZER_CONTACTS || "+91 98765 43210"}
+                  </p>
+                </div>
+                <Link href={`https://wa.me/${(process.env.NEXT_PUBLIC_ORGANIZER_CONTACTS || "+919876543210").replace(/\D/g, '')}`} target="_blank">
+                  <div className="h-10 w-10 rounded-full bg-brand hover:bg-brand-hover flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-brand/20">
+                    <ArrowRight className="h-5 w-5 text-white" />
+                  </div>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Email Card */}
+          <Card className="bgmi-metallic-card group relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_40px_-10px_rgba(59,130,246,0.3)] border-zinc-800">
+            <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+              <Mail className="h-32 w-32 text-blue-500" />
+            </div>
+            <CardContent className="p-8 relative z-10 flex flex-col h-full">
+              <div className="h-12 w-12 rounded-full bg-blue-500/20 border border-blue-500/40 flex items-center justify-center mb-6">
+                <Mail className="h-6 w-6 text-blue-500" />
+              </div>
+              <h3 className="text-2xl font-teko uppercase tracking-wider text-white mb-2">Email / Grievance</h3>
+              <p className="text-zinc-400 text-sm mb-6 flex-1 leading-relaxed">
+                For serious disputes, business inquiries, partnership requests, or formal data deletion requests.
+              </p>
+              <div className="bg-black/50 border border-zinc-800 rounded-xl p-4">
+                <p className="text-xs text-zinc-500 uppercase tracking-widest font-mono mb-1">Support Email</p>
+                <p className="text-white font-mono font-bold tracking-wide truncate">
+                  support@skullbreaker.com
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Operating Hours Card */}
+        <Card className="bgmi-metallic-card border-yellow-500/20">
+          <CardContent className="p-6 sm:p-8 flex flex-col sm:flex-row items-start gap-6">
+            <div className="h-14 w-14 rounded-full bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center flex-shrink-0">
+              <Clock className="h-7 w-7 text-yellow-500" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-teko uppercase tracking-wider text-white mb-2">Response Time & Hours</h3>
+              <p className="text-zinc-400 text-sm leading-relaxed mb-4">
+                Our support team is actively monitoring channels from <strong className="text-zinc-200">10:00 AM to 10:00 PM IST</strong>. 
+                General queries will be answered within 2-4 hours. Match disputes must be raised within 30 minutes of the match ending and will be prioritized immediately.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/50 px-3 py-1.5 text-xs font-medium text-zinc-300">
+                  <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
+                  Active During Tournaments
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/50 px-3 py-1.5 text-xs font-medium text-zinc-300">
+                  <span className="h-2 w-2 rounded-full bg-yellow-500"></span>
+                  2-4 Hour Avg Response
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

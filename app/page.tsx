@@ -293,48 +293,51 @@ export default async function HomePage() {
             );
           })}
         </div>
+        <div className="mt-8 text-center text-sm font-mono text-zinc-400 bg-zinc-950/40 p-4 rounded-xl border border-zinc-900/50">
+          <span className="text-brand font-bold">Payout Timeline:</span> Prize money is processed and paid out to the winning team's captain within 3 to 7 working days after match result verification.
+        </div>
       </section>
 
       {/* Quick Rules Section */}
       <section className="mx-auto max-w-6xl px-4 py-12 pb-24 relative z-10">
-        <div className="rounded-2xl border border-zinc-900 bg-zinc-950/30 p-6 sm:p-8 bgmi-metallic-card">
+        <div className="rounded-2xl border border-zinc-900 bg-zinc-950/30 p-6 sm:p-8 bgmi-metallic-card mb-8">
           <div className="flex items-center gap-3 mb-6">
             <ScrollText className="h-6 w-6 text-brand" />
             <h2 className="text-2xl sm:text-3xl font-teko uppercase tracking-wider text-white">
-              Quick Rules Overview
+              Rules & Guidelines Summary
             </h2>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 text-sm text-zinc-400">
-            <div className="flex gap-2">
-              <span className="text-brand font-mono">01.</span>
+          <div className="grid gap-6 sm:grid-cols-2 text-sm text-zinc-400">
+            <div className="flex gap-3">
+              <span className="text-brand font-mono font-bold">ELIGIBILITY:</span>
               <p>
-                Squad only matches. Every squad must consist of 4 main players
-                (optional 1 substitute player).
+                Players must use their registered BGMI IDs. 4 Main + 1 Sub. One player per account, one team per player. Double entries lead to immediate disqualification.
               </p>
             </div>
-            <div className="flex gap-2">
-              <span className="text-brand font-mono">02.</span>
+            <div className="flex gap-3">
+              <span className="text-brand font-mono font-bold">FAIR PLAY:</span>
               <p>
-                Players must use their registered BGMI IDs. Double team entries
-                for individual players are strictly prohibited.
+                Strict anti-cheat enforcement. No emulators, no teaming, no account sharing, no bug abuse. Suspicious gameplay requires POV recording submission upon request.
               </p>
             </div>
-            <div className="flex gap-2">
-              <span className="text-brand font-mono">03.</span>
+            <div className="flex gap-3">
+              <span className="text-brand font-mono font-bold">DISPUTES:</span>
               <p>
-                Standard competitive settings. Emulator players are strictly
-                blocked from joining the lobby.
+                Match disputes must be raised via Contact Support within 30 minutes of the match ending, accompanied by unedited video/screenshot proof. Organizer review is final.
               </p>
             </div>
-            <div className="flex gap-2">
-              <span className="text-brand font-mono">04.</span>
+            <div className="flex gap-3">
+              <span className="text-brand font-mono font-bold">SKILL BASED:</span>
               <p>
-                Matches are audited in real-time. Any team caught exploiting
-                bugs or cheating will be banned instantly.
+                Winners are decided purely by in-game match performance and our published points scoring system. No random draws, no gambling, and no wagering involved.
               </p>
             </div>
           </div>
-          <div className="mt-8 pt-6 border-t border-zinc-900 flex justify-end">
+          <div className="mt-8 pt-6 border-t border-zinc-900 flex flex-wrap gap-4 justify-between items-center">
+            <p className="text-xs text-zinc-500 font-mono max-w-xl">
+              Registration fee covers tournament operational costs and does not guarantee any prize winnings. 
+              Prize money is awarded only to eligible winners after result verification.
+            </p>
             <Link href="/rules">
               <Button
                 variant="ghost"
