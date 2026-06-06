@@ -37,18 +37,40 @@ export default function ContactPage() {
               <p className="text-zinc-400 text-sm mb-6 flex-1 leading-relaxed">
                 Primary contact for fast response. Use this for quick queries, registration issues, and immediate match disputes.
               </p>
-              <div className="bg-black/50 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-zinc-500 uppercase tracking-widest font-mono mb-1">Official Number</p>
-                  <p className="text-white font-mono font-bold tracking-wide">
-                    {process.env.NEXT_PUBLIC_ORGANIZER_CONTACTS || "+91 98765 43210"}
-                  </p>
-                </div>
-                <Link href={`https://wa.me/${(process.env.NEXT_PUBLIC_ORGANIZER_CONTACTS || "+919876543210").replace(/\D/g, '')}`} target="_blank">
-                  <div className="h-10 w-10 rounded-full bg-brand hover:bg-brand-hover flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-brand/20">
-                    <ArrowRight className="h-5 w-5 text-white" />
-                  </div>
-                </Link>
+              <div className="flex flex-col gap-3">
+                {(process.env.NEXT_PUBLIC_ORGANIZER_CONTACTS || "WhatsApp:+91 98765 43210")
+                  .split(",")
+                  .map((c) => c.trim())
+                  .filter(Boolean)
+                  .map((contactString, idx) => {
+                    const numberOnly = contactString.replace(/\D/g, "");
+                    const displayLabel = contactString.includes(":") 
+                      ? contactString.split(":")[0] 
+                      : `Support ${idx + 1}`;
+                    const displayNum = contactString.includes(":") 
+                      ? contactString.split(":")[1] 
+                      : contactString;
+
+                    return (
+                      <div key={idx} className="bg-black/50 border border-zinc-800 rounded-xl p-4 flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-[10px] sm:text-xs text-zinc-500 uppercase tracking-widest font-mono mb-1 truncate">
+                            {displayLabel}
+                          </p>
+                          <p className="text-white font-mono font-bold tracking-wide text-sm sm:text-base break-all">
+                            {displayNum}
+                          </p>
+                        </div>
+                        {numberOnly.length >= 10 && (
+                          <Link href={`https://wa.me/${numberOnly}`} target="_blank" className="flex-shrink-0">
+                            <div className="h-10 w-10 rounded-full bg-brand hover:bg-brand-hover flex items-center justify-center transition-colors shadow-lg shadow-brand/20">
+                              <ArrowRight className="h-5 w-5 text-white" />
+                            </div>
+                          </Link>
+                        )}
+                      </div>
+                    );
+                  })}
               </div>
             </CardContent>
           </Card>
@@ -69,7 +91,7 @@ export default function ContactPage() {
               <div className="bg-black/50 border border-zinc-800 rounded-xl p-4">
                 <p className="text-xs text-zinc-500 uppercase tracking-widest font-mono mb-1">Support Email</p>
                 <p className="text-white font-mono font-bold tracking-wide truncate">
-                  support@skullbreaker.com
+                  skullbreakerrv@gmail.com
                 </p>
               </div>
             </CardContent>
