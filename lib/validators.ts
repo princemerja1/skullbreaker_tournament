@@ -82,8 +82,12 @@ export const settingsUpdateSchema = z.object({
   r2_map: z.string().optional(),
   r3_map: z.string().optional(),
   r1_room_id: z.string().optional(),
+  r1_room_pass: z.string().optional(),
   r2_room_id: z.string().optional(),
+  r2_room_pass: z.string().optional(),
   r3_room_id: z.string().optional(),
+  r3_room_pass: z.string().optional(),
+  whatsapp_group_link: z.string().optional(),
   active_round: z.string().optional(),
 });
 

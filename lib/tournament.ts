@@ -24,8 +24,12 @@ export async function getSettings(): Promise<Settings> {
       r2_map: "Miramar",
       r3_map: "Sanhok",
       r1_room_id: null,
+      r1_room_pass: null,
       r2_room_id: null,
+      r2_room_pass: null,
       r3_room_id: null,
+      r3_room_pass: null,
+      whatsapp_group_link: null,
       active_round: "overall",
       updated_at: new Date().toISOString(),
     };
@@ -147,4 +151,37 @@ export async function getUserProfileTeam(userId: string) {
     
   if (error || !team) return null;
   return team;
+}
+
+export async function getTopFraggers() {
+  const supabase = createServiceClient();
+  const { data: players, error } = await supabase
+    .from("players")
+    .select(`
+      id,
+      player_name,
+      r1_kills,
+      r2_kills,
+      r3_kills,
+      teams ( team_name, logo_url )
+    `);
+
+  if (error || !players) return [];
+
+  const playersWithTotal = players.map((p: any) => {
+    const total_kills = (p.r1_kills || 0) + (p.r2_kills || 0) + (p.r3_kills || 0);
+    const team = Array.isArray(p.teams) ? p.teams[0] : p.teams;
+    return {
+      id: p.id,
+      player_name: p.player_name,
+      total_kills,
+      team_name: team?.team_name,
+      team_logo: team?.logo_url
+    };
+  });
+
+  const maxKills = Math.max(...playersWithTotal.map(p => p.total_kills));
+  if (maxKills === 0) return [];
+
+  return playersWithTotal.filter(p => p.total_kills === maxKills);
 }

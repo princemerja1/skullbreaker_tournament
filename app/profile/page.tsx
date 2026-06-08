@@ -202,26 +202,54 @@ export default function ProfilePage() {
                   Round 1
                 </p>
                 <p className="text-lg font-semibold text-white">
-                  {settings.r1_room_id || "Not assigned"}
+                  {settings.r1_room_id ? `ID: ${settings.r1_room_id}` : "Not assigned"}
                 </p>
+                {settings.r1_room_pass && (
+                  <p className="text-sm font-mono text-brand mt-1">
+                    Pass: {settings.r1_room_pass}
+                  </p>
+                )}
               </div>
               <div className="rounded-3xl border border-zinc-800 bg-black/60 p-5 text-center">
                 <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">
                   Round 2
                 </p>
                 <p className="text-lg font-semibold text-white">
-                  {settings.r2_room_id || "Not assigned"}
+                  {settings.r2_room_id ? `ID: ${settings.r2_room_id}` : "Not assigned"}
                 </p>
+                {settings.r2_room_pass && (
+                  <p className="text-sm font-mono text-brand mt-1">
+                    Pass: {settings.r2_room_pass}
+                  </p>
+                )}
               </div>
               <div className="rounded-3xl border border-zinc-800 bg-black/60 p-5 text-center">
                 <p className="text-xs uppercase tracking-[0.28em] text-zinc-500 mb-2">
                   Round 3
                 </p>
                 <p className="text-lg font-semibold text-white">
-                  {settings.r3_room_id || "Not assigned"}
+                  {settings.r3_room_id ? `ID: ${settings.r3_room_id}` : "Not assigned"}
                 </p>
+                {settings.r3_room_pass && (
+                  <p className="text-sm font-mono text-brand mt-1">
+                    Pass: {settings.r3_room_pass}
+                  </p>
+                )}
               </div>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {team.payment_status === "paid" && settings?.whatsapp_group_link && (
+        <Card className="border-green-500/30 bg-green-900/10 shadow-xl mt-6">
+          <CardContent className="p-6 text-center">
+            <p className="font-medium text-green-400 mb-4 text-lg">Join our Official WhatsApp Group for updates!</p>
+            <a href={settings.whatsapp_group_link} target="_blank" rel="noopener noreferrer">
+              <Button className="bg-[#25D366] hover:bg-[#128C7E] text-white font-bold px-8">
+                Join WhatsApp Group
+              </Button>
+            </a>
           </CardContent>
         </Card>
       )}

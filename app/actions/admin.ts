@@ -116,8 +116,12 @@ export async function updateSettings(formData: FormData) {
     r2_map: formData.get("r2_map") || undefined,
     r3_map: formData.get("r3_map") || undefined,
     r1_room_id: formData.get("r1_room_id")?.toString() || undefined,
+    r1_room_pass: formData.get("r1_room_pass")?.toString() || undefined,
     r2_room_id: formData.get("r2_room_id")?.toString() || undefined,
+    r2_room_pass: formData.get("r2_room_pass")?.toString() || undefined,
     r3_room_id: formData.get("r3_room_id")?.toString() || undefined,
+    r3_room_pass: formData.get("r3_room_pass")?.toString() || undefined,
+    whatsapp_group_link: formData.get("whatsapp_group_link")?.toString() || undefined,
     active_round: formData.get("active_round") || undefined,
   });
   if (!parsed.success) {
@@ -140,8 +144,12 @@ export async function updateSettings(formData: FormData) {
     r2_map: parsed.data.r2_map ?? current?.r2_map ?? "Miramar",
     r3_map: parsed.data.r3_map ?? current?.r3_map ?? "Sanhok",
     r1_room_id: (parsed.data.r1_room_id?.trim() || current?.r1_room_id) ?? null,
+    r1_room_pass: (parsed.data.r1_room_pass?.trim() || current?.r1_room_pass) ?? null,
     r2_room_id: (parsed.data.r2_room_id?.trim() || current?.r2_room_id) ?? null,
+    r2_room_pass: (parsed.data.r2_room_pass?.trim() || current?.r2_room_pass) ?? null,
     r3_room_id: (parsed.data.r3_room_id?.trim() || current?.r3_room_id) ?? null,
+    r3_room_pass: (parsed.data.r3_room_pass?.trim() || current?.r3_room_pass) ?? null,
+    whatsapp_group_link: (parsed.data.whatsapp_group_link?.trim() || current?.whatsapp_group_link) ?? null,
     active_round: parsed.data.active_round ?? current?.active_round ?? "overall",
     updated_at: new Date().toISOString(),
   };
@@ -166,7 +174,7 @@ export async function getAdminTeams() {
     .from("teams")
     .select(`
       *,
-      players ( player_name, is_substitute ),
+      players ( id, player_name, is_substitute, r1_kills, r2_kills, r3_kills ),
       leaderboard (
         r1_kills,
         r1_rank,
@@ -216,10 +224,40 @@ export async function updateAllLeaderboardScores(formData: FormData) {
   const supabase = createServiceClient();
   
   const teamIds = new Set<string>();
-  for (const key of Array.from(formData.keys())) {
-    const match = key.match(/^team_([a-f0-9-]+)_r1_kills$/);
-    if (match) {
-      teamIds.add(match[1]);
+  const playerUpdates = new Map<string, any>();
+  
+  for (const [key, value] of Array.from(formData.entries())) {
+    const teamMatch = key.match(/^team_([a-f0-9-]+)_r1_kills$/);
+    if (teamMatch) {
+      teamIds.add(teamMatch[1]);
+    }
+
+    const playerMatch = key.match(/^player_([a-f0-9-]+)_r([123])_kills$/);
+    if (playerMatch) {
+      const playerId = playerMatch[1];
+      const roundNum = playerMatch[2];
+      const kills = parseInt(value as string) || 0;
+      
+      if (!playerUpdates.has(playerId)) {
+        playerUpdates.set(playerId, { id: playerId });
+      }
+      playerUpdates.get(playerId)[`r${roundNum}_kills`] = kills;
+    }
+  }
+
+  // Update player kills
+  for (const player of playerUpdates.values()) {
+    const updateData: any = {};
+    if (player.r1_kills !== undefined) updateData.r1_kills = player.r1_kills;
+    if (player.r2_kills !== undefined) updateData.r2_kills = player.r2_kills;
+    if (player.r3_kills !== undefined) updateData.r3_kills = player.r3_kills;
+
+    if (Object.keys(updateData).length > 0) {
+      const { error } = await supabase
+        .from("players")
+        .update(updateData)
+        .eq("id", player.id);
+      if (error) console.error("Error updating player kills:", error.message);
     }
   }
 

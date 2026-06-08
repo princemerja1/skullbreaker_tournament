@@ -23,7 +23,7 @@ export default async function SecretAdminPage() {
 
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
+    <div className="mx-auto w-full max-w-[95vw] px-4 py-12">
       <AdminDashboard
         settings={settings}
         teams={teams}
