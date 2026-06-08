@@ -245,7 +245,8 @@ export async function updateAllLeaderboardScores(formData: FormData) {
     }
   }
 
-  // Update player kills
+  // 1. Update player kills concurrently
+  const playerPromises = [];
   for (const player of playerUpdates.values()) {
     const updateData: any = {};
     if (player.r1_kills !== undefined) updateData.r1_kills = player.r1_kills;
@@ -253,14 +254,15 @@ export async function updateAllLeaderboardScores(formData: FormData) {
     if (player.r3_kills !== undefined) updateData.r3_kills = player.r3_kills;
 
     if (Object.keys(updateData).length > 0) {
-      const { error } = await supabase
-        .from("players")
-        .update(updateData)
-        .eq("id", player.id);
-      if (error) console.error("Error updating player kills:", error.message);
+      playerPromises.push(
+        supabase.from("players").update(updateData).eq("id", player.id)
+      );
     }
   }
+  await Promise.all(playerPromises);
 
+  // 2. Prepare bulk update for leaderboard
+  const leaderboardUpserts = [];
   for (const teamId of teamIds) {
     const r1_kills = parseInt(formData.get(`team_${teamId}_r1_kills`) as string) || 0;
     const r1_rank = parseInt(formData.get(`team_${teamId}_r1_rank`) as string) || 0;
@@ -277,25 +279,30 @@ export async function updateAllLeaderboardScores(formData: FormData) {
     const total_placement = r1_placement + r2_placement + r3_placement;
     const total_points = total_kills + total_placement;
 
+    leaderboardUpserts.push({
+      team_id: teamId,
+      r1_kills,
+      r1_rank,
+      r2_kills,
+      r2_rank,
+      r3_kills,
+      r3_rank,
+      total_kills,
+      total_placement,
+      total_points,
+      updated_at: new Date().toISOString(),
+    });
+  }
+
+  // Execute bulk upsert
+  if (leaderboardUpserts.length > 0) {
     const { error } = await supabase
       .from("leaderboard")
-      .upsert({
-        team_id: teamId,
-        r1_kills,
-        r1_rank,
-        r2_kills,
-        r2_rank,
-        r3_kills,
-        r3_rank,
-        total_kills,
-        total_placement,
-        total_points,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "team_id" });
+      .upsert(leaderboardUpserts, { onConflict: "team_id" });
 
     if (error) {
-      console.error(`Error updating team ${teamId}:`, error.message);
-      return { error: `Failed to update score for team ${teamId}: ${error.message}` };
+      console.error(`Error updating leaderboard:`, error.message);
+      return { error: `Failed to update leaderboard: ${error.message}` };
     }
   }
 
