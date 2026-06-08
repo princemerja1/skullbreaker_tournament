@@ -15,8 +15,12 @@ export interface Settings {
   r3_map: string;
   active_round: string;
   r1_room_id: string | null;
+  r1_room_pass: string | null;
   r2_room_id: string | null;
+  r2_room_pass: string | null;
   r3_room_id: string | null;
+  r3_room_pass: string | null;
+  whatsapp_group_link: string | null;
   updated_at: string;
 }
 
@@ -42,6 +46,9 @@ export interface Player {
   team_id: string;
   player_name: string;
   is_substitute: boolean;
+  r1_kills?: number;
+  r2_kills?: number;
+  r3_kills?: number;
 }
 
 export interface LeaderboardEntry {

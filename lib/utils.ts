@@ -40,4 +40,8 @@ export function formatRank(rank: number): string {
   if (j === 3 && k !== 13) return rank + "rd";
   return rank + "th";
 }
-
+export function getSlotNo(registrationId: string | null | undefined): number {
+  if (!registrationId) return 999;
+  const match = registrationId.match(/CTX-BGMI-(\d+)/);
+  return match ? parseInt(match[1], 10) + 4 : 999;
+}
