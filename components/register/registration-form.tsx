@@ -294,28 +294,17 @@ export function RegistrationForm({
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex flex-col items-center justify-center p-4 bg-zinc-900/50 rounded-xl border border-zinc-800">
-              <a 
-                href={`upi://pay?pa=9724768500@fam&pn=Payment&am=${entryFee}&cu=INR`}
-                className="w-48 h-48 bg-white p-2 rounded-xl flex items-center justify-center relative overflow-hidden mb-4 hover:scale-105 transition-transform cursor-pointer shadow-lg"
-              >
+              <div className="w-48 h-48 bg-white p-2 rounded-xl flex items-center justify-center relative overflow-hidden mb-4 shadow-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img 
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=9724768500@fam&pn=Payment&am=${entryFee}&cu=INR`)}`}
                   alt="Fampay QR Code" 
                   className="w-full h-full object-contain" 
                 />
-              </a>
-              <p className="text-sm text-zinc-400 text-center mb-4">
+              </div>
+              <p className="text-sm text-zinc-400 text-center">
                 Amount to pay: <span className="font-bold text-white">{formatCurrency(entryFee)}</span>
               </p>
-              <a 
-                href={`upi://pay?pa=9724768500@fam&pn=Payment&am=${entryFee}&cu=INR`} 
-                className="w-full"
-              >
-                <Button type="button" variant="outline" className="w-full border-brand/50 text-brand hover:bg-brand/10 font-bold tracking-wide">
-                  Click to Pay via UPI App (Mobile)
-                </Button>
-              </a>
             </div>
             
             <div>
