@@ -11,6 +11,7 @@ import {
   Sparkles,
   ScrollText,
   ArrowRight,
+  Map,
 } from "lucide-react";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,16 @@ const prizes = [
     color: "text-brand border-brand/30 bg-brand/5",
   },
 ];
+
+const getMapBackground = (mapName: string | null) => {
+  if (!mapName) return null;
+  const lower = mapName.toLowerCase();
+  if (lower.includes("erangel")) return "https://w0.peakpx.com/wallpaper/12/394/HD-wallpaper-battlegrounds-erangel-map-pubg.jpg";
+  if (lower.includes("miramar")) return "https://wallpapercave.com/wp/wp3702642.png";
+  if (lower.includes("sanhok")) return "https://w0.peakpx.com/wallpaper/453/566/HD-wallpaper-sanhok-pubg-map.jpg";
+  if (lower.includes("rondo")) return "https://cdn2.unrealengine.com/pubg-battlegrounds-rondo-map-1-1920x1080-3e95b77f1f14.png";
+  return null;
+};
 
 export default async function HomePage() {
   const [settings, registered] = await Promise.all([
@@ -280,6 +291,75 @@ export default async function HomePage() {
           <div className="mx-auto max-w-lg">
             <CountdownTimer targetDate={settings.tournament_date} />
           </div>
+        </div>
+      </section>
+
+      {/* Maps Section */}
+      <section className="mx-auto max-w-6xl px-4 py-8 relative z-10">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl sm:text-5xl font-teko uppercase tracking-wider text-white">
+            Tournament Maps
+          </h2>
+          <div className="h-0.5 w-16 bg-brand mx-auto mt-2" />
+        </div>
+        <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
+          <Card className="bgmi-metallic-card relative overflow-hidden group">
+            {getMapBackground(settings.r1_map) && (
+              <div 
+                className="absolute inset-0 bg-cover bg-center opacity-20 group-hover:opacity-40 transition-opacity duration-500"
+                style={{ backgroundImage: `url(${getMapBackground(settings.r1_map)})` }}
+              />
+            )}
+            <CardContent className="pt-6 text-center flex flex-col items-center relative z-10">
+              <div className="rounded-full bg-black/60 backdrop-blur-sm p-3 border border-zinc-800 mb-3">
+                <Map className="h-6 w-6 text-green-500" />
+              </div>
+              <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-mono drop-shadow-md">
+                Round 1
+              </p>
+              <p className="text-3xl font-bold font-teko text-white uppercase tracking-wide mt-1 drop-shadow-lg">
+                {settings.r1_map || "TBA"}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bgmi-metallic-card relative overflow-hidden group">
+            {getMapBackground(settings.r2_map) && (
+              <div 
+                className="absolute inset-0 bg-cover bg-center opacity-20 group-hover:opacity-40 transition-opacity duration-500"
+                style={{ backgroundImage: `url(${getMapBackground(settings.r2_map)})` }}
+              />
+            )}
+            <CardContent className="pt-6 text-center flex flex-col items-center relative z-10">
+              <div className="rounded-full bg-black/60 backdrop-blur-sm p-3 border border-zinc-800 mb-3">
+                <Map className="h-6 w-6 text-yellow-600" />
+              </div>
+              <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-mono drop-shadow-md">
+                Round 2
+              </p>
+              <p className="text-3xl font-bold font-teko text-white uppercase tracking-wide mt-1 drop-shadow-lg">
+                {settings.r2_map || "TBA"}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bgmi-metallic-card relative overflow-hidden group">
+            {getMapBackground(settings.r3_map) && (
+              <div 
+                className="absolute inset-0 bg-cover bg-center opacity-20 group-hover:opacity-40 transition-opacity duration-500"
+                style={{ backgroundImage: `url(${getMapBackground(settings.r3_map)})` }}
+              />
+            )}
+            <CardContent className="pt-6 text-center flex flex-col items-center relative z-10">
+              <div className="rounded-full bg-black/60 backdrop-blur-sm p-3 border border-zinc-800 mb-3">
+                <Map className="h-6 w-6 text-green-400" />
+              </div>
+              <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-mono drop-shadow-md">
+                Round 3
+              </p>
+              <p className="text-3xl font-bold font-teko text-white uppercase tracking-wide mt-1 drop-shadow-lg">
+                {settings.r3_map || "TBA"}
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </section>
 
