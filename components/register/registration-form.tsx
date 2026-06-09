@@ -22,29 +22,7 @@ import {
 } from "@/lib/validators";
 import { formatCurrency } from "@/lib/utils";
 
-declare global {
-  interface Window {
-    Razorpay: new (options: RazorpayOptions) => { open: () => void };
-  }
-}
 
-interface RazorpayOptions {
-  key: string;
-  amount: number;
-  currency: string;
-  name: string;
-  description: string;
-  order_id: string;
-  handler: (response: {
-    razorpay_payment_id: string;
-    razorpay_order_id: string;
-    razorpay_signature: string;
-  }) => void;
-  prefill?: { name?: string; contact?: string };
-  theme?: { color?: string };
-  modal?: { ondismiss?: () => void };
-  image?: string;
-}
 
 interface RegistrationFormProps {
   entryFee: number;
@@ -84,13 +62,6 @@ export function RegistrationForm({
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRazorpayReady, setIsRazorpayReady] = useState(false);
-  
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.Razorpay) {
-      setIsRazorpayReady(true);
-    }
-  }, []);
 
   const {
     register,
@@ -109,6 +80,7 @@ export function RegistrationForm({
         { player_name: "" },
       ],
       substitute_name: "",
+      transaction_id: "",
     },
   });
 
@@ -147,11 +119,6 @@ export function RegistrationForm({
       setSubmitError("All team slots are filled. Registration is closed.");
       return;
     }
-    if (!isRazorpayReady && typeof window.Razorpay === "undefined") {
-      setSubmitError("Payment gateway is still loading. Please wait a moment.");
-      return;
-    }
-
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -161,64 +128,24 @@ export function RegistrationForm({
       formData.append("data", JSON.stringify(data));
       formData.append("user_id", userId);
 
-      const orderRes = await fetch("/api/create-order", {
+      const registerRes = await fetch("/api/register", {
         method: "POST",
         body: formData,
       });
-      const orderJson = await orderRes.json();
+      const registerJson = await registerRes.json();
 
-      if (!orderRes.ok) {
-        setSubmitError(orderJson.error ?? "Failed to create payment order");
+      if (!registerRes.ok) {
+        setSubmitError(registerJson.error ?? "Failed to complete registration");
         setIsSubmitting(false);
         return;
       }
 
-      const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-      if (!key || !window.Razorpay) {
-        setSubmitError("Payment gateway not configured");
-        setIsSubmitting(false);
-        return;
-      }
-
-      const options: RazorpayOptions = {
-        key,
-        amount: orderJson.amount,
-        currency: orderJson.currency,
-        name: tournamentName,
-        description: `Team registration — ${data.team_name}`,
-        image: `${window.location.origin}/SkullBreaker.webp`,
-        order_id: orderJson.orderId,
-        prefill: {
-          name: data.captain_name,
-          contact: data.whatsapp.replace(/\D/g, "").slice(-10),
-        },
-        theme: { color: "#dc2626" },
-        handler: async (response) => {
-          const verifyRes = await fetch("/api/verify-payment", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(response),
-          });
-          const verifyJson = await verifyRes.json();
-          if (!verifyRes.ok) {
-            setSubmitError(verifyJson.error ?? "Payment verification failed");
-            setIsSubmitting(false);
-            return;
-          }
-          const params = new URLSearchParams({
-            registration_id: verifyJson.registrationId,
-            team_name: verifyJson.teamName,
-            payment_id: response.razorpay_payment_id,
-          });
-          router.push(`/success?${params.toString()}`);
-        },
-        modal: {
-          ondismiss: () => setIsSubmitting(false),
-        },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.open();
+      const params = new URLSearchParams({
+        registration_id: registerJson.registrationId,
+        team_name: registerJson.teamName,
+        status: "paid",
+      });
+      router.push(`/success?${params.toString()}`);
     } catch {
       setSubmitError("Something went wrong. Please try again.");
       setIsSubmitting(false);
@@ -227,11 +154,6 @@ export function RegistrationForm({
 
   return (
     <>
-      <Script
-        src="https://checkout.razorpay.com/v1/checkout.js"
-        strategy="afterInteractive"
-        onLoad={() => setIsRazorpayReady(true)}
-      />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         <Card>
           <CardHeader>
@@ -360,6 +282,44 @@ export function RegistrationForm({
                 {String(errors.players.message)}
               </p>
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Payment details</CardTitle>
+            <CardDescription>
+              Scan the Fampay QR code below to pay {formatCurrency(entryFee)}. Once paid, enter the Transaction ID / UTR.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex flex-col items-center justify-center p-4 bg-zinc-900/50 rounded-xl border border-zinc-800">
+              <div className="w-48 h-48 bg-white p-2 rounded-xl flex items-center justify-center relative overflow-hidden mb-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img 
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=9724768500@fam&pn=Payment&am=${entryFee}&cu=INR`)}`}
+                  alt="Fampay QR Code" 
+                  className="w-full h-full object-contain" 
+                />
+              </div>
+              <p className="text-sm text-zinc-400 text-center">
+                Amount to pay: <span className="font-bold text-white">{formatCurrency(entryFee)}</span>
+              </p>
+            </div>
+            
+            <div>
+              <Label htmlFor="transaction_id">Transaction ID / UTR *</Label>
+              <Input
+                id="transaction_id"
+                {...register("transaction_id")}
+                placeholder="Enter 12-digit UTR or Transaction ID"
+              />
+              {errors.transaction_id && (
+                <p className="mt-1 text-sm text-red-400">
+                  {errors.transaction_id.message}
+                </p>
+              )}
+            </div>
           </CardContent>
         </Card>
 

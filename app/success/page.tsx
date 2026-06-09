@@ -9,6 +9,7 @@ interface SuccessPageProps {
     registration_id?: string;
     team_name?: string;
     payment_id?: string;
+    status?: string;
   }>;
 }
 
@@ -31,8 +32,10 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
     <div className="mx-auto max-w-lg px-4 py-16">
       <Card className="border-green-500/30">
         <CardHeader className="text-center">
-          <CheckCircle2 className="mx-auto h-16 w-16 text-green-500" />
-          <CardTitle className="mt-4 text-2xl text-green-400">Registration Successful!</CardTitle>
+          <CheckCircle2 className={`mx-auto h-16 w-16 ${params.status === 'pending' ? 'text-yellow-500' : 'text-green-500'}`} />
+          <CardTitle className={`mt-4 text-2xl ${params.status === 'pending' ? 'text-yellow-400' : 'text-green-400'}`}>
+            {params.status === 'pending' ? 'Registration Pending Verification' : 'Registration Successful!'}
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-center">
           <div>
@@ -58,7 +61,11 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
                 timeStyle: "short",
               })}
             </p>
-            <p className="mt-1">Save your Registration ID. Organizers may contact you on WhatsApp.</p>
+            {params.status === 'pending' ? (
+              <p className="mt-1 text-yellow-500">Your payment is being verified by our team. Please check back later or wait for WhatsApp confirmation.</p>
+            ) : (
+              <p className="mt-1">Save your Registration ID. Organizers may contact you on WhatsApp.</p>
+            )}
           </div>
           {settings.whatsapp_group_link && (
             <div className="rounded-lg bg-green-900/30 border border-green-500/30 p-4 text-center">

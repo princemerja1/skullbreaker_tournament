@@ -188,7 +188,7 @@ export async function getAdminTeams() {
         rank
       )
     `)
-    .eq("payment_status", "paid")
+    .neq("payment_status", "failed")
     .order("created_at", { ascending: true });
   return data ?? [];
 }
@@ -201,6 +201,7 @@ export async function exportTeamsCsv(): Promise<string> {
     "team_name",
     "captain_name",
     "whatsapp",
+    "payment_status",
     "payment_id",
     "created_at",
   ];
@@ -210,6 +211,7 @@ export async function exportTeamsCsv(): Promise<string> {
       t.team_name,
       t.captain_name,
       t.whatsapp,
+      t.payment_status,
       t.payment_id ?? "",
       t.created_at,
     ]
@@ -309,6 +311,25 @@ export async function updateAllLeaderboardScores(formData: FormData) {
   await recalculateRanks();
 
   revalidatePath("/");
+  revalidatePath("/leaderboard");
+  revalidatePath("/secret-admin");
+  return { success: true };
+}
+
+export async function confirmTeamPayment(teamId: string) {
+  await requireAdmin();
+  const supabase = createServiceClient();
+  const { error } = await supabase
+    .from("teams")
+    .update({ payment_status: "paid" })
+    .eq("id", teamId);
+    
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/teams");
   revalidatePath("/leaderboard");
   revalidatePath("/secret-admin");
   return { success: true };
