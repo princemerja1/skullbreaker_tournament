@@ -116,6 +116,7 @@ export async function POST(request: Request) {
         
         let allEmailsText = "";
         for await (const message of client.fetch(searchCriteria, { source: true })) {
+          if (!message.source) continue;
           const parsed = await simpleParser(message.source);
           allEmailsText += `${parsed.subject} ${parsed.text}\n`;
         }

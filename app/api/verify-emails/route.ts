@@ -92,6 +92,7 @@ export async function GET(request: Request) {
       const processedUids: number[] = [];
 
       for (const msg of messages) {
+        if (!msg.source) continue;
         const parsed = await simpleParser(msg.source);
         const text = parsed.text || "";
         const subject = parsed.subject || "";
