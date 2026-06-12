@@ -25,7 +25,6 @@ export const registrationFormSchema = z.object({
     .length(4, "Exactly 4 main players required"),
   substitute_name: z.string().max(50).optional().or(z.literal("")),
   accepted_rules: z.literal(true),
-  transaction_id: z.string().max(100).optional().or(z.literal("")),
 }).superRefine((data, ctx) => {
   const hasSubName = !!data.substitute_name?.trim();
   if (hasSubName && !data.substitute_name) {

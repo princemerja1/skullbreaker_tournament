@@ -75,24 +75,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const transactionId = data.transaction_id?.trim() || "";
-
-    if (transactionId) {
-      // Check if Transaction ID is already used
-      const { data: existingPayment } = await supabase
-        .from("teams")
-        .select("id")
-        .eq("payment_id", transactionId)
-        .maybeSingle();
-
-      if (existingPayment) {
-        return NextResponse.json(
-          { error: "This Transaction ID has already been used for another team." },
-          { status: 400 },
-        );
-      }
-    }
-
     // Process payment screenshot upload
     const screenshot = formData.get("screenshot");
     if (!screenshot || !(screenshot instanceof File)) {
@@ -138,7 +120,7 @@ export async function POST(request: Request) {
         captain_name: data.captain_name.trim(),
         whatsapp: formatIndianPhone(data.whatsapp),
         payment_status: "pending",
-        payment_id: transactionId || null,
+        payment_id: null,
         payment_screenshot_url: screenshotResult.url,
       })
       .select("id")

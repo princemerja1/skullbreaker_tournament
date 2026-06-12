@@ -82,7 +82,6 @@ export function RegistrationForm({
         { player_name: "" },
       ],
       substitute_name: "",
-      transaction_id: "",
     },
   });
 
@@ -313,7 +312,7 @@ export function RegistrationForm({
           <CardHeader>
             <CardTitle>Payment details</CardTitle>
             <CardDescription>
-              Scan the Fampay QR code below to pay {formatCurrency(entryFee)}. Once paid, upload the screenshot of your transaction and enter the Transaction ID / UTR (optional).
+              Scan the Fampay QR code below to pay {formatCurrency(entryFee)}. Once paid, upload the screenshot of your transaction.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -356,20 +355,6 @@ export function RegistrationForm({
                   />
                 </label>
               </div>
-            </div>
-            
-            <div>
-              <Label htmlFor="transaction_id">Transaction ID / UTR (optional)</Label>
-              <Input
-                id="transaction_id"
-                {...register("transaction_id")}
-                placeholder="Enter 12-digit UTR or Transaction ID if available"
-              />
-              {errors.transaction_id && (
-                <p className="mt-1 text-sm text-red-400">
-                  {errors.transaction_id.message}
-                </p>
-              )}
             </div>
           </CardContent>
         </Card>
