@@ -169,3 +169,39 @@ export async function createInitialsLogoAndUpload(
   const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
   return { url: data.publicUrl };
 }
+
+export async function uploadPaymentScreenshot(
+  file: File | null,
+  prefix: string
+): Promise<{ url: string } | { error: string }> {
+  const supabase = createServiceClient();
+  if (!file) return { error: "No screenshot file provided" };
+
+  const allowed = ["image/png", "image/jpeg", "image/webp"];
+  if (!allowed.includes(file.type)) {
+    return { error: "Screenshot must be PNG, JPG or WEBP format" };
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    return { error: "Screenshot must be under 5 MB" };
+  }
+
+  let ext = "png";
+  if (file.type === "image/jpeg") ext = "jpg";
+  if (file.type === "image/webp") ext = "webp";
+
+  const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  const { error } = await supabase.storage
+    .from("team-logos")
+    .upload(path, buffer, {
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (error) return { error: error.message };
+
+  const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
+  return { url: data.publicUrl };
+}
+

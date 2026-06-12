@@ -38,6 +38,7 @@ export interface Team {
   r1_room_id?: string | null;
   r2_room_id?: string | null;
   r3_room_id?: string | null;
+  payment_screenshot_url?: string | null;
   created_at: string;
 }
 

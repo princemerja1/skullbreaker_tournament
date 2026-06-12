@@ -15,7 +15,6 @@ interface TeamsTabProps {
 export function TeamsTab({ teams }: TeamsTabProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [isCheckingEmails, setIsCheckingEmails] = useState(false);
 
   const filtered = teams.filter(
     (t: any) =>
@@ -46,21 +45,6 @@ export function TeamsTab({ teams }: TeamsTabProps) {
     a.click();
   }
 
-  async function handleCheckEmails() {
-    setIsCheckingEmails(true);
-    try {
-      const res = await fetch("/api/verify-emails");
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Failed to check emails");
-      alert(json.message + ". Verified " + json.verifiedCount + " teams.");
-      router.refresh();
-    } catch (err: any) {
-      alert(err.message);
-    } finally {
-      setIsCheckingEmails(false);
-    }
-  }
-
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <h2 className="text-2xl font-bold text-white mb-4">Teams</h2>
@@ -77,17 +61,6 @@ export function TeamsTab({ teams }: TeamsTabProps) {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleCheckEmails}
-              disabled={isCheckingEmails}
-              className="w-full sm:w-auto border-brand/50 text-brand hover:bg-brand/10"
-            >
-              {isCheckingEmails ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              Auto Verify
-            </Button>
             <Button
               type="button"
               variant="secondary"
@@ -133,6 +106,16 @@ export function TeamsTab({ teams }: TeamsTabProps) {
                         {team.payment_status.toUpperCase()}
                       </span>
                       {team.payment_id && <span className="text-xs font-mono text-zinc-500">{team.payment_id}</span>}
+                      {team.payment_screenshot_url && (
+                        <a 
+                          href={team.payment_screenshot_url} 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="text-xs text-brand hover:underline font-semibold mt-1 inline-flex items-center"
+                        >
+                          [View Screenshot]
+                        </a>
+                      )}
                     </div>
                   </td>
                   <td className="py-3">

@@ -319,9 +319,16 @@ export async function updateAllLeaderboardScores(formData: FormData) {
 export async function confirmTeamPayment(teamId: string) {
   await requireAdmin();
   const supabase = createServiceClient();
+
+  const { generateRegistrationId } = await import("@/lib/registration");
+  const newRegistrationId = await generateRegistrationId();
+
   const { error } = await supabase
     .from("teams")
-    .update({ payment_status: "paid" })
+    .update({ 
+      payment_status: "paid",
+      registration_id: newRegistrationId,
+    })
     .eq("id", teamId);
     
   if (error) {

@@ -12,6 +12,7 @@ import {
   uploadTeamLogo,
   createInitialsLogoAndUpload,
   generateRegistrationId,
+  uploadPaymentScreenshot,
 } from "@/lib/registration";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { formatIndianPhone } from "@/lib/utils";
@@ -74,71 +75,32 @@ export async function POST(request: Request) {
       );
     }
 
-    const transactionId = data.transaction_id.trim();
+    const transactionId = data.transaction_id?.trim() || "";
 
-    // Check if Transaction ID is already used
-    const { data: existingPayment } = await supabase
-      .from("teams")
-      .select("id")
-      .eq("payment_id", transactionId)
-      .maybeSingle();
+    if (transactionId) {
+      // Check if Transaction ID is already used
+      const { data: existingPayment } = await supabase
+        .from("teams")
+        .select("id")
+        .eq("payment_id", transactionId)
+        .maybeSingle();
 
-    if (existingPayment) {
-      return NextResponse.json(
-        { error: "This Transaction ID has already been used for another team." },
-        { status: 400 },
-      );
-    }
-
-    // Connect to IMAP to verify payment INSTANTLY
-    const emailUser = process.env.EMAIL_USER;
-    const emailPass = process.env.EMAIL_PASS;
-    if (!emailUser || !emailPass) {
-      return NextResponse.json({ error: "Email verification is not configured on the server." }, { status: 500 });
-    }
-
-    const client = new ImapFlow({
-      host: "imap.gmail.com",
-      port: 993,
-      secure: true,
-      auth: { user: emailUser, pass: emailPass },
-      logger: false,
-    });
-
-    let paymentVerified = false;
-    try {
-      await client.connect();
-      const lock = await client.getMailboxLock("INBOX");
-      try {
-        const twoDaysAgo = new Date();
-        twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-        const searchCriteria = { unseen: true, since: twoDaysAgo };
-        
-        let allEmailsText = "";
-        for await (const message of client.fetch(searchCriteria, { source: true })) {
-          if (!message.source) continue;
-          const parsed = await simpleParser(message.source);
-          allEmailsText += `${parsed.subject} ${parsed.text}\n`;
-        }
-
-        if (allEmailsText.toUpperCase().includes(transactionId.toUpperCase())) {
-          paymentVerified = true;
-        }
-      } finally {
-        lock.release();
+      if (existingPayment) {
+        return NextResponse.json(
+          { error: "This Transaction ID has already been used for another team." },
+          { status: 400 },
+        );
       }
-    } catch (err) {
-      console.error("IMAP check failed during registration:", err);
-      return NextResponse.json({ error: "Failed to connect to verification server. Please try again." }, { status: 500 });
-    } finally {
-      await client.logout();
     }
 
-    if (!paymentVerified) {
-      return NextResponse.json(
-        { error: "Payment not found! If you just paid, please wait 30 seconds for the receipt to process and click Register again." },
-        { status: 400 },
-      );
+    // Process payment screenshot upload
+    const screenshot = formData.get("screenshot");
+    if (!screenshot || !(screenshot instanceof File)) {
+      return NextResponse.json({ error: "Transaction screenshot is required" }, { status: 400 });
+    }
+    const screenshotResult = await uploadPaymentScreenshot(screenshot, "payment-screenshots");
+    if ("error" in screenshotResult) {
+      return NextResponse.json({ error: screenshotResult.error }, { status: 400 });
     }
 
     let logoResult;
@@ -163,19 +125,21 @@ export async function POST(request: Request) {
       });
     }
 
-    const registrationId = await generateRegistrationId();
+    // Generate temporary registration ID for pending registrations
+    const tempRegistrationId = `PENDING-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
     const { data: team, error: teamError } = await supabase
       .from("teams")
       .insert({
-        registration_id: registrationId,
+        registration_id: tempRegistrationId,
         user_id: userId,
         team_name: data.team_name.trim(),
         logo_url: logoResult.url,
         captain_name: data.captain_name.trim(),
         whatsapp: formatIndianPhone(data.whatsapp),
-        payment_status: "paid",
-        payment_id: transactionId,
+        payment_status: "pending",
+        payment_id: transactionId || null,
+        payment_screenshot_url: screenshotResult.url,
       })
       .select("id")
       .single();
@@ -210,7 +174,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      registrationId,
+      registrationId: tempRegistrationId,
       teamName: data.team_name.trim(),
     });
   } catch (err) {

@@ -60,6 +60,8 @@ export function RegistrationForm({
   const router = useRouter();
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -114,9 +116,30 @@ export function RegistrationForm({
     }
   }
 
+  async function handleScreenshotChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setSubmitError("Screenshot must be PNG, JPG or WEBP format");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setSubmitError("Screenshot must be under 5 MB");
+      return;
+    }
+    setScreenshotFile(file);
+    setScreenshotPreview(URL.createObjectURL(file));
+    setSubmitError(null);
+  }
+
   async function onSubmit(data: RegistrationFormInput) {
     if (!slotsAvailable) {
       setSubmitError("All team slots are filled. Registration is closed.");
+      return;
+    }
+    if (!screenshotFile) {
+      setSubmitError("Transaction screenshot is required");
       return;
     }
     setIsSubmitting(true);
@@ -125,6 +148,7 @@ export function RegistrationForm({
     try {
       const formData = new FormData();
       if (logoFile) formData.append("logo", logoFile);
+      formData.append("screenshot", screenshotFile);
       formData.append("data", JSON.stringify(data));
       formData.append("user_id", userId);
 
@@ -143,7 +167,7 @@ export function RegistrationForm({
       const params = new URLSearchParams({
         registration_id: registerJson.registrationId,
         team_name: registerJson.teamName,
-        status: "paid",
+        status: "pending",
       });
       router.push(`/success?${params.toString()}`);
     } catch {
@@ -289,7 +313,7 @@ export function RegistrationForm({
           <CardHeader>
             <CardTitle>Payment details</CardTitle>
             <CardDescription>
-              Scan the Fampay QR code below to pay {formatCurrency(entryFee)}. Once paid, enter the Transaction ID / UTR.
+              Scan the Fampay QR code below to pay {formatCurrency(entryFee)}. Once paid, upload the screenshot of your transaction and enter the Transaction ID / UTR (optional).
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -306,13 +330,40 @@ export function RegistrationForm({
                 Amount to pay: <span className="font-bold text-white">{formatCurrency(entryFee)}</span>
               </p>
             </div>
+
+            <div>
+              <Label htmlFor="screenshot">
+                Upload Transaction Screenshot * (PNG, JPG, or WEBP; max 5 MB)
+              </Label>
+              <div className="mt-2 flex items-center gap-4">
+                {screenshotPreview && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={screenshotPreview}
+                    alt="Screenshot preview"
+                    className="h-20 w-20 rounded-lg object-cover border border-zinc-700 animate-slide-in-row"
+                  />
+                )}
+                <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-zinc-600 px-4 py-3 text-sm text-zinc-400 hover:border-brand/50">
+                  <Upload className="h-4 w-4" />
+                  Choose screenshot
+                  <input
+                    id="screenshot"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={handleScreenshotChange}
+                  />
+                </label>
+              </div>
+            </div>
             
             <div>
-              <Label htmlFor="transaction_id">Transaction ID / UTR *</Label>
+              <Label htmlFor="transaction_id">Transaction ID / UTR (optional)</Label>
               <Input
                 id="transaction_id"
                 {...register("transaction_id")}
-                placeholder="Enter 12-digit UTR or Transaction ID"
+                placeholder="Enter 12-digit UTR or Transaction ID if available"
               />
               {errors.transaction_id && (
                 <p className="mt-1 text-sm text-red-400">
