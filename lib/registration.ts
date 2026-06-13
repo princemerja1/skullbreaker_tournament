@@ -9,16 +9,17 @@ export async function generateRegistrationId(): Promise<string> {
   const { data: teams } = await supabase
     .from("teams")
     .select("registration_id")
-    .like("registration_id", "CTX-BGMI-%")
-    .order("registration_id", { ascending: false })
-    .limit(1);
+    .like("registration_id", "CTX-BGMI-%");
 
+  const existingIds = new Set(teams?.map((t) => t.registration_id) || []);
   let next = 1;
-  if (teams?.[0]?.registration_id) {
-    const match = teams[0].registration_id.match(/CTX-BGMI-(\d+)/);
-    if (match) next = parseInt(match[1], 10) + 1;
+  while (true) {
+    const candidate = `CTX-BGMI-${String(next).padStart(3, "0")}`;
+    if (!existingIds.has(candidate)) {
+      return candidate;
+    }
+    next++;
   }
-  return `CTX-BGMI-${String(next).padStart(3, "0")}`;
 }
 
 export async function confirmRegistration(

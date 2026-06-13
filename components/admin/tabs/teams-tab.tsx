@@ -4,35 +4,73 @@ import { deleteTeam } from "@/app/actions/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Download, Trash2, Mail, Loader2 } from "lucide-react";
+import { Search, Download, Trash2, Loader2 } from "lucide-react";
 import { getSlotNo } from "@/lib/utils";
 import type { Team } from "@/types";
 
 interface TeamsTabProps {
-  teams: any[];
+  teams: Team[];
 }
 
 export function TeamsTab({ teams }: TeamsTabProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const [verifyingIds, setVerifyingIds] = useState<Set<string>>(new Set());
+  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
 
   const filtered = teams.filter(
-    (t: any) =>
+    (t: Team) =>
       t.team_name.toLowerCase().includes(search.toLowerCase()) ||
       t.registration_id.toLowerCase().includes(search.toLowerCase()),
   );
 
   async function handleDelete(id: string, name: string) {
+    if (deletingIds.has(id)) return;
     if (!confirm(`Delete team "${name}"? This cannot be undone.`)) return;
-    await deleteTeam(id);
-    router.refresh();
+    
+    setDeletingIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+
+    try {
+      await deleteTeam(id);
+      router.refresh();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setDeletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
   }
 
   async function handleVerify(id: string, name: string) {
+    if (verifyingIds.has(id)) return;
     if (!confirm(`Confirm payment for "${name}"?`)) return;
-    const { confirmTeamPayment } = await import("@/app/actions/admin");
-    await confirmTeamPayment(id);
-    router.refresh();
+    
+    setVerifyingIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+
+    try {
+      const { confirmTeamPayment } = await import("@/app/actions/admin");
+      await confirmTeamPayment(id);
+      router.refresh();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setVerifyingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
   }
 
   async function handleExport() {
@@ -125,20 +163,33 @@ export function TeamsTab({ teams }: TeamsTabProps) {
                           type="button"
                           variant="outline"
                           size="sm"
+                          disabled={verifyingIds.has(team.id)}
                           className="h-8 border-green-500/30 text-green-500 hover:bg-green-500/10"
                           onClick={() => handleVerify(team.id, team.team_name)}
                         >
-                          Verify
+                          {verifyingIds.has(team.id) ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                              Verifying
+                            </>
+                          ) : (
+                            "Verify"
+                          )}
                         </Button>
                       )}
                       <Button
                         type="button"
                         variant="destructive"
                         size="sm"
+                        disabled={deletingIds.has(team.id)}
                         className="h-8"
                         onClick={() => handleDelete(team.id, team.team_name)}
                       >
-                        <Trash2 className="h-3 w-3" />
+                        {deletingIds.has(team.id) ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3 w-3" />
+                        )}
                       </Button>
                     </div>
                   </td>
