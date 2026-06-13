@@ -5,17 +5,16 @@ import {
   Users,
   Calendar,
   IndianRupee,
-  Skull,
   Target,
   Flame,
   Sparkles,
   ScrollText,
   ArrowRight,
   Map,
+  Play,
 } from "lucide-react";
-import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { CountdownTimer } from "@/components/home/countdown-timer";
 import { getSettings, getConfirmedTeamCount } from "@/lib/tournament";
 import { formatCurrency } from "@/lib/utils";
@@ -166,35 +165,50 @@ export default async function HomePage() {
                   Live Stream
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-teko uppercase tracking-wider text-white">
-                  {settings.tournament_started
-                    ? "Watch Live Now"
-                    : "Stream Coming Soon"}
+                  {settings.tournament_started ? "Watch Live Now" : "Stream Coming Soon"}
                 </h2>
               </div>
-              <span className="inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs uppercase tracking-[0.3em] text-brand font-semibold">
-                YouTube Live
+              <span className={`inline-flex rounded-full px-3 py-1 text-xs uppercase tracking-[0.3em] font-semibold ${
+                settings.tournament_started 
+                  ? "bg-red-500/10 text-red-500 border border-red-500/20 animate-pulse" 
+                  : "bg-brand/10 text-brand border border-brand/20"
+              }`}>
+                {settings.tournament_started ? "Live Now" : "Upcoming"}
               </span>
             </div>
 
-            {settings.tournament_started ? (
-              <div className="overflow-hidden rounded-3xl border border-zinc-900 bg-black/90">
-                <div className="aspect-video w-full bg-black">
-                  <iframe
-                    src="https://www.youtube.com/embed/live_stream?channel=YOUR_CHANNEL_ID"
-                    title="YouTube Live Stream"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                    className="h-full w-full"
-                  />
+            <a 
+              href="https://youtube.com/live/GTE5d7Vldbo?feature=share" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="group relative block overflow-hidden rounded-2xl border border-zinc-800/80 aspect-video w-full bg-black shadow-lg hover:border-brand/40 transition-all duration-300 animate-in fade-in duration-500"
+            >
+              {/* YouTube Live Stream Thumbnail Image Background */}
+              <div 
+                className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
+                style={{ backgroundImage: "url('https://img.youtube.com/vi/GTE5d7Vldbo/maxresdefault.jpg')" }}
+              />
+              
+              {/* Overlay with neon green/dark tones */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10 group-hover:via-black/20 transition-all duration-300" />
+              
+              {/* Custom Esports-themed Play Button overlay */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                <div className={`h-16 w-16 rounded-full text-white flex items-center justify-center shadow-lg transition-all duration-300 transform group-hover:scale-110 ${
+                  settings.tournament_started 
+                    ? "bg-red-600 shadow-red-600/30 group-hover:bg-brand group-hover:text-black group-hover:shadow-brand/20" 
+                    : "bg-zinc-700 shadow-zinc-800/30 group-hover:bg-brand group-hover:text-black group-hover:shadow-brand/20"
+                }`}>
+                  <Play className="h-7 w-7 fill-current ml-1" />
                 </div>
+                <span className="text-xs uppercase tracking-[0.25em] text-zinc-300 font-bold font-mono bg-black/75 px-4 py-1.5 rounded-full border border-zinc-800 backdrop-blur-sm group-hover:text-white group-hover:border-brand/40 transition-colors duration-300 flex items-center gap-1.5">
+                  <svg className="h-4 w-4 fill-current text-red-500 group-hover:text-black transition-colors" viewBox="0 0 24 24">
+                    <path d="M23.498 6.163c-.272-1.022-1.074-1.824-2.096-2.097C19.558 3.5 12 3.5 12 3.5s-7.558 0-9.402.566C.756 4.34.054 5.14.004 6.163c-.566 3.754-.566 7.74-.566 7.74s0 3.985.566 7.74c.272 1.023 1.074 1.824 2.096 2.097 1.844.566 9.402.566 9.402.566s7.558 0 9.402-.566c1.022-.273 1.824-1.074 2.097-2.097.566-3.755.566-7.74.566-7.74s0-3.986-.566-7.74zM9.545 15.568V8.184l6.545 3.692-6.545 3.692z"/>
+                  </svg>
+                  {settings.tournament_started ? "Watch Live on YouTube" : "Stream Starting Soon"}
+                </span>
               </div>
-            ) : (
-              <div className="rounded-3xl border border-zinc-900 bg-zinc-950/90 p-8 text-center">
-                <p className="text-sm uppercase tracking-[0.3em] text-zinc-500 mb-4">
-                  Live stream will begin when the tournament starts
-                </p>
-              </div>
-            )}
+            </a>
           </div>
         </div>
       </section>
@@ -398,7 +412,7 @@ export default async function HomePage() {
           })}
         </div>
         <div className="mt-8 text-center text-sm font-mono text-zinc-400 bg-zinc-950/40 p-4 rounded-xl border border-zinc-900/50">
-          <span className="text-brand font-bold">Payout Timeline:</span> Prize money is processed and paid out to the winning team's captain within 3 to 7 working days after match result verification.
+          <span className="text-brand font-bold">Payout Timeline:</span> Prize money is processed and paid out to the winning team&apos;s captain within 3 to 7 working days after match result verification.
         </div>
       </section>
 

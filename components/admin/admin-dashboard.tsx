@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { adminLogout } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Settings, Team } from "@/types";
+import type { Settings, Team, LeaderboardEntry } from "@/types";
 import { LogOut, LayoutDashboard, Settings as SettingsIcon, Users, Trophy, Menu, X } from "lucide-react";
 
 import { OverviewTab } from "./tabs/overview-tab";
@@ -14,7 +14,7 @@ import { LeaderboardTab } from "./tabs/leaderboard-tab";
 
 interface AdminTeam extends Team {
   players?: { id: string; player_name: string; is_substitute: boolean; r1_kills?: number; r2_kills?: number; r3_kills?: number }[];
-  leaderboard?: any;
+  leaderboard?: LeaderboardEntry | LeaderboardEntry[];
 }
 
 interface AdminDashboardProps {
@@ -32,6 +32,21 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<"overview" | "settings" | "teams" | "leaderboard">("overview");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("adminActiveTab");
+    if (saved && ["overview", "settings", "teams", "leaderboard"].includes(saved)) {
+      setTimeout(() => {
+        setActiveTab(saved as typeof activeTab);
+      }, 0);
+    }
+  }, []);
+
+  const handleTabChange = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    localStorage.setItem("adminActiveTab", tab);
+    setIsSidebarOpen(false);
+  };
 
   return (
     <div className="flex flex-col md:flex-row gap-6 min-h-[80vh]">
@@ -51,28 +66,28 @@ export function AdminDashboard({
             <Button
               variant={activeTab === "overview" ? "default" : "ghost"}
               className={`w-full justify-start ${activeTab === "overview" ? "bg-brand text-black hover:bg-brand/90" : "hover:text-brand"}`}
-              onClick={() => { setActiveTab("overview"); setIsSidebarOpen(false); }}
+              onClick={() => handleTabChange("overview")}
             >
               <LayoutDashboard className="mr-2 h-4 w-4" /> Overview
             </Button>
             <Button
               variant={activeTab === "settings" ? "default" : "ghost"}
               className={`w-full justify-start ${activeTab === "settings" ? "bg-brand text-black hover:bg-brand/90" : "hover:text-brand"}`}
-              onClick={() => { setActiveTab("settings"); setIsSidebarOpen(false); }}
+              onClick={() => handleTabChange("settings")}
             >
               <SettingsIcon className="mr-2 h-4 w-4" /> Settings
             </Button>
             <Button
               variant={activeTab === "teams" ? "default" : "ghost"}
               className={`w-full justify-start ${activeTab === "teams" ? "bg-brand text-black hover:bg-brand/90" : "hover:text-brand"}`}
-              onClick={() => { setActiveTab("teams"); setIsSidebarOpen(false); }}
+              onClick={() => handleTabChange("teams")}
             >
               <Users className="mr-2 h-4 w-4" /> Teams
             </Button>
             <Button
               variant={activeTab === "leaderboard" ? "default" : "ghost"}
               className={`w-full justify-start ${activeTab === "leaderboard" ? "bg-brand text-black hover:bg-brand/90" : "hover:text-brand"}`}
-              onClick={() => { setActiveTab("leaderboard"); setIsSidebarOpen(false); }}
+              onClick={() => handleTabChange("leaderboard")}
             >
               <Trophy className="mr-2 h-4 w-4" /> Leaderboard
             </Button>
@@ -96,10 +111,10 @@ export function AdminDashboard({
           <SettingsTab settings={settings} />
         )}
         {activeTab === "teams" && (
-          <TeamsTab teams={teams} />
+          <TeamsTab teams={teams} settings={settings} />
         )}
         {activeTab === "leaderboard" && (
-          <LeaderboardTab teams={teams} />
+          <LeaderboardTab teams={teams} settings={settings} />
         )}
       </div>
     </div>
