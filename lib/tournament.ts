@@ -16,7 +16,7 @@ export async function getSettings(): Promise<Settings> {
       tournament_name: "BGMI Squad Tournament",
       entry_fee: 30,
       max_teams: 16,
-      tournament_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      tournament_date: new Date("2026-06-14T15:42:00+05:30").toISOString(),
       banner_url: null,
       tournament_status: "open",
       tournament_started: false,
@@ -184,4 +184,34 @@ export async function getTopFraggers() {
   if (maxKills === 0) return [];
 
   return playersWithTotal.filter(p => p.total_kills === maxKills);
+}
+
+export async function getAllPlayersStats() {
+  const supabase = createServiceClient();
+  const { data: players, error } = await supabase
+    .from("players")
+    .select(`
+      id,
+      player_name,
+      r1_kills,
+      r2_kills,
+      r3_kills,
+      teams ( team_name, logo_url )
+    `);
+
+  if (error || !players) return [];
+
+  return players.map((p: any) => {
+    const team = Array.isArray(p.teams) ? p.teams[0] : p.teams;
+    return {
+      id: p.id,
+      player_name: p.player_name,
+      r1_kills: p.r1_kills || 0,
+      r2_kills: p.r2_kills || 0,
+      r3_kills: p.r3_kills || 0,
+      total_kills: (p.r1_kills || 0) + (p.r2_kills || 0) + (p.r3_kills || 0),
+      team_name: team?.team_name || "Unknown",
+      team_logo: team?.logo_url || ""
+    };
+  });
 }

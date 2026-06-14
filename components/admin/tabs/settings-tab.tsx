@@ -177,7 +177,30 @@ export function SettingsTab({ settings }: { settings: Settings }) {
                 </div>
               </div>
             </div>
-            <div className="sm:col-span-2">
+            
+            <div className="sm:col-span-2 border-t border-zinc-800 pt-4 pb-2">
+              <h3 className="text-lg font-bold text-brand mb-3">Prize Pool Distribution</h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <Label>1st Prize</Label>
+                  <Input name="prize_1" type="text" defaultValue={settings.prize_1 ?? ""} placeholder="e.g. ₹5000" />
+                </div>
+                <div>
+                  <Label>2nd Prize</Label>
+                  <Input name="prize_2" type="text" defaultValue={settings.prize_2 ?? ""} placeholder="e.g. ₹2500" />
+                </div>
+                <div>
+                  <Label>3rd Prize</Label>
+                  <Input name="prize_3" type="text" defaultValue={settings.prize_3 ?? ""} placeholder="e.g. ₹1000" />
+                </div>
+                <div>
+                  <Label>4th Prize</Label>
+                  <Input name="prize_4" type="text" defaultValue={settings.prize_4 ?? ""} placeholder="e.g. Free Slot" />
+                </div>
+              </div>
+            </div>
+
+            <div className="sm:col-span-2 border-t border-zinc-800 pt-4 mt-2">
               <Label>WhatsApp Group Link</Label>
               <Input name="whatsapp_group_link" type="url" defaultValue={settings.whatsapp_group_link ?? ""} placeholder="https://chat.whatsapp.com/..." />
             </div>

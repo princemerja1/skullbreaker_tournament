@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { LeaderboardEntry, Settings } from "@/types";
 import { formatRank, getPlacementPoints } from "@/lib/utils";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
@@ -22,6 +23,7 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
   const [rotationSpeed, setRotationSpeed] = useState(12000); // 12 seconds per slide
   const [theme, setTheme] = useState<"transparent" | "greenscreen" | "carbon">("transparent");
   const [animTrigger, setAnimTrigger] = useState(0);
+  const [isFadingOut, setIsFadingOut] = useState(false);
 
   // Poll database settings and score updates every 5 seconds
   useEffect(() => {
@@ -54,11 +56,15 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
 
     const tabs: ("overall" | "r1" | "r2" | "r3")[] = ["overall", "r1", "r2", "r3"];
     const interval = setInterval(() => {
-      setActiveTab((prev) => {
-        const nextIndex = (tabs.indexOf(prev) + 1) % tabs.length;
-        setAnimTrigger((t) => t + 1);
-        return tabs[nextIndex];
-      });
+      setIsFadingOut(true);
+      setTimeout(() => {
+        setActiveTab((prev) => {
+          const nextIndex = (tabs.indexOf(prev) + 1) % tabs.length;
+          setAnimTrigger((t) => t + 1);
+          return tabs[nextIndex];
+        });
+        setIsFadingOut(false);
+      }, 500); // 500ms fadeout transition time
     }, rotationSpeed);
 
     return () => clearInterval(interval);
@@ -242,11 +248,15 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-5">
                       {row.team?.logo_url ? (
-                        <img
-                          src={row.team.logo_url}
-                          alt={row.team.team_name}
-                          className="h-20 w-20 rounded-full object-cover border-2 border-zinc-700 bg-zinc-900 shadow-md flex-shrink-0"
-                        />
+                        <div className="relative h-20 w-20 flex-shrink-0">
+                          <Image
+                            src={row.team.logo_url}
+                            alt={row.team.team_name}
+                            fill
+                            sizes="80px"
+                            className="rounded-full object-cover border-2 border-zinc-700 bg-zinc-900 shadow-md"
+                          />
+                        </div>
                       ) : (
                         <div className="h-20 w-20 rounded-full bg-zinc-800 flex items-center justify-center text-2xl text-zinc-400 font-bold border-2 border-zinc-700 shadow-md flex-shrink-0">
                           {row.team?.team_name.slice(0, 2).toUpperCase() ?? "—"}
@@ -340,7 +350,7 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
             <SkullbreakerLogo
               href={null}
               showWordmark
-              imageClassName="h-16 sm:h-24 w-auto"
+              imageClassName="h-24 sm:h-40 w-auto"
               priority
             />
           </div>
@@ -350,14 +360,14 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
             <div className="text-4xl sm:text-6xl lg:text-7xl font-teko uppercase font-black tracking-widest text-white leading-none">
               {settings.tournament_name}
             </div>
-            <div className="text-lg sm:text-2xl lg:text-3xl font-orbitron font-bold text-yellow-500 uppercase tracking-widest mt-2">
+            <div className={`text-lg sm:text-2xl lg:text-3xl font-orbitron font-bold text-yellow-500 uppercase tracking-widest mt-2 transition-opacity duration-500 ease-in-out ${isFadingOut ? 'opacity-0' : 'opacity-100'}`}>
               {activeTab === "overall" ? "Overall Standings" : `Round ${activeTab.slice(1)} Standings`}
             </div>
           </div>
 
           {/* Right: Active Tab Standings Status Indicator */}
           <div className="text-right flex flex-col items-end">
-            <div className="flex items-center gap-3 text-sm sm:text-base font-bold text-zinc-300 font-orbitron uppercase tracking-widest bg-red-950/40 border border-red-900/30 px-3.5 py-1.5 rounded-lg">
+            <div className={`flex items-center gap-3 text-sm sm:text-base font-bold text-zinc-300 font-orbitron uppercase tracking-widest bg-red-950/40 border border-red-900/30 px-3.5 py-1.5 rounded-lg transition-opacity duration-500 ease-in-out ${isFadingOut ? 'opacity-0' : 'opacity-100'}`}>
               <span className="h-2.5 w-2.5 rounded-full bg-red-600 animate-ping" />
               {activeTab !== "overall" ? `MAP: ${activeMapName || "Erangel"}` : "OVERALL STATS"}
             </div>
@@ -368,7 +378,10 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
         </div>
 
         {/* Dual Column Points Table Grid - takes 100% height of parent */}
-        <div className="flex-1 flex flex-col lg:flex-row gap-8 items-stretch justify-center h-full overflow-hidden" key={`${activeTab}-${animTrigger}`}>
+        <div 
+          className={`flex-1 flex flex-col lg:flex-row gap-8 items-stretch justify-center h-full overflow-hidden transition-opacity duration-500 ease-in-out ${isFadingOut ? 'opacity-0' : 'opacity-100'}`} 
+          key={`${activeTab}-${animTrigger}`}
+        >
           {renderTableColumn(left, 0)}
           {renderTableColumn(right, left.length)}
         </div>

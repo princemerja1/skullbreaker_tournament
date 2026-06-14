@@ -21,6 +21,10 @@ export interface Settings {
   r3_room_id: string | null;
   r3_room_pass: string | null;
   whatsapp_group_link: string | null;
+  prize_1?: string | null;
+  prize_2?: string | null;
+  prize_3?: string | null;
+  prize_4?: string | null;
   updated_at: string;
 }
 

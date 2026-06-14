@@ -1,13 +1,13 @@
-import { getTopFraggers, getSettings } from "@/lib/tournament";
+import { getSettings, getAllPlayersStats } from "@/lib/tournament";
 import { MVPOverlayView } from "@/components/leaderboard/mvp-overlay-view";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 0; // dynamic rendering
 
 export default async function MVPOverlayPage() {
-  const [mvps, settings] = await Promise.all([
-    getTopFraggers(),
+  const [players, settings] = await Promise.all([
+    getAllPlayersStats(),
     getSettings(),
   ]);
 
-  return <MVPOverlayView mvps={mvps} settings={settings} />;
+  return <MVPOverlayView players={players} settings={settings} />;
 }

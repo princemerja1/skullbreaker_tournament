@@ -2,21 +2,28 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Settings } from "@/types";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
-import { Trophy, Swords, Sparkles, Flame, RefreshCw, Settings as SettingsIcon } from "lucide-react";
+import { Trophy, Settings as SettingsIcon, Play, Pause } from "lucide-react";
 
 interface MVPOverlayViewProps {
-  mvps: any[];
+  players: any[];
   settings: Settings;
 }
 
-export function MVPOverlayView({ mvps, settings }: MVPOverlayViewProps) {
+export function MVPOverlayView({ players, settings }: MVPOverlayViewProps) {
   const router = useRouter();
-  const [theme, setTheme] = useState<"transparent" | "greenscreen" | "carbon">("transparent");
-  const [animTrigger, setAnimTrigger] = useState(0);
 
-  // Poll database every 5 seconds for updates
+  // Set initial states based on database setting
+  const initialRound = settings.active_round === "auto" ? "overall" : (settings.active_round as any || "overall");
+  const [activeTab, setActiveTab] = useState<"overall" | "r1" | "r2" | "r3">(initialRound);
+  const [isRotating, setIsRotating] = useState(settings.active_round === "auto");
+  const [rotationSpeed, setRotationSpeed] = useState(8000); // 8 seconds per slide
+  const [theme, setTheme] = useState<"transparent" | "greenscreen" | "carbon">("transparent");
+  const [isFadingOut, setIsFadingOut] = useState(false);
+
+  // Poll database settings every 5 seconds
   useEffect(() => {
     const pollInterval = setInterval(() => {
       router.refresh();
@@ -24,11 +31,45 @@ export function MVPOverlayView({ mvps, settings }: MVPOverlayViewProps) {
     return () => clearInterval(pollInterval);
   }, [router]);
 
+  // Sync state when settings.active_round updates from database
+  useEffect(() => {
+    const targetRound = settings.active_round || "overall";
+    if (targetRound === "auto") {
+      setIsRotating(true);
+    } else {
+      setIsRotating(false);
+      setActiveTab((currentTab) => {
+        if (currentTab !== targetRound) {
+          return targetRound as any;
+        }
+        return currentTab;
+      });
+    }
+  }, [settings.active_round]);
+
+  // Auto-rotation timer
+  useEffect(() => {
+    if (!isRotating) return;
+
+    const tabs: ("overall" | "r1" | "r2" | "r3")[] = ["overall", "r1", "r2", "r3"];
+    const interval = setInterval(() => {
+      setIsFadingOut(true);
+      setTimeout(() => {
+        setActiveTab((prev) => {
+          const nextIndex = (tabs.indexOf(prev) + 1) % tabs.length;
+          return tabs[nextIndex];
+        });
+        setIsFadingOut(false);
+      }, 500); // 500ms fadeout transition time
+    }, rotationSpeed);
+
+    return () => clearInterval(interval);
+  }, [isRotating, rotationSpeed]);
+
   // Force document body styling for overlay transparency in OBS
   useEffect(() => {
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
-
     if (theme === "transparent") {
       document.body.style.backgroundColor = "transparent";
       document.documentElement.style.backgroundColor = "transparent";
@@ -39,7 +80,6 @@ export function MVPOverlayView({ mvps, settings }: MVPOverlayViewProps) {
       document.body.style.backgroundColor = "#09090b";
       document.documentElement.style.backgroundColor = "#09090b";
     }
-
     return () => {
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
@@ -48,6 +88,20 @@ export function MVPOverlayView({ mvps, settings }: MVPOverlayViewProps) {
     };
   }, [theme]);
 
+  // Determine MVP based on active round
+  const getMVP = () => {
+    let mvps = [...players].map((p) => ({
+      ...p,
+      kills: activeTab === "overall" ? p.total_kills : activeTab === "r1" ? p.r1_kills : activeTab === "r2" ? p.r2_kills : p.r3_kills
+    })).sort((a, b) => b.kills - a.kills);
+    
+    // Check if max kills is 0 (no games played yet)
+    if (mvps.length > 0 && mvps[0].kills === 0) return null;
+    return mvps[0]; // Highest kills
+  };
+
+  const currentMVP = getMVP();
+
   const getThemeClass = () => {
     if (theme === "greenscreen") return "bg-[#00ff00]";
     if (theme === "carbon") return "bg-zinc-950 text-white";
@@ -55,18 +109,16 @@ export function MVPOverlayView({ mvps, settings }: MVPOverlayViewProps) {
     return "bg-gradient-to-br from-zinc-950 via-black to-zinc-900 text-white";
   };
 
-  const getOverlayCardClass = () => {
-    if (theme === "greenscreen") return "bg-black/95 border border-zinc-800 text-white";
-    return "bg-black/55 border border-red-950/40 text-white shadow-2xl backdrop-blur-md";
-  };
-
-  const triggerEntrance = () => {
-    setAnimTrigger((t) => t + 1);
-  };
+  const activeMapName =
+    activeTab === "r1"
+      ? settings.r1_map
+      : activeTab === "r2"
+      ? settings.r2_map
+      : settings.r3_map;
 
   return (
     <div
-      className={`fixed inset-0 w-screen h-screen flex flex-col justify-between p-12 transition-colors duration-300 overflow-hidden ${getThemeClass()}`}
+      className={`fixed inset-0 w-screen h-screen flex flex-col p-8 sm:p-12 transition-colors duration-300 overflow-hidden ${getThemeClass()}`}
       style={
         settings.banner_url && theme !== "greenscreen"
           ? {
@@ -78,131 +130,119 @@ export function MVPOverlayView({ mvps, settings }: MVPOverlayViewProps) {
           : undefined
       }
     >
-      {/* Background Graphic Vignette Accent or Dark Overlay for Banner */}
+      {/* Background Vignette */}
       {settings.banner_url && theme !== "greenscreen" ? (
-        <div className="absolute inset-0 bg-zinc-950/70 pointer-events-none z-0 backdrop-blur-[2px]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-zinc-950/90 via-zinc-950/60 to-zinc-950/90 pointer-events-none z-0 backdrop-blur-sm" />
       ) : theme === "transparent" ? (
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.1)_0%,transparent_70%)] pointer-events-none z-0" />
       ) : null}
 
-      {/* Main Container Frame */}
-      <div className={`flex-1 rounded-[40px] p-12 sm:p-14 border-2 flex flex-col justify-between relative z-10 w-full max-w-[2400px] h-full mx-auto overflow-hidden animate-border-pulse ${getOverlayCardClass()}`}>
+      <div className="relative z-10 w-full max-w-[2400px] h-full mx-auto flex flex-col justify-between">
         
-        {/* Top Header Section (Enlarged) */}
-        <div className="flex items-center justify-between border-b border-red-950/40 pb-8 mb-6">
-          {/* Logo */}
-          <div className="flex items-center gap-6 animate-logo-glow">
+        {/* Top Banner */}
+        <div className="flex items-center justify-between pb-6 mb-6">
+          {/* Left: Brand/Skullbreaker Logo */}
+          <div className="flex items-center gap-4 animate-logo-glow">
             <SkullbreakerLogo
               href={null}
               showWordmark
-              imageClassName="h-24 sm:h-32 w-auto"
+              imageClassName="h-24 sm:h-40 w-auto drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]"
               priority
             />
           </div>
 
-          {/* Title */}
+          {/* Center: Title */}
           <div className="flex flex-col items-center justify-center text-center">
-            <div className="text-6xl sm:text-7xl lg:text-8xl font-teko uppercase font-black tracking-widest text-white leading-none">
+            <div className="text-4xl sm:text-6xl font-teko uppercase font-black tracking-widest text-[#FFD700] leading-none drop-shadow-lg">
               {settings.tournament_name}
-            </div>
-            <div className="text-xl sm:text-3xl lg:text-4xl font-orbitron font-bold text-brand uppercase tracking-widest mt-3 flex items-center gap-3">
-              <Sparkles className="h-7 w-7 text-brand animate-pulse" />
-              Tournament MVP
-              <Sparkles className="h-7 w-7 text-brand animate-pulse" />
             </div>
           </div>
 
-          {/* Right Brand Indicator */}
+          {/* Right: Round Indicator */}
           <div className="text-right flex flex-col items-end">
-            <div className="flex items-center gap-4 text-base sm:text-lg font-bold text-zinc-300 font-orbitron uppercase tracking-widest bg-red-950/40 border border-red-900/30 px-5 py-2.5 rounded-xl">
-              <span className="h-3.5 w-3.5 rounded-full bg-brand animate-ping" />
-              TOP FRAGGER
-            </div>
-            <div className="text-sm font-mono text-zinc-500 tracking-widest mt-2 uppercase font-semibold">
-              HALL OF FAME
+            <div className={`flex items-center gap-3 text-sm sm:text-xl font-bold text-zinc-100 font-orbitron uppercase tracking-widest bg-red-950/60 border border-red-500/50 px-6 py-2 rounded-lg transition-opacity duration-500 ease-in-out shadow-[0_0_15px_rgba(220,38,38,0.5)] ${isFadingOut ? 'opacity-0' : 'opacity-100'}`}>
+              <span className="h-3 w-3 rounded-full bg-red-500 animate-ping" />
+              {activeTab !== "overall" ? `MAP: ${activeMapName || "Erangel"}` : "OVERALL MATCHES"}
             </div>
           </div>
         </div>
 
-        {/* Podium Columns Container for MVPs */}
-        <div 
-          key={animTrigger}
-          className="flex-1 flex items-center justify-center gap-10 max-w-[2000px] w-full mx-auto mb-8 px-6 animate-podium-rise-4"
-        >
-          {mvps.length === 0 ? (
-            <div className="text-4xl font-bold text-zinc-500 uppercase tracking-widest">
-              No Kills Yet
-            </div>
-          ) : (
-            mvps.map((mvp, idx) => (
-              <div
-                key={mvp.id}
-                className={`max-w-[500px] flex-1 rounded-[32px] border-2 border-brand/40 bg-gradient-to-b from-red-950/20 via-zinc-950/90 to-zinc-950/95 shadow-[0_0_40px_rgba(220,38,38,0.2)] p-10 flex flex-col justify-between relative overflow-hidden transition-all h-[600px]`}
-              >
-                {/* Background MVP Watermark */}
-                <div className="absolute -right-4 -top-8 text-[180px] font-teko font-black text-brand/5 pointer-events-none select-none">
-                  MVP
-                </div>
-
-                {/* Top Section */}
-                <div className="flex justify-between items-start">
-                  <div className={`px-5 py-2 rounded-xl font-orbitron font-black text-sm border bg-brand/10 text-brand border-brand/20`}>
-                    MOST KILLS
+        {/* Center: MVP Card Area */}
+        <div className={`flex-1 flex items-center justify-center transition-opacity duration-500 ease-in-out ${isFadingOut ? 'opacity-0' : 'opacity-100'}`}>
+          {currentMVP ? (
+            <div className="flex w-full max-w-6xl items-stretch h-[65vh] bg-[#022A2D]/80 backdrop-blur-xl border border-[#00E5FF]/40 rounded-3xl shadow-[0_0_50px_rgba(0,229,255,0.15)] overflow-hidden animate-slide-in-row">
+              
+              {/* Left Side: Stats and Info */}
+              <div className="w-1/2 p-12 flex flex-col justify-center relative">
+                {/* Decorative Background Element */}
+                <div className="absolute top-0 right-0 w-64 h-64 bg-[#00E5FF]/5 rounded-full blur-3xl" />
+                
+                <div className="relative z-10">
+                  <div className="flex items-center gap-4 mb-4">
+                    <Trophy className="h-10 w-10 text-[#FFD700]" />
+                    <h2 className="text-3xl font-orbitron font-bold text-[#00E5FF] tracking-widest uppercase">
+                      Top Fragger
+                    </h2>
                   </div>
-                  <Trophy className="h-10 w-10 text-brand" />
-                </div>
-
-                {/* Middle Section: Player & Team Branding */}
-                <div className="flex-1 flex flex-col justify-center items-center text-center my-8">
-                  {/* Team Logo (Enlarged) */}
-                  {mvp.team_logo ? (
-                    <img
-                      src={mvp.team_logo}
-                      alt={mvp.team_name}
-                      className="h-32 w-32 rounded-full object-cover border-4 border-brand/50 bg-zinc-900 shadow-[0_0_20px_rgba(220,38,38,0.3)] mb-6"
-                    />
-                  ) : (
-                    <div className="h-32 w-32 rounded-full bg-zinc-800 flex items-center justify-center text-4xl text-zinc-400 font-bold border-4 border-brand/50 shadow-[0_0_20px_rgba(220,38,38,0.3)] mb-6">
-                      {mvp.team_name?.slice(0, 2).toUpperCase() ?? "—"}
+                  
+                  <div className="text-[5rem] xl:text-[7rem] font-teko font-black text-white leading-none tracking-wider mb-2 drop-shadow-lg">
+                    {currentMVP.player_name}
+                  </div>
+                  
+                  <div className="flex items-center gap-6 mt-8 mb-12 border-t border-[#00E5FF]/20 pt-8">
+                    {currentMVP.team_logo ? (
+                      <div className="relative h-24 w-24 rounded-2xl overflow-hidden bg-black/40 border border-zinc-700 p-2 shadow-lg">
+                        <Image src={currentMVP.team_logo} alt={currentMVP.team_name} fill className="object-contain" sizes="96px" />
+                      </div>
+                    ) : (
+                      <div className="h-24 w-24 rounded-2xl bg-black/40 flex items-center justify-center text-4xl font-bold text-zinc-500 border border-zinc-700 shadow-inner">
+                        {currentMVP.team_name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="text-4xl font-orbitron font-bold text-zinc-300">
+                      {currentMVP.team_name}
                     </div>
-                  )}
-
-                  {/* Player Name */}
-                  <div className="text-4xl sm:text-5xl font-sans font-black text-white tracking-wide uppercase leading-tight mb-2 drop-shadow-lg">
-                    {mvp.player_name}
                   </div>
-
-                  {/* Team Name */}
-                  <div className="text-xl sm:text-2xl font-orbitron font-bold text-zinc-400 uppercase tracking-widest">
-                    {mvp.team_name}
-                  </div>
-                </div>
-
-                {/* Bottom Section: Kill Count */}
-                <div className="border-t border-brand/20 pt-6 flex flex-col items-center justify-center text-center">
-                  <div className="flex items-center gap-4 bg-zinc-950/80 px-8 py-4 rounded-2xl border border-brand/30 shadow-inner">
-                    <Swords className="h-10 w-10 text-brand" />
-                    <div className={`text-6xl sm:text-7xl font-teko font-black uppercase tracking-wider text-brand`}>
-                      {mvp.total_kills}
+                  
+                  {/* Kills Metric */}
+                  <div className="flex items-end gap-6 bg-[#FF4500]/10 border border-[#FF4500]/30 rounded-2xl p-6 w-fit shadow-[0_0_20px_rgba(255,69,0,0.15)]">
+                    <div className="text-zinc-400 font-teko text-4xl uppercase tracking-widest mb-1">
+                      Total Finishes
                     </div>
-                    <div className="text-xl font-orbitron font-bold text-zinc-400 uppercase tracking-widest mt-2">
-                      KILLS
+                    <div className="text-7xl font-orbitron font-black text-[#FFD700] leading-none">
+                      {currentMVP.kills}
                     </div>
                   </div>
                 </div>
               </div>
-            ))
-          )}
-        </div>
 
-        {/* Footer Branding Strip */}
-        <div className="pt-4 border-t border-red-950/30 flex items-center justify-between text-xs sm:text-sm text-zinc-500 font-mono">
-          <div>ORGANIZED BY: SKULLBREAKER ESPORTS</div>
-          <div className="flex items-center gap-2 text-zinc-400 font-semibold">
-            <Flame className="h-4 w-4 text-red-600 animate-pulse" />
-            COMPETITIVE BGMI CHAMPIONS CORNER
-          </div>
-          <div>TWITCH / YOUTUBE STREAM ENGINE</div>
+              {/* Right Side: Player Graphic Placeholder */}
+              <div className="w-1/2 bg-gradient-to-br from-[#00E5FF]/10 to-[#FF4500]/10 relative flex items-center justify-center border-l border-[#00E5FF]/20 overflow-hidden">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,215,0,0.1)_0%,transparent_70%)] pointer-events-none" />
+                
+                {/* Large Background Team Logo Watermark */}
+                {currentMVP.team_logo && (
+                  <div className="absolute inset-0 opacity-10 flex items-center justify-center scale-150 blur-sm pointer-events-none">
+                    <img src={currentMVP.team_logo} alt="Watermark" className="w-full h-full object-contain grayscale" />
+                  </div>
+                )}
+                
+                {/* Generic Player Silhouette or Icon */}
+                <div className="relative z-10 flex flex-col items-center justify-center text-zinc-800">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-64 h-64 opacity-50 drop-shadow-2xl text-brand">
+                    <path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" />
+                  </svg>
+                  <div className="mt-4 text-4xl font-teko text-brand/50 font-bold tracking-widest drop-shadow-md">
+                    MVP
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center text-zinc-500 font-teko text-6xl tracking-widest animate-pulse">
+              NO MATCH DATA AVAILABLE YET
+            </div>
+          )}
         </div>
       </div>
 
@@ -211,22 +251,36 @@ export function MVPOverlayView({ mvps, settings }: MVPOverlayViewProps) {
         <div className="flex items-center gap-2">
           <SettingsIcon className="h-4 w-4 text-brand animate-spin" />
           <div>
-            <div className="font-bold text-zinc-200 tracking-wider uppercase font-orbitron">OBS MVP Controller</div>
-            <div className="text-[10px] text-zinc-500 font-mono">This dashboard will not show on streams (hidden unless hovered).</div>
+            <div className="font-bold text-zinc-200 tracking-wider uppercase font-orbitron">MVP Overlay Controller</div>
+            <div className="text-[10px] text-zinc-500 font-mono">This dashboard will not show on streams. Use to override active MVP tab.</div>
           </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-4">
-          <button
-            onClick={triggerEntrance}
-            className="bg-brand hover:bg-brand-hover text-white px-4 py-2 rounded-lg font-bold font-orbitron uppercase tracking-wider flex items-center gap-2 transition-all shadow-md active:scale-95"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Re-Play Reveal
-          </button>
+        <div className="flex flex-wrap items-center gap-4">
+          {/* Rotation Toggle */}
+          <div className="flex items-center gap-1.5 bg-zinc-900 px-3 py-1.5 rounded-lg border border-zinc-800">
+            <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider font-mono">Rotation:</span>
+            <button
+              onClick={() => setIsRotating(!isRotating)}
+              className={`p-1.5 rounded font-bold uppercase tracking-widest text-[9px] flex items-center gap-1 transition-colors ${
+                isRotating
+                  ? "bg-green-500/10 text-green-400 border border-green-500/30"
+                  : "bg-red-500/10 text-red-400 border border-red-500/30"
+              }`}
+            >
+              {isRotating ? (
+                <>
+                  <Play className="h-3 w-3 fill-current" /> Active
+                </>
+              ) : (
+                <>
+                  <Pause className="h-3 w-3" /> Paused
+                </>
+              )}
+            </button>
+          </div>
 
-          {/* Background Theme Switcher */}
+          {/* Theme Switcher */}
           <div className="flex items-center gap-1.5 bg-zinc-900 px-3 py-1.5 rounded-lg border border-zinc-800">
             <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider font-mono">Backdrop:</span>
             {(["transparent", "greenscreen", "carbon"] as const).map((t) => (
@@ -243,6 +297,26 @@ export function MVPOverlayView({ mvps, settings }: MVPOverlayViewProps) {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Manual Tab Override Buttons */}
+        <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-850">
+          {(["overall", "r1", "r2", "r3"] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => {
+                setIsRotating(false);
+                setActiveTab(tab);
+              }}
+              className={`px-3 py-1.5 rounded-lg font-bold font-orbitron text-[10px] uppercase tracking-wider transition-all ${
+                activeTab === tab
+                  ? "bg-brand text-white shadow-lg"
+                  : "bg-transparent text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              {tab === "overall" ? "Overall MVP" : `Round ${tab.slice(1)} MVP`}
+            </button>
+          ))}
         </div>
       </div>
     </div>

@@ -123,6 +123,10 @@ export async function updateSettings(formData: FormData) {
     r3_room_pass: formData.get("r3_room_pass")?.toString() || undefined,
     whatsapp_group_link: formData.get("whatsapp_group_link")?.toString() || undefined,
     active_round: formData.get("active_round") || undefined,
+    prize_1: formData.get("prize_1") || undefined,
+    prize_2: formData.get("prize_2") || undefined,
+    prize_3: formData.get("prize_3") || undefined,
+    prize_4: formData.get("prize_4") || undefined,
   });
   if (!parsed.success) {
     return { error: "Invalid settings" };
@@ -151,6 +155,10 @@ export async function updateSettings(formData: FormData) {
     r3_room_pass: (parsed.data.r3_room_pass?.trim() || current?.r3_room_pass) ?? null,
     whatsapp_group_link: (parsed.data.whatsapp_group_link?.trim() || current?.whatsapp_group_link) ?? null,
     active_round: parsed.data.active_round ?? current?.active_round ?? "overall",
+    prize_1: parsed.data.prize_1 ?? current?.prize_1 ?? null,
+    prize_2: parsed.data.prize_2 ?? current?.prize_2 ?? null,
+    prize_3: parsed.data.prize_3 ?? current?.prize_3 ?? null,
+    prize_4: parsed.data.prize_4 ?? current?.prize_4 ?? null,
     updated_at: new Date().toISOString(),
   };
 

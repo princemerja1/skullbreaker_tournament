@@ -89,6 +89,10 @@ export const settingsUpdateSchema = z.object({
   r3_room_pass: z.string().optional(),
   whatsapp_group_link: z.string().optional(),
   active_round: z.string().optional(),
+  prize_1: z.string().optional(),
+  prize_2: z.string().optional(),
+  prize_3: z.string().optional(),
+  prize_4: z.string().optional(),
 });
 
 export const adminLoginSchema = z.object({
