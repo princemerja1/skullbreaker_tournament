@@ -60,7 +60,7 @@ export default async function BrandHomePage() {
             The Next Era of Esports
           </div>
           
-          <h1 className="text-6xl md:text-8xl lg:text-9xl font-bold uppercase tracking-wider text-white drop-shadow-2xl leading-[0.9] mb-6">
+          <h1 className="text-5xl sm:text-6xl md:text-8xl lg:text-9xl font-bold uppercase tracking-wider text-white drop-shadow-2xl leading-[0.9] mb-6">
             Skull<span className="text-brand">Breaker</span>
           </h1>
           

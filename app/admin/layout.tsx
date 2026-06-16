@@ -58,14 +58,14 @@ VALUES ('${user.id}', 'superadmin');`}
   return (
     <div className="min-h-screen bg-black flex flex-col md:flex-row">
       {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-zinc-950 border-r border-zinc-900 flex flex-col">
+      <aside className="w-full md:w-64 bg-zinc-950 border-b md:border-r border-zinc-900 flex flex-col flex-shrink-0">
         <div className="h-16 flex items-center px-6 border-b border-zinc-900">
           <Link href="/" className="font-bold text-xl uppercase tracking-widest text-white">
             SKB <span className="text-brand">Admin</span>
           </Link>
         </div>
         
-        <nav className="flex-1 py-6 px-4 space-y-2">
+        <nav className="flex-1 flex flex-row md:flex-col overflow-x-auto whitespace-nowrap scrollbar-none py-2 px-4 md:py-6 md:px-4 gap-2 md:gap-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -74,14 +74,14 @@ VALUES ('${user.id}', 'superadmin');`}
                 href={item.href}
                 className="flex items-center gap-3 px-4 py-3 text-sm font-bold uppercase tracking-wider text-zinc-400 hover:text-white hover:bg-zinc-900 rounded-lg transition-colors group"
               >
-                <Icon className="h-5 w-5 group-hover:text-brand transition-colors" />
-                {item.label}
+                <Icon className="h-5 w-5 group-hover:text-brand transition-colors shrink-0" />
+                <span>{item.label}</span>
               </Link>
             )
           })}
         </nav>
         
-        <div className="p-4 border-t border-zinc-900">
+        <div className="hidden md:block p-4 border-t border-zinc-900">
           <button className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold uppercase tracking-wider text-zinc-500 hover:text-red-400 transition-colors">
             <LogOut className="h-5 w-5" />
             Sign Out

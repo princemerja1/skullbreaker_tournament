@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 
 const links = [
@@ -16,17 +18,20 @@ const links = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   if (pathname?.includes("/overlay")) return null;
 
   return (
     <header className="sticky top-0 z-50 pointer-events-auto border-b border-zinc-900 bg-black/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 relative">
         <SkullbreakerLogo
           showWordmark
           imageClassName="h-10 w-auto sm:h-12"
           priority
         />
 
+        {/* Desktop Navigation */}
         <nav
           role="tablist"
           aria-label="Primary navigation"
@@ -57,23 +62,35 @@ export function SiteHeader() {
           })}
         </nav>
 
-        {/* Mobile menu could be implemented here; for now showing scrollable row on mobile */}
-        <nav className="md:hidden flex items-center gap-4 overflow-x-auto whitespace-nowrap scrollbar-none py-2 absolute left-0 right-0 top-full bg-black/95 border-b border-zinc-900 px-4">
-           {links.map((link) => {
-            const isActive = pathname === link.href || (pathname?.startsWith(link.href) && link.href !== '/');
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`text-xs font-bold uppercase tracking-widest ${
-                  isActive ? "text-brand" : "text-zinc-400"
-                }`}
-              >
-                {link.label}
-              </Link>
-            )
-           })}
-        </nav>
+        {/* Mobile Menu Toggle */}
+        <button 
+          className="md:hidden p-2 text-zinc-400 hover:text-white transition-colors no-zoom"
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          aria-label="Toggle mobile menu"
+        >
+          {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+
+        {/* Mobile Dropdown Menu */}
+        {isMobileMenuOpen && (
+          <nav className="md:hidden absolute top-full left-0 right-0 bg-black/95 border-b border-zinc-900 p-4 flex flex-col gap-4 shadow-2xl animate-fade-in-up origin-top">
+            {links.map((link) => {
+              const isActive = pathname === link.href || (pathname?.startsWith(link.href) && link.href !== '/');
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`text-sm font-bold uppercase tracking-widest p-3 rounded-lg transition-colors ${
+                    isActive ? "bg-brand/10 text-brand border border-brand/20" : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+             })}
+          </nav>
+        )}
       </div>
     </header>
   );
