@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { ArrowLeft, Sparkles } from "lucide-react";
+import { LeaderboardView } from "./leaderboard-view";
+
+export const dynamic = "force-dynamic";
+
+export default async function TournamentLeaderboardPage({ params }: { params: Promise<{ slug: string }> }) {
+  const resolvedParams = await params;
+  const slug = resolvedParams.slug;
+  const supabase = await createClient();
+
+  const { data: tournament, error: tournamentError } = await supabase
+    .from("tournaments")
+    .select("id, name, slug, game, status")
+    .eq("slug", slug)
+    .single();
+
+  if (tournamentError || !tournament) {
+    notFound();
+  }
+
+  const [
+    { data: teams },
+    { data: matches }
+  ] = await Promise.all([
+    supabase
+      .from("tournament_teams")
+      .select("id, team_name, logo_url, registration_id")
+      .eq("tournament_id", tournament.id)
+      .eq("payment_status", "verified"),
+    supabase
+      .from("tournament_matches")
+      .select("id, round_name, map_name, status")
+      .eq("tournament_id", tournament.id)
+      .in("status", ["completed", "active"])
+  ]);
+
+  const matchIds = matches?.map(m => m.id) || [];
+  
+  let matchResults: any[] = [];
+  if (matchIds.length > 0) {
+    const { data: results } = await supabase
+      .from("match_results")
+      .select("match_id, team_id, kills, placement, points")
+      .in("match_id", matchIds);
+    matchResults = results || [];
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-12 pt-24 relative overflow-hidden min-h-screen">
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand/5 rounded-full blur-[120px] pointer-events-none" />
+
+      <div className="mb-6 relative z-10 animate-fade-in-up">
+        <Link href={`/tournaments/${slug}`} className="inline-flex items-center text-zinc-400 hover:text-brand transition-colors text-sm font-bold uppercase tracking-wider font-sans">
+          <ArrowLeft className="h-4 w-4 mr-2" /> Back to {tournament.name}
+        </Link>
+      </div>
+
+      <div className="mb-10 text-center relative z-10 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+        <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/5 px-3 py-1 text-xs font-semibold text-brand-hover tracking-wider uppercase mb-3 animate-pulse-glow">
+          <Sparkles className="h-3.5 w-3.5" />
+          Live Standings
+        </div>
+        <h1 className="text-4xl sm:text-6xl font-bold uppercase tracking-widest text-white leading-none">
+          {tournament.name} <span className="text-brand">Leaderboard</span>
+        </h1>
+        <p className="mt-4 text-zinc-400 max-w-xl mx-auto text-sm font-sans">
+          Points are automatically calculated based on the standard competitive scoring system.
+        </p>
+      </div>
+
+      <div className="relative z-10 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+        <LeaderboardView 
+          tournament={tournament}
+          teams={teams || []}
+          matches={matches || []}
+          matchResults={matchResults}
+        />
+      </div>
+    </div>
+  );
+}

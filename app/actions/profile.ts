@@ -1,15 +1,46 @@
 "use server";
 
-import { getSettings, getUserProfileTeam } from "@/lib/tournament";
+import { createServiceClient } from "@/lib/supabase/server";
 
-export async function getTeamProfile(userId: string) {
-  const team = await getUserProfileTeam(userId);
-  if (!team) return null;
+export async function getUserProfiles(userId: string) {
+  const supabase = createServiceClient();
+  const { data: teams } = await supabase
+    .from("tournament_teams")
+    .select(`
+      *,
+      tournaments (
+        name,
+        game,
+        format,
+        start_date
+      ),
+      tournament_players (
+        player_name,
+        is_substitute
+      )
+    `)
+    .eq("user_id", userId);
 
-  if (team.payment_status === "paid") {
-    const settings = await getSettings();
-    return { team, settings };
-  }
+  return teams || [];
+}
 
-  return { team, settings: null };
+export async function getUserMatchHistory(teamIds: string[]) {
+  if (!teamIds || teamIds.length === 0) return [];
+  const supabase = createServiceClient();
+  const { data } = await supabase
+    .from("match_results")
+    .select(`
+      *,
+      tournament_matches (
+        round_name,
+        map_name,
+        scheduled_time,
+        status,
+        tournaments (name, game)
+      )
+    `)
+    .in("team_id", teamIds)
+    .order("created_at", { ascending: false });
+
+  return data || [];
 }

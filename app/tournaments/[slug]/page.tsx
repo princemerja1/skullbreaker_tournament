@@ -1,0 +1,388 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { ArrowLeft, Users, Calendar, Trophy, IndianRupee, Map as MapIcon, Crosshair, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const resolvedParams = await params;
+  const slug = resolvedParams.slug;
+  const supabase = await createClient();
+  const { data: tournament } = await supabase.from("tournaments").select("name").eq("slug", slug).single();
+  
+  if (!tournament) return { title: "Tournament Not Found" };
+  
+  return {
+    title: `${tournament.name} | Skullbreaker Esports`,
+  };
+}
+
+export const dynamic = "force-dynamic";
+
+export default async function TournamentDetailsPage({ params }: { params: Promise<{ slug: string }> }) {
+  const resolvedParams = await params;
+  const slug = resolvedParams.slug;
+  const supabase = await createClient();
+
+  const { data: tournament, error } = await supabase
+    .from("tournaments")
+    .select("*")
+    .eq("slug", slug)
+    .single();
+
+  if (error || !tournament) {
+    notFound();
+  }
+
+  // Fetch parallelly
+  const [
+    { data: verifiedTeams },
+    { data: matchesData }
+  ] = await Promise.all([
+    supabase
+      .from("tournament_teams")
+      .select("id, team_name, logo_url, room_slot")
+      .eq("tournament_id", tournament.id)
+      .eq("payment_status", "verified")
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("tournament_matches")
+      .select("map_name")
+      .eq("tournament_id", tournament.id)
+  ]);
+  
+  const mapPool = Array.from(new Set((matchesData || []).map(m => m.map_name).filter(Boolean)));
+
+  const registered = verifiedTeams?.length || 0;
+  const slotsLeft = Math.max(0, tournament.max_teams - registered);
+  const isOpen = tournament.status === 'registration' && registered < tournament.max_teams;
+
+  // Calculate Winners if Completed
+  let winners: any[] = [];
+  if (tournament.status === 'completed') {
+    const { data: matches } = await supabase
+      .from("tournament_matches")
+      .select("id")
+      .eq("tournament_id", tournament.id)
+      .in("status", ["completed", "active"]);
+
+    const matchIds = matches?.map(m => m.id) || [];
+    
+    if (matchIds.length > 0) {
+      const { data: results } = await supabase
+        .from("match_results")
+        .select("team_id, kills, points")
+        .in("match_id", matchIds);
+        
+      const teamStats = new Map();
+      verifiedTeams?.forEach(team => {
+        teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+      });
+
+      results?.forEach(result => {
+        const team = teamStats.get(result.team_id);
+        if (team) {
+          team.total_points += result.points;
+          team.total_kills += result.kills;
+        }
+      });
+
+      winners = Array.from(teamStats.values())
+        .filter(t => t.total_points > 0 || t.total_kills > 0)
+        .sort((a, b) => {
+          if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+          return b.total_kills - a.total_kills;
+        })
+        .slice(0, 3);
+    }
+  }
+
+  const prizes = tournament.prize_distribution || {};
+  const hasPrizes = Object.keys(prizes).length > 0;
+
+  return (
+    <div className="min-h-screen">
+      {/* Hero Header */}
+      <div className="relative h-[50vh] min-h-[400px] border-b border-zinc-800">
+        {tournament.banner_url ? (
+          <div 
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${tournament.banner_url})` }}
+          />
+        ) : (
+          <div className="absolute inset-0 bg-zinc-900 grid-pattern" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/20" />
+        
+        <div className="absolute inset-0 max-w-7xl mx-auto px-4 flex flex-col justify-end pb-12 z-10 animate-fade-in-up">
+          <Link href="/tournaments" className="inline-flex items-center text-zinc-400 hover:text-brand transition-colors mb-6 text-sm font-bold uppercase tracking-wider font-sans">
+            <ArrowLeft className="h-4 w-4 mr-2" /> Back to Tournaments
+          </Link>
+          
+          <div className="flex flex-wrap items-center gap-3 mb-4">
+            <span className={`px-3 py-1 text-xs font-bold uppercase tracking-widest ${
+              tournament.status === 'registration' ? 'bg-brand text-white' : 
+              tournament.status === 'ongoing' ? 'bg-yellow-500 text-black' :
+              'bg-zinc-800 text-zinc-300 border border-zinc-700'
+            }`}>
+              {tournament.status}
+            </span>
+            <span className="bg-brand/10 text-brand border border-brand/20 px-3 py-1 text-xs font-bold uppercase tracking-widest flex items-center gap-2">
+              {tournament.game === "BGMI" && <img src="/logos/bgmi.png" alt="BGMI" className="h-4 object-contain" />}
+              {tournament.game === "Valorant" && <img src="/logos/valorant.png" alt="Valorant" className="h-4 object-contain" />}
+              {tournament.game}
+            </span>
+            <span className="bg-zinc-900 text-zinc-300 border border-zinc-700 px-3 py-1 text-xs font-bold uppercase tracking-widest">
+              {tournament.format}
+            </span>
+          </div>
+          
+          <h1 className="text-5xl md:text-7xl font-bold uppercase tracking-wider text-white mb-4">
+            {tournament.name}
+          </h1>
+          
+          <div className="flex flex-wrap gap-4 md:gap-8 text-sm font-sans text-zinc-300">
+            <div className="flex items-center gap-2">
+              <IndianRupee className="h-4 w-4 text-green-500" /> 
+              <span className="font-bold text-white">Entry:</span> {tournament.entry_fee > 0 ? formatCurrency(tournament.entry_fee) : 'FREE'}
+            </div>
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-yellow-500" /> 
+              <span className="font-bold text-white">Prize:</span> {tournament.prize_pool || 'TBA'}
+            </div>
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-blue-500" /> 
+              <span className="font-bold text-white">Starts:</span> {tournament.start_date ? formatDateTime(tournament.start_date) : 'TBA'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-12">
+            {/* Winners Showcase */}
+            {tournament.status === 'completed' && winners.length > 0 && (
+              <section className="animate-fade-in-up">
+                <div className="bg-gradient-to-br from-yellow-500/20 via-zinc-900 to-zinc-950 p-8 rounded-xl border border-yellow-500/30 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 p-8 opacity-10">
+                    <Trophy className="w-32 h-32 text-yellow-500" />
+                  </div>
+                  <h2 className="text-3xl font-bold uppercase text-white mb-8 flex items-center gap-3">
+                    <Trophy className="h-8 w-8 text-yellow-500" /> Champions
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 relative z-10">
+                    {winners.map((winner, idx) => (
+                      <div key={winner.id} className={`glass-card p-6 flex flex-col items-center text-center border ${idx === 0 ? 'border-yellow-500/50 bg-yellow-500/10 scale-105' : idx === 1 ? 'border-zinc-400/50 bg-zinc-400/10' : 'border-amber-700/50 bg-amber-700/10'}`}>
+                        <div className="mb-4 relative">
+                          {winner.logo_url ? (
+                            <img src={winner.logo_url} alt={winner.team_name} className="w-20 h-20 rounded-full object-cover border-2 border-zinc-700" />
+                          ) : (
+                            <div className="w-20 h-20 rounded-full bg-zinc-800 border-2 border-zinc-700 flex items-center justify-center text-xl font-bold text-zinc-400">
+                              {winner.team_name.substring(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className={`absolute -bottom-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center font-bold text-black text-sm border-2 border-zinc-900 ${idx === 0 ? 'bg-yellow-500' : idx === 1 ? 'bg-zinc-300' : 'bg-amber-600'}`}>
+                            #{idx + 1}
+                          </div>
+                        </div>
+                        <h3 className="font-bold uppercase text-white text-lg truncate w-full">{winner.team_name}</h3>
+                        <p className="text-xs font-mono text-zinc-400 mt-1">{winner.total_points} Pts</p>
+                        {prizes[idx + 1] && (
+                          <div className="mt-3 text-brand font-bold bg-brand/10 px-3 py-1 rounded text-sm flex items-center gap-1">
+                            <IndianRupee className="h-3 w-3" /> {prizes[idx + 1]}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Prize Distribution */}
+            {hasPrizes && (
+              <section className="animate-fade-in-up" style={{ animationDelay: '50ms' }}>
+                <h2 className="text-3xl font-bold uppercase text-white mb-6 flex items-center gap-3">
+                  <IndianRupee className="h-6 w-6 text-brand" /> Prize Pool
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {Object.entries(prizes)
+                    .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+                    .map(([rank, amount]) => (
+                    <div key={rank} className="glass-card p-5 text-center border-l-4 border-l-brand bg-gradient-to-r from-brand/5 to-transparent">
+                      <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">Rank {rank}</p>
+                      <p className="text-2xl font-bold text-white flex items-center justify-center gap-1">
+                        <IndianRupee className="h-5 w-5 text-brand" /> {amount as number}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+              <h2 className="text-3xl font-bold uppercase text-white mb-6 flex items-center gap-3">
+                <FileText className="h-6 w-6 text-brand" /> About & Rules
+              </h2>
+              <div className="glass-card p-6 md:p-8 text-zinc-300 font-sans prose prose-invert prose-brand max-w-none">
+                {tournament.rules ? (
+                  <div dangerouslySetInnerHTML={{ __html: tournament.rules.replace(/\n/g, '<br/>') }} />
+                ) : (
+                  <p>Rules and detailed information will be updated soon by the organizers.</p>
+                )}
+              </div>
+            </section>
+            
+            {mapPool.length > 0 && (
+              <section className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+                <h2 className="text-3xl font-bold uppercase text-white mb-6 flex items-center gap-3">
+                  <MapIcon className="h-6 w-6 text-brand" /> Map Pool
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {mapPool.map((mapName) => {
+                    let bgStyle = {};
+                    if (tournament.game === 'BGMI') {
+                      const lowerMap = mapName.toLowerCase();
+                      if (lowerMap === 'erangel' || lowerMap === 'erangle') {
+                        bgStyle = { backgroundImage: 'url(/logos/erangel.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                      } else if (lowerMap === 'miramar') {
+                        bgStyle = { backgroundImage: 'url(/logos/miramar.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                      } else if (lowerMap === 'rondo') {
+                        bgStyle = { backgroundImage: 'url(/logos/rondo.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                      }
+                    }
+                    return (
+                    <div key={mapName} className="glass-card p-4 text-center bg-cover bg-center relative overflow-hidden" style={bgStyle}>
+                      {Object.keys(bgStyle).length > 0 && <div className="absolute inset-0 bg-black/60" />}
+                      <div className="relative z-10">
+                        <h3 className="text-xl font-bold uppercase text-white mb-1">{mapName}</h3>
+                        <p className="text-xs font-sans text-brand tracking-widest uppercase">Scheduled Map</p>
+                      </div>
+                    </div>
+                  )})}
+                </div>
+              </section>
+            )}
+
+            {/* Registered Teams List */}
+            <section className="animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+              <h2 className="text-3xl font-bold uppercase text-white mb-6 flex items-center gap-3">
+                <Users className="h-6 w-6 text-brand" /> Registered Teams ({registered})
+              </h2>
+              {registered > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {verifiedTeams?.map((team) => (
+                    <div key={team.id} className="glass-card p-4 flex items-center gap-3 border border-zinc-800 hover:border-brand/50 transition-colors">
+                      {team.logo_url ? (
+                        <img src={team.logo_url} alt={team.team_name} className="w-10 h-10 rounded-full object-cover border border-zinc-700" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-400">
+                          {team.team_name.substring(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex flex-col">
+                        <span className="font-bold uppercase text-white text-sm truncate">{team.team_name}</span>
+                        {team.room_slot && (
+                          <span className="text-[10px] font-bold text-brand uppercase tracking-widest">
+                            Slot {team.room_slot}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="glass-card p-8 text-center border border-zinc-800">
+                  <p className="text-zinc-500 font-sans">No teams have verified their registration yet.</p>
+                  {isOpen && <p className="text-brand font-bold uppercase tracking-widest text-xs mt-2">Be the first to register!</p>}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Sidebar / Actions */}
+          <div className="space-y-6 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+            <div className="glass-card p-6 border-t-4 border-t-brand">
+              <h3 className="text-2xl font-bold uppercase text-white mb-6 text-center">Registration Status</h3>
+              
+              <div className="flex justify-between items-end mb-2">
+                <span className="text-sm font-sans text-zinc-400">Registered Teams</span>
+                <span className="text-2xl font-bold text-white">{registered} <span className="text-sm text-zinc-500">/ {tournament.max_teams}</span></span>
+              </div>
+              
+              <div className="w-full bg-zinc-900 rounded-full h-2 mb-6 overflow-hidden">
+                <div 
+                  className="bg-brand h-full rounded-full transition-all" 
+                  style={{ width: `${Math.min(100, (registered / tournament.max_teams) * 100)}%` }}
+                />
+              </div>
+
+              {isOpen ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-green-500 font-bold uppercase tracking-widest text-center mb-2">
+                    {slotsLeft} Slots Remaining
+                  </p>
+                  <Link href={`/tournaments/${slug}/register`} className="block w-full">
+                    <Button className="w-full h-14 bg-brand hover:bg-brand-hover text-white font-bold text-lg uppercase tracking-wider rounded-none">
+                      Register Team
+                    </Button>
+                  </Link>
+                </div>
+              ) : tournament.status === 'upcoming' ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-yellow-500 font-bold uppercase tracking-widest text-center mb-2">
+                    Opening Soon
+                  </p>
+                  <Button disabled className="w-full h-14 bg-zinc-800 text-zinc-500 font-bold text-lg uppercase tracking-wider rounded-none">
+                    Registration Not Started
+                  </Button>
+                </div>
+              ) : tournament.status === 'registration' && registered >= tournament.max_teams ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-red-500 font-bold uppercase tracking-widest text-center mb-2">
+                    Registration Full
+                  </p>
+                  <Button disabled className="w-full h-14 bg-zinc-800 text-zinc-500 font-bold text-lg uppercase tracking-wider rounded-none">
+                    All Slots Booked
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-sm text-red-500 font-bold uppercase tracking-widest text-center mb-2">
+                    Registration Closed
+                  </p>
+                  <Button disabled className="w-full h-14 bg-zinc-800 text-zinc-500 font-bold text-lg uppercase tracking-wider rounded-none">
+                    Tournament {tournament.status}
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="glass-card p-6">
+              <h3 className="text-xl font-bold uppercase text-white mb-4">Quick Links</h3>
+              <div className="space-y-3">
+                <Link href={`/tournaments/${slug}/leaderboard`} className="flex items-center justify-between p-3 bg-zinc-900/50 border border-zinc-800 hover:border-brand text-zinc-300 hover:text-white transition-colors group">
+                  <span className="font-bold uppercase tracking-wider flex items-center gap-2">
+                    <Crosshair className="h-4 w-4 text-brand" /> Leaderboard
+                  </span>
+                  <ArrowLeft className="h-4 w-4 rotate-180 group-hover:text-brand transition-colors" />
+                </Link>
+                <Link href={`/tournaments/${slug}/matches`} className="flex items-center justify-between p-3 bg-zinc-900/50 border border-zinc-800 hover:border-brand text-zinc-300 hover:text-white transition-colors group">
+                  <span className="font-bold uppercase tracking-wider flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-brand" /> Match Schedule
+                  </span>
+                  <ArrowLeft className="h-4 w-4 rotate-180 group-hover:text-brand transition-colors" />
+                </Link>
+              </div>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

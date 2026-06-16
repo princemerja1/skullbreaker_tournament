@@ -1,0 +1,161 @@
+import { createClient } from "@/lib/supabase/server";
+import { Users, Trophy, IndianRupee, Activity } from "lucide-react";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminOverviewPage() {
+  const supabase = await createClient();
+
+  // Basic stats fetching
+  const { count: pendingCount } = await supabase
+    .from("tournament_teams")
+    .select("*", { count: "exact", head: true })
+    .eq("payment_status", "pending");
+
+  const { count: tournamentCount } = await supabase
+    .from("tournaments")
+    .select("*", { count: "exact", head: true });
+
+  const { count: matchCount } = await supabase
+    .from("tournament_matches")
+    .select("*", { count: "exact", head: true })
+    .eq("status", "pending");
+
+  // Recent Registrations
+  const { data: recentRegistrations } = await supabase
+    .from("tournament_teams")
+    .select("id, team_name, payment_status, created_at, tournaments(title)")
+    .order("created_at", { ascending: false })
+    .limit(5);
+
+  // Recent Matches
+  const { data: recentMatches } = await supabase
+    .from("tournament_matches")
+    .select("id, match_time, group_name, status, tournaments(title)")
+    .order("match_time", { ascending: true })
+    .limit(5);  return (
+    <div className="p-6 md:p-10">
+      <div className="mb-10">
+        <h1 className="text-3xl font-bold uppercase text-white tracking-widest">Dashboard Overview</h1>
+        <p className="text-zinc-400 font-sans mt-2">Welcome to the SkullBreaker Esports operations center.</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        <div className="glass-card p-6 border-t-4 border-t-brand">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Pending Verifications</p>
+              <h3 className="text-3xl font-bold text-white mt-1">{pendingCount || 0}</h3>
+            </div>
+            <div className="p-3 bg-brand/10 rounded-lg">
+              <IndianRupee className="h-5 w-5 text-brand" />
+            </div>
+          </div>
+          <p className="text-xs text-brand font-mono">Requires attention</p>
+        </div>
+
+        <div className="glass-card p-6 border-t-4 border-t-blue-500">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Total Tournaments</p>
+              <h3 className="text-3xl font-bold text-white mt-1">{tournamentCount || 0}</h3>
+            </div>
+            <div className="p-3 bg-blue-500/10 rounded-lg">
+              <Trophy className="h-5 w-5 text-blue-500" />
+            </div>
+          </div>
+          <p className="text-xs text-zinc-400 font-mono">Active & Past</p>
+        </div>
+
+        <div className="glass-card p-6 border-t-4 border-t-yellow-500">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Pending Matches</p>
+              <h3 className="text-3xl font-bold text-white mt-1">{matchCount || 0}</h3>
+            </div>
+            <div className="p-3 bg-yellow-500/10 rounded-lg">
+              <Activity className="h-5 w-5 text-yellow-500" />
+            </div>
+          </div>
+          <p className="text-xs text-zinc-400 font-mono">Scores to be entered</p>
+        </div>
+
+        <div className="glass-card p-6 border-t-4 border-t-purple-500">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">System Health</p>
+              <h3 className="text-3xl font-bold text-white mt-1">Online</h3>
+            </div>
+            <div className="p-3 bg-purple-500/10 rounded-lg">
+              <Users className="h-5 w-5 text-purple-500" />
+            </div>
+          </div>
+          <p className="text-xs text-green-500 font-mono">All services operational</p>
+        </div>
+      </div>
+      
+      {/* Detailed Sections */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        
+        {/* Recent Registrations */}
+        <div className="glass-card p-6 border border-zinc-800">
+          <h2 className="text-xl font-bold uppercase text-white tracking-widest mb-6 border-b border-zinc-800 pb-2">Recent Registrations</h2>
+          {recentRegistrations && recentRegistrations.length > 0 ? (
+            <div className="space-y-4">
+              {recentRegistrations.map((team: any) => (
+                <div key={team.id} className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50">
+                  <div>
+                    <h4 className="font-bold text-white">{team.team_name}</h4>
+                    <p className="text-xs text-zinc-500">{team.tournaments?.title}</p>
+                  </div>
+                  <div>
+                    <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded tracking-wider ${
+                      team.payment_status === 'verified' ? 'bg-green-500/10 text-green-500' :
+                      team.payment_status === 'rejected' ? 'bg-red-500/10 text-red-500' :
+                      'bg-yellow-500/10 text-yellow-500'
+                    }`}>
+                      {team.payment_status || 'pending'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-zinc-500 font-sans text-sm text-center py-4">No recent registrations.</p>
+          )}
+        </div>
+
+        {/* Recent Matches */}
+        <div className="glass-card p-6 border border-zinc-800">
+          <h2 className="text-xl font-bold uppercase text-white tracking-widest mb-6 border-b border-zinc-800 pb-2">Upcoming / Recent Matches</h2>
+          {recentMatches && recentMatches.length > 0 ? (
+            <div className="space-y-4">
+              {recentMatches.map((match: any) => (
+                <div key={match.id} className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50">
+                  <div>
+                    <h4 className="font-bold text-white">{match.tournaments?.title} - {match.group_name}</h4>
+                    <p className="text-xs text-zinc-500">
+                      {new Date(match.match_time).toLocaleDateString()} @ {new Date(match.match_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                    </p>
+                  </div>
+                  <div>
+                    <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded tracking-wider ${
+                      match.status === 'completed' ? 'bg-green-500/10 text-green-500' :
+                      match.status === 'live' ? 'bg-red-500/10 text-red-500' :
+                      'bg-zinc-800 text-zinc-400'
+                    }`}>
+                      {match.status || 'pending'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-zinc-500 font-sans text-sm text-center py-4">No matches scheduled.</p>
+          )}
+        </div>
+
+      </div>
+    </div>
+  );
+}

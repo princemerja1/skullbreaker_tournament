@@ -6,7 +6,7 @@ import { GoogleLogin } from "@/components/auth/google-login";
 import { RegistrationForm } from "@/components/register/registration-form";
 import { Loader2 } from "lucide-react";
 
-export function RegisterWrapper({ entryFee, tournamentName, slotsAvailable }: any) {
+export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsAvailable }: any) {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [hasTeam, setHasTeam] = useState(false);
@@ -34,11 +34,12 @@ export function RegisterWrapper({ entryFee, tournamentName, slotsAvailable }: an
       return;
     }
     
-    // Check if team already registered by user_id
+    // Check if team already registered by user_id for THIS tournament
     const { data } = await supabase
-      .from("teams")
+      .from("tournament_teams")
       .select("id")
       .eq("user_id", userId)
+      .eq("tournament_id", tournamentId)
       .maybeSingle();
     
     if (data) {
@@ -95,6 +96,7 @@ export function RegisterWrapper({ entryFee, tournamentName, slotsAvailable }: an
         </button>
       </div>
       <RegistrationForm 
+        tournamentId={tournamentId}
         entryFee={entryFee} 
         tournamentName={tournamentName} 
         slotsAvailable={slotsAvailable}

@@ -4,15 +4,10 @@ import { simpleParser } from "mailparser";
 import { registrationFormSchema } from "@/lib/validators";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
-  getSettings,
-  getConfirmedTeamCount,
-  isTeamNameTaken,
-} from "@/lib/tournament";
-import {
-  uploadTeamLogo,
-  createInitialsLogoAndUpload,
   generateRegistrationId,
   uploadPaymentScreenshot,
+  uploadTeamLogo,
+  createInitialsLogoAndUpload,
 } from "@/lib/registration";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { formatIndianPhone } from "@/lib/utils";
@@ -32,8 +27,9 @@ export async function POST(request: Request) {
     const logo = formData.get("logo");
     const dataRaw = formData.get("data");
     const userId = formData.get("user_id");
+    const tournamentId = formData.get("tournament_id");
 
-    if (typeof dataRaw !== "string" || typeof userId !== "string") {
+    if (typeof dataRaw !== "string" || typeof userId !== "string" || typeof tournamentId !== "string") {
       return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
     }
 
@@ -48,29 +44,51 @@ export async function POST(request: Request) {
     const data = parsed.data;
     const supabase = createServiceClient();
 
-    const [settings, registered, nameTaken] = await Promise.all([
-      getSettings(),
-      getConfirmedTeamCount(),
-      isTeamNameTaken(data.team_name),
-    ]);
+    // Fetch tournament details
+    const { data: tournament, error: tournamentError } = await supabase
+      .from("tournaments")
+      .select("*")
+      .eq("id", tournamentId)
+      .single();
 
-    if (settings.tournament_status !== "open") {
+    if (tournamentError || !tournament) {
+      return NextResponse.json({ error: "Tournament not found" }, { status: 404 });
+    }
+
+    if (tournament.status !== "registration") {
       return NextResponse.json(
         { error: "Registration is closed" },
         { status: 403 },
       );
     }
 
-    if (registered >= settings.max_teams) {
+    // Get registered teams count
+    const { count: registeredCount } = await supabase
+      .from("tournament_teams")
+      .select("*", { count: "exact", head: true })
+      .eq("tournament_id", tournamentId)
+      .eq("payment_status", "verified");
+
+    const registered = registeredCount || 0;
+
+    if (registered >= tournament.max_teams) {
       return NextResponse.json(
         { error: "All team slots are filled" },
         { status: 403 },
       );
     }
 
-    if (nameTaken) {
+    // Check if team name taken in this tournament
+    const { data: existingTeam } = await supabase
+      .from("tournament_teams")
+      .select("id")
+      .eq("tournament_id", tournamentId)
+      .ilike("team_name", data.team_name.trim())
+      .maybeSingle();
+
+    if (existingTeam) {
       return NextResponse.json(
-        { error: "Team name already taken" },
+        { error: "Team name already taken in this tournament" },
         { status: 409 },
       );
     }
@@ -107,12 +125,14 @@ export async function POST(request: Request) {
       });
     }
 
-    // Generate temporary registration ID for pending registrations
+    // We will use generate_tournament_reg_id via RPC later when payment is verified
+    // For now, assign a temporary pending ID.
     const tempRegistrationId = `PENDING-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
     const { data: team, error: teamError } = await supabase
-      .from("teams")
+      .from("tournament_teams")
       .insert({
+        tournament_id: tournamentId,
         registration_id: tempRegistrationId,
         user_id: userId,
         team_name: data.team_name.trim(),
@@ -120,7 +140,7 @@ export async function POST(request: Request) {
         captain_name: data.captain_name.trim(),
         whatsapp: formatIndianPhone(data.whatsapp),
         payment_status: "pending",
-        payment_id: null,
+        transaction_id: null,
         payment_screenshot_url: screenshotResult.url,
       })
       .select("id")
@@ -129,7 +149,7 @@ export async function POST(request: Request) {
     if (teamError || !team) {
       if (teamError?.code === "23505") {
         return NextResponse.json(
-          { error: "Team name already registered" },
+          { error: "Team already registered" },
           { status: 409 }
         );
       }
@@ -140,14 +160,14 @@ export async function POST(request: Request) {
     }
 
     const playerRows = players.map((p) => ({
-      team_id: team.id,
+      tournament_team_id: team.id,
       player_name: p.player_name,
       is_substitute: p.is_substitute,
     }));
 
-    const { error: playersError } = await supabase.from("players").insert(playerRows);
+    const { error: playersError } = await supabase.from("tournament_players").insert(playerRows);
     if (playersError) {
-      await supabase.from("teams").delete().eq("id", team.id);
+      await supabase.from("tournament_teams").delete().eq("id", team.id);
       return NextResponse.json(
         { error: "Failed to save players" },
         { status: 500 }

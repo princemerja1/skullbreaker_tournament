@@ -1,34 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Orbitron, Teko } from "next/font/google";
+import { Inter, Oswald } from "next/font/google";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const oswald = Oswald({
+  variable: "--font-oswald",
   subsets: ["latin"],
-});
-
-const orbitron = Orbitron({
-  variable: "--font-orbitron",
-  subsets: ["latin"],
-});
-
-const teko = Teko({
-  variable: "--font-teko",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "BGMI Squad Tournament | Skullbreaker",
+  title: "SkullBreaker Esports",
   description:
-    "Register your BGMI squad for the Skullbreaker tournament. ₹30 entry, 16 teams, exciting prizes.",
+    "The premier esports organization and tournament platform. Professional rosters, high-stakes tournaments, and a thriving community.",
   icons: {
     icon: "/SkullBreaker.webp",
     shortcut: "/SkullBreaker.webp",
@@ -39,7 +28,6 @@ export const metadata: Metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  minimumScale: 1,
   maximumScale: 1,
 };
 
@@ -51,9 +39,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} ${teko.variable} dark h-full`}
+      className={`${inter.variable} ${oswald.variable} dark h-full`}
     >
-      <body className="min-h-full flex flex-col epic-bg text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover">
+      <body className="min-h-full flex flex-col text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover antialiased bg-[#0a0a0a] bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(230,0,40,0.15),transparent_70%)] bg-fixed">
+        <div className="fixed inset-0 grid-pattern pointer-events-none opacity-50 z-[-1]" />
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />

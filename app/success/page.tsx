@@ -2,8 +2,6 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getSettings } from "@/lib/tournament";
-
 interface SuccessPageProps {
   searchParams: Promise<{
     registration_id?: string;
@@ -15,7 +13,6 @@ interface SuccessPageProps {
 
 export default async function SuccessPage({ searchParams }: SuccessPageProps) {
   const params = await searchParams;
-  const settings = await getSettings();
 
   if (!params.registration_id) {
     return (
@@ -53,36 +50,19 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
             </div>
           )}
           <div className="rounded-lg bg-zinc-800/50 p-4 text-left text-sm text-zinc-400">
-            <p className="font-medium text-zinc-200">{settings.tournament_name}</p>
-            <p className="mt-1">
-              Date:{" "}
-              {new Date(settings.tournament_date).toLocaleString("en-IN", {
-                dateStyle: "full",
-                timeStyle: "short",
-              })}
-            </p>
+            <p className="font-medium text-zinc-200">Registration Received</p>
             {params.status === 'pending' ? (
               <p className="mt-1 text-yellow-500">Your payment is being verified by our team. Please check back later or wait for WhatsApp confirmation.</p>
             ) : (
               <p className="mt-1">Save your Registration ID. Organizers may contact you on WhatsApp.</p>
             )}
           </div>
-          {settings.whatsapp_group_link && (
-            <div className="rounded-lg bg-green-900/30 border border-green-500/30 p-4 text-center">
-              <p className="font-medium text-green-400 mb-2">Join our Official WhatsApp Group for updates!</p>
-              <a href={settings.whatsapp_group_link} target="_blank" rel="noopener noreferrer">
-                <Button className="bg-[#25D366] hover:bg-[#128C7E] text-white">
-                  Join WhatsApp Group
-                </Button>
-              </a>
-            </div>
-          )}
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Link href="/profile">
               <Button className="bg-brand hover:bg-brand-hover text-white">View My Profile</Button>
             </Link>
-            <Link href="/teams">
-              <Button variant="outline">View All Teams</Button>
+            <Link href="/tournaments">
+              <Button variant="outline">View Tournaments</Button>
             </Link>
             <Link href="/">
               <Button variant="secondary">Home</Button>

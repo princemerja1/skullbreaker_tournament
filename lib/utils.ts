@@ -45,3 +45,18 @@ export function getSlotNo(registrationId: string | null | undefined): number {
   const match = registrationId.match(/CTX-BGMI-(\d+)/);
   return match ? parseInt(match[1], 10) + 4 : 999;
 }
+
+export function formatDateTime(dateInput: string | Date | null | undefined): string {
+  if (!dateInput) return "TBA";
+  const d = new Date(dateInput);
+  if (isNaN(d.getTime())) return "TBA";
+  
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  
+  const hours = String(d.getHours()).padStart(2, '0');
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  
+  return `${day}/${month}/${year} ${hours}:${minutes}`;
+}

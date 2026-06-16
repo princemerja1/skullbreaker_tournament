@@ -25,6 +25,7 @@ import { formatCurrency } from "@/lib/utils";
 
 
 interface RegistrationFormProps {
+  tournamentId: string;
   entryFee: number;
   tournamentName: string;
   slotsAvailable: boolean;
@@ -52,6 +53,7 @@ async function convertImageToPngWithWhiteBackground(file: File): Promise<File> {
 }
 
 export function RegistrationForm({
+  tournamentId,
   entryFee,
   tournamentName,
   slotsAvailable,
@@ -150,6 +152,7 @@ export function RegistrationForm({
       formData.append("screenshot", screenshotFile);
       formData.append("data", JSON.stringify(data));
       formData.append("user_id", userId);
+      formData.append("tournament_id", tournamentId);
 
       const registerRes = await fetch("/api/register", {
         method: "POST",

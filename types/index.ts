@@ -1,6 +1,7 @@
-export type PaymentStatus = "pending" | "paid" | "failed";
-export type TournamentStatus = "open" | "closed" | "completed";
+export type PaymentStatus = "pending" | "verified" | "rejected";
+export type TournamentStatus = "upcoming" | "registration" | "ongoing" | "completed";
 
+// --- Legacy / Shared Types ---
 export interface Settings {
   id: string;
   tournament_name: string;
@@ -8,7 +9,7 @@ export interface Settings {
   max_teams: number;
   tournament_date: string;
   banner_url: string | null;
-  tournament_status: TournamentStatus;
+  tournament_status: "open" | "closed" | "completed";
   tournament_started: boolean;
   r1_map: string;
   r2_map: string;
@@ -28,17 +29,117 @@ export interface Settings {
   updated_at: string;
 }
 
+// --- New Org Schema Types ---
+export interface OrgTeam {
+  id: string;
+  name: string;
+  game: string;
+  description: string | null;
+  cover_image_url: string | null;
+  created_at: string;
+}
+
+export interface OrgPlayer {
+  id: string;
+  team_id: string | null;
+  ign: string;
+  real_name: string | null;
+  role: string | null;
+  social_links: any;
+  photo_url: string | null;
+  created_at: string;
+}
+
+export interface Sponsor {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  website_url: string | null;
+  tier: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Content {
+  id: string;
+  type: "video" | "blog" | "news";
+  title: string;
+  slug: string;
+  content: string | null;
+  thumbnail_url: string | null;
+  author: string | null;
+  published_at: string | null;
+  created_at: string;
+}
+
+export interface Career {
+  id: string;
+  title: string;
+  department: string | null;
+  location: string | null;
+  description: string | null;
+  is_open: boolean;
+  created_at: string;
+}
+
+// --- New Tournament V2 Schema Types ---
+export interface Tournament {
+  id: string;
+  slug: string;
+  name: string;
+  game: string;
+  format: "points" | "knockout";
+  registration_prefix: string;
+  registration_seq: number;
+  status: TournamentStatus;
+  entry_fee: number;
+  prize_pool: string | null;
+  max_teams: number;
+  start_date: string | null;
+  end_date: string | null;
+  banner_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TournamentMatch {
+  id: string;
+  tournament_id: string;
+  round_name: string;
+  map_name: string;
+  scheduled_time: string | null;
+  room_id: string | null;
+  room_pass: string | null;
+  next_match_id: string | null;
+  status: "pending" | "active" | "completed";
+  created_at: string;
+}
+
+export interface MatchResult {
+  id: string;
+  match_id: string;
+  team_id: string;
+  kills: number;
+  placement: number;
+  points: number;
+  score: number;
+  is_winner: boolean;
+  created_at: string;
+}
+
+// --- Registration Types (V1 to be adapted for V2) ---
 export interface Team {
   id: string;
   registration_id: string;
   user_id?: string;
+  tournament_id?: string | null;
   team_name: string;
   logo_url: string;
   captain_name: string;
   whatsapp: string;
   payment_status: PaymentStatus;
-  payment_id: string | null;
-  razorpay_order_id: string | null;
+  transaction_id: string | null;
+  payment_screenshot_url: string | null;
   r1_room_id?: string | null;
   r2_room_id?: string | null;
   r3_room_id?: string | null;
@@ -87,9 +188,10 @@ export interface RegistrationPayload {
 
 export interface PendingRegistration {
   id: string;
-  razorpay_order_id: string;
+  transaction_id: string;
   team_name: string;
   payload: RegistrationPayload;
   logo_url: string;
+  payment_screenshot_url: string;
   created_at: string;
 }

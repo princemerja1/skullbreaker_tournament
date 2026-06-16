@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail, MessageCircle, Phone, Clock, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { ContactForm } from "./contact-form";
 
 export const metadata = {
   title: "Contact Support | Skullbreaker Esports",
@@ -99,7 +100,7 @@ export default function ContactPage() {
         </div>
 
         {/* Operating Hours Card */}
-        <Card className="bgmi-metallic-card border-yellow-500/20">
+        <Card className="bgmi-metallic-card border-yellow-500/20 mb-12">
           <CardContent className="p-6 sm:p-8 flex flex-col sm:flex-row items-start gap-6">
             <div className="h-14 w-14 rounded-full bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center flex-shrink-0">
               <Clock className="h-7 w-7 text-yellow-500" />
@@ -123,6 +124,15 @@ export default function ContactPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Contact Form Section */}
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-teko uppercase tracking-wider text-white mb-2">Send us a Message</h2>
+            <p className="text-zinc-400 text-sm">Prefer email? Fill out the form below and we'll get back to you.</p>
+          </div>
+          <ContactForm />
+        </div>
       </div>
     </div>
   );

@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #000000;
-  --foreground: #f4f4f5;
-  --brand: #dc2626;
-  --brand-hover: #ef4444;
-  --brand-muted: #991b1b;
-  --brand-glow: rgba(220, 38, 38, 0.35);
+  --background: #0a0a0a;
+  --foreground: #ffffff;
+  --brand: #e60028; /* Professional Esports Red (T1/FaZe vibe) */
+  --brand-hover: #ff1a40;
+  --brand-muted: #800016;
+  --brand-glow: rgba(230, 0, 40, 0.4);
   --silver: #cbd5e1;
-  --card: #0a0a0a;
+  --card: #121212;
 }
 
 @theme inline {
@@ -19,225 +19,90 @@
   --color-brand-muted: var(--brand-muted);
   --color-silver: var(--silver);
   --color-card: var(--card);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-orbitron: var(--font-orbitron);
-  --font-teko: var(--font-teko);
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-oswald);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: hidden;
 }
 
-.epic-bg {
-  background-color: #050505;
-  background-image: 
-    radial-gradient(ellipse at top, rgba(220, 38, 38, 0.12), transparent 70%),
-    radial-gradient(circle at 15% 50%, rgba(153, 27, 27, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 85% 90%, rgba(153, 27, 27, 0.1) 0%, transparent 40%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 30px 30px, 30px 30px;
-  background-attachment: fixed;
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
+/* Background utilities */
 .hero-gradient {
   background:
     radial-gradient(ellipse 80% 50% at 50% -20%, var(--brand-glow), transparent),
-    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(148, 163, 184, 0.06), transparent),
-    linear-gradient(180deg, #000000 0%, #0a0a0a 100%);
+    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(255, 255, 255, 0.02), transparent),
+    linear-gradient(180deg, #0a0a0a 0%, #000000 100%);
 }
 
 .grid-pattern {
   background-image:
-    linear-gradient(rgba(220, 38, 38, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(220, 38, 38, 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 50px 50px;
+  background-position: center center;
 }
 
-.text-brand {
-  color: var(--brand);
+/* Glassmorphism Component */
+.glass-card {
+  background: rgba(18, 18, 18, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: all 0.3s ease;
 }
 
-.border-brand {
-  border-color: var(--brand);
+.glass-card:hover {
+  border-color: rgba(230, 0, 40, 0.3);
+  box-shadow: 0 8px 32px 0 rgba(230, 0, 40, 0.1);
+  transform: translateY(-2px);
 }
 
-.bg-brand {
-  background-color: var(--brand);
-}
+/* Accent Classes */
+.text-brand { color: var(--brand); }
+.bg-brand { background-color: var(--brand); }
+.border-brand { border-color: var(--brand); }
+.glow-brand { box-shadow: 0 0 24px var(--brand-glow); }
 
-.ring-brand {
-  --tw-ring-color: var(--brand);
-}
-
-.glow-brand {
-  box-shadow: 0 0 24px var(--brand-glow);
-}
-
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(220, 38, 38, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 35px rgba(220, 38, 38, 0.45);
-  }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 3s infinite ease-in-out;
-}
-
-.bgmi-metallic-card {
-  background: linear-gradient(135deg, #070708 0%, #111113 100%);
-  border: 1px solid rgba(220, 38, 38, 0.15);
-  position: relative;
-  overflow: hidden;
-}
-
-.bgmi-metallic-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(rgba(220, 38, 38, 0.02) 50%, transparent 50%), linear-gradient(90deg, rgba(220, 38, 38, 0.02) 50%, transparent 50%);
-  background-size: 4px 4px;
-  pointer-events: none;
-}
-@keyframes slide-in-row {
+/* Animations */
+@keyframes fade-in-up {
   from {
-    transform: translateY(12px);
     opacity: 0;
+    transform: translateY(20px);
   }
   to {
+    opacity: 1;
     transform: translateY(0);
-    opacity: 1;
   }
 }
 
-.animate-slide-in-row {
-  animation: slide-in-row 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-fade-in-up {
+  animation: fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes frame-entrance {
-  0% {
-    opacity: 0;
-    transform: scale(0.97);
-    border-color: rgba(220, 38, 38, 0);
-    box-shadow: 0 0 0px rgba(0,0,0,0);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-    border-color: rgba(220, 38, 38, 0.25);
-    box-shadow: 0 0 10px rgba(220, 38, 38, 0.1);
-  }
+/* Custom Scrollbar for dark theme */
+::-webkit-scrollbar {
+  width: 10px;
 }
 
-@keyframes border-pulse {
-  0%, 100% {
-    border-color: rgba(220, 38, 38, 0.25);
-    box-shadow: 0 0 10px rgba(220, 38, 38, 0.1);
-  }
-  50% {
-    border-color: rgba(220, 38, 38, 0.85);
-    box-shadow: 0 0 25px rgba(220, 38, 38, 0.4);
-  }
+::-webkit-scrollbar-track {
+  background: #000;
 }
 
-.animate-border-pulse {
-  opacity: 0;
-  animation: 
-    frame-entrance 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards,
-    border-pulse 4s infinite ease-in-out 1.2s;
+::-webkit-scrollbar-thumb {
+  background: #222;
+  border-radius: 5px;
 }
 
-@keyframes logo-entrance {
-  0% {
-    opacity: 0;
-    transform: scale(0.5) translateY(-20px);
-    filter: drop-shadow(0 0 0px rgba(220, 38, 38, 0));
-  }
-  50% {
-    opacity: 0.8;
-    transform: scale(1.15) translateY(0);
-    filter: drop-shadow(0 0 40px rgba(220, 38, 38, 1));
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-    filter: drop-shadow(0 0 12px rgba(220, 38, 38, 0.5));
-  }
-}
-
-@keyframes logo-glow {
-  0%, 100% {
-    transform: scale(1) translateY(0);
-    filter: drop-shadow(0 0 12px rgba(220, 38, 38, 0.5));
-  }
-  50% {
-    transform: scale(1.04) translateY(-3px);
-    filter: drop-shadow(0 0 28px rgba(220, 38, 38, 0.9));
-  }
-}
-
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-.animate-logo-glow {
-  opacity: 0;
-  animation: 
-    logo-entrance 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards,
-    logo-glow 3.5s infinite ease-in-out 1.5s;
-}
-
-@keyframes podium-rise {
-  0% {
-    transform: translateY(600px) scale(0.95);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-
-.animate-podium-rise-4 {
-  opacity: 0;
-  animation: podium-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-podium-rise-3 {
-  opacity: 0;
-  animation: podium-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.4s;
-}
-
-.animate-podium-rise-2 {
-  opacity: 0;
-  animation: podium-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.8s;
-}
-
-@keyframes champion-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(234, 179, 8, 0.15);
-    border-color: rgba(234, 179, 8, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 45px rgba(234, 179, 8, 0.55);
-    border-color: rgba(234, 179, 8, 0.95);
-  }
-}
-
-.animate-podium-rise-1 {
-  opacity: 0;
-  animation: 
-    podium-rise 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards 1.2s,
-    champion-glow 3s infinite ease-in-out 2.6s;
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand);
 }
