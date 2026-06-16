@@ -42,9 +42,10 @@ export default async function BrandHomePage() {
             loop
             muted
             playsInline
-            className="absolute inset-0 w-full h-full object-cover opacity-40 mix-blend-luminosity"
-            src={heroVideoLink}
-          />
+            className="absolute inset-0 w-full h-full object-cover opacity-50"
+          >
+            <source src={heroVideoLink} type="video/mp4" />
+          </video>
         ) : (
           <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center opacity-30 mix-blend-luminosity"></div>
         )}

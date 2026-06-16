@@ -40,8 +40,7 @@ h1, h2, h3, h4, h5, h6 {
 .hero-gradient {
   background:
     radial-gradient(ellipse 80% 50% at 50% -20%, var(--brand-glow), transparent),
-    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(255, 255, 255, 0.02), transparent),
-    linear-gradient(180deg, #0a0a0a 0%, #000000 100%);
+    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(255, 255, 255, 0.02), transparent);
 }
 
 .grid-pattern {
