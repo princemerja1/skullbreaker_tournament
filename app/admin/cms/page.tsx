@@ -119,7 +119,7 @@ export default async function AdminCMSPage() {
                 <div key={game}>
                   <h3 className="text-sm font-bold uppercase text-brand tracking-widest mb-4 border-b border-zinc-800 pb-2">{game} Roster</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {gamePlayers.map((player) => (
+                    {(gamePlayers as any[]).map((player) => (
                       <div key={player.id} className="p-4 bg-zinc-900/50 border border-zinc-800 rounded-lg flex items-center gap-4">
                         <div className="w-12 h-12 rounded bg-zinc-800 flex items-center justify-center font-bold text-zinc-600 uppercase">
                           {player.ign.substring(0, 2)}

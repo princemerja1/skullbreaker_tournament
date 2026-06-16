@@ -22,12 +22,15 @@ export async function verifyPayment(formData: FormData) {
       .eq("id", teamId)
       .single();
 
-    if (teamData?.tournaments?.game === "BGMI") {
+    const tournamentInfo = teamData?.tournaments as any;
+    const game = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.game : tournamentInfo?.game;
+
+    if (game === "BGMI") {
       // Get all existing room slots for this tournament
       const { data: existingTeams } = await supabase
         .from("tournament_teams")
         .select("room_slot")
-        .eq("tournament_id", teamData.tournament_id)
+        .eq("tournament_id", teamData!.tournament_id)
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
