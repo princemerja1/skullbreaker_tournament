@@ -54,13 +54,13 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Matches
         </Link>
         <h1 className="text-3xl font-bold uppercase text-white tracking-widest">Enter Match Scores</h1>
-        <p className="text-zinc-400 font-sans mt-2">{match.tournaments?.name} • {match.round_name}</p>
+        <p className="text-zinc-400 font-sans mt-2">{(match.tournaments as any)?.name} • {match.round_name}</p>
       </div>
 
       <ScoreForm 
         matchId={match.id}
         matchStatus={match.status}
-        pointSystem={match.tournaments?.point_system}
+        pointSystem={(match.tournaments as any)?.point_system}
         teams={teams || []}
         players={players || []}
         initialTeamResults={teamResults || []}

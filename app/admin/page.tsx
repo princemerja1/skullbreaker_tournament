@@ -24,14 +24,14 @@ export default async function AdminOverviewPage() {
   // Recent Registrations
   const { data: recentRegistrations } = await supabase
     .from("tournament_teams")
-    .select("id, team_name, payment_status, created_at, tournaments(title)")
+    .select("id, team_name, payment_status, created_at, tournaments(name)")
     .order("created_at", { ascending: false })
     .limit(5);
 
   // Recent Matches
   const { data: recentMatches } = await supabase
     .from("tournament_matches")
-    .select("id, match_time, group_name, status, tournaments(title)")
+    .select("id, match_time, group_name, status, tournaments(name)")
     .order("match_time", { ascending: true })
     .limit(5);  return (
     <div className="p-6 md:p-10">
@@ -106,7 +106,7 @@ export default async function AdminOverviewPage() {
                 <div key={team.id} className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50">
                   <div>
                     <h4 className="font-bold text-white">{team.team_name}</h4>
-                    <p className="text-xs text-zinc-500">{team.tournaments?.title}</p>
+                    <p className="text-xs text-zinc-500">{(team.tournaments as any)?.name}</p>
                   </div>
                   <div>
                     <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded tracking-wider ${
@@ -133,7 +133,7 @@ export default async function AdminOverviewPage() {
               {recentMatches.map((match: any) => (
                 <div key={match.id} className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50">
                   <div>
-                    <h4 className="font-bold text-white">{match.tournaments?.title} - {match.group_name}</h4>
+                    <h4 className="font-bold text-white">{(match.tournaments as any)?.name} - {match.group_name}</h4>
                     <p className="text-xs text-zinc-500">
                       {new Date(match.match_time).toLocaleDateString()} @ {new Date(match.match_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
                     </p>
