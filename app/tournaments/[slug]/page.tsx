@@ -160,10 +160,10 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="flex flex-col lg:grid lg:grid-cols-3 gap-8">
           
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-12">
+          <div className="order-2 lg:order-1 lg:col-span-2 space-y-12">
             {/* Winners Showcase */}
             {tournament.status === 'completed' && winners.length > 0 && (
               <section className="animate-fade-in-up">
@@ -305,7 +305,7 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
           </div>
 
           {/* Sidebar / Actions */}
-          <div className="space-y-6 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+          <div className="order-1 lg:order-2 space-y-6 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
             <div className="glass-card p-6 border-t-4 border-t-brand">
               <h3 className="text-2xl font-bold uppercase text-white mb-6 text-center">Registration Status</h3>
               
