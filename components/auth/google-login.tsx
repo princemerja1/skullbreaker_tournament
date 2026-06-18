@@ -14,7 +14,7 @@ export function GoogleLogin() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${appUrl}/register?next=${encodeURIComponent(window.location.pathname)}`,
+        redirectTo: `${appUrl}/auth/callback?next=${encodeURIComponent(window.location.pathname)}`,
       },
     });
   };
