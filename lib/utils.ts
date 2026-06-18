@@ -51,14 +51,17 @@ export function formatDateTime(dateInput: string | Date | null | undefined): str
   const d = new Date(dateInput);
   if (isNaN(d.getTime())) return "TBA";
   
-  // Force output to Indian Standard Time (IST) regardless of the server's local timezone
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(d).toUpperCase();
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  
+  let h = d.getHours();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  h = h ? h : 12; // the hour '0' should be '12'
+  const hours = String(h).padStart(2, '0');
+  
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  
+  return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`;
 }

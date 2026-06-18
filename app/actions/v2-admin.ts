@@ -86,11 +86,7 @@ export async function createTournament(formData: FormData) {
   const entryFee = parseInt(formData.get("entry_fee") as string) || 0;
   const prizePool = formData.get("prize_pool") as string;
   const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
-  let startDate = formData.get("start_date") as string;
-  if (startDate && startDate.length === 16) {
-    startDate = `${startDate}+05:30`;
-  }
-  
+  const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
 
@@ -134,11 +130,7 @@ export async function updateTournament(formData: FormData) {
   const entryFee = parseInt(formData.get("entry_fee") as string) || 0;
   const prizePool = formData.get("prize_pool") as string;
   const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
-  let startDate = formData.get("start_date") as string;
-  if (startDate && startDate.length === 16) {
-    startDate = `${startDate}+05:30`;
-  }
-  
+  const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const pointSystemRaw = formData.get("point_system") as string;
