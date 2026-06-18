@@ -1,5 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import type { RegistrationPayload } from "@/types";
+import sharp from "sharp";
 
 export async function generateRegistrationId(): Promise<string> {
   const supabase = createServiceClient();
@@ -118,13 +119,21 @@ export async function uploadTeamLogo(
   if (file.type === "image/jpeg") ext = "jpg";
   if (file.type === "image/webp") ext = "webp";
 
+  let buffer = Buffer.from(await file.arrayBuffer());
+  let contentType = file.type;
+
+  if (file.type === "image/png") {
+    buffer = await sharp(buffer).jpeg().toBuffer();
+    ext = "jpg";
+    contentType = "image/jpeg";
+  }
+
   const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
 
   const { error } = await supabase.storage
     .from("team-logos")
     .upload(path, buffer, {
-      contentType: file.type,
+      contentType: contentType,
       upsert: false,
     });
 
@@ -190,13 +199,21 @@ export async function uploadPaymentScreenshot(
   if (file.type === "image/jpeg") ext = "jpg";
   if (file.type === "image/webp") ext = "webp";
 
+  let buffer = Buffer.from(await file.arrayBuffer());
+  let contentType = file.type;
+
+  if (file.type === "image/png") {
+    buffer = await sharp(buffer).jpeg().toBuffer();
+    ext = "jpg";
+    contentType = "image/jpeg";
+  }
+
   const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
 
   const { error } = await supabase.storage
     .from("team-logos")
     .upload(path, buffer, {
-      contentType: file.type,
+      contentType: contentType,
       upsert: false,
     });
 
