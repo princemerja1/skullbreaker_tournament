@@ -1,8 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Trophy, Users, Play, Calendar } from "lucide-react";
+import { ArrowRight, Trophy, Users, Play, Calendar, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
+import { formatDateTime } from "@/lib/utils";
+import { getNews, getVideos } from "@/lib/content";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,12 @@ export default async function BrandHomePage() {
   const liveVideoId = getYoutubeVideoId(liveStreamContent?.content || "");
   const heroVideoLink = heroVideoContent?.content || null;
 
-  // In the future, we'll fetch active tournaments, latest news, and sponsors from the DB
+  const newsItems = await getNews();
+  const videos = await getVideos();
+  const latestNews = newsItems.slice(0, 3);
+  const latestVideos = videos.slice(0, 3);
+
+  // In the future, we'll fetch active tournaments and sponsors from the DB
   return (
     <div className="min-h-screen bg-black">
       {/* Hero Section */}
@@ -149,6 +155,109 @@ export default async function BrandHomePage() {
         </div>
       </section>
 
+      {/* Latest News Section */}
+      {latestNews.length > 0 && (
+        <section className="py-24 px-4 bg-[#050505] border-t border-zinc-900/50 relative">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(230,0,40,0.05),transparent)] pointer-events-none"></div>
+          <div className="max-w-7xl mx-auto relative z-10">
+            <div className="flex flex-col md:flex-row justify-between items-end mb-12">
+              <div>
+                <h2 className="text-sm font-sans font-bold text-brand tracking-[0.2em] mb-2 uppercase">Headlines</h2>
+                <h3 className="text-4xl md:text-5xl font-bold uppercase text-white">Latest News</h3>
+              </div>
+              <Link href="/news" className="mt-4 md:mt-0 group flex items-center gap-2 text-zinc-400 hover:text-white transition-colors uppercase text-sm font-bold tracking-wider">
+                View All News <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {latestNews.map((item) => (
+                <Link href={`/news/${item.slug}`} key={item.id} className="group cursor-pointer flex flex-col h-full bg-zinc-950/50 backdrop-blur-sm border border-zinc-900 hover:border-brand/30 rounded-xl overflow-hidden transition-all hover:shadow-[0_0_20px_rgba(230,57,70,0.1)] hover:-translate-y-1 block">
+                  <div className="aspect-video relative overflow-hidden bg-zinc-900">
+                    <div 
+                      className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                      style={{ backgroundImage: `url('${item.thumbnail_url || "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80"}')` }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <span className="absolute top-4 left-4 inline-flex items-center px-2.5 py-0.5 bg-brand text-white text-[10px] font-bold tracking-widest uppercase rounded shadow-[0_0_10px_rgba(230,57,70,0.5)]">
+                      NEWS
+                    </span>
+                  </div>
+                  
+                  <div className="flex-1 flex flex-col p-5">
+                    <div className="flex items-center gap-3 mb-3">
+                      <p className="text-zinc-500 text-[11px] font-bold tracking-widest font-sans flex items-center gap-1.5 uppercase">
+                        <Calendar className="h-3 w-3" />
+                        {formatDateTime(item.published_at || item.created_at)}
+                      </p>
+                    </div>
+                    <h3 className="text-xl font-bold uppercase text-white mb-3 group-hover:text-brand transition-colors leading-tight">
+                      {item.title}
+                    </h3>
+                    <p className="text-zinc-400 font-sans text-sm line-clamp-2 flex-1 mb-4">
+                      {item.content}
+                    </p>
+                    <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-zinc-300 group-hover:text-brand transition-colors mt-auto">
+                      Read More <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Media Section */}
+      {latestVideos.length > 0 && (
+        <section className="py-24 px-4 bg-black border-t border-zinc-900/50">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col md:flex-row justify-between items-end mb-12">
+              <div>
+                <h2 className="text-sm font-sans font-bold text-brand tracking-[0.2em] mb-2 uppercase">Watch</h2>
+                <h3 className="text-4xl md:text-5xl font-bold uppercase text-white">Latest Media</h3>
+              </div>
+              <Link href="/media" className="mt-4 md:mt-0 group flex items-center gap-2 text-zinc-400 hover:text-white transition-colors uppercase text-sm font-bold tracking-wider">
+                View All Media <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {latestVideos.map((video: any, i: number) => (
+                <Link href={video.content || "#"} target="_blank" key={video.id} className="group cursor-pointer block" style={{ animationDelay: `${i * 100}ms` }}>
+                  <div className="aspect-video relative overflow-hidden bg-zinc-900 border border-zinc-900 group-hover:border-brand/50 transition-colors mb-4 rounded-xl shadow-[0_0_15px_rgba(0,0,0,0.5)] group-hover:shadow-[0_0_20px_rgba(230,57,70,0.1)]">
+                    <div 
+                      className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                      style={{ backgroundImage: `url('${video.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070&auto=format&fit=crop'}')` }}
+                    />
+                    <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors" />
+                    
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="h-14 w-14 rounded-full bg-brand/90 flex items-center justify-center shadow-[0_0_20px_rgba(230,57,70,0.5)] group-hover:scale-110 transition-transform">
+                        <Play className="h-6 w-6 text-white ml-1 fill-current" />
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-brand border border-brand/30 px-2 py-0.5 rounded bg-brand/10">
+                      VOD
+                    </span>
+                    <div className="flex items-center gap-2 text-zinc-500 text-[11px] font-bold tracking-widest font-sans">
+                      <Calendar className="h-3 w-3" />
+                      {formatDateTime(video.published_at || video.created_at)}
+                    </div>
+                  </div>
+                  
+                  <h3 className="text-xl font-bold uppercase text-white group-hover:text-brand transition-colors leading-tight">
+                    {video.title}
+                  </h3>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
     </div>
   );
