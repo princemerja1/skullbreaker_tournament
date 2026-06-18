@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/utils";
 import { ArrowLeft, Check, X, Plus, Calendar, Trophy, Users, ShieldAlert, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteMatch } from "@/app/actions/v2-admin";
+import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteMatch, updateMatchTime } from "@/app/actions/v2-admin";
 import { PrizeDistributionEditor } from "./prize-editor";
 
 export const dynamic = "force-dynamic";
@@ -253,9 +253,21 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
               {matches && matches.length > 0 ? (
                 matches.map((match) => (
                   <div key={match.id} className="glass-card p-5 border border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
+                    <div className="flex-1">
                       <h4 className="text-xl font-bold uppercase text-white tracking-wider">{match.round_name}</h4>
-                      <p className="text-xs font-mono text-zinc-400 mt-1">Map: <span className="text-brand font-bold">{match.map_name}</span> • Status: {match.status}</p>
+                      <p className="text-xs font-mono text-zinc-400 mt-1 mb-3">Map: <span className="text-brand font-bold">{match.map_name}</span> • Status: {match.status}</p>
+                      
+                      <form action={updateMatchTime} className="flex items-center gap-2 max-w-sm">
+                        <input type="hidden" name="match_id" value={match.id} />
+                        <input type="hidden" name="tournament_id" value={id} />
+                        <Input 
+                          type="datetime-local" 
+                          name="scheduled_time" 
+                          defaultValue={match.scheduled_time ? new Date(match.scheduled_time).toISOString().slice(0, 16) : ""}
+                          className="h-8 text-xs w-auto bg-zinc-950 border-zinc-800 focus:border-brand" 
+                        />
+                        <Button type="submit" size="sm" className="h-8 bg-zinc-800 hover:bg-zinc-700 text-white text-xs px-2">Update</Button>
+                      </form>
                     </div>
                     <div className="flex items-center gap-2">
                       <Link href={`/admin/matches/${match.id}/room`}>

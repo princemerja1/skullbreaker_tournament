@@ -74,7 +74,7 @@ export default async function TournamentMatchesPage({ params }: { params: Promis
               
               return (
                 <div key={match.id} className="glass-card p-6 border border-zinc-800 hover:border-brand/50 transition-colors flex flex-col bg-cover bg-center relative overflow-hidden" style={bgStyle}>
-                  {Object.keys(bgStyle).length > 0 && <div className="absolute inset-0 bg-black/70" />}
+                  {/* Black overlay removed as requested */}
                 
                 <div className="relative z-10 flex flex-col h-full">
                   <div className="flex justify-between items-start mb-4">
@@ -100,10 +100,6 @@ export default async function TournamentMatchesPage({ params }: { params: Promis
                     <div className="flex items-center gap-3 text-sm font-sans text-zinc-400">
                       <Map className="h-4 w-4 text-brand" />
                       <span className="uppercase tracking-widest font-bold text-xs">{match.map_name}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-sm font-sans text-zinc-400">
-                      <Clock className="h-4 w-4 text-blue-500" />
-                      <span>{match.scheduled_time ? formatDateTime(match.scheduled_time) : 'TBA'}</span>
                     </div>
                   </div>
                 </div>

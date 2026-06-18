@@ -37,8 +37,14 @@ export default function NewTeamPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Cover Image URL</label>
-            <Input name="cover_image_url" placeholder="https://example.com/cover.jpg" />
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Cover Image (Upload or URL)</label>
+            <div className="flex flex-col gap-3">
+              <Input type="file" name="cover_image_file" accept="image/png, image/jpeg, image/webp" className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand file:text-white hover:file:bg-brand-hover bg-zinc-950 text-zinc-400 p-0 h-auto" />
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-zinc-600 font-bold uppercase">OR</span>
+                <Input name="cover_image_url" placeholder="https://example.com/cover.jpg" className="flex-1" />
+              </div>
+            </div>
           </div>
         </div>
 

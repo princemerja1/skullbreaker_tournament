@@ -3,6 +3,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { uploadTeamLogo } from "@/lib/registration";
 
 // 1. Verifications
 export async function verifyPayment(formData: FormData) {
@@ -234,6 +235,25 @@ export async function deleteMatch(formData: FormData) {
   revalidatePath(`/admin/tournaments/${tournamentId}`);
 }
 
+export async function updateMatchTime(formData: FormData) {
+  const supabase = createServiceClient();
+  const matchId = formData.get("match_id") as string;
+  const tournamentId = formData.get("tournament_id") as string;
+  const scheduledTime = formData.get("scheduled_time") as string;
+
+  const { error } = await supabase
+    .from("tournament_matches")
+    .update({ scheduled_time: scheduledTime || null })
+    .eq("id", matchId);
+
+  if (error) {
+    console.error("Failed to update match time:", error);
+    throw new Error("Failed to update match time");
+  }
+
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+}
+
 // 3. Match Management
 export async function updateMatchRoom(formData: FormData) {
   const matchId = formData.get("match_id") as string;
@@ -339,8 +359,14 @@ export async function createContent(formData: FormData) {
   const title = formData.get("title") as string;
   const slug = formData.get("slug") as string;
   const content = formData.get("content") as string;
-  const thumbnailUrl = formData.get("thumbnail_url") as string;
+  let thumbnailUrl = formData.get("thumbnail_url") as string;
   const author = formData.get("author") as string;
+  const thumbnailFile = formData.get("thumbnail_file");
+
+  if (thumbnailFile instanceof File && thumbnailFile.size > 0) {
+    const result = await uploadTeamLogo(thumbnailFile, "content");
+    if (!("error" in result)) thumbnailUrl = result.url;
+  }
 
   const { error } = await supabase
     .from("content")
@@ -371,8 +397,14 @@ export async function updateContent(formData: FormData) {
   const title = formData.get("title") as string;
   const slug = formData.get("slug") as string;
   const content = formData.get("content") as string;
-  const thumbnailUrl = formData.get("thumbnail_url") as string;
+  let thumbnailUrl = formData.get("thumbnail_url") as string;
   const author = formData.get("author") as string;
+  const thumbnailFile = formData.get("thumbnail_file");
+
+  if (thumbnailFile instanceof File && thumbnailFile.size > 0) {
+    const result = await uploadTeamLogo(thumbnailFile, "content");
+    if (!("error" in result)) thumbnailUrl = result.url;
+  }
 
   const { error } = await supabase
     .from("content")
@@ -418,7 +450,13 @@ export async function createOrgTeam(formData: FormData) {
   const name = formData.get("name") as string;
   const game = formData.get("game") as string;
   const description = formData.get("description") as string;
-  const coverImageUrl = formData.get("cover_image_url") as string;
+  let coverImageUrl = formData.get("cover_image_url") as string;
+  const coverImageFile = formData.get("cover_image_file");
+
+  if (coverImageFile instanceof File && coverImageFile.size > 0) {
+    const result = await uploadTeamLogo(coverImageFile, "teams");
+    if (!("error" in result)) coverImageUrl = result.url;
+  }
 
   const { error } = await supabase
     .from("org_teams")
@@ -445,8 +483,14 @@ export async function createOrgPlayer(formData: FormData) {
   const ign = formData.get("ign") as string;
   const realName = formData.get("real_name") as string;
   const role = formData.get("role") as string;
-  const photoUrl = formData.get("photo_url") as string;
+  let photoUrl = formData.get("photo_url") as string;
   const teamId = formData.get("team_id") as string;
+  const photoFile = formData.get("photo_file");
+
+  if (photoFile instanceof File && photoFile.size > 0) {
+    const result = await uploadTeamLogo(photoFile, "players");
+    if (!("error" in result)) photoUrl = result.url;
+  }
   
   const twitch = formData.get("social_twitch") as string;
   const youtube = formData.get("social_youtube") as string;
@@ -486,8 +530,14 @@ export async function updateOrgPlayer(formData: FormData) {
   const ign = formData.get("ign") as string;
   const realName = formData.get("real_name") as string;
   const role = formData.get("role") as string;
-  const photoUrl = formData.get("photo_url") as string;
+  let photoUrl = formData.get("photo_url") as string;
   const teamId = formData.get("team_id") as string;
+  const photoFile = formData.get("photo_file");
+
+  if (photoFile instanceof File && photoFile.size > 0) {
+    const result = await uploadTeamLogo(photoFile, "players");
+    if (!("error" in result)) photoUrl = result.url;
+  }
   
   const socialYoutube = formData.get("social_youtube") as string;
   const socialTwitch = formData.get("social_twitch") as string;

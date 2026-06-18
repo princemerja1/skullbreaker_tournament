@@ -180,9 +180,6 @@ export default function ProfilePage() {
                     <span className="text-xs text-brand font-bold uppercase tracking-widest px-2 py-0.5 border border-brand/30 bg-brand/10">
                       {result.tournament_matches?.tournaments?.name}
                     </span>
-                    <span className="text-xs text-zinc-500 font-sans flex items-center gap-1">
-                      <Clock className="h-3 w-3" /> {formatDateTime(result.tournament_matches?.scheduled_time)}
-                    </span>
                   </div>
                   <h3 className="text-xl font-bold uppercase text-white">{result.tournament_matches?.round_name}</h3>
                   <p className="text-sm text-zinc-400 font-mono mt-1">Map: {result.tournament_matches?.map_name}</p>

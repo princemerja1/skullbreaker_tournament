@@ -275,7 +275,7 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                     }
                     return (
                     <div key={mapName} className="glass-card p-4 text-center bg-cover bg-center relative overflow-hidden" style={bgStyle}>
-                      {Object.keys(bgStyle).length > 0 && <div className="absolute inset-0 bg-black/60" />}
+                      {/* Black overlay removed as requested */}
                       <div className="relative z-10">
                         <h3 className="text-xl font-bold uppercase text-white mb-1">{mapName}</h3>
                         <p className="text-xs font-sans text-brand tracking-widest uppercase">Scheduled Map</p>

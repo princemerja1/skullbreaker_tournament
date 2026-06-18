@@ -42,8 +42,20 @@ export function ContentForm({ initialData }: { initialData?: any }) {
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Thumbnail URL</label>
-          <Input name="thumbnail_url" placeholder="https://example.com/image.jpg" defaultValue={initialData?.thumbnail_url} />
+          <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Thumbnail (Upload or URL)</label>
+          <div className="flex flex-col gap-3">
+            <Input type="file" name="thumbnail_file" accept="image/png, image/jpeg, image/webp" className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand file:text-white hover:file:bg-brand-hover bg-zinc-950 text-zinc-400 p-0 h-auto" />
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-zinc-600 font-bold uppercase">OR</span>
+              <Input name="thumbnail_url" placeholder="https://example.com/image.jpg" defaultValue={initialData?.thumbnail_url} className="flex-1" />
+            </div>
+            {initialData?.thumbnail_url && (
+              <div className="mt-1 text-xs text-zinc-500 flex items-center gap-2">
+                <span>Current:</span>
+                <a href={initialData.thumbnail_url} target="_blank" rel="noreferrer" className="text-brand hover:underline truncate max-w-[200px]">{initialData.thumbnail_url}</a>
+              </div>
+            )}
+          </div>
         </div>
 
         <div>
