@@ -6,8 +6,9 @@ import { updateLiveStreamLink } from "@/app/admin/live-stream-action";
 import { Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-export function LiveStreamSettings({ initialLink }: { initialLink: string }) {
+export function LiveStreamSettings({ initialLink, initialActive = false }: { initialLink: string, initialActive?: boolean }) {
   const [link, setLink] = useState(initialLink);
+  const [isActive, setIsActive] = useState(initialActive);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
@@ -17,7 +18,7 @@ export function LiveStreamSettings({ initialLink }: { initialLink: string }) {
     setMessage("");
     
     try {
-      await updateLiveStreamLink(link);
+      await updateLiveStreamLink(link, isActive);
       setMessage("Live stream link updated successfully!");
     } catch (err: any) {
       setMessage("Error updating link: " + err.message);
@@ -32,9 +33,22 @@ export function LiveStreamSettings({ initialLink }: { initialLink: string }) {
         <Play className="h-5 w-5 text-brand" />
         <h2 className="text-xl font-bold uppercase tracking-widest text-white">Homepage Live Stream</h2>
       </div>
-      <p className="text-zinc-400 text-sm mb-4">
-        Enter a YouTube Live Stream URL or video ID to display it on the homepage. Leave blank to hide the live stream section.
+      <p className="text-zinc-400 text-sm mb-6">
+        Enter a YouTube Live Stream URL or video ID to display it on the homepage.
       </p>
+
+      <div className="flex items-center justify-between p-4 bg-zinc-900 rounded-lg border border-zinc-800 mb-6">
+        <div>
+          <h4 className="text-sm font-bold text-white uppercase tracking-widest">Live Stream Status</h4>
+          <p className="text-xs text-zinc-400 mt-1">Toggle whether the live stream is currently active on the homepage</p>
+        </div>
+        <button 
+          onClick={() => setIsActive(!isActive)}
+          className={`w-12 h-6 rounded-full relative transition-colors duration-300 ${isActive ? 'bg-brand' : 'bg-zinc-700'}`}
+        >
+          <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-transform duration-300 ${isActive ? 'translate-x-6' : 'translate-x-0.5'}`}></div>
+        </button>
+      </div>
       
       <div className="flex flex-col sm:flex-row gap-4">
         <input 

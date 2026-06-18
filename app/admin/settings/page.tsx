@@ -14,6 +14,12 @@ export default async function SettingsPage() {
     .eq("slug", "home-live-stream")
     .single();
 
+  const { data: liveStreamActive } = await supabase
+    .from("content")
+    .select("content")
+    .eq("slug", "home-live-stream-active")
+    .single();
+
   const { data: heroVideoContent } = await supabase
     .from("content")
     .select("content")
@@ -21,6 +27,7 @@ export default async function SettingsPage() {
     .single();
 
   const currentLiveLink = liveStreamContent?.content || "";
+  const isLiveActive = liveStreamActive?.content === "true";
   const currentHeroVideo = heroVideoContent?.content || "";
 
   return (
@@ -42,7 +49,7 @@ export default async function SettingsPage() {
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <HeroVideoSettings initialLink={currentHeroVideo} />
-            <LiveStreamSettings initialLink={currentLiveLink} />
+            <LiveStreamSettings initialLink={currentLiveLink} initialActive={isLiveActive} />
           </div>
         </section>
 

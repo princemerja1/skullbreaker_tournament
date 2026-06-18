@@ -3,17 +3,25 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
-export async function updateLiveStreamLink(link: string) {
+export async function updateLiveStreamLink(link: string, isActive: boolean) {
   const supabase = createServiceClient();
   
   const { error } = await supabase
     .from('content')
-    .upsert({ 
-      slug: 'home-live-stream',
-      type: 'video',
-      title: 'Live Stream',
-      content: link
-    }, { onConflict: 'slug' });
+    .upsert([
+      { 
+        slug: 'home-live-stream',
+        type: 'video',
+        title: 'Live Stream',
+        content: link
+      },
+      {
+        slug: 'home-live-stream-active',
+        type: 'video',
+        title: 'Live Stream Active',
+        content: isActive ? 'true' : 'false'
+      }
+    ], { onConflict: 'slug' });
 
   if (error) {
     throw new Error(error.message);
