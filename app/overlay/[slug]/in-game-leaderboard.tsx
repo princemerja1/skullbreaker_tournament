@@ -94,10 +94,10 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
     <div ref={containerRef} className="inline-flex flex-col items-end pointer-events-none p-4">
       
       {/* Container */}
-      <div data-hud-element="in-game-panel" className="w-[450px] flex flex-col shadow-[0_0_30px_rgba(0,0,0,0.8)] backdrop-blur-md rounded-lg overflow-hidden border border-white/10">
+      <div data-hud-element="in-game-panel" className="w-[500px] flex flex-col shadow-[0_0_30px_rgba(0,0,0,0.8)] backdrop-blur-md rounded-lg overflow-hidden border border-white/10">
         
         {/* Header */}
-        <div className="flex bg-[#E60028]/90 backdrop-blur-md text-white h-10 items-center px-2 font-oswald text-sm tracking-wider font-bold border-b border-black/50">
+        <div className="flex bg-[#E60028]/90 backdrop-blur-md text-white h-12 items-center px-2 font-oswald text-base tracking-wider font-bold border-b border-black/50">
           <div className="w-8 text-center">#</div>
           <div className="flex-1 pl-2">TEAMS</div>
           <div className="w-12 text-center">FIN</div>
@@ -111,30 +111,30 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
             const numClass = 'text-white';
 
             return (
-              <div key={team.id} data-flip-id={team.id} className={`flex items-center h-10 px-2 border-b border-black/50 w-full ${bgClass}`}>
+              <div key={team.id} data-flip-id={team.id} className={`flex items-center h-12 px-2 border-b border-black/50 w-full ${bgClass}`}>
                 
-                <div className="w-8 text-center font-oswald font-bold text-lg">
+                <div className="w-8 text-center font-oswald font-bold text-xl">
                   {idx + 1}
                 </div>
                 
-                <div className="flex-1 flex items-center gap-2 pl-2 overflow-hidden border-l border-black/50 h-full">
+                <div className="flex-1 flex items-center gap-3 pl-2 overflow-hidden border-l border-black/50 h-full">
                   {team.logo_url ? (
-                    <img src={team.logo_url} className="w-6 h-6 object-contain" />
+                    <img src={team.logo_url} className="w-8 h-8 object-contain" />
                   ) : (
-                    <div className={`w-6 h-6 rounded bg-white/10 flex items-center justify-center font-bold text-[10px] text-white`}>
+                    <div className={`w-8 h-8 rounded bg-white/10 flex items-center justify-center font-bold text-xs text-white`}>
                       {team.team_name.substring(0, 2).toUpperCase()}
                     </div>
                   )}
-                  <span className={`font-oswald text-lg font-medium tracking-wide truncate text-white drop-shadow-md`}>
+                  <span className={`font-oswald text-xl font-medium tracking-wide truncate text-white drop-shadow-md`}>
                     {team.team_name}
                   </span>
                 </div>
                 
-                <div className="w-12 text-center font-oswald text-xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md">
+                <div className="w-12 text-center font-oswald text-2xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md">
                   {team.total_kills}
                 </div>
                 
-                <div className={`w-16 text-center font-oswald text-2xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md ${numClass}`}>
+                <div className={`w-16 text-center font-oswald text-3xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md ${numClass}`}>
                   {team.total_points}
                 </div>
               </div>

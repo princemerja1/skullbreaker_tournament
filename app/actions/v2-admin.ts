@@ -13,17 +13,31 @@ export async function verifyPayment(formData: FormData) {
   const status = action === "approve" ? "verified" : "rejected";
 
   let roomSlot = null;
+  const updateData: any = { payment_status: status };
 
   if (action === "approve") {
-    // Check if tournament is BGMI
+    // Fetch team and tournament info
     const { data: teamData } = await supabase
       .from("tournament_teams")
-      .select("tournament_id, tournaments(game)")
+      .select("registration_id, tournament_id, tournaments(game, slug, registration_seq)")
       .eq("id", teamId)
       .single();
 
     const tournamentInfo = teamData?.tournaments as any;
     const game = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.game : tournamentInfo?.game;
+    const slug = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.slug : tournamentInfo?.slug;
+    const seq = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.registration_seq : tournamentInfo?.registration_seq;
+
+    // Generate Final Registration ID if it's currently pending
+    if (teamData?.registration_id?.startsWith("PENDING-")) {
+      const newSeq = (seq || 0) + 1;
+      const finalRegId = `${slug.toUpperCase()}-${newSeq.toString().padStart(4, '0')}`;
+      
+      // Update seq in tournaments table
+      await supabase.from("tournaments").update({ registration_seq: newSeq }).eq("id", teamData.tournament_id);
+      
+      updateData.registration_id = finalRegId;
+    }
 
     if (game === "BGMI") {
       // Get all existing room slots for this tournament
@@ -42,7 +56,6 @@ export async function verifyPayment(formData: FormData) {
     }
   }
 
-  const updateData: any = { payment_status: status };
   if (roomSlot !== null) {
     updateData.room_slot = roomSlot;
   }
@@ -344,6 +357,55 @@ export async function createContent(formData: FormData) {
 
   revalidatePath("/admin/cms");
   redirect("/admin/cms");
+}
+
+export async function updateContent(formData: FormData) {
+  const supabase = createServiceClient();
+  
+  const id = formData.get("id") as string;
+  const type = formData.get("type") as string;
+  const title = formData.get("title") as string;
+  const slug = formData.get("slug") as string;
+  const content = formData.get("content") as string;
+  const thumbnailUrl = formData.get("thumbnail_url") as string;
+  const author = formData.get("author") as string;
+
+  const { error } = await supabase
+    .from("content")
+    .update({
+      type,
+      title,
+      slug,
+      content: content || null,
+      thumbnail_url: thumbnailUrl || null,
+      author: author || null,
+    })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Failed to update content:", error);
+    throw new Error("Failed to update content");
+  }
+
+  revalidatePath("/admin/cms", "layout");
+  redirect("/admin/cms");
+}
+
+export async function deleteContent(formData: FormData) {
+  const supabase = createServiceClient();
+  const id = formData.get("id") as string;
+
+  const { error } = await supabase
+    .from("content")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Failed to delete content:", error);
+    throw new Error("Failed to delete content");
+  }
+
+  revalidatePath("/admin/cms", "layout");
 }
 
 export async function createOrgTeam(formData: FormData) {

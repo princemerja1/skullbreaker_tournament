@@ -3,7 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Users, Star, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { deleteOrgPlayer } from "@/app/actions/v2-admin";
+import { deleteOrgPlayer, deleteContent } from "@/app/actions/v2-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +62,15 @@ export default async function AdminCMSPage() {
                     <span className="text-[10px] text-brand font-bold uppercase tracking-widest mb-1 block">{item.type}</span>
                     <h3 className="font-bold text-white">{item.title}</h3>
                   </div>
-                  <Button variant="outline" size="sm" className="border-zinc-700 text-zinc-400 hover:text-white">Edit</Button>
+                  <div className="flex flex-col gap-2">
+                    <Link href={`/admin/cms/content/${item.id}/edit`}>
+                      <Button size="sm" variant="outline" className="w-full border-zinc-700 bg-zinc-900 text-white hover:bg-zinc-800 text-[10px] uppercase h-6 px-2">Edit</Button>
+                    </Link>
+                    <form action={deleteContent}>
+                      <input type="hidden" name="id" value={item.id} />
+                      <Button type="submit" size="sm" className="w-full bg-red-950/30 hover:bg-red-900/50 text-red-500 border border-red-900/30 text-[10px] uppercase h-6 px-2">Delete</Button>
+                    </form>
+                  </div>
                 </div>
               ))}
             </div>
