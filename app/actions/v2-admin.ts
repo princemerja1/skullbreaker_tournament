@@ -199,6 +199,24 @@ export async function generateTournamentMatch(formData: FormData) {
   revalidatePath("/admin", "layout");
 }
 
+export async function deleteMatch(formData: FormData) {
+  const supabase = createServiceClient();
+  const matchId = formData.get("match_id") as string;
+  const tournamentId = formData.get("tournament_id") as string;
+
+  const { error } = await supabase
+    .from("tournament_matches")
+    .delete()
+    .eq("id", matchId);
+
+  if (error) {
+    console.error("Failed to delete match:", error);
+    throw new Error("Failed to delete match");
+  }
+
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+}
+
 // 3. Match Management
 export async function updateMatchRoom(formData: FormData) {
   const matchId = formData.get("match_id") as string;
@@ -528,7 +546,6 @@ export async function bulkSubmitMatchScores(formData: FormData) {
 
   for (const teamId of teamIds) {
     const placementStr = formData.get(`placement_${teamId}`);
-    if (!placementStr) continue; // Skip if placement is not provided (meaning no score entered for this team)
 
     const placement = parseInt(placementStr as string) || 0;
     const kills = parseInt(formData.get(`kills_${teamId}`) as string) || 0;
@@ -547,14 +564,12 @@ export async function bulkSubmitMatchScores(formData: FormData) {
       if (key.startsWith(`player_kill_${teamId}_`)) {
         const playerId = key.replace(`player_kill_${teamId}_`, "");
         const pKills = parseInt(value as string) || 0;
-        if (pKills > 0) {
-          playerKillsToInsert.push({
-            match_id: matchId,
-            team_id: teamId,
-            player_id: playerId,
-            kills: pKills
-          });
-        }
+        playerKillsToInsert.push({
+          match_id: matchId,
+          team_id: teamId,
+          player_id: playerId,
+          kills: pKills
+        });
       }
     }
   }
@@ -562,7 +577,7 @@ export async function bulkSubmitMatchScores(formData: FormData) {
   if (resultsToInsert.length > 0) {
     const { error: teamError } = await supabase
       .from("match_results")
-      .upsert(resultsToInsert, { onConflict: "match_id, team_id" });
+      .upsert(resultsToInsert, { onConflict: "match_id,team_id" });
 
     if (teamError) {
       console.error("Failed to save bulk team results:", teamError);
@@ -573,7 +588,7 @@ export async function bulkSubmitMatchScores(formData: FormData) {
   if (playerKillsToInsert.length > 0) {
     const { error: playerError } = await supabase
       .from("match_player_results")
-      .upsert(playerKillsToInsert, { onConflict: "match_id, player_id" });
+      .upsert(playerKillsToInsert, { onConflict: "match_id,player_id" });
 
     if (playerError) {
       console.error("Failed to save bulk player results:", playerError);
@@ -589,6 +604,7 @@ export async function bulkSubmitMatchScores(formData: FormData) {
   if (match) {
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
     revalidatePath(`/tournaments/${match.tournament_id}/leaderboard`);
+    revalidatePath(`/admin/matches/${matchId}/score`);
   }
 }
 

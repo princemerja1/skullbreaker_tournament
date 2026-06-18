@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Save, User, Play, CheckCircle } from "lucide-react";
 import { bulkSubmitMatchScores, updateMatchStatus } from "@/app/actions/v2-admin";
+import { createBrowserClient } from "@/lib/supabase/client";
 
 type Team = { id: string; team_name: string; room_slot?: number };
 type Player = { id: string; player_name: string; tournament_team_id: string };
@@ -27,7 +28,9 @@ export function ScoreForm({
   initialPlayerResults: any[];
 }) {
   // state structure: { teamId: { placement: number, playerKills: { playerId: number } } }
-  const [scores, setScores] = useState<Record<string, { placement: number | "", playerKills: Record<string, number> }>>(() => {
+  const [scores, setScores] = useState<Record<string, { placement: number | "", playerKills: Record<string, number> }>>({});
+
+  useEffect(() => {
     const initialState: Record<string, { placement: number | "", playerKills: Record<string, number> }> = {};
     
     initialTeamResults.forEach(tr => {
@@ -44,8 +47,8 @@ export function ScoreForm({
       initialState[pr.team_id].playerKills[pr.player_id] = pr.kills || 0;
     });
 
-    return initialState;
-  });
+    setScores(initialState);
+  }, [initialTeamResults, initialPlayerResults]);
 
   const handlePlacementChange = (teamId: string, val: string) => {
     setScores(prev => ({
@@ -88,8 +91,53 @@ export function ScoreForm({
     return { totalKills, points };
   };
 
+  const [toastMsg, setToastMsg] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [broadcastChannel, setBroadcastChannel] = useState<any>(null);
+
+  useEffect(() => {
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe();
+    setBroadcastChannel(channel);
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const onSubmitAction = async (formData: FormData) => {
+    setIsSaving(true);
+    try {
+      await bulkSubmitMatchScores(formData);
+      
+      // Trigger overlay update instantly without waiting for postgres replication
+      if (broadcastChannel) {
+        broadcastChannel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { timestamp: Date.now() }
+        });
+      }
+
+      setToastMsg("✅ Scores saved successfully!");
+    } catch (e) {
+      setToastMsg("❌ Error saving scores!");
+    } finally {
+      setIsSaving(false);
+      setTimeout(() => setToastMsg(""), 3000);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Toast Notification */}
+      {toastMsg && (
+        <div className="fixed bottom-4 right-4 bg-zinc-900 border border-zinc-700 text-white px-4 py-3 rounded shadow-lg flex items-center gap-3 z-50 animate-in fade-in slide-in-from-bottom-4">
+          <span className="font-bold text-sm tracking-wide">{toastMsg}</span>
+        </div>
+      )}
+
       {/* Match Status Controls */}
       <div className="glass-card p-6 border border-zinc-800 rounded-xl flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -124,15 +172,15 @@ export function ScoreForm({
         </div>
       </div>
 
-      <form action={bulkSubmitMatchScores} className="glass-card p-6 border border-zinc-800 rounded-xl space-y-6">
+      <form action={onSubmitAction} className="glass-card p-6 border border-zinc-800 rounded-xl space-y-6">
         <input type="hidden" name="match_id" value={matchId} />
         <input type="hidden" name="team_ids" value={teams.map(t => t.id).join(",")} />
         
         <div className="space-y-6">
           <div className="flex justify-between items-center border-b border-zinc-800 pb-4">
             <h2 className="text-lg font-bold uppercase tracking-widest text-white">Bulk Score Entry</h2>
-            <Button type="submit" className="bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider h-9">
-              <Save className="h-4 w-4 mr-2" /> Save All Scores
+            <Button type="submit" disabled={isSaving} className="bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider h-9 disabled:opacity-50">
+              <Save className="h-4 w-4 mr-2" /> {isSaving ? "Saving..." : "Save All Scores"}
             </Button>
           </div>
 
@@ -157,7 +205,7 @@ export function ScoreForm({
                         <select
                           name={`placement_${team.id}`}
                           className="w-20 h-10 text-center font-bold text-base bg-zinc-950 border border-zinc-700 rounded text-white focus:outline-none focus:border-brand"
-                          value={scores[team.id]?.placement || ""}
+                          value={scores[team.id]?.placement?.toString() || ""}
                           onChange={(e) => handlePlacementChange(team.id, e.target.value)}
                         >
                           <option value="">-</option>
@@ -165,7 +213,7 @@ export function ScoreForm({
                             const pVal = i + 1;
                             const isTaken = Object.entries(scores).some(([tId, s]) => tId !== team.id && s.placement === pVal);
                             return (
-                              <option key={pVal} value={pVal} disabled={isTaken}>
+                              <option key={pVal} value={pVal.toString()} disabled={isTaken}>
                                 {pVal}
                               </option>
                             );

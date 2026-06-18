@@ -1,0 +1,73 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+export function OverlayLinks({ tournament }: { tournament: any }) {
+  const [bg, setBg] = useState("transparent");
+  const [round, setRound] = useState("Overall");
+  const t = tournament;
+  const teamCount = t.tournament_teams?.[0]?.count || 0;
+  // Width 450, Header 40px, padding 32px, each row 40px
+  const inGameHeight = 40 + 32 + (teamCount > 0 ? teamCount * 40 : 16 * 40);
+
+  return (
+    <div className="bg-zinc-900/50 border border-zinc-800 p-6 rounded-xl flex flex-col">
+      <h2 className="text-xl font-bold uppercase text-white mb-2">{t.name}</h2>
+      <span className="text-xs text-brand uppercase tracking-widest mb-4 font-bold">{t.status}</span>
+      
+      <div className="mb-6 grid grid-cols-2 gap-4">
+        <div className="bg-black/40 p-3 rounded border border-zinc-800">
+          <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-2 block">Which Match / Round?</label>
+          <select 
+            value={round} 
+            onChange={(e) => setRound(e.target.value)}
+            className="w-full bg-zinc-800 text-white text-sm p-2 rounded outline-none border border-zinc-700"
+          >
+            <option value="Overall">Overall Standings</option>
+            {t.tournament_matches?.map((m: any) => (
+              <option key={m.id} value={m.round_name}>{m.round_name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="bg-black/40 p-3 rounded border border-zinc-800">
+          <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-2 block">Background Style</label>
+          <select 
+            value={bg} 
+            onChange={(e) => setBg(e.target.value)}
+            className="w-full bg-zinc-800 text-white text-sm p-2 rounded outline-none border border-zinc-700"
+          >
+            <option value="transparent">Transparent</option>
+            <option value="blurred">Glassmorphism</option>
+            <option value="animated">Animated Orbs</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="mt-auto space-y-3">
+        <Link href={`/overlay/${t.slug}?type=leaderboard&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+          Leaderboard Overlay
+        </Link>
+        <Link href={`/overlay/${t.slug}?type=top-fraggers&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+          Top Fraggers Overlay
+        </Link>
+        <div className="flex flex-col gap-1">
+          <Link href={`/overlay/${t.slug}?type=in-game&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors border-l-4 border-brand">
+            In-Game Right Side
+          </Link>
+          <span className="text-[10px] text-zinc-500 text-center font-mono">OBS: 480x{inGameHeight}</span>
+        </div>
+        <Link href={`/overlay/${t.slug}?type=winners&bg=${bg}`} className="block w-full text-center bg-brand/20 text-brand border border-brand/50 hover:bg-brand/30 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+          Winners Podium
+        </Link>
+        <Link href={`/overlay/${t.slug}?type=fullscreen&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-700 hover:bg-zinc-600 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors mt-2">
+          Full-Screen Intermission
+        </Link>
+        <Link href={`/overlay/${t.slug}?type=countdown&minutes=5&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-700 hover:bg-zinc-600 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+          Countdown Timer
+        </Link>
+      </div>
+    </div>
+  );
+}

@@ -34,13 +34,15 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
       .order("team_name"),
     supabase
       .from("match_results")
-      .select("id, team_id, kills, placement, points, is_disqualified")
+      .select("id, team_id, kills, placement, points")
       .eq("match_id", match.id),
     supabase
       .from("match_player_results")
-      .select("id, player_id, kills")
+      .select("id, team_id, player_id, kills")
       .eq("match_id", match.id)
   ]);
+
+  console.log("FETCHED TEAM RESULTS FOR MATCH:", match.id, teamResults);
 
   const { data: players } = await supabase
     .from("tournament_players")

@@ -1,0 +1,189 @@
+"use client";
+
+import { useMemo, useRef, useState, useLayoutEffect } from "react";
+import { OverlayBackground } from "./overlay-background";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { Flip } from "gsap/Flip";
+
+gsap.registerPlugin(useGSAP, Flip);
+
+const TeamRow = ({ team, idx, isLeft }: { team: any, idx: number, isLeft: boolean }) => {
+  const isTop2 = idx < 2 && isLeft;
+  const posPts = team.total_points - team.total_kills;
+  const animAttr = isLeft ? "team-row-left" : "team-row-right";
+  
+  return (
+    <div data-hud-element={animAttr} data-flip-id={team.id} className={`flex items-center h-16 px-4 ${isTop2 ? 'bg-[#E60028] text-white' : 'bg-[#1a1a1a]/80 text-white border-b border-zinc-800'}`}>
+      <div className="w-16 flex items-center justify-center gap-2 font-oswald text-2xl font-bold">
+        <span className={isTop2 ? 'text-white/60 text-lg' : 'text-zinc-600 text-lg'}>-</span>
+        {isLeft ? idx + 1 : idx + 9}
+      </div>
+      <div className="flex-1 flex items-center gap-4 pl-2 overflow-hidden">
+        {team.logo_url ? (
+          <img src={team.logo_url} className="w-8 h-8 object-contain" />
+        ) : (
+           <div className={`w-8 h-8 rounded bg-black/20 flex items-center justify-center font-bold text-xs ${isTop2 ? 'text-white' : 'text-zinc-400'}`}>
+             {team.team_name.substring(0, 2).toUpperCase()}
+           </div>
+        )}
+        <span className="font-oswald text-3xl font-medium tracking-wide truncate">{team.team_name}</span>
+      </div>
+      <div className="w-24 text-center font-oswald text-3xl">{team.wwcd}</div>
+      <div className="w-24 text-center font-oswald text-3xl">{team.total_kills}</div>
+      <div className="w-24 text-center font-oswald text-3xl">{posPts}</div>
+      <div className={`w-24 text-center font-oswald text-3xl font-bold ${isTop2 ? 'text-white drop-shadow-none' : 'text-[#E60028] drop-shadow-[0_0_5px_rgba(230,0,40,0.5)]'}`}>
+        {team.total_points}
+      </div>
+    </div>
+  );
+};
+
+const TableHeader = () => (
+  <div data-hud-element="table-header" className="flex bg-[#0a0a0a] text-[#E60028] h-12 items-center px-4 font-oswald text-lg tracking-wider border-b border-[#E60028]/30">
+    <div className="w-16 text-center">#</div>
+    <div className="flex-1 pl-14">TEAM</div>
+    <div className="w-24 text-center">WWCD</div>
+    <div className="w-24 text-center">FIN. PTS.</div>
+    <div className="w-24 text-center">POS. PTS.</div>
+    <div className="w-24 text-center">TOTAL</div>
+  </div>
+);
+
+export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: any; round: string; bg?: string }) {
+  const { tournament, teams, matches, matchResults } = data;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const leaderboard = useMemo(() => {
+    const teamStats = new Map();
+    teams.forEach((team: any) => {
+      teamStats.set(team.id, {
+        ...team,
+        total_kills: 0,
+        total_points: 0,
+        wwcd: 0,
+        matches_played: 0,
+      });
+    });
+
+    const filteredMatches = round === "Overall" 
+      ? matches 
+      : matches.filter((m: any) => m.round_name === round);
+
+    const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
+
+    matchResults.forEach((result: any) => {
+      if (!filteredMatchIds.has(result.match_id)) return;
+      const team = teamStats.get(result.team_id);
+      if (team) {
+        team.total_kills += result.kills;
+        team.total_points += result.points;
+        if (result.placement === 1) {
+          team.wwcd += 1;
+        }
+        team.matches_played += 1;
+      }
+    });
+
+    return Array.from(teamStats.values())
+      .sort((a, b) => {
+        if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+        return b.total_kills - a.total_kills;
+      })
+      .slice(0, 16); // Top 16
+  }, [teams, matches, matchResults, round]);
+
+  const [renderedLeaderboard, setRenderedLeaderboard] = useState(leaderboard);
+  const flipState = useRef<Flip.FlipState | null>(null);
+
+  // Capture Flip state before triggering render with new data
+  useLayoutEffect(() => {
+    const isDifferent = JSON.stringify(leaderboard) !== JSON.stringify(renderedLeaderboard);
+    if (isDifferent) {
+      flipState.current = Flip.getState('[data-flip-id]');
+      setRenderedLeaderboard(leaderboard);
+    }
+  }, [leaderboard, renderedLeaderboard]);
+
+  const leftColumn = renderedLeaderboard.slice(0, 8);
+  const rightColumn = renderedLeaderboard.slice(8, 16);
+
+  useGSAP(() => {
+    if (flipState.current) {
+      // Execute FLIP animation
+      Flip.from(flipState.current, {
+        duration: 1.2,
+        ease: "power3.inOut",
+        targets: '[data-flip-id]',
+        scale: true,
+        zIndex: 10
+      });
+    } else if (renderedLeaderboard.length > 0) {
+      // Initial entry animation
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      
+      const entryElements = [
+        '[data-hud-element="title"]',
+        '[data-hud-element="subtitle"]',
+        '[data-hud-element="table-header"]',
+        '[data-hud-element="team-row-left"]',
+        '[data-hud-element="team-row-right"]'
+      ];
+      
+      gsap.set(entryElements, { autoAlpha: 0 });
+      gsap.set('[data-hud-element="title"]', { yPercent: -50, scale: 0.95 });
+      gsap.set('[data-hud-element="subtitle"]', { yPercent: -50, scale: 0.95 });
+      gsap.set('[data-hud-element="table-header"]', { yPercent: 20 });
+      gsap.set('[data-hud-element="team-row-left"]', { xPercent: -15, scale: 0.98 });
+      gsap.set('[data-hud-element="team-row-right"]', { xPercent: 15, scale: 0.98 });
+
+      tl.to('[data-hud-element="title"]', { autoAlpha: 1, yPercent: 0, scale: 1, duration: 1.0, ease: "back.out(1.2)" })
+        .to('[data-hud-element="subtitle"]', { autoAlpha: 1, yPercent: 0, scale: 1, duration: 0.8, ease: "back.out(1.2)" }, "-=0.6")
+        .to('[data-hud-element="table-header"]', { autoAlpha: 1, yPercent: 0, duration: 0.8 }, "-=0.6")
+        .to('[data-hud-element="team-row-left"]', { autoAlpha: 1, xPercent: 0, scale: 1, duration: 0.7, stagger: 0.08 }, "-=0.6")
+        .to('[data-hud-element="team-row-right"]', { autoAlpha: 1, xPercent: 0, scale: 1, duration: 0.7, stagger: 0.08 }, "-=0.8");
+    }
+  }, { scope: containerRef, dependencies: [renderedLeaderboard] });
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 w-[2560px] h-[1600px] flex flex-col items-center justify-center p-12 overflow-hidden">
+      
+      <OverlayBackground type={bg} />
+      
+      <div className="relative z-10 w-full max-w-[2200px] flex flex-col items-center mt-8 scale-[1.1]">
+        {/* Title Section */}
+        <h1 data-hud-element="title" className="font-oswald text-8xl md:text-[9rem] font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-4">
+          OVERALL RANKING
+        </h1>
+        <div data-hud-element="subtitle" className="text-3xl font-oswald text-[#E60028] tracking-[0.2em] uppercase mb-16 drop-shadow-[0_0_15px_rgba(230,0,40,0.5)]">
+          {round}
+        </div>
+
+        {/* Two Column Grid */}
+        <div className="grid grid-cols-2 gap-8 w-full px-12">
+          
+          {/* Left Column */}
+          <div className="flex flex-col relative min-h-[500px]">
+            <TableHeader />
+            <div className="flex flex-col">
+              {leftColumn.map((team, idx) => (
+                <TeamRow key={team.id} team={team} idx={idx} isLeft={true} />
+              ))}
+            </div>
+          </div>
+
+          {/* Right Column */}
+          <div className="flex flex-col relative min-h-[500px]">
+            <TableHeader />
+            <div className="flex flex-col">
+              {rightColumn.map((team, idx) => (
+                <TeamRow key={team.id} team={team} idx={idx} isLeft={false} />
+              ))}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}

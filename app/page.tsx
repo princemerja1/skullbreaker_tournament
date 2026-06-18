@@ -149,40 +149,7 @@ export default async function BrandHomePage() {
         </div>
       </section>
 
-      {/* Latest News / Announcements Placeholder */}
-      <section className="py-24 px-4 bg-[#050505] border-t border-zinc-900/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row justify-between items-end mb-12">
-            <div>
-              <h2 className="text-sm font-sans font-bold text-brand tracking-[0.2em] mb-2 uppercase">Latest Updates</h2>
-              <h3 className="text-4xl md:text-5xl font-bold uppercase text-white">News & Announcements</h3>
-            </div>
-            <Link href="/news" className="mt-4 md:mt-0 group flex items-center gap-2 text-zinc-400 hover:text-white transition-colors uppercase text-sm font-bold tracking-wider">
-              View All News <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="group cursor-pointer">
-                <div className="aspect-video bg-zinc-900 mb-4 overflow-hidden relative">
-                  <div className="absolute inset-0 bg-brand/20 opacity-0 group-hover:opacity-100 transition-opacity z-10 mix-blend-overlay"></div>
-                  <div className="w-full h-full bg-zinc-800 flex items-center justify-center text-zinc-700 font-heading text-xl">
-                    IMAGE PLACEHOLDER
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-brand font-bold tracking-widest mb-2">
-                  <Calendar className="h-3 w-3" />
-                  MAY 24, 2026
-                </div>
-                <h4 className="text-lg font-bold uppercase text-zinc-100 group-hover:text-brand transition-colors line-clamp-2">
-                  SkullBreaker Announces New Valorant Roster for VCT 2026
-                </h4>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

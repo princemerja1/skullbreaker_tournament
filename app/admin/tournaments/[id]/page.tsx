@@ -4,9 +4,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/utils";
-import { ArrowLeft, Check, X, Plus, Calendar, Trophy, Users, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Check, X, Plus, Calendar, Trophy, Users, ShieldAlert, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { updateTournamentStatus, generateTournamentMatch, verifyPayment } from "@/app/actions/v2-admin";
+import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteMatch } from "@/app/actions/v2-admin";
 import { PrizeDistributionEditor } from "./prize-editor";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
       .order("created_at", { ascending: false }),
     supabase
       .from("tournament_matches")
-      .select("id, round_name, map_name, status, scheduled_time, room_id, room_password")
+      .select("id, round_name, map_name, status, scheduled_time, room_id, room_pass")
       .eq("tournament_id", id)
       .order("created_at", { ascending: true })
   ]);
@@ -264,6 +264,13 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                       <Link href={`/admin/matches/${match.id}/score`}>
                         <Button size="sm" className="bg-brand hover:bg-brand-hover text-white uppercase text-xs font-bold">Scores</Button>
                       </Link>
+                      <form action={deleteMatch}>
+                        <input type="hidden" name="match_id" value={match.id} />
+                        <input type="hidden" name="tournament_id" value={id} />
+                        <Button type="submit" size="sm" variant="destructive" className="bg-red-600/20 text-red-500 hover:bg-red-600 hover:text-white border border-red-600/30">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </form>
                     </div>
                   </div>
                 ))

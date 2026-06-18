@@ -1,0 +1,148 @@
+"use client";
+
+import { useMemo, useRef, useState, useLayoutEffect } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { Flip } from "gsap/Flip";
+
+gsap.registerPlugin(useGSAP, Flip);
+
+export function InGameLeaderboard({ data, round }: { data: any; round: string }) {
+  const { teams, matches, matchResults } = data;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const leaderboard = useMemo(() => {
+    const teamStats = new Map();
+    teams.forEach((team: any) => {
+      teamStats.set(team.id, {
+        ...team,
+        total_kills: 0,
+        total_points: 0,
+        matches_played: 0,
+      });
+    });
+
+    const filteredMatches = round === "Overall" 
+      ? matches 
+      : matches.filter((m: any) => m.round_name === round);
+
+    const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
+
+    matchResults.forEach((result: any) => {
+      if (!filteredMatchIds.has(result.match_id)) return;
+      const team = teamStats.get(result.team_id);
+      if (team) {
+        team.total_kills += result.kills;
+        team.total_points += result.points;
+        team.matches_played += 1;
+      }
+    });
+
+    return Array.from(teamStats.values())
+      .sort((a, b) => {
+        if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+        return b.total_kills - a.total_kills;
+      })
+      .slice(0, 16); // Standard 16 teams for right-side view
+  }, [teams, matches, matchResults, round]);
+
+  const [renderedLeaderboard, setRenderedLeaderboard] = useState(leaderboard);
+  const flipState = useRef<Flip.FlipState | null>(null);
+
+  // Capture Flip state before triggering render with new data
+  useLayoutEffect(() => {
+    const isDifferent = JSON.stringify(leaderboard) !== JSON.stringify(renderedLeaderboard);
+    if (isDifferent) {
+      flipState.current = Flip.getState('[data-flip-id]');
+      setRenderedLeaderboard(leaderboard);
+    }
+  }, [leaderboard, renderedLeaderboard]);
+
+  useGSAP(() => {
+    if (renderedLeaderboard.length === 0) return;
+
+    if (flipState.current) {
+      // Execute FLIP animation
+      Flip.from(flipState.current, {
+        duration: 1.2,
+        ease: "power3.inOut",
+        targets: '[data-flip-id]',
+        scale: true,
+        zIndex: 10
+      });
+    } else {
+      // Initial entry animation
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      
+      const entryElements = [
+        '[data-hud-element="in-game-panel"]',
+        '[data-flip-id]'
+      ];
+      
+      gsap.set(entryElements, { autoAlpha: 0 });
+      gsap.set('[data-hud-element="in-game-panel"]', { xPercent: 20 });
+      gsap.set('[data-flip-id]', { xPercent: 10 });
+
+      tl.to('[data-hud-element="in-game-panel"]', { autoAlpha: 1, xPercent: 0, duration: 0.8, ease: "power2.out" })
+        .to('[data-flip-id]', { autoAlpha: 1, xPercent: 0, duration: 0.5, stagger: 0.08 }, "-=0.4");
+    }
+  }, { scope: containerRef, dependencies: [renderedLeaderboard] });
+
+  if (renderedLeaderboard.length === 0) return null;
+
+  return (
+    <div ref={containerRef} className="inline-flex flex-col items-end pointer-events-none p-4">
+      
+      {/* Container */}
+      <div data-hud-element="in-game-panel" className="w-[450px] flex flex-col shadow-[0_0_30px_rgba(0,0,0,0.8)] backdrop-blur-md rounded-lg overflow-hidden border border-white/10">
+        
+        {/* Header */}
+        <div className="flex bg-[#E60028]/90 backdrop-blur-md text-white h-10 items-center px-2 font-oswald text-sm tracking-wider font-bold border-b border-black/50">
+          <div className="w-8 text-center">#</div>
+          <div className="flex-1 pl-2">TEAMS</div>
+          <div className="w-12 text-center">FIN</div>
+          <div className="w-16 text-center text-black bg-white/20 h-full flex items-center justify-center border-l border-white/20">PTS</div>
+        </div>
+
+        {/* Rows */}
+        <div className="flex flex-col relative">
+          {renderedLeaderboard.map((team, idx) => {
+            const bgClass = 'bg-[#1a1a1a]/80 text-white';
+            const numClass = 'text-white';
+
+            return (
+              <div key={team.id} data-flip-id={team.id} className={`flex items-center h-10 px-2 border-b border-black/50 w-full ${bgClass}`}>
+                
+                <div className="w-8 text-center font-oswald font-bold text-lg">
+                  {idx + 1}
+                </div>
+                
+                <div className="flex-1 flex items-center gap-2 pl-2 overflow-hidden border-l border-black/50 h-full">
+                  {team.logo_url ? (
+                    <img src={team.logo_url} className="w-6 h-6 object-contain" />
+                  ) : (
+                    <div className={`w-6 h-6 rounded bg-white/10 flex items-center justify-center font-bold text-[10px] text-white`}>
+                      {team.team_name.substring(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <span className={`font-oswald text-lg font-medium tracking-wide truncate text-white drop-shadow-md`}>
+                    {team.team_name}
+                  </span>
+                </div>
+                
+                <div className="w-12 text-center font-oswald text-xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md">
+                  {team.total_kills}
+                </div>
+                
+                <div className={`w-16 text-center font-oswald text-2xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md ${numClass}`}>
+                  {team.total_points}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+      </div>
+    </div>
+  );
+}
