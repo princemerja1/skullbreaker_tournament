@@ -1,10 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["sharp"],
-  serverActions: {
-    bodySizeLimit: '10mb',
-  },
   experimental: {
     serverActions: {
       bodySizeLimit: '10mb',
