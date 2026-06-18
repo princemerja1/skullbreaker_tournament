@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowRight, Trophy, Users, Play, Calendar, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/utils";
-import { getNews, getVideos } from "@/lib/content";
+import { getNews } from "@/lib/content";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -40,9 +40,7 @@ export default async function BrandHomePage() {
   const heroVideoLink = heroVideoContent?.content || null;
 
   const newsItems = await getNews();
-  const videos = await getVideos();
   const latestNews = newsItems.slice(0, 3);
-  const latestVideos = videos.slice(0, 3);
 
   // In the future, we'll fetch active tournaments and sponsors from the DB
   return (
@@ -244,56 +242,7 @@ export default async function BrandHomePage() {
         </section>
       )}
 
-      {/* Media Section */}
-      {latestVideos.length > 0 && (
-        <section className="py-24 px-4 bg-black border-t border-zinc-900/50">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row justify-between items-end mb-12">
-              <div>
-                <h2 className="text-sm font-sans font-bold text-brand tracking-[0.2em] mb-2 uppercase">Watch</h2>
-                <h3 className="text-4xl md:text-5xl font-bold uppercase text-white">Latest Media</h3>
-              </div>
-              <Link href="/media" className="mt-4 md:mt-0 group flex items-center gap-2 text-zinc-400 hover:text-white transition-colors uppercase text-sm font-bold tracking-wider">
-                View All Media <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {latestVideos.map((video: any, i: number) => (
-                <Link href={video.content || "#"} target="_blank" key={video.id} className="group cursor-pointer block" style={{ animationDelay: `${i * 100}ms` }}>
-                  <div className="aspect-video relative overflow-hidden bg-zinc-900 border border-zinc-900 group-hover:border-brand/50 transition-colors mb-4 rounded-xl shadow-[0_0_15px_rgba(0,0,0,0.5)] group-hover:shadow-[0_0_20px_rgba(230,57,70,0.1)]">
-                    <div 
-                      className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                      style={{ backgroundImage: `url('${video.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070&auto=format&fit=crop'}')` }}
-                    />
-                    <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors" />
-                    
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="h-14 w-14 rounded-full bg-brand/90 flex items-center justify-center shadow-[0_0_20px_rgba(230,57,70,0.5)] group-hover:scale-110 transition-transform">
-                        <Play className="h-6 w-6 text-white ml-1 fill-current" />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-brand border border-brand/30 px-2 py-0.5 rounded bg-brand/10">
-                      VOD
-                    </span>
-                    <div className="flex items-center gap-2 text-zinc-500 text-[11px] font-bold tracking-widest font-sans">
-                      <Calendar className="h-3 w-3" />
-                      {formatDateTime(video.published_at || video.created_at)}
-                    </div>
-                  </div>
-                  
-                  <h3 className="text-xl font-bold uppercase text-white group-hover:text-brand transition-colors leading-tight">
-                    {video.title}
-                  </h3>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+
 
     </div>
   );

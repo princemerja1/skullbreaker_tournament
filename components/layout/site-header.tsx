@@ -9,10 +9,8 @@ import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 const links = [
   { href: "/rosters", label: "Rosters" },
   { href: "/creators", label: "Creators" },
-  { href: "/sponsors", label: "Sponsors" },
   { href: "/tournaments", label: "Tournaments" },
   { href: "/news", label: "News" },
-  { href: "/media", label: "Media" },
   { href: "/profile", label: "Profile" },
 ];
 

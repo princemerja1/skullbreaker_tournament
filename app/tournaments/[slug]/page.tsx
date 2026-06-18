@@ -2,8 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
-import { ArrowLeft, Users, Calendar, Trophy, IndianRupee, Map as MapIcon, Crosshair, FileText } from "lucide-react";
+import { ArrowLeft, Users, Calendar, Trophy, IndianRupee, Map as MapIcon, Crosshair, FileText, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+function getYoutubeVideoId(url: string) {
+  if (!url) return null;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|live\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = url.match(regExp);
+  return (match && match[2].length === 11) ? match[2] : null;
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
@@ -38,7 +45,9 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
   // Fetch parallelly
   const [
     { data: verifiedTeams },
-    { data: matchesData }
+    { data: matchesData },
+    { data: liveStreamContent },
+    { data: liveStreamActiveContent }
   ] = await Promise.all([
     supabase
       .from("tournament_teams")
@@ -49,9 +58,23 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
     supabase
       .from("tournament_matches")
       .select("map_name")
-      .eq("tournament_id", tournament.id)
+      .eq("tournament_id", tournament.id),
+    supabase
+      .from("content")
+      .select("content")
+      .eq("slug", `tournament-${tournament.id}-live-stream`)
+      .single(),
+    supabase
+      .from("content")
+      .select("content")
+      .eq("slug", `tournament-${tournament.id}-live-stream-active`)
+      .single()
   ]);
   
+  const liveStreamUrl = liveStreamContent?.content || "";
+  const isLiveStreamActive = liveStreamActiveContent?.content === "true";
+  const liveVideoId = getYoutubeVideoId(liveStreamUrl);
+
   const mapPool = Array.from(new Set((matchesData || []).map(m => m.map_name).filter(Boolean)));
 
   const registered = verifiedTeams?.length || 0;
@@ -182,6 +205,64 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
           
           {/* Main Content */}
           <div className="order-2 lg:order-1 lg:col-span-2 space-y-12">
+            
+            {/* Live Stream Section */}
+            {liveVideoId && (
+              <section className="animate-fade-in-up">
+                <div className="bg-gradient-to-br from-[#050505] to-zinc-950 p-6 md:p-8 rounded-xl border border-zinc-800 relative overflow-hidden">
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(230,0,40,0.1),transparent)] pointer-events-none"></div>
+                  
+                  <div className="flex items-center gap-3 mb-6 relative z-10">
+                    {isLiveStreamActive ? (
+                      <span className="relative flex h-3 w-3">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                      </span>
+                    ) : (
+                      <span className="relative flex h-3 w-3">
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-zinc-500"></span>
+                      </span>
+                    )}
+                    <h2 className="text-2xl font-bold uppercase text-white tracking-widest flex items-center gap-2">
+                      {isLiveStreamActive ? "Live Action" : "Upcoming Stream"}
+                    </h2>
+                  </div>
+                  
+                  <Link href={liveStreamUrl} target="_blank" className="block aspect-video w-full rounded-xl overflow-hidden border border-zinc-800 shadow-[0_0_50px_-12px_rgba(230,0,40,0.3)] bg-black group relative cursor-pointer z-10">
+                    <div 
+                      className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                      style={{ backgroundImage: `url('https://img.youtube.com/vi/${liveVideoId}/maxresdefault.jpg')` }}
+                    />
+                    <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors" />
+                    
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className={`h-20 w-20 rounded-full ${isLiveStreamActive ? 'bg-red-600/90 shadow-[0_0_30px_rgba(230,0,40,0.6)]' : 'bg-brand/90 shadow-[0_0_30px_rgba(230,57,70,0.6)]'} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                        <Play className="h-8 w-8 text-white ml-2 fill-current" />
+                      </div>
+                    </div>
+                    <div className="absolute top-6 left-6 flex items-center gap-2">
+                      {isLiveStreamActive ? (
+                        <>
+                          <span className="relative flex h-3 w-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                          </span>
+                          <span className="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded uppercase tracking-widest shadow-lg">Live Now</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="relative flex h-3 w-3">
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-zinc-400"></span>
+                          </span>
+                          <span className="bg-zinc-900/80 backdrop-blur-md border border-zinc-700 text-zinc-300 text-xs font-bold px-3 py-1 rounded uppercase tracking-widest shadow-lg">Scheduled</span>
+                        </>
+                      )}
+                    </div>
+                  </Link>
+                </div>
+              </section>
+            )}
+
             {/* Winners Showcase */}
             {tournament.status === 'completed' && winners.length > 0 && (
               <section className="animate-fade-in-up">

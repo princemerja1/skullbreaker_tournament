@@ -136,6 +136,9 @@ export async function updateTournament(formData: FormData) {
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const pointSystemRaw = formData.get("point_system") as string;
   
+  const liveStreamUrl = formData.get("live_stream_url") as string;
+  const isLiveStreamActive = formData.get("is_live_stream_active") === "on";
+  
   let pointSystem = undefined;
   if (pointSystemRaw) {
     try {
@@ -168,6 +171,22 @@ export async function updateTournament(formData: FormData) {
     console.error("Failed to update tournament:", error);
     throw new Error("Failed to update tournament");
   }
+
+  // Save live stream settings
+  await supabase.from("content").upsert([
+    {
+      slug: `tournament-${id}-live-stream`,
+      type: 'video',
+      title: 'Tournament Live Stream',
+      content: liveStreamUrl || ''
+    },
+    {
+      slug: `tournament-${id}-live-stream-active`,
+      type: 'video',
+      title: 'Tournament Live Stream Active',
+      content: isLiveStreamActive ? 'true' : 'false'
+    }
+  ], { onConflict: 'slug' });
 
   revalidatePath("/admin", "layout");
   redirect(`/admin/tournaments/${id}`);

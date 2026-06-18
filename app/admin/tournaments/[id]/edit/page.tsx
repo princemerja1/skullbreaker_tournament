@@ -22,6 +22,21 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
 
   if (error || !tournament) return notFound();
 
+  const { data: liveStreamContent } = await supabase
+    .from("content")
+    .select("content")
+    .eq("slug", `tournament-${id}-live-stream`)
+    .single();
+
+  const { data: liveStreamActiveContent } = await supabase
+    .from("content")
+    .select("content")
+    .eq("slug", `tournament-${id}-live-stream-active`)
+    .single();
+
+  const liveStreamUrl = liveStreamContent?.content || "";
+  const isLiveStreamActive = liveStreamActiveContent?.content === "true";
+
   // Convert dates for datetime-local input (YYYY-MM-DDThh:mm)
   const formatDateTime = (dateStr: string | null) => {
     if (!dateStr) return "";
@@ -110,6 +125,26 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">WhatsApp Group Link</label>
             <Input name="whatsapp_group_link" defaultValue={tournament.whatsapp_group_link || ""} placeholder="https://chat.whatsapp.com/..." />
             <p className="text-[10px] text-zinc-500 mt-1 font-mono">Players will be prompted to join this group after registering.</p>
+          </div>
+
+          <div className="pt-4 mt-4 border-t border-zinc-800">
+            <h3 className="text-xl font-bold uppercase text-brand mb-4">Live Stream Settings</h3>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Live Stream URL</label>
+                <Input name="live_stream_url" defaultValue={liveStreamUrl} placeholder="https://youtube.com/watch?v=..." />
+                <p className="text-[10px] text-zinc-500 mt-1 font-mono">YouTube URL to show on the tournament page.</p>
+              </div>
+              
+              <label className="flex items-center gap-3 p-4 bg-zinc-900 border border-zinc-800 rounded-lg cursor-pointer hover:border-brand/30 transition-colors">
+                <input type="checkbox" name="is_live_stream_active" defaultChecked={isLiveStreamActive} className="w-5 h-5 accent-brand rounded border-zinc-700 bg-zinc-950" />
+                <div>
+                  <span className="block text-sm font-bold uppercase text-white tracking-widest">Show on Tournament Page</span>
+                  <span className="block text-xs text-zinc-400 font-sans mt-0.5">Check this to display the live stream section. If unchecked, it shows as 'Scheduled' or hides.</span>
+                </div>
+              </label>
+            </div>
           </div>
 
           <div className="pt-4 mt-4 border-t border-zinc-800">
