@@ -26,67 +26,70 @@ export default async function NewsPage() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Featured/Latest News (Takes up 2 columns on desktop) */}
-            <div className="lg:col-span-2 group cursor-pointer animate-fade-in-up">
-            <div className="aspect-video relative overflow-hidden bg-zinc-900 border border-zinc-900 group-hover:border-brand/50 transition-colors">
-              <div 
-                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                style={{ backgroundImage: `url(${newsItems[0].image})` }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-              
-              <div className="absolute bottom-0 left-0 p-6 sm:p-10 w-full">
-                <div className="flex items-center gap-4 mb-4">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand text-white text-xs font-bold tracking-widest uppercase">
-                    <Tag className="h-3 w-3" /> NEWS
-                  </span>
-                  <p className="text-zinc-300 font-sans flex items-center gap-2 text-xs font-bold tracking-widest">
-                    <Calendar className="h-3 w-3" /> {formatDateTime(newsItems[0].published_at || newsItems[0].created_at)}
-                  </p>
-                </div>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold uppercase text-white mb-4 leading-tight group-hover:text-brand transition-colors">
-                  {newsItems[0].title}
-                </h2>
-                <p className="text-zinc-300 font-sans max-w-2xl line-clamp-2 sm:line-clamp-none">
-                  {newsItems[0].content}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Side column for other news */}
-          <div className="flex flex-col gap-8 animate-fade-in-up" style={{ animationDelay: "100ms" }}>
-            {newsItems.slice(1).map((item) => (
-              <div key={item.id} className="group cursor-pointer flex flex-col h-full">
-                <div className="aspect-video relative overflow-hidden bg-zinc-900 border border-zinc-900 group-hover:border-brand/50 transition-colors mb-4">
-                  <div 
-                    className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                    style={{ backgroundImage: `url(${item.image})` }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                </div>
+            <Link href={`/news/${newsItems[0].slug}`} className="lg:col-span-2 group cursor-pointer animate-fade-in-up flex flex-col block">
+              <div className="aspect-video relative overflow-hidden bg-zinc-900 border border-zinc-900 group-hover:border-brand/50 transition-all rounded-xl shadow-lg">
+                <div 
+                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                  style={{ backgroundImage: `url('${newsItems[0].thumbnail_url || "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80"}')` }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent opacity-90" />
                 
-                <div className="flex-1 flex flex-col">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-brand text-xs font-bold tracking-widest uppercase">
-                      NEWS
+                <div className="absolute bottom-0 left-0 p-6 sm:p-10 w-full transform transition-transform duration-500 group-hover:-translate-y-2">
+                  <div className="flex items-center gap-4 mb-4">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand text-white text-xs font-bold tracking-widest uppercase rounded shadow-[0_0_15px_rgba(230,57,70,0.5)]">
+                      <Tag className="h-3 w-3" /> NEWS
                     </span>
-                    <p className="text-zinc-500 text-xs font-bold tracking-widest font-sans flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
-                      {formatDateTime(item.published_at || item.created_at)}
+                    <p className="text-zinc-300 font-sans flex items-center gap-2 text-xs font-bold tracking-widest">
+                      <Calendar className="h-3 w-3" /> {formatDateTime(newsItems[0].published_at || newsItems[0].created_at)}
                     </p>
                   </div>
-                  <h3 className="text-2xl font-bold uppercase text-white mb-3 group-hover:text-brand transition-colors leading-tight">
-                    {item.title}
-                  </h3>
-                  <p className="text-zinc-400 font-sans text-sm line-clamp-2 flex-1">
-                    {item.content}
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold uppercase text-white mb-4 leading-tight group-hover:text-brand transition-colors drop-shadow-md">
+                    {newsItems[0].title}
+                  </h2>
+                  <p className="text-zinc-300 font-sans max-w-2xl line-clamp-3 text-base sm:text-lg opacity-90">
+                    {newsItems[0].content}
                   </p>
-                  <div className="mt-4 flex items-center gap-2 text-sm font-bold uppercase text-zinc-300 group-hover:text-white transition-colors">
-                    Read More <ArrowRight className="h-4 w-4 group-hover:translate-x-1 group-hover:text-brand transition-all" />
+                  <div className="mt-6 inline-flex items-center gap-2 text-sm font-bold uppercase text-brand group-hover:text-white transition-colors">
+                    Read Full Story <ArrowRight className="h-4 w-4 group-hover:translate-x-2 transition-transform" />
                   </div>
                 </div>
               </div>
-            ))}
+            </Link>
+
+            {/* Side column for other news */}
+            <div className="flex flex-col gap-6 animate-fade-in-up" style={{ animationDelay: "100ms" }}>
+              {newsItems.slice(1).map((item) => (
+                <Link href={`/news/${item.slug}`} key={item.id} className="group cursor-pointer flex flex-col h-full bg-zinc-950/50 backdrop-blur-sm border border-zinc-900 hover:border-brand/30 rounded-xl overflow-hidden transition-all hover:shadow-[0_0_20px_rgba(230,57,70,0.1)] hover:-translate-y-1 block">
+                  <div className="aspect-video relative overflow-hidden bg-zinc-900">
+                    <div 
+                      className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                      style={{ backgroundImage: `url('${item.thumbnail_url || "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80"}')` }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <span className="absolute top-4 left-4 inline-flex items-center px-2.5 py-0.5 bg-brand text-white text-[10px] font-bold tracking-widest uppercase rounded">
+                      NEWS
+                    </span>
+                  </div>
+                  
+                  <div className="flex-1 flex flex-col p-5">
+                    <div className="flex items-center gap-3 mb-3">
+                      <p className="text-zinc-500 text-[11px] font-bold tracking-widest font-sans flex items-center gap-1.5 uppercase">
+                        <Calendar className="h-3 w-3" />
+                        {formatDateTime(item.published_at || item.created_at)}
+                      </p>
+                    </div>
+                    <h3 className="text-xl font-bold uppercase text-white mb-3 group-hover:text-brand transition-colors leading-tight">
+                      {item.title}
+                    </h3>
+                    <p className="text-zinc-400 font-sans text-sm line-clamp-2 flex-1 mb-4">
+                      {item.content}
+                    </p>
+                    <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-zinc-300 group-hover:text-brand transition-colors mt-auto">
+                      Read More <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         )}

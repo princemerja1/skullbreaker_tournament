@@ -23,3 +23,19 @@ export async function getNews() {
 export async function getVideos() {
   return getContentByType("video");
 }
+
+export async function getContentBySlug(slug: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("content")
+    .select("*")
+    .eq("slug", slug)
+    .single();
+
+  if (error) {
+    console.error(`Error fetching content by slug ${slug}:`, error);
+    return null;
+  }
+
+  return data;
+}
