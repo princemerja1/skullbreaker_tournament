@@ -22,11 +22,30 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
 
   if (error || !tournament) return notFound();
 
-  // Convert dates for datetime-local input (YYYY-MM-DDThh:mm)
+  // Convert dates for datetime-local input in IST (YYYY-MM-DDThh:mm)
   const formatDateTime = (dateStr: string | null) => {
     if (!dateStr) return "";
     const date = new Date(dateStr);
-    return date.toISOString().slice(0, 16);
+    
+    // Format each part explicitly in IST to prevent UTC drift in the admin form
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+    
+    const parts = formatter.formatToParts(date);
+    const getPart = (type: string) => parts.find(p => p.type === type)?.value || '';
+    
+    // In hour12: false, sometimes hour is '24' instead of '00'. Fix that.
+    let hour = getPart('hour');
+    if (hour === '24') hour = '00';
+    
+    return `${getPart('year')}-${getPart('month')}-${getPart('day')}T${hour}:${getPart('minute')}`;
   };
 
   return (
