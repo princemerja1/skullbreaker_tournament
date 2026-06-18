@@ -246,9 +246,9 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
               <h2 className="text-3xl font-bold uppercase text-white mb-6 flex items-center gap-3">
                 <FileText className="h-6 w-6 text-brand" /> About & Rules
               </h2>
-              <div className="glass-card p-6 md:p-8 text-zinc-300 font-sans prose prose-invert prose-brand max-w-none">
-                {tournament.rules ? (
-                  <div dangerouslySetInnerHTML={{ __html: tournament.rules.replace(/\n/g, '<br/>') }} />
+              <div className="glass-card p-6 md:p-8 text-zinc-300 font-sans prose prose-invert prose-brand max-w-none whitespace-pre-line">
+                {tournament.description ? (
+                  tournament.description
                 ) : (
                   <p>Rules and detailed information will be updated soon by the organizers.</p>
                 )}
