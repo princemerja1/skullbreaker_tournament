@@ -88,6 +88,7 @@ export async function createTournament(formData: FormData) {
   const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
   const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
+  const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
 
   const { data, error } = await supabase
     .from("tournaments")
@@ -102,6 +103,7 @@ export async function createTournament(formData: FormData) {
       max_teams: maxTeams,
       start_date: startDate || null,
       banner_url: bannerUrl || null,
+      whatsapp_group_link: whatsappGroupLink || null,
       status: "upcoming"
     }])
     .select()
@@ -130,6 +132,7 @@ export async function updateTournament(formData: FormData) {
   const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
   const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
+  const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const pointSystemRaw = formData.get("point_system") as string;
   
   let pointSystem = undefined;
@@ -155,6 +158,7 @@ export async function updateTournament(formData: FormData) {
       max_teams: maxTeams,
       start_date: startDate || null,
       banner_url: bannerUrl || null,
+      whatsapp_group_link: whatsappGroupLink || null,
       ...(pointSystem ? { point_system: pointSystem } : {})
     })
     .eq("id", id);

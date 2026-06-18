@@ -78,6 +78,23 @@ export async function POST(request: Request) {
       );
     }
 
+    // Check if the user already has a registration for this tournament
+    const { data: userExistingTeam } = await supabase
+      .from("tournament_teams")
+      .select("id, payment_status")
+      .eq("tournament_id", tournamentId)
+      .eq("user_id", userId)
+      .not("payment_status", "eq", "rejected")
+      .maybeSingle();
+
+    if (userExistingTeam) {
+      const statusText = userExistingTeam.payment_status === "verified" ? "a verified" : "a pending";
+      return NextResponse.json(
+        { error: `You already have ${statusText} registration for this tournament.` },
+        { status: 409 },
+      );
+    }
+
     // Check if team name taken in this tournament
     const { data: existingTeam } = await supabase
       .from("tournament_teams")

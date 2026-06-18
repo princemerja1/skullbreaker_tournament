@@ -82,6 +82,12 @@ export default function NewTournamentPage() {
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Banner Image URL</label>
             <Input name="banner_url" placeholder="https://example.com/banner.jpg" />
           </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">WhatsApp Group Link</label>
+            <Input name="whatsapp_group_link" placeholder="https://chat.whatsapp.com/..." />
+            <p className="text-[10px] text-zinc-500 mt-1 font-mono">Players will be prompted to join this group after registering.</p>
+          </div>
         </div>
 
         <div className="pt-6 border-t border-zinc-900 flex justify-end">

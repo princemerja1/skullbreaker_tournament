@@ -106,6 +106,12 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
             <Input name="banner_url" defaultValue={tournament.banner_url || ""} placeholder="https://example.com/banner.jpg" />
           </div>
 
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">WhatsApp Group Link</label>
+            <Input name="whatsapp_group_link" defaultValue={tournament.whatsapp_group_link || ""} placeholder="https://chat.whatsapp.com/..." />
+            <p className="text-[10px] text-zinc-500 mt-1 font-mono">Players will be prompted to join this group after registering.</p>
+          </div>
+
           <div className="pt-4 mt-4 border-t border-zinc-800">
             <h3 className="text-xl font-bold uppercase text-brand mb-4">Point System Configuration</h3>
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Custom Point Rules (JSON)</label>

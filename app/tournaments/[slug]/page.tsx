@@ -58,6 +58,24 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
   const slotsLeft = Math.max(0, tournament.max_teams - registered);
   const isOpen = tournament.status === 'registration' && registered < tournament.max_teams;
 
+  // Check if current user is already registered
+  const { data: { user } } = await supabase.auth.getUser();
+  let userRegistration = null;
+  
+  if (user) {
+    const { data } = await supabase
+      .from("tournament_teams")
+      .select("payment_status")
+      .eq("tournament_id", tournament.id)
+      .eq("user_id", user.id)
+      .not("payment_status", "eq", "rejected")
+      .maybeSingle();
+      
+    if (data) {
+      userRegistration = data;
+    }
+  }
+
   // Calculate Winners if Completed
   let winners: any[] = [];
   if (tournament.status === 'completed') {
@@ -321,7 +339,23 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                 />
               </div>
 
-              {isOpen ? (
+              {userRegistration ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-brand font-bold uppercase tracking-widest text-center mb-2">
+                    Already Registered
+                  </p>
+                  <Button disabled className="w-full h-14 bg-zinc-800 text-brand font-bold text-lg uppercase tracking-wider rounded-none border border-brand/50">
+                    Status: {userRegistration.payment_status}
+                  </Button>
+                  {userRegistration.payment_status === 'verified' && tournament.whatsapp_group_link && (
+                    <a href={tournament.whatsapp_group_link} target="_blank" rel="noopener noreferrer" className="block w-full mt-2">
+                      <Button className="w-full bg-[#25D366] hover:bg-[#1DA851] text-black font-bold uppercase tracking-wider gap-2">
+                        Join WhatsApp Group
+                      </Button>
+                    </a>
+                  )}
+                </div>
+              ) : isOpen ? (
                 <div className="space-y-4">
                   <p className="text-sm text-green-500 font-bold uppercase tracking-widest text-center mb-2">
                     {slotsLeft} Slots Remaining

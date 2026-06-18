@@ -170,6 +170,7 @@ export function RegistrationForm({
         registration_id: registerJson.registrationId,
         team_name: registerJson.teamName,
         status: "pending",
+        tournament_id: tournamentId,
       });
       router.push(`/success?${params.toString()}`);
     } catch {
