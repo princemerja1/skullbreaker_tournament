@@ -348,11 +348,16 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                     Status: {userRegistration.payment_status}
                   </Button>
                   {userRegistration.payment_status === 'verified' && tournament.whatsapp_group_link && (
-                    <a href={tournament.whatsapp_group_link} target="_blank" rel="noopener noreferrer" className="block w-full mt-2">
-                      <Button className="w-full bg-[#25D366] hover:bg-[#1DA851] text-black font-bold uppercase tracking-wider gap-2">
-                        Join WhatsApp Group
-                      </Button>
-                    </a>
+                    <div className="mt-4 border border-[#25D366]/30 bg-[#25D366]/10 p-4 rounded-lg">
+                      <p className="text-xs text-zinc-300 font-sans text-center mb-3">
+                        All tournament related information will be provided in the WhatsApp group.
+                      </p>
+                      <a href={tournament.whatsapp_group_link} target="_blank" rel="noopener noreferrer" className="block w-full">
+                        <Button className="w-full bg-[#25D366] hover:bg-[#1DA851] text-black font-bold uppercase tracking-wider gap-2">
+                          Join WhatsApp Group
+                        </Button>
+                      </a>
+                    </div>
                   )}
                 </div>
               ) : isOpen ? (

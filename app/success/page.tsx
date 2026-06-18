@@ -79,7 +79,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
             <div className="mt-6 rounded-xl border border-[#25D366]/30 bg-[#25D366]/10 p-5 text-center shadow-[0_0_15px_rgba(37,211,102,0.1)]">
               <h3 className="text-lg font-bold text-white mb-2 uppercase tracking-wider">Join Official WhatsApp Group</h3>
               <p className="text-sm text-zinc-300 mb-4 font-sans">
-                Get all tournament updates, schedules, and ID/Pass directly from the admins.
+                All tournament related information (updates, schedules, ID/Pass) will be provided in the WhatsApp group. Please join immediately.
               </p>
               <a href={whatsappGroupLink} target="_blank" rel="noopener noreferrer">
                 <Button className="w-full bg-[#25D366] hover:bg-[#1DA851] text-black font-bold uppercase tracking-wider gap-2">
