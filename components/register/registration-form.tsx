@@ -125,8 +125,8 @@ export function RegistrationForm({
       setSubmitError("Screenshot must be PNG, JPG or WEBP format");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setSubmitError("Screenshot must be under 5 MB");
+    if (file.size > 10 * 1024 * 1024) {
+      setSubmitError("Screenshot must be under 10 MB");
       return;
     }
     setScreenshotFile(file);
@@ -336,7 +336,7 @@ export function RegistrationForm({
 
             <div>
               <Label htmlFor="screenshot">
-                Upload Transaction Screenshot * (PNG, JPG, or WEBP; max 5 MB)
+                Upload Transaction Screenshot * (PNG, JPG, or WEBP; max 10 MB)
               </Label>
               <div className="mt-2 flex items-center gap-4">
                 {screenshotPreview && (
