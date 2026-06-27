@@ -25,6 +25,7 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const logo = formData.get("logo");
+    const existingLogoUrl = formData.get("existing_logo_url");
     const dataRaw = formData.get("data");
     const userId = formData.get("user_id");
     const tournamentId = formData.get("tournament_id");
@@ -110,19 +111,25 @@ export async function POST(request: Request) {
       );
     }
 
-    // Process payment screenshot upload
+    // Process payment screenshot upload (optional for free tournaments)
     const screenshot = formData.get("screenshot");
-    if (!screenshot || !(screenshot instanceof File)) {
+    let screenshotUrl: string | null = null;
+    if (screenshot && screenshot instanceof File && screenshot.size > 0) {
+      const screenshotResult = await uploadPaymentScreenshot(screenshot, "payment-screenshots");
+      if ("error" in screenshotResult) {
+        return NextResponse.json({ error: screenshotResult.error }, { status: 400 });
+      }
+      screenshotUrl = screenshotResult.url;
+    } else if (tournament.entry_fee > 0) {
       return NextResponse.json({ error: "Transaction screenshot is required" }, { status: 400 });
-    }
-    const screenshotResult = await uploadPaymentScreenshot(screenshot, "payment-screenshots");
-    if ("error" in screenshotResult) {
-      return NextResponse.json({ error: screenshotResult.error }, { status: 400 });
     }
 
     let logoResult;
     if (logo instanceof File) {
       logoResult = await uploadTeamLogo(logo, "teams");
+    } else if (typeof existingLogoUrl === "string" && existingLogoUrl.startsWith("http")) {
+      // Reuse logo from a previous tournament registration
+      logoResult = { url: existingLogoUrl };
     } else {
       logoResult = await createInitialsLogoAndUpload(data.team_name, "teams");
     }
@@ -158,7 +165,7 @@ export async function POST(request: Request) {
         whatsapp: formatIndianPhone(data.whatsapp),
         payment_status: "pending",
         transaction_id: null,
-        payment_screenshot_url: screenshotResult.url,
+        payment_screenshot_url: screenshotUrl,
       })
       .select("id")
       .single();
@@ -196,10 +203,10 @@ export async function POST(request: Request) {
       registrationId: tempRegistrationId,
       teamName: data.team_name.trim(),
     });
-  } catch (err) {
-    console.error("register error:", err);
+  } catch (err: any) {
+    console.error("register error:", err?.message || err, err?.stack);
     return NextResponse.json(
-      { error: "Failed to process registration" },
+      { error: err?.message || "Failed to process registration" },
       { status: 500 },
     );
   }

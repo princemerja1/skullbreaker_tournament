@@ -24,12 +24,22 @@ import { formatCurrency } from "@/lib/utils";
 
 
 
+interface PreviousRegistration {
+  team_name: string;
+  captain_name: string;
+  whatsapp: string;
+  logo_url: string | null;
+  players: { player_name: string }[];
+  substitute_name: string;
+}
+
 interface RegistrationFormProps {
   tournamentId: string;
   entryFee: number;
   tournamentName: string;
   slotsAvailable: boolean;
   userId: string;
+  previousRegistration?: PreviousRegistration | null;
 }
 
 async function convertImageToPngWithWhiteBackground(file: File): Promise<File> {
@@ -58,10 +68,12 @@ export function RegistrationForm({
   tournamentName,
   slotsAvailable,
   userId,
+  previousRegistration,
 }: RegistrationFormProps) {
   const router = useRouter();
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(previousRegistration?.logo_url || null);
+  const [existingLogoUrl, setExistingLogoUrl] = useState<string | null>(previousRegistration?.logo_url || null);
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -77,13 +89,21 @@ export function RegistrationForm({
     resolver: zodResolver(registrationFormSchema),
     defaultValues: {
       accepted_rules: false as unknown as true,
-      players: [
-        { player_name: "" },
-        { player_name: "" },
-        { player_name: "" },
-        { player_name: "" },
-      ],
-      substitute_name: "",
+      team_name: previousRegistration?.team_name || "",
+      captain_name: previousRegistration?.captain_name || "",
+      whatsapp: previousRegistration?.whatsapp || "",
+      players: previousRegistration?.players?.length
+        ? [
+            ...previousRegistration.players.slice(0, 4),
+            ...Array.from({ length: Math.max(0, 4 - previousRegistration.players.length) }, () => ({ player_name: "" })),
+          ]
+        : [
+            { player_name: "" },
+            { player_name: "" },
+            { player_name: "" },
+            { player_name: "" },
+          ],
+      substitute_name: previousRegistration?.substitute_name || "",
     },
   });
 
@@ -110,6 +130,7 @@ export function RegistrationForm({
       }
       setLogoFile(converted);
       setLogoPreview(URL.createObjectURL(converted));
+      setExistingLogoUrl(null); // user chose a new logo, discard existing
       setSubmitError(null);
     } catch (error) {
       console.error("Logo conversion failed", error);
@@ -139,7 +160,7 @@ export function RegistrationForm({
       setSubmitError("All team slots are filled. Registration is closed.");
       return;
     }
-    if (!screenshotFile) {
+    if (entryFee > 0 && !screenshotFile) {
       setSubmitError("Transaction screenshot is required");
       return;
     }
@@ -149,7 +170,8 @@ export function RegistrationForm({
     try {
       const formData = new FormData();
       if (logoFile) formData.append("logo", logoFile);
-      formData.append("screenshot", screenshotFile);
+      else if (existingLogoUrl) formData.append("existing_logo_url", existingLogoUrl);
+      if (screenshotFile) formData.append("screenshot", screenshotFile);
       formData.append("data", JSON.stringify(data));
       formData.append("user_id", userId);
       formData.append("tournament_id", tournamentId);
@@ -181,6 +203,12 @@ export function RegistrationForm({
 
   return (
     <>
+      {previousRegistration && (
+        <div className="rounded-lg border border-brand/30 bg-brand/5 px-4 py-3 text-sm text-zinc-300 mb-4">
+          <p className="font-bold text-brand text-xs uppercase tracking-widest mb-1">Previous details loaded</p>
+          <p className="text-zinc-400 text-xs">We&apos;ve pre-filled your form with details from your last tournament registration. You can edit any field before submitting.</p>
+        </div>
+      )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         <Card>
           <CardHeader>
@@ -312,6 +340,7 @@ export function RegistrationForm({
           </CardContent>
         </Card>
 
+        {entryFee > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Payment details</CardTitle>
@@ -362,6 +391,7 @@ export function RegistrationForm({
             </div>
           </CardContent>
         </Card>
+        )}
 
         {submitError && (
           <div className="rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-300">
@@ -424,8 +454,10 @@ export function RegistrationForm({
               <Loader2 className="h-4 w-4 animate-spin" />
               Processing…
             </>
-          ) : (
+          ) : entryFee > 0 ? (
             `Pay ${formatCurrency(entryFee)} & Register`
+          ) : (
+            "Register"
           )}
         </Button>
       </form>

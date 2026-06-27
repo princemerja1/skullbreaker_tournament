@@ -10,6 +10,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [hasTeam, setHasTeam] = useState(false);
+  const [previousRegistration, setPreviousRegistration] = useState<any>(null);
   const supabase = createBrowserClient();
 
   useEffect(() => {
@@ -44,6 +45,34 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
     
     if (data) {
       setHasTeam(true);
+    } else {
+      // Fetch most recent registration from ANY other tournament to pre-fill
+      const { data: prevTeam } = await supabase
+        .from("tournament_teams")
+        .select("id, team_name, captain_name, whatsapp, logo_url")
+        .eq("user_id", userId)
+        .neq("tournament_id", tournamentId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (prevTeam) {
+        // Fetch players for this previous team
+        const { data: prevPlayers } = await supabase
+          .from("tournament_players")
+          .select("in_game_name, is_substitute")
+          .eq("tournament_team_id", prevTeam.id)
+          .order("is_substitute", { ascending: true });
+
+        setPreviousRegistration({
+          team_name: prevTeam.team_name,
+          captain_name: prevTeam.captain_name,
+          whatsapp: prevTeam.whatsapp,
+          logo_url: prevTeam.logo_url,
+          players: (prevPlayers || []).filter(p => !p.is_substitute).map(p => ({ player_name: p.in_game_name })),
+          substitute_name: (prevPlayers || []).find(p => p.is_substitute)?.in_game_name || "",
+        });
+      }
     }
     setLoading(false);
   }
@@ -100,7 +129,8 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         entryFee={entryFee} 
         tournamentName={tournamentName} 
         slotsAvailable={slotsAvailable}
-        userId={session.user.id} 
+        userId={session.user.id}
+        previousRegistration={previousRegistration}
       />
     </div>
   );
