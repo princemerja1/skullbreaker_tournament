@@ -1,0 +1,44 @@
+import { createServiceClient } from "@/lib/supabase/server";
+import { VerifyDashboard } from "./verify-dashboard";
+
+export default async function AdminVerifyPage() {
+  const supabase = createServiceClient();
+
+  const [{ data: tournaments }, { data: teams }, { data: players }] = await Promise.all([
+    supabase
+      .from("tournaments")
+      .select("id, name, game, slug")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("tournament_teams")
+      .select("id, team_name, captain_name, whatsapp, payment_status, payment_screenshot_url, registration_id, room_slot, logo_url, created_at, tournament_id")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("tournament_players")
+      .select("id, tournament_team_id, in_game_name, in_game_id, is_substitute"),
+  ]);
+
+  // Attach tournament info to each team
+  const tournamentMap = new Map((tournaments || []).map(t => [t.id, t]));
+  const teamsWithTournament = (teams || []).map(team => ({
+    ...team,
+    tournament: tournamentMap.get(team.tournament_id) || null,
+  }));
+
+  // Group players by team
+  const playersByTeam: Record<string, NonNullable<typeof players>> = {};
+  for (const p of players || []) {
+    if (!playersByTeam[p.tournament_team_id]) playersByTeam[p.tournament_team_id] = [];
+    playersByTeam[p.tournament_team_id]!.push(p);
+  }
+
+  return (
+    <div className="p-6 md:p-10">
+      <VerifyDashboard
+        tournaments={tournaments || []}
+        teams={teamsWithTournament}
+        playersByTeam={playersByTeam}
+      />
+    </div>
+  );
+}
