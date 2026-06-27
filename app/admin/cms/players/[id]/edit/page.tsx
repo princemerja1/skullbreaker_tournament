@@ -18,7 +18,7 @@ export default async function EditPlayerPage({ params }: { params: Promise<{ id:
   if (!player) return notFound();
 
   return (
-    <div className="p-6 md:p-10 max-w-2xl mx-auto">
+    <div className="p-6 md:p-10 w-full">
       <div className="mb-8">
         <Link href="/admin/cms" className="inline-flex items-center text-sm text-zinc-500 hover:text-brand transition-colors mb-4 font-bold uppercase tracking-widest">
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to CMS

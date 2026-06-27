@@ -1,6 +1,23 @@
 "use server";
 
+import fs from "fs";
+import path from "path";
 import { createServiceClient } from "@/lib/supabase/server";
+
+function getTeamLogoUrl(teamId: string, dbLogoUrl: string | null) {
+  const dirPath = path.join(process.cwd(), "public", "logos", "teams");
+  const extensions = ["png", "jpg", "jpeg", "webp", "svg", "gif"];
+  
+  if (fs.existsSync(dirPath)) {
+    for (const ext of extensions) {
+      const localPath = path.join(dirPath, `${teamId}.${ext}`);
+      if (fs.existsSync(localPath)) {
+        return `/logos/teams/${teamId}.${ext}`;
+      }
+    }
+  }
+  return dbLogoUrl;
+}
 
 export async function fetchOverlayData(slug: string, roundName?: string) {
   const supabase = createServiceClient();
@@ -68,9 +85,14 @@ export async function fetchOverlayData(slug: string, roundName?: string) {
     playerResults = individualResults || [];
   }
 
+  const mappedTeams = teams?.map(t => ({
+    ...t,
+    logo_url: getTeamLogoUrl(t.id, t.logo_url)
+  })) || [];
+
   return {
     tournament,
-    teams: teams || [],
+    teams: mappedTeams,
     matches: matches || [],
     players: mappedPlayers,
     matchResults,
@@ -95,4 +117,98 @@ export async function setOverlayRound(slug: string, round: string) {
     const updatedPointSystem = { ...(t.point_system || {}), overlay_round: round };
     await supabase.from("tournaments").update({ point_system: updatedPointSystem }).eq("id", t.id);
   }
+}
+
+export async function updateTournamentPointSystem(slug: string, pointSystem: any) {
+  const supabase = createServiceClient();
+  const { data: t } = await supabase.from("tournaments").select("id").eq("slug", slug).single();
+  if (t) {
+    await supabase.from("tournaments").update({ point_system: pointSystem }).eq("id", t.id);
+  }
+}
+
+export async function downloadTournamentLogos(tournamentId: string) {
+  const supabase = createServiceClient();
+  
+  // Fetch all verified teams for this tournament
+  const { data: teams, error } = await supabase
+    .from("tournament_teams")
+    .select("id, team_name, logo_url")
+    .eq("tournament_id", tournamentId)
+    .eq("payment_status", "verified");
+
+  if (error || !teams) {
+    return { error: error?.message || "No teams found" };
+  }
+
+  const dirPath = path.join(process.cwd(), "public", "logos", "teams");
+  if (!fs.existsSync(dirPath)) {
+    fs.mkdirSync(dirPath, { recursive: true });
+  }
+
+  const results = [];
+  for (const team of teams) {
+    if (!team.logo_url) continue;
+    try {
+      const response = await fetch(team.logo_url);
+      if (!response.ok) {
+        results.push({ teamId: team.id, status: "failed", reason: `HTTP error ${response.status}` });
+        continue;
+      }
+      
+      const contentType = response.headers.get("content-type") || "";
+      let ext = "png"; // default
+      if (contentType.includes("jpeg") || contentType.includes("jpg")) ext = "jpg";
+      else if (contentType.includes("svg")) ext = "svg";
+      else if (contentType.includes("webp")) ext = "webp";
+      else if (contentType.includes("gif")) ext = "gif";
+      else {
+        // try to get from url extension
+        const urlParts = team.logo_url.split('.');
+        const lastPart = urlParts[urlParts.length - 1]?.split('?')[0]?.split('#')[0];
+        if (lastPart && lastPart.length <= 4) {
+          ext = lastPart.toLowerCase();
+        }
+      }
+
+      const fileName = `${team.id}.${ext}`;
+      const filePath = path.join(dirPath, fileName);
+      
+      // Remove any existing logo files for this team with other extensions first
+      const extensions = ["png", "jpg", "jpeg", "webp", "svg", "gif"];
+      for (const e of extensions) {
+        const oldPath = path.join(dirPath, `${team.id}.${e}`);
+        if (fs.existsSync(oldPath)) {
+          fs.unlinkSync(oldPath);
+        }
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      await fs.promises.writeFile(filePath, buffer);
+      
+      results.push({ teamId: team.id, status: "success" });
+    } catch (err: any) {
+      results.push({ teamId: team.id, status: "failed", reason: err.message });
+    }
+  }
+
+  // Force sync OBS overlays since logos changed!
+  const { data: tournament } = await supabase.from("tournaments").select("slug").eq("id", tournamentId).single();
+  if (tournament) {
+    const channel = supabase.channel('overlay-updates');
+    await channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { slug: tournament.slug }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+  }
+
+  return { success: true, results };
 }

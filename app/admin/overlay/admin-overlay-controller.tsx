@@ -1,0 +1,676 @@
+"use client";
+
+import { useState, useEffect, useTransition } from "react";
+import { 
+  Tv, 
+  Copy, 
+  Check, 
+  ExternalLink, 
+  Radio, 
+  RefreshCw, 
+  Trophy, 
+  Flame, 
+  Layers, 
+  Clock, 
+  Sliders, 
+  ChevronRight,
+  ShieldAlert,
+  Play,
+  Download,
+  Image,
+  Users
+} from "lucide-react";
+import { setOverlayRound, downloadTournamentLogos, updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
+import { createBrowserClient } from "@/lib/supabase/client";
+
+interface Player {
+  id: string;
+  player_name: string;
+  is_substitute: boolean;
+}
+
+interface Team {
+  id: string;
+  team_name: string;
+  logo_url: string;
+  payment_status: string;
+  tournament_players?: Player[];
+}
+
+interface Tournament {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  game: string;
+  point_system: any;
+  tournament_teams?: Team[];
+  tournament_matches?: Array<{ id: string; round_name: string; map_name: string }>;
+}
+
+export function AdminOverlayController({ initialTournaments }: { initialTournaments: Tournament[] }) {
+  const [tournaments, setTournaments] = useState<Tournament[]>(initialTournaments);
+  const [selectedId, setSelectedId] = useState<string>(
+    initialTournaments.length > 0 ? initialTournaments[0].id : ""
+  );
+  
+  const [bgStyle, setBgStyle] = useState<string>("transparent");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [isDownloadingLogos, setIsDownloadingLogos] = useState<boolean>(false);
+  const [logoDownloadStatus, setLogoDownloadStatus] = useState<string | null>(null);
+  const [origin, setOrigin] = useState<string>("");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const selectedTournament = tournaments.find(t => t.id === selectedId);
+
+  // Auto fallback to "Overall" if no round is set
+  const currentRound = selectedTournament?.point_system?.overlay_round || "Overall";
+
+  const handleRoundChange = (newRound: string) => {
+    if (!selectedTournament) return;
+
+    // 1. Broadcast immediately from the client side for reliable instant OBS updates
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'change_round',
+          payload: { slug: selectedTournament.slug, round: newRound }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+
+    // 2. Persist in DB and update client state
+    startTransition(async () => {
+      await setOverlayRound(selectedTournament.slug, newRound);
+      
+      // Update local state to reflect DB write
+      setTournaments(prev => prev.map(t => {
+        if (t.id === selectedTournament.id) {
+          return {
+            ...t,
+            point_system: {
+              ...(t.point_system || {}),
+              overlay_round: newRound
+            }
+          };
+        }
+        return t;
+      }));
+    });
+  };
+
+  const handleForceSync = () => {
+    if (!selectedTournament) return;
+    setIsSyncing(true);
+
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { slug: selectedTournament.slug }
+        }).then(() => {
+          setTimeout(() => {
+            supabase.removeChannel(channel);
+            setIsSyncing(false);
+          }, 1000);
+        });
+      } else if (status === 'CHANNEL_ERROR' || status === 'CLOSED') {
+        setIsSyncing(false);
+      }
+    });
+  };
+
+  const handleDownloadLogos = async () => {
+    if (!selectedTournament) return;
+    setIsDownloadingLogos(true);
+    setLogoDownloadStatus("Downloading verified team logos...");
+    
+    try {
+      const res = await downloadTournamentLogos(selectedTournament.id);
+      if (res.error) {
+        setLogoDownloadStatus(`Error: ${res.error}`);
+      } else {
+        const successes = res.results?.filter((r: any) => r.status === "success").length || 0;
+        const total = res.results?.length || 0;
+        setLogoDownloadStatus(`Successfully downloaded ${successes}/${total} logos! OBS synced.`);
+      }
+    } catch (err: any) {
+      setLogoDownloadStatus(`Error: ${err.message}`);
+    } finally {
+      setIsDownloadingLogos(false);
+      setTimeout(() => setLogoDownloadStatus(null), 5000);
+    }
+  };
+
+  const copyToClipboard = (id: string, text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
+  };
+
+  const togglePlayerAlive = (playerId: string, makeAlive: boolean) => {
+    if (!selectedTournament) return;
+    
+    const currentAlive = selectedTournament.point_system?.alive_players || {};
+    const updatedAlive = { ...currentAlive, [playerId]: makeAlive };
+    const updatedPointSystem = { 
+      ...(selectedTournament.point_system || {}), 
+      alive_players: updatedAlive 
+    };
+
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return { ...t, point_system: updatedPointSystem };
+      }
+      return t;
+    }));
+
+    // Broadcast update_data so overlays reload players list and alive status
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { slug: selectedTournament.slug }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+
+    startTransition(async () => {
+      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
+    });
+  };
+
+  const toggleTeamAlive = (teamId: string, makeAlive: boolean) => {
+    if (!selectedTournament) return;
+    const team = selectedTournament.tournament_teams?.find(t => t.id === teamId);
+    if (!team || !team.tournament_players) return;
+
+    const currentAlive = selectedTournament.point_system?.alive_players || {};
+    const updatedAlive = { ...currentAlive };
+    
+    team.tournament_players.forEach(p => {
+      updatedAlive[p.id] = makeAlive;
+    });
+
+    const updatedPointSystem = { 
+      ...(selectedTournament.point_system || {}), 
+      alive_players: updatedAlive 
+    };
+
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return { ...t, point_system: updatedPointSystem };
+      }
+      return t;
+    }));
+
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { slug: selectedTournament.slug }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+
+    startTransition(async () => {
+      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
+    });
+  };
+
+  if (tournaments.length === 0) {
+    return (
+      <div className="glass-card py-24 text-center border border-zinc-800 rounded-xl">
+        <Tv className="h-16 w-16 text-zinc-600 mx-auto mb-4" />
+        <h2 className="text-2xl font-bold uppercase text-white mb-2 tracking-widest">No Tournaments Found</h2>
+        <p className="text-zinc-500 font-sans text-sm">Please create a tournament in order to use OBS Stream Overlays.</p>
+      </div>
+    );
+  }
+
+  // Calculate dynamic heights or settings
+  const verifiedTeams = selectedTournament?.tournament_teams?.filter(t => t.payment_status === "verified") || [];
+  const teamCount = verifiedTeams.length;
+  const inGameHeight = 40 + 32 + (teamCount > 0 ? teamCount * 40 : 16 * 40);
+
+  // Group tournaments into active and completed
+  const activeTournaments = tournaments.filter(t => t.status !== "completed");
+  const completedTournaments = tournaments.filter(t => t.status === "completed");
+
+  // Overlay lists details
+  const getOverlays = (slug: string) => [
+    {
+      id: "leaderboard",
+      name: "Leaderboard Standings",
+      description: "Displays the standings (Overall or Round-specific) with match details and points breakdown.",
+      url: `${origin}/overlay/${slug}?type=leaderboard&bg=${bgStyle}`,
+      dimensions: "2560 x 1600",
+      icon: Trophy
+    },
+    {
+      id: "top-fraggers",
+      name: "Top Fraggers",
+      description: "Highlights individual players with the highest kill counts across matches.",
+      url: `${origin}/overlay/${slug}?type=top-fraggers&bg=${bgStyle}`,
+      dimensions: "2560 x 1600",
+      icon: Flame
+    },
+    {
+      id: "in-game",
+      name: "In-Game Sidebar",
+      description: "Compact sidebar leaderboard designed to sit on the right side of the screen during live matches.",
+      url: `${origin}/overlay/${slug}?type=in-game&bg=${bgStyle}`,
+      dimensions: `480 x ${inGameHeight}`,
+      icon: Layers
+    },
+    {
+      id: "winners",
+      name: "Winners Podium",
+      description: "A premium 3D podium visual showcase representing the top 3 teams when the tournament ends.",
+      url: `${origin}/overlay/${slug}?type=winners&bg=${bgStyle}`,
+      dimensions: "2560 x 1600",
+      icon: Play
+    },
+    {
+      id: "fullscreen",
+      name: "Intermission / Match Setup",
+      description: "Beautiful animated screen to use during break intervals or waiting for teams to join.",
+      url: `${origin}/overlay/${slug}?type=fullscreen&bg=${bgStyle}`,
+      dimensions: "2560 x 1600",
+      icon: Sliders
+    },
+    {
+      id: "countdown",
+      name: "Countdown Timer",
+      description: "Adjustable pre-show timer screen to build anticipation before match-start.",
+      url: `${origin}/overlay/${slug}?type=countdown&minutes=5&bg=${bgStyle}`,
+      dimensions: "2560 x 1600",
+      icon: Clock
+    }
+  ];
+
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+      {/* LEFT SIDEBAR: Tournaments Selector */}
+      <div className="xl:col-span-4 flex flex-col gap-6">
+        <div className="bg-zinc-950/80 border border-zinc-900 rounded-xl p-5">
+          <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-400 mb-4 flex items-center gap-2">
+            <Radio className="h-4 w-4 text-brand animate-pulse" />
+            Select Tournament
+          </h2>
+
+          <div className="space-y-4 max-h-[600px] overflow-y-auto pr-1">
+            {activeTournaments.length > 0 && (
+              <div>
+                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mb-2">Active / Live</p>
+                <div className="space-y-2">
+                  {activeTournaments.map(t => (
+                    <button
+                      key={t.id}
+                      onClick={() => setSelectedId(t.id)}
+                      className={`w-full text-left p-3 rounded-lg border transition-all flex items-center justify-between ${
+                        selectedId === t.id
+                          ? "bg-zinc-900 border-brand/50 text-white shadow-[0_0_12px_rgba(230,0,40,0.1)]"
+                          : "bg-zinc-900/30 border-zinc-900/60 hover:bg-zinc-900/50 hover:border-zinc-800 text-zinc-400"
+                      }`}
+                    >
+                      <div className="min-w-0 pr-2">
+                        <h4 className="font-bold text-sm truncate uppercase tracking-wider">{t.name}</h4>
+                        <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold">
+                          {t.game} • {t.tournament_teams?.filter(team => team.payment_status === "verified").length || 0} teams
+                        </span>
+                      </div>
+                      <ChevronRight className={`h-4 w-4 shrink-0 transition-transform ${selectedId === t.id ? "text-brand transform translate-x-1" : "text-zinc-600"}`} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {completedTournaments.length > 0 && (
+              <div className="mt-6">
+                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mb-2">Completed</p>
+                <div className="space-y-2">
+                  {completedTournaments.map(t => (
+                    <button
+                      key={t.id}
+                      onClick={() => setSelectedId(t.id)}
+                      className={`w-full text-left p-3 rounded-lg border transition-all flex items-center justify-between ${
+                        selectedId === t.id
+                          ? "bg-zinc-900 border-brand/50 text-white"
+                          : "bg-zinc-900/30 border-zinc-900/60 hover:bg-zinc-900/50 hover:border-zinc-800 text-zinc-500"
+                      }`}
+                    >
+                      <div className="min-w-0 pr-2">
+                        <h4 className="font-bold text-sm truncate uppercase tracking-wider">{t.name}</h4>
+                        <span className="text-[10px] text-zinc-600 uppercase tracking-widest font-semibold">
+                          Completed
+                        </span>
+                      </div>
+                      <ChevronRight className={`h-4 w-4 shrink-0 transition-transform ${selectedId === t.id ? "text-brand" : "text-zinc-700"}`} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT CONTENT: Control panel for selected tournament */}
+      <div className="xl:col-span-8 flex flex-col gap-6">
+        {selectedTournament ? (
+          <>
+            {/* Live Controller Dashboard Status */}
+            <div className="glass-card p-6 border border-zinc-800 rounded-xl">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b border-zinc-900 pb-5">
+                <div>
+                  <span className="text-xs text-brand font-bold uppercase tracking-widest">{selectedTournament.game} Operations</span>
+                  <h2 className="text-2xl font-bold uppercase text-white tracking-wide mt-1">{selectedTournament.name}</h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-red-950/40 border border-red-900/50 text-red-500 rounded-lg text-xs font-mono font-bold tracking-wider uppercase animate-pulse">
+                    <span className="h-2 w-2 bg-red-500 rounded-full"></span>
+                    OBS BROADCAST LIVE
+                  </div>
+
+                  <button
+                    onClick={handleDownloadLogos}
+                    disabled={isDownloadingLogos}
+                    className="flex items-center gap-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-white rounded-lg text-xs font-bold uppercase tracking-widest transition-all disabled:opacity-50"
+                  >
+                    <Download className={`h-3.5 w-3.5 ${isDownloadingLogos ? "animate-bounce text-brand" : ""}`} />
+                    {isDownloadingLogos ? "Downloading..." : "Fetch Team Logos"}
+                  </button>
+
+                  <button
+                    onClick={handleForceSync}
+                    disabled={isSyncing}
+                    className="flex items-center gap-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-white rounded-lg text-xs font-bold uppercase tracking-widest transition-all disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin text-brand" : ""}`} />
+                    {isSyncing ? "Syncing..." : "Force Sync OBS"}
+                  </button>
+                </div>
+              </div>
+
+              {logoDownloadStatus && (
+                <div className="mb-6 p-4 bg-brand/10 border border-brand/20 text-brand rounded-lg text-xs font-mono flex items-center gap-2">
+                  <span className="h-2 w-2 bg-brand rounded-full animate-ping"></span>
+                  {logoDownloadStatus}
+                </div>
+              )}
+
+              {/* Status and Active Round display */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div className="bg-zinc-950 p-4 border border-zinc-900 rounded-lg flex flex-col">
+                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold font-sans">Active Broadcast Round</span>
+                  <span className="text-xl font-bold text-white uppercase tracking-wider mt-2 font-heading">
+                    {currentRound === "Overall" ? "Overall Standings" : currentRound}
+                  </span>
+                </div>
+
+                <div className="bg-zinc-950 p-4 border border-zinc-900 rounded-lg flex flex-col">
+                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold font-sans">Total Matches</span>
+                  <span className="text-xl font-bold text-zinc-300 uppercase tracking-wider mt-2 font-heading">
+                    {selectedTournament.tournament_matches?.length || 0} Rounds
+                  </span>
+                </div>
+
+                <div className="bg-zinc-950 p-4 border border-zinc-900 rounded-lg flex flex-col">
+                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold font-sans">Teams Registered</span>
+                  <span className="text-xl font-bold text-zinc-300 uppercase tracking-wider mt-2 font-heading">
+                    {teamCount} Teams
+                  </span>
+                </div>
+              </div>
+
+              {/* Broadcast Round Selector Badge Group */}
+              <div className="mb-2">
+                <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-3 block">
+                  Select Active Broadcast Round (Click to change OBS overlays instantly)
+                </label>
+
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    onClick={() => handleRoundChange("Overall")}
+                    className={`px-4 py-2.5 rounded-lg border text-xs font-bold uppercase tracking-wider transition-all ${
+                      currentRound === "Overall"
+                        ? "bg-brand/10 border-brand text-brand glow-brand font-extrabold"
+                        : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
+                    }`}
+                  >
+                    Overall Standings
+                  </button>
+
+                  {selectedTournament.tournament_matches && selectedTournament.tournament_matches.map((m) => (
+                    <button
+                      key={m.id}
+                      onClick={() => handleRoundChange(m.round_name)}
+                      className={`px-4 py-2.5 rounded-lg border text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+                        currentRound === m.round_name
+                          ? "bg-brand/10 border-brand text-brand glow-brand font-extrabold"
+                          : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
+                      }`}
+                    >
+                      <span>{m.round_name}</span>
+                      <span className="text-[9px] text-zinc-500 font-mono font-normal">({m.map_name})</span>
+                    </button>
+                  ))}
+                </div>
+
+                {isPending && (
+                  <p className="text-[10px] text-brand/80 mt-2 animate-pulse uppercase tracking-wider font-bold">
+                    Saving state to database...
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Customizer Panel */}
+            <div className="glass-card p-6 border border-zinc-800 rounded-xl">
+              {/* Background style customizer */}
+              <div>
+                <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-3 block">
+                  OBS Overlay Background Style
+                </label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {[
+                    { id: "transparent", label: "Transparent", desc: "For OBS overlap overlays" },
+                    { id: "blurred", label: "Glassmorphism", desc: "Texturized backdrop" },
+                    { id: "animated", label: "Animated Orbs", desc: "Full-page ambient background" }
+                  ].map((style) => (
+                    <button
+                      key={style.id}
+                      onClick={() => setBgStyle(style.id)}
+                      className={`p-3 rounded-lg border text-left flex flex-col justify-between transition-all ${
+                        bgStyle === style.id
+                          ? "bg-zinc-900 border-brand text-white"
+                          : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800"
+                      }`}
+                    >
+                      <span className="text-xs font-bold uppercase tracking-wider block">{style.label}</span>
+                      <span className="text-[9px] text-zinc-500 mt-1 block leading-tight">{style.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Live Player Status Control */}
+            <div className="glass-card p-6 border border-zinc-800 rounded-xl">
+              <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-400 mb-4 flex items-center gap-2">
+                <Users className="h-4 w-4 text-brand" />
+                Live Player Status Control (In-Game Sidebar indicators)
+              </h2>
+
+              <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
+                {verifiedTeams.length > 0 ? (
+                  verifiedTeams.map((team) => {
+                    const teamPlayers = team.tournament_players || [];
+                    const allAlive = teamPlayers.every(p => selectedTournament.point_system?.alive_players?.[p.id] !== false);
+                    const allDead = teamPlayers.every(p => selectedTournament.point_system?.alive_players?.[p.id] === false);
+
+                    return (
+                      <div key={team.id} className="p-3 bg-zinc-950/60 border border-zinc-900 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          {team.logo_url ? (
+                            <img src={team.logo_url} className="w-6 h-6 object-contain" />
+                          ) : (
+                            <div className="w-6 h-6 rounded bg-white/10 flex items-center justify-center font-bold text-[10px] text-white">
+                              {team.team_name.substring(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <span className="font-bold text-sm text-white uppercase truncate max-w-[150px]">{team.team_name}</span>
+                        </div>
+
+                        {/* Player Buttons */}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {teamPlayers.length > 0 ? (
+                            teamPlayers.map((player) => {
+                              const isAlive = selectedTournament.point_system?.alive_players?.[player.id] !== false;
+                              return (
+                                <button
+                                  key={player.id}
+                                  onClick={() => togglePlayerAlive(player.id, !isAlive)}
+                                  className={`px-3 py-1.5 rounded text-[11px] font-bold uppercase tracking-wider transition-all border ${
+                                    isAlive
+                                      ? "bg-green-950/40 border-green-500/30 text-green-400 hover:bg-green-900/20"
+                                      : "bg-zinc-900 border-zinc-800 text-zinc-600 line-through hover:bg-zinc-800"
+                                  }`}
+                                  title={isAlive ? "Click to Eliminate" : "Click to Revive"}
+                                >
+                                  {player.player_name}
+                                </button>
+                              );
+                            })
+                          ) : (
+                            <span className="text-[10px] text-zinc-600 italic">No players registered</span>
+                          )}
+                        </div>
+
+                        {/* Bulk Actions */}
+                        {teamPlayers.length > 0 && (
+                          <div className="flex items-center gap-1.5 border-l border-zinc-900 pl-3">
+                            <button
+                              onClick={() => toggleTeamAlive(team.id, true)}
+                              disabled={allAlive}
+                              className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded disabled:opacity-30 disabled:hover:text-zinc-400 transition-all"
+                            >
+                              Revive
+                            </button>
+                            <button
+                              onClick={() => toggleTeamAlive(team.id, false)}
+                              disabled={allDead}
+                              className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-red-400 rounded disabled:opacity-30 disabled:hover:text-zinc-400 transition-all"
+                            >
+                              Kill
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="text-center py-6 text-xs text-zinc-500">No verified teams in this tournament</p>
+                )}
+              </div>
+            </div>
+
+            {/* OBS SOURCES CARDS */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {getOverlays(selectedTournament.slug).map((ov) => {
+                const OvIcon = ov.icon;
+                return (
+                  <div key={ov.id} className="glass-card p-5 border border-zinc-800 hover:border-zinc-800 rounded-xl flex flex-col justify-between group transition-all">
+                    <div>
+                      <div className="flex justify-between items-start gap-2 mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-brand/10 text-brand rounded-lg">
+                            <OvIcon className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-white text-sm tracking-wide uppercase">{ov.name}</h3>
+                            <span className="text-[9px] text-zinc-500 font-mono uppercase tracking-wider block mt-0.5">
+                              Suggested: {ov.dimensions}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-xs text-zinc-400 font-sans leading-relaxed mb-4">
+                        {ov.description}
+                      </p>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => copyToClipboard(ov.id, ov.url)}
+                        className={`flex-1 flex items-center justify-center gap-2 p-2 rounded text-xs font-bold uppercase tracking-wider border transition-all ${
+                          copiedId === ov.id 
+                            ? "bg-green-500/10 border-green-500 text-green-500" 
+                            : "bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800 hover:border-zinc-700"
+                        }`}
+                      >
+                        {copiedId === ov.id ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" />
+                            Copied URL
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy Link
+                          </>
+                        )}
+                      </button>
+
+                      <a
+                        href={ov.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-2 bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-zinc-700 rounded transition-all flex items-center justify-center"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <div className="glass-card py-24 text-center border border-zinc-800 rounded-xl">
+            <ShieldAlert className="h-16 w-16 text-zinc-600 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold uppercase text-white mb-2 tracking-widest">No Selection</h2>
+            <p className="text-zinc-500 font-sans text-sm">Please select a tournament from the sidebar.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

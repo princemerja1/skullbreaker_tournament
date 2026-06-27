@@ -31,7 +31,7 @@ export default async function SettingsPage() {
   const currentHeroVideo = heroVideoContent?.content || "";
 
   return (
-    <div className="p-6 md:p-10 max-w-5xl mx-auto">
+    <div className="p-6 md:p-10 w-full">
       <div className="mb-10 flex items-center gap-3">
         <Settings2 className="h-8 w-8 text-brand" />
         <div>

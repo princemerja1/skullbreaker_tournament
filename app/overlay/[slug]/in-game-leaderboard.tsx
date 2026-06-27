@@ -8,7 +8,7 @@ import { Flip } from "gsap/Flip";
 gsap.registerPlugin(useGSAP, Flip);
 
 export function InGameLeaderboard({ data, round }: { data: any; round: string }) {
-  const { teams, matches, matchResults } = data;
+  const { teams, matches, matchResults, players, tournament } = data;
   const containerRef = useRef<HTMLDivElement>(null);
 
   const leaderboard = useMemo(() => {
@@ -109,6 +109,7 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
           {renderedLeaderboard.map((team, idx) => {
             const bgClass = 'bg-[#1a1a1a]/80 text-white';
             const numClass = 'text-white';
+            const teamPlayers = players?.filter((p: any) => p.team_id === team.id) || [];
 
             return (
               <div key={team.id} data-flip-id={team.id} className={`flex items-center h-12 px-2 border-b border-black/50 w-full ${bgClass}`}>
@@ -128,6 +129,26 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
                   <span className={`font-oswald text-xl font-medium tracking-wide truncate text-white drop-shadow-md`}>
                     {team.team_name}
                   </span>
+
+                  {/* 4 Player Alive Indicators */}
+                  <div className="ml-auto flex gap-1 pr-2 shrink-0 items-center">
+                    {Array.from({ length: 4 }).map((_, pIdx) => {
+                      const player = teamPlayers[pIdx];
+                      const isAlive = player ? (tournament?.point_system?.alive_players?.[player.id] !== false) : true;
+                      
+                      return (
+                        <div 
+                          key={pIdx} 
+                          className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                            isAlive 
+                              ? "bg-green-500 shadow-[0_0_8px_#22c55e]" 
+                              : "bg-zinc-800 border border-zinc-700/40"
+                          }`}
+                          title={player ? `${player.ign}: ${isAlive ? 'Alive' : 'Dead'}` : 'Player'}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
                 
                 <div className="w-12 text-center font-oswald text-2xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md">

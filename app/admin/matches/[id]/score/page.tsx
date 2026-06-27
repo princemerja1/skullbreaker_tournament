@@ -15,7 +15,7 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
   
   const { data: match } = await supabase
     .from("tournament_matches")
-    .select("id, tournament_id, map_name, round_name, status, tournaments(id, name, point_system)")
+    .select("id, tournament_id, map_name, round_name, status, tournaments(id, name, slug, point_system)")
     .eq("id", resolvedParams.id)
     .single();
 
@@ -50,7 +50,7 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
     .in("tournament_team_id", teams?.map(t => t.id) || []);
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto">
+    <div className="p-6 md:p-10 w-full">
       <div className="mb-8">
         <Link href={`/admin/tournaments/${match.tournament_id}?tab=matches`} className="inline-flex items-center text-sm text-zinc-500 hover:text-brand transition-colors mb-4 font-bold uppercase tracking-widest">
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Matches
@@ -63,6 +63,7 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
         matchId={match.id}
         matchStatus={match.status}
         pointSystem={(match.tournaments as any)?.point_system}
+        tournamentSlug={(match.tournaments as any)?.slug || ""}
         teams={teams || []}
         players={players || []}
         initialTeamResults={teamResults || []}

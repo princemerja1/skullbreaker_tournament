@@ -91,12 +91,45 @@ export async function createTournament(formData: FormData) {
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
 
+  const bgmiPointsDefault = {
+    placement: {
+      "1": 10,
+      "2": 6,
+      "3": 5,
+      "4": 4,
+      "5": 3,
+      "6": 2,
+      "7": 1,
+      "8": 1,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0
+    },
+    kill_points: 1,
+    alive_players: {
+      "51408eed-8131-4377-99d7-a99b99f8f8ab": true,
+      "65a6d34f-d71d-4ee0-a6c3-ff174a6c91bb": true,
+      "7f940da1-8d53-48f8-9079-d059c6ca3799": true,
+      "e400409c-3126-4e46-b002-0b02086fe8e2": true,
+      "fa5784b6-228f-4806-8081-78283a6fb7fc": true
+    },
+    overlay_round: "Round 1"
+  };
+
+  let tournamentFormat = format;
+  let pointSystem = undefined;
+  if (game === "BGMI") {
+    tournamentFormat = "points";
+    pointSystem = bgmiPointsDefault;
+  }
+
   const { data, error } = await supabase
     .from("tournaments")
     .insert([{
       name,
       game,
-      format,
+      format: tournamentFormat,
       slug,
       description,
       entry_fee: entryFee,
@@ -105,7 +138,8 @@ export async function createTournament(formData: FormData) {
       start_date: startDate || null,
       banner_url: bannerUrl || null,
       whatsapp_group_link: whatsappGroupLink || null,
-      status: "upcoming"
+      status: "upcoming",
+      ...(pointSystem ? { point_system: pointSystem } : {})
     }])
     .select()
     .single();

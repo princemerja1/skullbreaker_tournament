@@ -45,7 +45,7 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
   };
 
   return (
-    <div className="p-6 md:p-10 max-w-3xl mx-auto">
+    <div className="p-6 md:p-10 w-full">
       <div className="mb-8">
         <Link href={`/admin/tournaments/${tournament.id}`} className="inline-flex items-center text-sm text-zinc-500 hover:text-brand transition-colors mb-4 font-bold uppercase tracking-widest">
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Dashboard
@@ -152,9 +152,14 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Custom Point Rules (JSON)</label>
             <Textarea 
               name="point_system" 
-              defaultValue={tournament.point_system ? JSON.stringify(tournament.point_system, null, 2) : '{\n  "kill_points": 1,\n  "placement": {\n    "1": 15, "2": 12, "3": 10, "4": 8, "5": 6, "6": 4,\n    "7": 2, "8": 1, "9": 1, "10": 1, "11": 1, "12": 1\n  }\n}'} 
+              defaultValue={tournament.point_system ? JSON.stringify(tournament.point_system, null, 2) : 
+                (tournament.game === "BGMI" ? 
+                  '{\n  "placement": {\n    "1": 10,\n    "2": 6,\n    "3": 5,\n    "4": 4,\n    "5": 3,\n    "6": 2,\n    "7": 1,\n    "8": 1,\n    "9": 0,\n    "10": 0,\n    "11": 0,\n    "12": 0\n  },\n  "kill_points": 1,\n  "alive_players": {\n    "51408eed-8131-4377-99d7-a99b99f8f8ab": true,\n    "65a6d34f-d71d-4ee0-a6c3-ff174a6c91bb": true,\n    "7f940da1-8d53-48f8-9079-d059c6ca3799": true,\n    "e400409c-3126-4e46-b002-0b02086fe8e2": true,\n    "fa5784b6-228f-4806-8081-78283a6fb7fc": true\n  },\n  "overlay_round": "Round 1"\n}' : 
+                  '{\n  "kill_points": 1,\n  "placement": {\n    "1": 15, "2": 12, "3": 10, "4": 8, "5": 6, "6": 4,\n    "7": 2, "8": 1, "9": 1, "10": 1, "11": 1, "12": 1\n  }\n}'
+                )
+              } 
               className="font-mono text-xs text-zinc-300 bg-zinc-950" 
-              rows={8} 
+              rows={12} 
               required 
             />
             <p className="text-[10px] text-zinc-500 mt-1 font-mono">Format: "kill_points" for per-kill score, "placement" maps rank to points.</p>
