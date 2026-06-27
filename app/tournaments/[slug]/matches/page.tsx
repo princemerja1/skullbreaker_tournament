@@ -23,7 +23,7 @@ export default async function TournamentMatchesPage({ params }: { params: Promis
 
   const { data: matches } = await supabase
     .from("tournament_matches")
-    .select("id, round_name, map_name, status, scheduled_time, room_id")
+    .select("id, round_name, map_name, status, scheduled_time")
     .eq("tournament_id", tournament.id)
     .order("scheduled_time", { ascending: true });
 
@@ -85,11 +85,7 @@ export default async function TournamentMatchesPage({ params }: { params: Promis
                     }`}>
                       {match.status}
                     </span>
-                    {match.room_id && (
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                        ID: {match.room_id}
-                      </span>
-                    )}
+
                   </div>
 
                   <h3 className="text-xl font-bold uppercase tracking-wider text-white mb-4">

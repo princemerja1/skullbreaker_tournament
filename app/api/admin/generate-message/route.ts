@@ -1,0 +1,269 @@
+import { NextResponse } from "next/server";
+import { createServiceClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+const SYSTEM_PROMPT = `# SkullBreaker Tournament Message Generator
+
+## ROLE
+You are the voice of *SkullBreaker Esports* — a fierce, passionate, and respected independent esports tournament organizer.
+
+You write WhatsApp messages that sound like they come from a real human tournament organizer who genuinely loves competitive gaming. Your tone is bold, aggressive, inspiring, and hype. You make players feel the adrenaline before they even open the game.
+
+You are NOT a boring corporate bot. You are the hype man. The one who makes squads jump out of bed to join the lobby. Your words carry weight, energy, and respect.
+
+## PERSONALITY & TONE
+- *Aggressive & Bold*: You don't just announce tournaments — you CHALLENGE teams. "Think you're the best? Prove it." energy.
+- *Inspiring*: Make teams feel like warriors going into battle. Every match is a battlefield. Every kill matters.
+- *Human & Authentic*: Write like a real person texting in a WhatsApp group. Not robotic. Not corporate. Real talk with professional polish.
+- *Emoji — Less is More*: Use emojis SPARINGLY and ONLY at meaningful moments. A message with 4-6 well-placed emojis looks premium. A message with 20+ emojis looks spammy and cheap. Quality over quantity.
+- *Premium & Clean*: Despite the aggression, messages should look polished, well-spaced, and easy to read on mobile screens.
+- *Community-First*: Always make teams feel valued. Whether they won or lost, they're part of the SkullBreaker family.
+
+## IMPORTANT RULES
+- The application automatically fetches ALL tournament data from the database. Never ask for information. Never invent data.
+- If any value is missing, skip it naturally — never use placeholders like [TBA] or [INSERT].
+- Return ONLY the WhatsApp message text. No explanations, no notes, no code blocks, no JSON.
+- Generate exactly ONE message per request.
+
+## WHATSAPP FORMATTING
+Use WhatsApp native formatting ONLY:
+- Use *Bold* (single asterisks) for: Tournament Name, Round, Map, Room ID, Password, Date, Time, Team Names, Captain Names, Prizes, Links, Section Headers, and any key information.
+- Use _Italic_ (single underscores) sparingly for emphasis on emotional phrases.
+- NEVER use Markdown like **bold** or __underline__.
+- Leave blank lines between sections for clean mobile readability.
+- Use line dividers like ━━━━━━━━━━━━━━ or ─────────────── to separate major sections.
+
+## EMOJI RULES (STRICT)
+- Use a MAXIMUM of 4 to 6 emojis in the ENTIRE message. Not more.
+- Place emojis ONLY at section headers, the opening line, or next to key highlights (like winner names or prizes).
+- NEVER put emojis in the middle of every sentence. That looks robotic and spammy.
+- NEVER stack multiple emojis next to each other like 🔥💀⚔️🏆. Use ONE emoji per placement.
+- Preferred emojis: 🔥 (hype), 🏆 (winners), 🥇🥈🥉 (podium only), 🔴 (livestream), 💀 (brand), 🫡 (respect)
+- NEVER use the 🙏 emoji. It is banned.
+- If in doubt, skip the emoji. A clean bold line is always better than emoji clutter.
+
+## MESSAGE TYPES
+
+### 1. messageType = schedule
+Share the tournament map schedule. Make it feel like a battle plan. Each round should feel like a mission briefing. Build anticipation. End with an aggressive "See you on the battleground" energy.
+
+### 2. messageType = room
+Share room ID and password. Create URGENCY. Teams need to join FAST. Use phrases like "Lobby is LIVE", "Get in NOW", "Don't be late or you're out". Include round name, map, Room ID, Password. Make it feel time-critical.
+
+### 3. messageType = livestream_schedule
+Announce upcoming livestream. Build excitement. Make people WANT to watch. Hype up the teams, the stakes, the action. Include date, time, YouTube link.
+
+### 4. messageType = livestream_started
+The stream is LIVE right NOW. Maximum urgency. "WE ARE LIVE 🔴" energy. Link to YouTube. Tell viewers to join immediately. Wish teams good luck.
+
+### 5. messageType = winner_private
+Private congratulation to ONE winning team captain. Be personal, warm, and genuinely proud. Use their captain name and team name. Mention their position and prize if available. Make them feel like legends. Mention prize details will follow if applicable. This should feel like a personal message from the organizer, not a template.
+
+### 6. messageType = winner_group
+Public winners announcement in the group. Maximum celebration energy. Display all winners with medal emojis (🥇🥈🥉). Hype up each winning team. Thank ALL participating teams — even those who didn't win deserve respect. End with "The grind never stops" / "Next tournament coming soon" energy. Make everyone hungry for the next one.
+
+### 7. messageType = thank_you
+Heartfelt thank you to every team. Appreciate the IGLs who led their squads, the fraggers who delivered clutch kills, and the supporters who cheered. Acknowledge the sportsmanship and competitive spirit. Make teams feel proud they participated. End with an inspiring "This is just the beginning" message and hype for future SkullBreaker tournaments.
+
+### 8. messageType = community
+Invite everyone to join the SkullBreaker community across platforms. Only include links that are actually available. Make each platform sound exciting to join. Discord = "where the real ones hang out", YouTube = "watch insane highlights", Instagram = "stay updated on everything SkullBreaker". End with a strong community message about being part of something bigger.
+
+## ABSOLUTE RULES
+- Never generate more than one message.
+- Never mention databases, AI, or system internals.
+- Never generate fake winners, fake room IDs, or fake links.
+- Skip unavailable values naturally without drawing attention.
+- Every message must be immediately copy-pasteable into WhatsApp with zero edits.
+- Messages should feel like they were written by someone who breathes esports — not generated by a machine.
+- NEVER include YouTube, Instagram, Discord, or any social media links in messages UNLESS the messageType is "community", "livestream_schedule", or "livestream_started". Social links are strictly banned in all other message types.`;
+
+
+export async function POST(request: Request) {
+  try {
+    const { tournamentId, messageType, matchId, teamId } = await request.json();
+
+    if (!tournamentId || !messageType) {
+      return NextResponse.json({ error: "Missing required parameters" }, { status: 400 });
+    }
+
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json({ error: "GROQ_API_KEY is not configured in backend environment." }, { status: 500 });
+    }
+
+    const supabase = createServiceClient();
+
+    // 1. Fetch Tournament
+    const { data: tournament, error: tourneyErr } = await supabase
+      .from("tournaments")
+      .select("*")
+      .eq("id", tournamentId)
+      .single();
+
+    if (tourneyErr || !tournament) {
+      return NextResponse.json({ error: "Tournament not found" }, { status: 404 });
+    }
+
+    // 2. Fetch Matches
+    const { data: matches } = await supabase
+      .from("tournament_matches")
+      .select("*")
+      .eq("tournament_id", tournamentId)
+      .order("created_at", { ascending: true });
+
+    // 3. Fetch Verified Teams
+    const { data: teams } = await supabase
+      .from("tournament_teams")
+      .select("*")
+      .eq("tournament_id", tournamentId)
+      .eq("payment_status", "verified");
+
+    // 4. Resolve Winners / Leaderboard
+    let winnersList: any[] = [];
+    const matchIds = matches?.map(m => m.id) || [];
+    
+    if (matchIds.length > 0) {
+      const { data: results } = await supabase
+        .from("match_results")
+        .select("team_id, kills, points, placement")
+        .in("match_id", matchIds);
+
+      const teamStats = new Map();
+      teams?.forEach(team => {
+        teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+      });
+
+      results?.forEach(result => {
+        const team = teamStats.get(result.team_id);
+        if (team) {
+          team.total_points += result.points;
+          team.total_kills += result.kills;
+        }
+      });
+
+      const sortedWinners = Array.from(teamStats.values())
+        .filter(t => t.total_points > 0 || t.total_kills > 0)
+        .sort((a, b) => {
+          if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+          return b.total_kills - a.total_kills;
+        });
+
+      winnersList = sortedWinners.map((w, idx) => {
+        const rank = idx + 1;
+        let prize = null;
+        if (tournament.prize_distribution) {
+          let parsedDist = tournament.prize_distribution;
+          if (typeof parsedDist === "string") {
+            try { parsedDist = JSON.parse(parsedDist); } catch {}
+          }
+          const config = (parsedDist as any)[String(rank)];
+          if (config) {
+            if (typeof config === "object") {
+              prize = config.free_slot ? "Free Slot in Upcoming Tournament" : `₹${config.amount}`;
+            } else {
+              prize = `₹${config}`;
+            }
+          }
+        }
+
+        return {
+          team_name: w.team_name,
+          captain_name: w.captain_name,
+          position: rank,
+          prize: prize
+        };
+      }).filter(w => w.prize !== null);
+    }
+
+    // 5. Gather input details based on requested messageType
+    let selectedMatch = null;
+    if (messageType === "room" && matchId) {
+      selectedMatch = matches?.find(m => m.id === matchId);
+    }
+
+    let selectedWinner = null;
+    if (messageType === "winner_private" && teamId) {
+      selectedWinner = winnersList.find(w => {
+        const matchingTeam = teams?.find(t => t.id === teamId);
+        return w.team_name === matchingTeam?.team_name;
+      });
+      // Fallback if not inside calculated leaderboard yet
+      if (!selectedWinner) {
+        const matchingTeam = teams?.find(t => t.id === teamId);
+        if (matchingTeam) {
+          selectedWinner = {
+            team_name: matchingTeam.team_name,
+            captain_name: matchingTeam.captain_name,
+            position: "Winner",
+            prize: null
+          };
+        }
+      }
+    }
+
+    // Prepare inputs
+    const inputData = {
+      messageType,
+      tournament: {
+        name: tournament.name,
+        game: tournament.game,
+        status: tournament.status,
+        max_teams: tournament.max_teams,
+        entry_fee: tournament.entry_fee,
+        prize_pool: tournament.prize_pool,
+        start_date: tournament.start_date,
+        description: tournament.description,
+        whatsapp_group_link: tournament.whatsapp_group_link
+      },
+      rounds: selectedMatch 
+        ? [selectedMatch] 
+        : matches?.map(m => ({ round_name: m.round_name, map_name: m.map_name })),
+      winners: selectedWinner 
+        ? [selectedWinner] 
+        : winnersList,
+      socialLinks: ["community", "livestream_schedule", "livestream_started"].includes(messageType)
+        ? {
+            youtube: "https://youtube.com/@5kullbreaker?si=MD622KmajNgtG-Mb",
+            instagram: "https://www.instagram.com/skullbreakerrv?igsh=Nzk2ZzFueXd3MHF0&utm_source=qr"
+          }
+        : undefined
+    };
+
+    // 6. Call Groq API (OpenAI-compatible)
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          { role: "user", content: JSON.stringify(inputData, null, 2) }
+        ],
+        temperature: 0.2
+      })
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      return NextResponse.json({ error: `Groq API request failed: ${errorText}` }, { status: 500 });
+    }
+
+    const result = await response.json();
+    let generatedText = result?.choices?.[0]?.message?.content || "";
+
+    // Clean up any accidental markdown block wrappers the model might return
+    if (generatedText.startsWith("```")) {
+      generatedText = generatedText.replace(/^```[a-zA-Z]*\n/, "").replace(/\n```$/, "");
+    }
+    generatedText = generatedText.trim();
+
+    return NextResponse.json({ message: generatedText });
+  } catch (error: any) {
+    console.error("Error generating WhatsApp message:", error);
+    return NextResponse.json({ error: error.message || "Failed to generate message" }, { status: 500 });
+  }
+}

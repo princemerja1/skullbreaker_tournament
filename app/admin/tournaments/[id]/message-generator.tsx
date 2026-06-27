@@ -1,0 +1,238 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { MessageCircle, Copy, ExternalLink, Loader2, Check } from "lucide-react";
+
+type Match = {
+  id: string;
+  round_name: string;
+  map_name: string;
+  status: string;
+  room_id: string | null;
+  room_pass: string | null;
+};
+
+type Team = {
+  id: string;
+  team_name: string;
+  captain_name: string;
+};
+
+export function MessageGenerator({
+  tournamentId,
+  matches,
+  teams
+}: {
+  tournamentId: string;
+  matches: Match[];
+  teams: Team[];
+}) {
+  const [messageType, setMessageType] = useState<string>("schedule");
+  const [selectedMatchId, setSelectedMatchId] = useState<string>(matches[0]?.id || "");
+  const [selectedTeamId, setSelectedTeamId] = useState<string>(teams[0]?.id || "");
+  const [loading, setLoading] = useState<boolean>(false);
+  const [generatedMessage, setGeneratedMessage] = useState<string>("");
+  const [copied, setCopied] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const messageTypes = [
+    { value: "schedule", label: "🗺️ Tournament Map Schedule" },
+    { value: "room", label: "🔑 Room ID & Password Details" },
+    { value: "livestream_schedule", label: "📅 Livestream Schedule announcement" },
+    { value: "livestream_started", label: "🔴 Livestream Has Started" },
+    { value: "winner_private", label: "🏆 Winner Congratulation (Private PM)" },
+    { value: "winner_group", label: "🎖️ Winners Announcement (Group)" },
+    { value: "thank_you", label: "🤝 Thank You Message to Teams" },
+    { value: "community", label: "💬 Join Skullbreaker Community" }
+  ];
+
+  async function handleGenerate() {
+    setLoading(true);
+    setError(null);
+    setCopied(false);
+    try {
+      const response = await fetch("/api/admin/generate-message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tournamentId,
+          messageType,
+          matchId: messageType === "room" ? selectedMatchId : undefined,
+          teamId: messageType === "winner_private" ? selectedTeamId : undefined
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to generate message");
+      }
+      setGeneratedMessage(data.message);
+    } catch (err: any) {
+      setError(err.message || "An error occurred during generation.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleCopy() {
+    if (!generatedMessage) return;
+    navigator.clipboard.writeText(generatedMessage);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  function handleWhatsAppShare() {
+    if (!generatedMessage) return;
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(generatedMessage)}`;
+    window.open(url, "_blank");
+  }
+
+  return (
+    <div className="glass-card border border-zinc-800 p-6 md:p-8 rounded-xl bg-zinc-950/40">
+      <div className="flex items-center gap-3 border-b border-zinc-800 pb-4 mb-6">
+        <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-500">
+          <MessageCircle className="h-6 w-6" />
+        </div>
+        <div>
+          <h3 className="text-xl font-bold uppercase text-white tracking-wider">WhatsApp Message Generator</h3>
+          <p className="text-xs text-zinc-500 font-sans mt-0.5">Generate pre-formatted WhatsApp template copy with real-time tournament details</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Left Column: Selector Form */}
+        <div className="space-y-6">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Message Template Type</label>
+            <select
+              value={messageType}
+              onChange={(e) => {
+                setMessageType(e.target.value);
+                setGeneratedMessage("");
+              }}
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-brand font-sans"
+            >
+              {messageTypes.map((type) => (
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Conditional Dropdown for Room details */}
+          {messageType === "room" && (
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Select Match / Round</label>
+              {matches.length > 0 ? (
+                <select
+                  value={selectedMatchId}
+                  onChange={(e) => setSelectedMatchId(e.target.value)}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-brand font-sans"
+                >
+                  {matches.map((match) => (
+                    <option key={match.id} value={match.id}>
+                      {match.round_name} ({match.map_name})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-xs text-zinc-500 font-sans italic">No matches scheduled for this tournament.</p>
+              )}
+            </div>
+          )}
+
+          {/* Conditional Dropdown for Private Winner congratulations */}
+          {messageType === "winner_private" && (
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Select Team to Congratulate</label>
+              {teams.length > 0 ? (
+                <select
+                  value={selectedTeamId}
+                  onChange={(e) => setSelectedTeamId(e.target.value)}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-brand font-sans"
+                >
+                  {teams.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      {team.team_name} (Capt. {team.captain_name})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-xs text-zinc-500 font-sans italic">No verified teams registered in this tournament.</p>
+              )}
+            </div>
+          )}
+
+          <Button
+            onClick={handleGenerate}
+            disabled={loading || (messageType === "room" && matches.length === 0) || (messageType === "winner_private" && teams.length === 0)}
+            className="w-full bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider py-3 h-11"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Generating Message...
+              </>
+            ) : (
+              "Generate WhatsApp Copy"
+            )}
+          </Button>
+
+          {error && (
+            <div className="p-4 bg-red-950/20 border border-red-900/40 rounded-lg text-red-400 text-xs font-sans">
+              <strong>Error:</strong> {error}
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: Preview & Output */}
+        <div className="flex flex-col justify-between h-full min-h-[300px]">
+          <div className="flex-1 flex flex-col">
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">WhatsApp Text Output</label>
+            <div className="flex-1 relative min-h-[220px] bg-zinc-950 border border-zinc-900 rounded-xl p-4 flex flex-col">
+              {generatedMessage ? (
+                <textarea
+                  value={generatedMessage}
+                  readOnly
+                  className="w-full h-full bg-transparent resize-none border-none text-zinc-200 focus:outline-none font-mono text-sm leading-relaxed whitespace-pre-wrap select-all cursor-text flex-1"
+                />
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-zinc-600 font-sans">
+                  <MessageCircle className="h-10 w-10 text-zinc-800 mb-2" />
+                  <p className="text-sm">Click "Generate WhatsApp Copy" to build the message template.</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {generatedMessage && (
+            <div className="mt-4 flex gap-4">
+              <Button
+                onClick={handleCopy}
+                variant="outline"
+                className="flex-1 border-zinc-800 hover:bg-zinc-900 text-zinc-300 hover:text-white font-bold uppercase tracking-wider text-xs h-10 gap-2"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-4 w-4 text-green-500" /> Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4" /> Copy Text
+                  </>
+                )}
+              </Button>
+              <Button
+                onClick={handleWhatsAppShare}
+                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase tracking-wider text-xs h-10 gap-2"
+              >
+                <ExternalLink className="h-4 w-4" /> Share on WhatsApp
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

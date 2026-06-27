@@ -8,6 +8,7 @@ import { ArrowLeft, Check, X, Plus, Calendar, Trophy, Users, ShieldAlert, Trash2
 import Link from "next/link";
 import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteMatch, updateMatchTime } from "@/app/actions/v2-admin";
 import { PrizeDistributionEditor } from "./prize-editor";
+import { MessageGenerator } from "./message-generator";
 
 export const dynamic = "force-dynamic";
 
@@ -103,6 +104,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             {pendingTeams.length > 0 && <span className="ml-2 bg-red-500 text-white px-1.5 py-0.5 rounded text-[10px]">{pendingTeams.length}</span>}
           </TabsTrigger>
           <TabsTrigger value="matches" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">Matches</TabsTrigger>
+          <TabsTrigger value="messages" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">Messages</TabsTrigger>
           <TabsTrigger value="settings" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">Settings</TabsTrigger>
         </TabsList>
 
@@ -295,6 +297,15 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
               )}
             </div>
           </div>
+        </TabsContent>
+
+        {/* MESSAGES TAB */}
+        <TabsContent value="messages">
+          <MessageGenerator 
+            tournamentId={tournament.id} 
+            matches={matches || []} 
+            teams={verifiedTeams || []} 
+          />
         </TabsContent>
       </Tabs>
     </div>
