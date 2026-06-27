@@ -44,7 +44,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
   // Fetch Players for these teams
   const { data: players } = await supabase
     .from("tournament_players")
-    .select("id, tournament_team_id, in_game_name, in_game_id, is_substitute")
+    .select("id, tournament_team_id, player_name, is_substitute")
     .in("tournament_team_id", teams?.map((t) => t.id) || []);
 
   const pendingTeams = teams?.filter(t => t.payment_status === 'pending') || [];
@@ -166,7 +166,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                           <div className="text-xs text-zinc-500 font-sans space-y-1 mt-2 border-l-2 border-zinc-800 pl-2">
                             <p className="text-brand font-bold uppercase tracking-wider mb-1">Roster:</p>
                             {players?.filter(p => p.tournament_team_id === team.id).map(p => (
-                              <p key={p.id}>• {p.in_game_name} {p.is_substitute ? <span className="text-[10px] text-zinc-500 bg-zinc-800 px-1 rounded uppercase tracking-widest ml-1">Sub</span> : null}</p>
+                              <p key={p.id}>• {p.player_name} {p.is_substitute ? <span className="text-[10px] text-zinc-500 bg-zinc-800 px-1 rounded uppercase tracking-widest ml-1">Sub</span> : null}</p>
                             ))}
                           </div>
                         </td>

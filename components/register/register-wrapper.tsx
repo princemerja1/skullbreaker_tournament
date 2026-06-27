@@ -60,17 +60,79 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         // Fetch players for this previous team
         const { data: prevPlayers } = await supabase
           .from("tournament_players")
-          .select("in_game_name, is_substitute")
+          .select("player_name, is_substitute")
           .eq("tournament_team_id", prevTeam.id)
           .order("is_substitute", { ascending: true });
+
+        // Check if they won a free slot in the last completed tournament
+        let userHasFreeSlot = false;
+        const { data: lastCompleted } = await supabase
+          .from("tournaments")
+          .select("id, prize_distribution")
+          .eq("status", "completed")
+          .neq("id", tournamentId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (lastCompleted) {
+          const { data: matches } = await supabase
+            .from("tournament_matches")
+            .select("id")
+            .eq("tournament_id", lastCompleted.id);
+          const matchIds = matches?.map(m => m.id) || [];
+
+          if (matchIds.length > 0) {
+            const { data: results } = await supabase
+              .from("match_results")
+              .select("team_id, kills, points")
+              .in("match_id", matchIds);
+
+            const { data: lastTeams } = await supabase
+              .from("tournament_teams")
+              .select("id, user_id")
+              .eq("tournament_id", lastCompleted.id)
+              .eq("payment_status", "verified");
+
+            const teamStats = new Map();
+            lastTeams?.forEach(team => {
+              teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+            });
+
+            results?.forEach(result => {
+              const team = teamStats.get(result.team_id);
+              if (team) {
+                team.total_points += result.points;
+                team.total_kills += result.kills;
+              }
+            });
+
+            const sortedWinners = Array.from(teamStats.values())
+              .filter(t => t.total_points > 0 || t.total_kills > 0)
+              .sort((a, b) => {
+                if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+                return b.total_kills - a.total_kills;
+              });
+
+            const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
+            if (userWinnerIndex !== -1) {
+              const rank = userWinnerIndex + 1;
+              const prizeConfig = lastCompleted.prize_distribution?.[rank];
+              if (prizeConfig && typeof prizeConfig === "object" && (prizeConfig as any).free_slot) {
+                userHasFreeSlot = true;
+              }
+            }
+          }
+        }
 
         setPreviousRegistration({
           team_name: prevTeam.team_name,
           captain_name: prevTeam.captain_name,
           whatsapp: prevTeam.whatsapp,
           logo_url: prevTeam.logo_url,
-          players: (prevPlayers || []).filter(p => !p.is_substitute).map(p => ({ player_name: p.in_game_name })),
-          substitute_name: (prevPlayers || []).find(p => p.is_substitute)?.in_game_name || "",
+          players: (prevPlayers || []).filter(p => !p.is_substitute).map(p => ({ player_name: p.player_name })),
+          substitute_name: (prevPlayers || []).find(p => p.is_substitute)?.player_name || "",
+          has_free_slot: userHasFreeSlot,
         });
       }
     }

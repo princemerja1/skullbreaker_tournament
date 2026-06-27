@@ -149,23 +149,110 @@ export async function POST(request: Request) {
       });
     }
 
-    // We will use generate_tournament_reg_id via RPC later when payment is verified
-    // For now, assign a temporary pending ID.
-    const tempRegistrationId = `PENDING-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    // Check if they won a free slot in the last completed tournament
+    let userHasFreeSlot = false;
+    const { data: lastCompleted } = await supabase
+      .from("tournaments")
+      .select("id, prize_distribution")
+      .eq("status", "completed")
+      .neq("id", tournamentId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (lastCompleted) {
+      const { data: matches } = await supabase
+        .from("tournament_matches")
+        .select("id")
+        .eq("tournament_id", lastCompleted.id);
+      const matchIds = matches?.map(m => m.id) || [];
+
+      if (matchIds.length > 0) {
+        const { data: results } = await supabase
+          .from("match_results")
+          .select("team_id, kills, points")
+          .in("match_id", matchIds);
+
+        const { data: lastTeams } = await supabase
+          .from("tournament_teams")
+          .select("id, user_id")
+          .eq("tournament_id", lastCompleted.id)
+          .eq("payment_status", "verified");
+
+        const teamStats = new Map();
+        lastTeams?.forEach(team => {
+          teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+        });
+
+        results?.forEach(result => {
+          const team = teamStats.get(result.team_id);
+          if (team) {
+            team.total_points += result.points;
+            team.total_kills += result.kills;
+          }
+        });
+
+        const sortedWinners = Array.from(teamStats.values())
+          .filter(t => t.total_points > 0 || t.total_kills > 0)
+          .sort((a, b) => {
+            if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+            return b.total_kills - a.total_kills;
+          });
+
+        const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
+        if (userWinnerIndex !== -1) {
+          const rank = userWinnerIndex + 1;
+          const prizeConfig = lastCompleted.prize_distribution?.[rank];
+          if (prizeConfig && typeof prizeConfig === "object" && (prizeConfig as any).free_slot) {
+            userHasFreeSlot = true;
+          }
+        }
+      }
+    }
+
+    let finalRegistrationId = `PENDING-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    let paymentStatus = "pending";
+    let roomSlot = null;
+
+    if (userHasFreeSlot) {
+      paymentStatus = "verified";
+      const newSeq = (tournament.registration_seq || 0) + 1;
+      finalRegistrationId = `${tournament.slug.toUpperCase()}-${newSeq.toString().padStart(4, '0')}`;
+      
+      // Update seq in tournaments table
+      await supabase.from("tournaments").update({ registration_seq: newSeq }).eq("id", tournament.id);
+
+      if (tournament.game === "BGMI") {
+        // Get all existing room slots for this tournament
+        const { data: existingTeams } = await supabase
+          .from("tournament_teams")
+          .select("room_slot")
+          .eq("tournament_id", tournament.id)
+          .not("room_slot", "is", null);
+
+        const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
+        let nextSlot = 5; // Start from slot 5
+        while (usedSlots.has(nextSlot)) {
+          nextSlot++;
+        }
+        roomSlot = nextSlot;
+      }
+    }
 
     const { data: team, error: teamError } = await supabase
       .from("tournament_teams")
       .insert({
         tournament_id: tournamentId,
-        registration_id: tempRegistrationId,
+        registration_id: finalRegistrationId,
         user_id: userId,
         team_name: data.team_name.trim(),
         logo_url: logoResult.url,
         captain_name: data.captain_name.trim(),
         whatsapp: formatIndianPhone(data.whatsapp),
-        payment_status: "pending",
+        payment_status: paymentStatus,
         transaction_id: null,
         payment_screenshot_url: screenshotUrl,
+        room_slot: roomSlot,
       })
       .select("id")
       .single();
@@ -200,8 +287,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      registrationId: tempRegistrationId,
+      registrationId: finalRegistrationId,
       teamName: data.team_name.trim(),
+      paymentStatus: paymentStatus,
     });
   } catch (err: any) {
     console.error("register error:", err?.message || err, err?.stack);

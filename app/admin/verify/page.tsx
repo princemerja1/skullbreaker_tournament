@@ -15,7 +15,7 @@ export default async function AdminVerifyPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("tournament_players")
-      .select("id, tournament_team_id, in_game_name, in_game_id, is_substitute"),
+      .select("id, tournament_team_id, player_name, is_substitute"),
   ]);
 
   // Attach tournament info to each team

@@ -45,8 +45,7 @@ type Team = {
 type Player = {
   id: string;
   tournament_team_id: string;
-  in_game_name: string;
-  in_game_id: string | null;
+  player_name: string;
   is_substitute: boolean;
 };
 
@@ -355,11 +354,10 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
                                   {teamPlayers.map(p => (
                                     <div key={p.id} className="flex items-center gap-2 bg-zinc-900/50 border border-zinc-800/50 rounded px-3 py-2">
                                       <div className="w-6 h-6 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] font-bold text-zinc-400">
-                                        {p.in_game_name.charAt(0).toUpperCase()}
+                                        {p.player_name.charAt(0).toUpperCase()}
                                       </div>
                                       <div>
-                                        <p className="text-xs font-bold text-zinc-200">{p.in_game_name}</p>
-                                        {p.in_game_id && <p className="text-[10px] text-zinc-500 font-mono">{p.in_game_id}</p>}
+                                        <p className="text-xs font-bold text-zinc-200">{p.player_name}</p>
                                       </div>
                                       {p.is_substitute && (
                                         <span className="ml-auto text-[9px] bg-zinc-800 text-zinc-500 px-1.5 py-0.5 rounded uppercase tracking-widest font-bold">Sub</span>

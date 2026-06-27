@@ -241,6 +241,14 @@ export async function updateTournamentStatus(formData: FormData) {
     throw new Error("Failed to update status");
   }
 
+  if (status === "completed") {
+    // Automatically set live stream status to inactive when tournament is completed
+    await supabase
+      .from("cms_content")
+      .update({ content: "false" })
+      .eq("slug", `tournament-${id}-live-stream-active`);
+  }
+
   revalidatePath("/admin", "layout");
 }
 
