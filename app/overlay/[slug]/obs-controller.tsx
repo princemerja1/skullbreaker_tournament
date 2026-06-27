@@ -14,12 +14,13 @@ import { createBrowserClient } from "@/lib/supabase/client";
 export function ObsController({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
   const type = searchParams.get("type") || "leaderboard";
-  const round = searchParams.get("round") || "Overall";
+  const urlRound = searchParams.get("round");
   const minutes = searchParams.get("minutes") || "5";
   const bg = searchParams.get("bg") || "transparent";
   
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [round, setRound] = useState(urlRound || "Overall");
 
   useEffect(() => {
     let mounted = true;
@@ -29,6 +30,10 @@ export function ObsController({ slug }: { slug: string }) {
         const result = await fetchOverlayData(slug);
         if (mounted && !result.error) {
           setData(result);
+          // Override with DB state if present, otherwise use URL or default
+          if (result.tournament?.point_system?.overlay_round) {
+            setRound(result.tournament.point_system.overlay_round);
+          }
         }
       } catch (err) {
         console.error("Failed to fetch overlay data:", err);
@@ -55,6 +60,12 @@ export function ObsController({ slug }: { slug: string }) {
       .on('broadcast', { event: 'update_data' }, (payload) => {
         console.log("Broadcast received from admin panel! Updating data...");
         loadData();
+      })
+      .on('broadcast', { event: 'change_round' }, (payload: any) => {
+        if (payload.payload?.slug === slug && payload.payload?.round) {
+          console.log("Received round change broadcast:", payload.payload.round);
+          setRound(payload.payload.round);
+        }
       })
       .subscribe();
 

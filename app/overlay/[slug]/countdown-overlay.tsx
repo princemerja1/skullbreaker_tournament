@@ -97,15 +97,20 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent" }
   };
 
   const isFinished = timeLeft <= 0;
-  const gridCols = (teams?.length || 0) > 16 ? "grid-cols-5" : "grid-cols-4";
+  let gridCols = "grid-cols-4";
+  const tCount = teams?.length || 0;
+  if (tCount > 24) gridCols = "grid-cols-8";
+  else if (tCount > 18) gridCols = "grid-cols-7";
+  else if (tCount > 14) gridCols = "grid-cols-6";
+  else if (tCount > 10) gridCols = "grid-cols-5";
 
   return (
     <div ref={containerRef} className="absolute inset-0 w-[2560px] h-[1600px] overflow-hidden bg-transparent">
       <OverlayBackground type={bg} />
       
-      <div className="relative z-10 w-full h-full flex flex-col p-16 pt-24 pl-24">
+      <div className="relative z-10 w-full h-full flex flex-col p-12 pt-16 pl-20">
         {/* Header HUD Block */}
-        <div className="flex items-center gap-12 mb-20 relative">
+        <div className="flex items-center gap-12 mb-12 relative">
           {/* Decorative HUD glow */}
           <div className="absolute -left-12 -top-12 w-64 h-64 bg-[#FFD000]/10 rounded-full blur-3xl pointer-events-none" />
           
@@ -122,14 +127,14 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent" }
                 Starting Soon
               </div>
             </div>
-            <div data-hud-element="timer-text" className="text-transparent bg-clip-text bg-gradient-to-b from-white to-zinc-400 font-oswald text-[9rem] leading-[0.8] font-bold tracking-tighter drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
+            <div data-hud-element="timer-text" className="text-transparent bg-clip-text bg-gradient-to-b from-white to-zinc-400 font-oswald text-[8rem] leading-[0.8] font-bold tracking-tighter drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
               {formatTime(timeLeft)}
             </div>
           </div>
         </div>
         
         {/* Main Content Area - Left aligned */}
-        <div className="flex flex-col w-[1300px] relative z-10">
+        <div className="flex flex-col w-[1400px] max-w-[90vw] relative z-10 scale-[0.9] origin-top-left">
           
           {/* Tabs / Header Bar */}
           <div data-hud-element="tab-bar" className="flex w-full mb-8 text-3xl font-oswald font-bold uppercase tracking-[0.1em] text-white">
@@ -146,7 +151,7 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent" }
           </div>
           
           {/* Grid of Teams */}
-          <div className={`grid ${gridCols} gap-6 w-full relative`}>
+          <div className={`grid ${gridCols} gap-5 w-full relative`}>
             {/* HUD Scanline overlay for the grid area */}
             <div className="absolute inset-0 bg-[url('https://transparenttextures.com/patterns/cubes.png')] opacity-5 pointer-events-none mix-blend-overlay z-0" />
             
@@ -165,7 +170,7 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent" }
                     <img 
                       src={team.logo_url} 
                       alt={team.team_name} 
-                      className="w-full h-full object-contain drop-shadow-[0_0_20px_rgba(0,0,0,0.9)] filter brightness-110 z-10" 
+                      className="w-full h-full aspect-square object-cover drop-shadow-[0_0_20px_rgba(0,0,0,0.9)] filter brightness-110 z-10" 
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-6xl font-bold text-cyan-900/40 bg-black/60 rounded-xl z-10 border border-cyan-900/20 shadow-inner">
@@ -187,7 +192,7 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent" }
 
         {/* Status Message Overlay (Centered on the grid) */}
         {!nextMatch && !isFinished && (
-           <div data-hud-element="status-message" className="absolute inset-0 w-[1300px] h-full flex items-center justify-center pointer-events-none z-30">
+           <div data-hud-element="status-message" className="absolute inset-0 w-[1400px] h-full flex items-center justify-center pointer-events-none z-30">
              <div className="bg-black/80 backdrop-blur-xl px-16 py-8 rounded-none border-t border-b border-cyan-500/50 shadow-[0_0_50px_rgba(0,255,255,0.1)] relative">
                {/* Tech corners */}
                <div className="absolute top-0 left-0 w-2 h-2 bg-cyan-400" />

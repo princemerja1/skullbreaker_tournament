@@ -77,3 +77,22 @@ export async function fetchOverlayData(slug: string, roundName?: string) {
     playerResults
   };
 }
+
+export async function setOverlayRound(slug: string, round: string) {
+  const supabase = createServiceClient();
+  
+  // Broadcast the change to open OBS overlays
+  const channel = supabase.channel('overlay-updates');
+  await channel.send({
+    type: 'broadcast',
+    event: 'change_round',
+    payload: { slug, round }
+  });
+
+  // Persist the state in the point_system JSONB column
+  const { data: t } = await supabase.from("tournaments").select("id, point_system").eq("slug", slug).single();
+  if (t) {
+    const updatedPointSystem = { ...(t.point_system || {}), overlay_round: round };
+    await supabase.from("tournaments").update({ point_system: updatedPointSystem }).eq("id", t.id);
+  }
+}

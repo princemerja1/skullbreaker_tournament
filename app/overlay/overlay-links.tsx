@@ -1,15 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
+import { setOverlayRound } from "./overlay-actions";
+import { createBrowserClient } from "@/lib/supabase/client";
 
 export function OverlayLinks({ tournament }: { tournament: any }) {
   const [bg, setBg] = useState("transparent");
-  const [round, setRound] = useState("Overall");
+  const initialRound = tournament?.point_system?.overlay_round || "Overall";
+  const [round, setRound] = useState(initialRound);
+  const [isPending, startTransition] = useTransition();
   const t = tournament;
   const teamCount = t.tournament_teams?.[0]?.count || 0;
   // Width 450, Header 40px, padding 32px, each row 40px
   const inGameHeight = 40 + 32 + (teamCount > 0 ? teamCount * 40 : 16 * 40);
+
+  const handleRoundChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newRound = e.target.value;
+    setRound(newRound);
+    
+    // Broadcast immediately from the client side for reliable instant OBS updates
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'change_round',
+          payload: { slug: t.slug, round: newRound }
+        }).then(() => {
+          // Cleanup
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+
+    startTransition(() => {
+      setOverlayRound(t.slug, newRound);
+    });
+  };
 
   return (
     <div className="bg-zinc-900/50 border border-zinc-800 p-6 rounded-xl flex flex-col">
@@ -21,7 +50,7 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
           <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-2 block">Which Match / Round?</label>
           <select 
             value={round} 
-            onChange={(e) => setRound(e.target.value)}
+            onChange={handleRoundChange}
             className="w-full bg-zinc-800 text-white text-sm p-2 rounded outline-none border border-zinc-700"
           >
             <option value="Overall">Overall Standings</option>
@@ -46,14 +75,14 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
       </div>
 
       <div className="mt-auto space-y-3">
-        <Link href={`/overlay/${t.slug}?type=leaderboard&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+        <Link href={`/overlay/${t.slug}?type=leaderboard&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
           Leaderboard Overlay
         </Link>
-        <Link href={`/overlay/${t.slug}?type=top-fraggers&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+        <Link href={`/overlay/${t.slug}?type=top-fraggers&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
           Top Fraggers Overlay
         </Link>
         <div className="flex flex-col gap-1">
-          <Link href={`/overlay/${t.slug}?type=in-game&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors border-l-4 border-brand">
+          <Link href={`/overlay/${t.slug}?type=in-game&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors border-l-4 border-brand">
             In-Game Right Side
           </Link>
           <span className="text-[10px] text-zinc-500 text-center font-mono">OBS: 480x{inGameHeight}</span>
@@ -61,10 +90,10 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
         <Link href={`/overlay/${t.slug}?type=winners&bg=${bg}`} className="block w-full text-center bg-brand/20 text-brand border border-brand/50 hover:bg-brand/30 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
           Winners Podium
         </Link>
-        <Link href={`/overlay/${t.slug}?type=fullscreen&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-700 hover:bg-zinc-600 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors mt-2">
+        <Link href={`/overlay/${t.slug}?type=fullscreen&bg=${bg}`} className="block w-full text-center bg-zinc-700 hover:bg-zinc-600 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors mt-2">
           Full-Screen Intermission
         </Link>
-        <Link href={`/overlay/${t.slug}?type=countdown&minutes=5&round=${round}&bg=${bg}`} className="block w-full text-center bg-zinc-700 hover:bg-zinc-600 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+        <Link href={`/overlay/${t.slug}?type=countdown&minutes=5&bg=${bg}`} className="block w-full text-center bg-zinc-700 hover:bg-zinc-600 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
           Countdown Timer
         </Link>
       </div>
