@@ -64,62 +64,95 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
           .eq("tournament_team_id", prevTeam.id)
           .order("is_substitute", { ascending: true });
 
-        // Check if they won a free slot in the last completed tournament
+        // Check if they won a free slot in the last completed tournament (only if current tournament has a fee > 0)
         let userHasFreeSlot = false;
-        const { data: lastCompleted } = await supabase
-          .from("tournaments")
-          .select("id, prize_distribution")
-          .eq("status", "completed")
-          .neq("id", tournamentId)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        if (entryFee > 0) {
+          const { data: lastCompletedTournaments } = await supabase
+            .from("tournaments")
+            .select("id, entry_fee, prize_distribution")
+            .eq("status", "completed")
+            .neq("id", tournamentId)
+            .order("created_at", { ascending: false })
+            .limit(10); // Query up to 10 completed tournaments to allow chaining fallbacks
 
-        if (lastCompleted) {
-          const { data: matches } = await supabase
-            .from("tournament_matches")
-            .select("id")
-            .eq("tournament_id", lastCompleted.id);
-          const matchIds = matches?.map(m => m.id) || [];
+          if (lastCompletedTournaments && lastCompletedTournaments.length > 0) {
+            for (const targetTourney of lastCompletedTournaments) {
+              const { data: matches } = await supabase
+                .from("tournament_matches")
+                .select("id")
+                .eq("tournament_id", targetTourney.id);
+              const matchIds = matches?.map(m => m.id) || [];
 
-          if (matchIds.length > 0) {
-            const { data: results } = await supabase
-              .from("match_results")
-              .select("team_id, kills, points")
-              .in("match_id", matchIds);
+              if (matchIds.length > 0) {
+                const { data: results } = await supabase
+                  .from("match_results")
+                  .select("team_id, kills, points")
+                  .in("match_id", matchIds);
 
-            const { data: lastTeams } = await supabase
-              .from("tournament_teams")
-              .select("id, user_id")
-              .eq("tournament_id", lastCompleted.id)
-              .eq("payment_status", "verified");
+                const { data: lastTeams } = await supabase
+                  .from("tournament_teams")
+                  .select("id, user_id")
+                  .eq("tournament_id", targetTourney.id)
+                  .eq("payment_status", "verified");
 
-            const teamStats = new Map();
-            lastTeams?.forEach(team => {
-              teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
-            });
+                const teamStats = new Map();
+                lastTeams?.forEach(team => {
+                  teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+                });
 
-            results?.forEach(result => {
-              const team = teamStats.get(result.team_id);
-              if (team) {
-                team.total_points += result.points;
-                team.total_kills += result.kills;
+                results?.forEach(result => {
+                  const team = teamStats.get(result.team_id);
+                  if (team) {
+                    team.total_points += result.points;
+                    team.total_kills += result.kills;
+                  }
+                });
+
+                const sortedWinners = Array.from(teamStats.values())
+                  .filter(t => t.total_points > 0 || t.total_kills > 0)
+                  .sort((a, b) => {
+                    if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+                    return b.total_kills - a.total_kills;
+                  });
+
+                const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
+                if (userWinnerIndex !== -1) {
+                  const rank = userWinnerIndex + 1;
+                  
+                  const rawDist = targetTourney.prize_distribution || {};
+                  const prizes: Record<string, { amount: number; free_slot?: boolean }> = {};
+                  
+                  let parsedDist = rawDist;
+                  if (typeof rawDist === "string") {
+                    try {
+                      parsedDist = JSON.parse(rawDist);
+                    } catch {
+                      parsedDist = {};
+                    }
+                  }
+                  
+                  for (const [rankKey, val] of Object.entries(parsedDist || {})) {
+                    if (typeof val === "number" || typeof val === "string") {
+                      prizes[rankKey] = { amount: Number(val), free_slot: false };
+                    } else if (val && typeof val === "object") {
+                      prizes[rankKey] = {
+                        amount: Number((val as any).amount) || 0,
+                        free_slot: !!(val as any).free_slot,
+                      };
+                    }
+                  }
+
+                  const prizeConfig = prizes[String(rank)];
+                  if (prizeConfig && prizeConfig.free_slot) {
+                    userHasFreeSlot = true;
+                    break; // Found a qualified free slot, stop checking
+                  }
+                }
               }
-            });
 
-            const sortedWinners = Array.from(teamStats.values())
-              .filter(t => t.total_points > 0 || t.total_kills > 0)
-              .sort((a, b) => {
-                if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-                return b.total_kills - a.total_kills;
-              });
-
-            const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
-            if (userWinnerIndex !== -1) {
-              const rank = userWinnerIndex + 1;
-              const prizeConfig = lastCompleted.prize_distribution?.[rank];
-              if (prizeConfig && typeof prizeConfig === "object" && (prizeConfig as any).free_slot) {
-                userHasFreeSlot = true;
+              // Stop traversing completed tournaments if the current one was paid (entry_fee > 0)
+              if (targetTourney.entry_fee > 0) {
+                break;
               }
             }
           }

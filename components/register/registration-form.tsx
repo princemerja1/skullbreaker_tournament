@@ -31,6 +31,7 @@ interface PreviousRegistration {
   logo_url: string | null;
   players: { player_name: string }[];
   substitute_name: string;
+  has_free_slot?: boolean;
 }
 
 interface RegistrationFormProps {
@@ -71,6 +72,9 @@ export function RegistrationForm({
   previousRegistration,
 }: RegistrationFormProps) {
   const router = useRouter();
+  const hasClaimableFreeSlot = !!previousRegistration?.has_free_slot;
+  const effectiveEntryFee = hasClaimableFreeSlot ? 0 : entryFee;
+
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(previousRegistration?.logo_url || null);
   const [existingLogoUrl, setExistingLogoUrl] = useState<string | null>(previousRegistration?.logo_url || null);
@@ -160,7 +164,7 @@ export function RegistrationForm({
       setSubmitError("All team slots are filled. Registration is closed.");
       return;
     }
-    if (entryFee > 0 && !screenshotFile) {
+    if (effectiveEntryFee > 0 && !screenshotFile) {
       setSubmitError("Transaction screenshot is required");
       return;
     }
@@ -191,7 +195,7 @@ export function RegistrationForm({
       const params = new URLSearchParams({
         registration_id: registerJson.registrationId,
         team_name: registerJson.teamName,
-        status: "pending",
+        status: registerJson.paymentStatus || "pending",
         tournament_id: tournamentId,
       });
       router.push(`/success?${params.toString()}`);
@@ -203,7 +207,13 @@ export function RegistrationForm({
 
   return (
     <>
-      {previousRegistration && (
+      {hasClaimableFreeSlot && (
+        <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 px-4 py-3 text-sm text-zinc-300 mb-4">
+          <p className="font-bold text-yellow-500 text-xs uppercase tracking-widest mb-1">🎉 Free Slot Claimed!</p>
+          <p className="text-zinc-400 text-xs">Congratulations! Your team won a free slot from the last completed tournament. Your entry is completely free and will be automatically verified on submission.</p>
+        </div>
+      )}
+      {previousRegistration && !hasClaimableFreeSlot && (
         <div className="rounded-lg border border-brand/30 bg-brand/5 px-4 py-3 text-sm text-zinc-300 mb-4">
           <p className="font-bold text-brand text-xs uppercase tracking-widest mb-1">Previous details loaded</p>
           <p className="text-zinc-400 text-xs">We&apos;ve pre-filled your form with details from your last tournament registration. You can edit any field before submitting.</p>
@@ -214,7 +224,7 @@ export function RegistrationForm({
           <CardHeader>
             <CardTitle>Team Information</CardTitle>
             <CardDescription>
-              Entry fee: {formatCurrency(entryFee)} per team
+              Entry fee: {effectiveEntryFee > 0 ? formatCurrency(effectiveEntryFee) : "Free (Reward Claimed)"} per team
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -340,7 +350,7 @@ export function RegistrationForm({
           </CardContent>
         </Card>
 
-        {entryFee > 0 && (
+        {effectiveEntryFee > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Payment details</CardTitle>
@@ -454,8 +464,10 @@ export function RegistrationForm({
               <Loader2 className="h-4 w-4 animate-spin" />
               Processing…
             </>
-          ) : entryFee > 0 ? (
-            `Pay ${formatCurrency(entryFee)} & Register`
+          ) : effectiveEntryFee > 0 ? (
+            `Pay ${formatCurrency(effectiveEntryFee)} & Register`
+          ) : hasClaimableFreeSlot ? (
+            "Claim Free Slot & Register"
           ) : (
             "Register"
           )}

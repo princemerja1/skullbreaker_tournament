@@ -9,10 +9,14 @@ export async function getUserProfiles(userId: string) {
     .select(`
       *,
       tournaments (
+        id,
         name,
+        slug,
         game,
         format,
-        start_date
+        status,
+        start_date,
+        whatsapp_group_link
       ),
       tournament_players (
         player_name,

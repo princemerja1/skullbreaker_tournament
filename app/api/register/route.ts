@@ -111,7 +111,101 @@ export async function POST(request: Request) {
       );
     }
 
-    // Process payment screenshot upload (optional for free tournaments)
+    // Check if they won a free slot in the last completed tournament (only if current tournament has a fee > 0)
+    let userHasFreeSlot = false;
+    if (tournament.entry_fee > 0) {
+      const { data: lastCompletedTournaments } = await supabase
+        .from("tournaments")
+        .select("id, entry_fee, prize_distribution")
+        .eq("status", "completed")
+        .neq("id", tournamentId)
+        .order("created_at", { ascending: false })
+        .limit(10); // Query up to 10 completed tournaments to allow chaining fallbacks
+
+      if (lastCompletedTournaments && lastCompletedTournaments.length > 0) {
+        for (const targetTourney of lastCompletedTournaments) {
+          const { data: matches } = await supabase
+            .from("tournament_matches")
+            .select("id")
+            .eq("tournament_id", targetTourney.id);
+          const matchIds = matches?.map(m => m.id) || [];
+
+          if (matchIds.length > 0) {
+            const { data: results } = await supabase
+              .from("match_results")
+              .select("team_id, kills, points")
+              .in("match_id", matchIds);
+
+            const { data: lastTeams } = await supabase
+              .from("tournament_teams")
+              .select("id, user_id")
+              .eq("tournament_id", targetTourney.id)
+              .eq("payment_status", "verified");
+
+            const teamStats = new Map();
+            lastTeams?.forEach(team => {
+              teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+            });
+
+            results?.forEach(result => {
+              const team = teamStats.get(result.team_id);
+              if (team) {
+                team.total_points += result.points;
+                team.total_kills += result.kills;
+              }
+            });
+
+            const sortedWinners = Array.from(teamStats.values())
+              .filter(t => t.total_points > 0 || t.total_kills > 0)
+              .sort((a, b) => {
+                if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+                return b.total_kills - a.total_kills;
+              });
+
+            const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
+            if (userWinnerIndex !== -1) {
+              const rank = userWinnerIndex + 1;
+              
+              const rawDist = targetTourney.prize_distribution || {};
+              const prizes: Record<string, { amount: number; free_slot?: boolean }> = {};
+              
+              let parsedDist = rawDist;
+              if (typeof rawDist === "string") {
+                try {
+                  parsedDist = JSON.parse(rawDist);
+                } catch {
+                  parsedDist = {};
+                }
+              }
+              
+              for (const [rankKey, val] of Object.entries(parsedDist || {})) {
+                if (typeof val === "number" || typeof val === "string") {
+                  prizes[rankKey] = { amount: Number(val), free_slot: false };
+                } else if (val && typeof val === "object") {
+                  prizes[rankKey] = {
+                    amount: Number((val as any).amount) || 0,
+                    free_slot: !!(val as any).free_slot,
+                  };
+                }
+              }
+
+              const prizeConfig = prizes[String(rank)];
+              if (prizeConfig && prizeConfig.free_slot) {
+                userHasFreeSlot = true;
+                break; // Found a qualified free slot, stop checking
+              }
+            }
+          }
+
+          // Stop traversing completed tournaments if the current one was paid (entry_fee > 0)
+          if (targetTourney.entry_fee > 0) {
+            break;
+          }
+        }
+      }
+    }
+
+    // Process payment screenshot upload (optional for free tournaments and free slot claims)
     const screenshot = formData.get("screenshot");
     let screenshotUrl: string | null = null;
     if (screenshot && screenshot instanceof File && screenshot.size > 0) {
@@ -120,7 +214,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: screenshotResult.error }, { status: 400 });
       }
       screenshotUrl = screenshotResult.url;
-    } else if (tournament.entry_fee > 0) {
+    } else if (tournament.entry_fee > 0 && !userHasFreeSlot) {
       return NextResponse.json({ error: "Transaction screenshot is required" }, { status: 400 });
     }
 
@@ -149,66 +243,7 @@ export async function POST(request: Request) {
       });
     }
 
-    // Check if they won a free slot in the last completed tournament
-    let userHasFreeSlot = false;
-    const { data: lastCompleted } = await supabase
-      .from("tournaments")
-      .select("id, prize_distribution")
-      .eq("status", "completed")
-      .neq("id", tournamentId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
 
-    if (lastCompleted) {
-      const { data: matches } = await supabase
-        .from("tournament_matches")
-        .select("id")
-        .eq("tournament_id", lastCompleted.id);
-      const matchIds = matches?.map(m => m.id) || [];
-
-      if (matchIds.length > 0) {
-        const { data: results } = await supabase
-          .from("match_results")
-          .select("team_id, kills, points")
-          .in("match_id", matchIds);
-
-        const { data: lastTeams } = await supabase
-          .from("tournament_teams")
-          .select("id, user_id")
-          .eq("tournament_id", lastCompleted.id)
-          .eq("payment_status", "verified");
-
-        const teamStats = new Map();
-        lastTeams?.forEach(team => {
-          teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
-        });
-
-        results?.forEach(result => {
-          const team = teamStats.get(result.team_id);
-          if (team) {
-            team.total_points += result.points;
-            team.total_kills += result.kills;
-          }
-        });
-
-        const sortedWinners = Array.from(teamStats.values())
-          .filter(t => t.total_points > 0 || t.total_kills > 0)
-          .sort((a, b) => {
-            if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-            return b.total_kills - a.total_kills;
-          });
-
-        const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
-        if (userWinnerIndex !== -1) {
-          const rank = userWinnerIndex + 1;
-          const prizeConfig = lastCompleted.prize_distribution?.[rank];
-          if (prizeConfig && typeof prizeConfig === "object" && (prizeConfig as any).free_slot) {
-            userHasFreeSlot = true;
-          }
-        }
-      }
-    }
 
     let finalRegistrationId = `PENDING-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     let paymentStatus = "pending";
