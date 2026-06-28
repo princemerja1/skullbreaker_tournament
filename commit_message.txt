@@ -1,4 +1,4 @@
-fix: enable mock authentication bypass for localhost on profile page
+refactor: simplify bgmiPointsDefault configuration in createTournament
 
-- Added local hostname checks ('localhost', '127.0.0.1', '192.168.*') inside the authentication hook in `app/profile/page.tsx`.
-- Prevents redirect loops and immediate redirection to '/tournaments' when testing a built local server configuration.
+- Removed hardcoded legacy team IDs ('alive_players') and default 'overlay_round' values.
+- Ensures new BGMI tournaments initialize with clean, standard placement rules and 1 kill point rule, avoiding reference errors on empty database states.
