@@ -1,4 +1,4 @@
-refactor: simplify bgmiPointsDefault configuration in createTournament
+feat: add automated Supabase database backup script
 
-- Removed hardcoded legacy team IDs ('alive_players') and default 'overlay_round' values.
-- Ensures new BGMI tournaments initialize with clean, standard placement rules and 1 kill point rule, avoiding reference errors on empty database states.
+- Created `scripts/backup-db.js` to perform database data backups to SQL/JSON files without requiring Docker or native `pg_dump`.
+- Added `"db:backup"` run command in `package.json` for simple, one-command backup execution.
