@@ -209,6 +209,7 @@ CREATE POLICY "Public read careers" ON careers FOR SELECT USING (true);
 -- Allow public read access to active tournaments and matches
 CREATE POLICY "Public read tournaments" ON tournaments FOR SELECT USING (true);
 CREATE POLICY "Public read paid teams" ON tournament_teams FOR SELECT USING (payment_status = 'verified');
+CREATE POLICY "Public read tournament_players" ON tournament_players FOR SELECT USING (true);
 CREATE POLICY "Public read matches" ON tournament_matches FOR SELECT USING (true);
 CREATE POLICY "Public read match_results" ON match_results FOR SELECT USING (true);
 

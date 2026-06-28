@@ -1,4 +1,3 @@
-feat: add one-time logo upload notification in tournament registration form
+chore: add Public read tournament_players SELECT policy to schema.sql
 
-- Adds a "First-Time Registration Note" under the logo upload field to explain that logo upload is a one-time process and is automatically pre-filled in future registrations.
-- Adds a "Previous Logo Loaded" note for returning teams to confirm their existing logo is loaded and can be updated at will.
+- Documents the newly executed database RLS policy in `supabase/schema.sql` to allow public read access for pre-filling player details on the client side.
