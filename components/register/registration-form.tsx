@@ -272,6 +272,28 @@ export function RegistrationForm({
                   />
                 </label>
               </div>
+
+              {!previousRegistration ? (
+                <div className="rounded-lg border border-brand/20 bg-brand/5 p-3 text-xs text-zinc-400 mt-3 flex items-start gap-2.5">
+                  <span className="text-brand text-sm mt-0.5">💡</span>
+                  <div>
+                    <p className="font-semibold text-zinc-300">First-Time Registration Note</p>
+                    <p className="mt-0.5 leading-relaxed">
+                      Team logo upload is a <strong>one-time</strong> process. For any future tournaments, your logo will be automatically pre-filled, so you won&apos;t have to upload it again. You can update or change the logo whenever you want.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-zinc-400 mt-3 flex items-start gap-2.5">
+                  <span className="text-emerald-500 text-sm mt-0.5">✅</span>
+                  <div>
+                    <p className="font-semibold text-emerald-400">Previous Logo Loaded</p>
+                    <p className="mt-0.5 leading-relaxed">
+                      Your team logo from the previous tournament has been pre-filled automatically. You do <strong>not</strong> need to upload it again, but you can choose to update it anytime you want to change it.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

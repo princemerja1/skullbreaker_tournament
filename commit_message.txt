@@ -1,3 +1,4 @@
-chore: update backups ignore pattern in .gitignore
+feat: add one-time logo upload notification in tournament registration form
 
-- Changed `/backups/` to `backups/` in `.gitignore` to ensure standard directory-level exclusion for database backups.
+- Adds a "First-Time Registration Note" under the logo upload field to explain that logo upload is a one-time process and is automatically pre-filled in future registrations.
+- Adds a "Previous Logo Loaded" note for returning teams to confirm their existing logo is loaded and can be updated at will.
