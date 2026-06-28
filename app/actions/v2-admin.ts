@@ -149,6 +149,28 @@ export async function createTournament(formData: FormData) {
     throw new Error("Failed to create tournament");
   }
 
+  // Insert announcement news article if provided
+  const newsTitle = formData.get("news_title") as string;
+  const newsContent = formData.get("news_content") as string;
+  if (newsTitle && newsContent) {
+    const newsSlug = `${newsTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${Date.now()}`;
+    const { error: newsError } = await supabase
+      .from("content")
+      .insert({
+        title: newsTitle,
+        slug: newsSlug,
+        thumbnail_url: bannerUrl || "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&q=80&w=1000",
+        content: newsContent,
+        type: "news",
+        author: "SB Admin AI",
+        published_at: new Date().toISOString()
+      });
+
+    if (newsError) {
+      console.error("Failed to insert news article on tournament creation:", newsError);
+    }
+  }
+
   revalidatePath("/admin/tournaments");
   redirect("/admin/tournaments");
 }
@@ -247,6 +269,93 @@ export async function updateTournamentStatus(formData: FormData) {
       .from("cms_content")
       .update({ content: "false" })
       .eq("slug", `tournament-${id}-live-stream-active`);
+
+    // Dynamic News Generation Trigger
+    try {
+      const { data: tournament } = await supabase
+        .from("tournaments")
+        .select("name, game, prize_distribution")
+        .eq("id", id)
+        .single();
+
+      if (tournament) {
+        const { data: matches } = await supabase
+          .from("tournament_matches")
+          .select("id")
+          .eq("tournament_id", id);
+          
+        const matchIds = matches?.map(m => m.id) || [];
+        
+        if (matchIds.length > 0) {
+          const { data: teams } = await supabase
+            .from("tournament_teams")
+            .select("id, team_name, captain_name")
+            .eq("tournament_id", id)
+            .eq("payment_status", "verified");
+            
+          const { data: results } = await supabase
+            .from("match_results")
+            .select("team_id, kills, points")
+            .in("match_id", matchIds);
+            
+          const teamStats = new Map();
+          teams?.forEach(team => {
+            teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+          });
+
+          results?.forEach(result => {
+            const team = teamStats.get(result.team_id);
+            if (team) {
+              team.total_points += result.points;
+              team.total_kills += result.kills;
+            }
+          });
+
+          const sortedWinners = Array.from(teamStats.values())
+            .filter(t => t.total_points > 0 || t.total_kills > 0)
+            .sort((a, b) => {
+              if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+              return b.total_kills - a.total_kills;
+            });
+
+          // Parse prize distribution
+          let prizeDistribution = tournament.prize_distribution;
+          if (typeof prizeDistribution === "string") {
+            try {
+              prizeDistribution = JSON.parse(prizeDistribution);
+            } catch {}
+          }
+
+          const prizeWinners = sortedWinners.map((w, idx) => {
+            const rank = idx + 1;
+            let prize = null;
+            if (prizeDistribution) {
+              const config = (prizeDistribution as any)[String(rank)];
+              if (config) {
+                if (typeof config === "object") {
+                  prize = config.free_slot ? "Free Slot in Upcoming Tournament" : `₹${config.amount}`;
+                } else {
+                  prize = `₹${config}`;
+                }
+              }
+            }
+
+            return {
+              team_name: w.team_name,
+              captain_name: w.captain_name,
+              position: rank,
+              prize: prize
+            };
+          }).filter(w => w.prize !== null);
+
+          if (prizeWinners.length > 0) {
+            await generateAndPostNews(tournament.name, tournament.game, prizeWinners);
+          }
+        }
+      }
+    } catch (newsErr) {
+      console.error("Failed to automatically generate news article:", newsErr);
+    }
   }
 
   revalidatePath("/admin", "layout");
@@ -807,6 +916,212 @@ export async function updateTournamentPrizeDistribution(formData: FormData) {
     throw new Error("Failed to update prize distribution");
   }
 
+  revalidatePath(`/admin/tournaments/${id}`);
+  revalidatePath(`/tournaments/${id}`);
+}
+
+async function generateAndPostNews(
+  tournamentName: string, 
+  game: string, 
+  prizeWinners: Array<{ team_name: string; captain_name: string; position: number; prize: string | null }>
+) {
+  try {
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) {
+      console.warn("GROQ_API_KEY is not configured. Skipping automated news generation.");
+      return;
+    }
+
+    const winnersListText = prizeWinners.map(w => 
+      `- Rank ${w.position}: Team ${w.team_name} (Captain: ${w.captain_name}) - Prize: ${w.prize}`
+    ).join("\n");
+
+    const prompt = `You are a professional esports journalist writing for Skullbreaker Esports. 
+Write a short, engaging, hype-filled news article celebrating the winners of our latest tournament.
+
+Tournament Name: ${tournamentName}
+Game: ${game}
+
+Here is the list of teams that placed on the podium and won prizes from the prize pool:
+${winnersListText}
+
+The team placed in Rank 1 is the overall Champion.
+
+Output format:
+Return JSON only with two keys:
+"title": "A short, catchy, action-packed esports news headline celebrating the tournament champion"
+"content": "A 3-paragraph news article. Hype up the champion team, describe their dominance, and congratulate the other prize winners as well. Describe the intensity of the competition. Keep it under 250 words, professional yet exciting."
+
+Do not wrap in markdown code blocks. Do not explain. Return raw JSON.`;
+
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.7,
+        response_format: { type: "json_object" }
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Groq request failed: ${await response.text()}`);
+    }
+
+    const data = await response.json();
+    const resultText = data?.choices?.[0]?.message?.content;
+    const { title, content } = JSON.parse(resultText);
+
+    if (!title || !content) {
+      throw new Error("Missing title or content in generated news");
+    }
+
+    const imageUrl = await fetchSteamGridImage(game);
+
+    const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${Date.now()}`;
+
+    const supabase = createServiceClient();
+    const { error } = await supabase
+      .from("content")
+      .insert({
+        title,
+        slug,
+        thumbnail_url: imageUrl,
+        content,
+        type: "news",
+        author: "SB Admin AI",
+        published_at: new Date().toISOString()
+      });
+
+    if (error) throw error;
+    console.log(`Successfully generated and posted news article for tournament ${tournamentName}`);
+  } catch (err) {
+    console.error("Error generating/posting news:", err);
+  }
+}
+
+async function fetchSteamGridImage(gameName: string): Promise<string> {
+  const defaultImage = "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&q=80&w=1000";
+  try {
+    const apiKey = process.env.STEAMGRIDDB_API_KEY;
+    if (!apiKey) {
+      // Local fallback mapping if SteamGridDB API key is missing
+      const lower = gameName.toLowerCase();
+      if (lower.includes("bgmi") || lower.includes("pubg")) {
+        return "https://images.unsplash.com/photo-1627856013091-fed6e4e30025?auto=format&fit=crop&q=80&w=1000";
+      } else if (lower.includes("valorant")) {
+        return "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=1000";
+      } else if (lower.includes("free fire") || lower.includes("freefire")) {
+        return "https://images.unsplash.com/photo-1553481187-be93c21490a9?auto=format&fit=crop&q=80&w=1000";
+      }
+      return defaultImage;
+    }
+
+    // 1. Search for game on SteamGridDB
+    let searchGame = gameName;
+    if (gameName.toLowerCase().trim() === "bgmi") {
+      searchGame = "PUBG: Battlegrounds";
+    }
+
+    const searchUrl = `https://www.steamgriddb.com/api/v2/search/autocomplete/${encodeURIComponent(searchGame)}`;
+    const searchRes = await fetch(searchUrl, {
+      headers: {
+        "Authorization": `Bearer ${apiKey}`
+      }
+    });
+
+    if (!searchRes.ok) return defaultImage;
+    const searchData = await searchRes.json();
+    if (!searchData.success || !searchData.data || searchData.data.length === 0) return defaultImage;
+
+    const gameId = searchData.data[0].id;
+
+    // 2. Fetch both heroes (banners) and grids (capsules) in parallel
+    const [heroesRes, gridsRes] = await Promise.all([
+      fetch(`https://www.steamgriddb.com/api/v2/heroes/game/${gameId}`, {
+        headers: { "Authorization": `Bearer ${apiKey}` }
+      }),
+      fetch(`https://www.steamgriddb.com/api/v2/grids/game/${gameId}`, {
+        headers: { "Authorization": `Bearer ${apiKey}` }
+      })
+    ]);
+
+    let imagesList: any[] = [];
+
+    if (heroesRes.ok) {
+      const heroesData = await heroesRes.json();
+      if (heroesData.success && heroesData.data) {
+        imagesList = imagesList.concat(heroesData.data);
+      }
+    }
+
+    if (gridsRes.ok) {
+      const gridsData = await gridsRes.json();
+      if (gridsData.success && gridsData.data) {
+        imagesList = imagesList.concat(gridsData.data);
+      }
+    }
+
+    if (imagesList.length === 0) return defaultImage;
+
+    // Return a random image URL from the list
+    const randomIndex = Math.floor(Math.random() * imagesList.length);
+    return imagesList[randomIndex].url;
+  } catch (err) {
+    console.error("Error in fetchSteamGridImage:", err);
+    return defaultImage;
+  }
+}
+
+export async function completeTournamentWithNews(formData: FormData) {
+  const supabase = createServiceClient();
+  const id = formData.get("id") as string;
+  const title = formData.get("title") as string;
+  const content = formData.get("content") as string;
+  const imageUrl = formData.get("imageUrl") as string;
+
+  // 1. Update tournament status
+  const { error: statusError } = await supabase
+    .from("tournaments")
+    .update({ status: "completed" })
+    .eq("id", id);
+
+  if (statusError) {
+    console.error("Failed to complete tournament status:", statusError);
+    throw new Error("Failed to complete tournament");
+  }
+
+  // 2. Automatically set live stream status to inactive
+  await supabase
+    .from("cms_content")
+    .update({ content: "false" })
+    .eq("slug", `tournament-${id}-live-stream-active`);
+
+  // 3. Insert news article if provided
+  if (title && content) {
+    const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${Date.now()}`;
+    const { error: newsError } = await supabase
+      .from("content")
+      .insert({
+        title,
+        slug,
+        thumbnail_url: imageUrl || "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&q=80&w=1000",
+        content,
+        type: "news",
+        author: "SB Admin AI",
+        published_at: new Date().toISOString()
+      });
+
+    if (newsError) {
+      console.error("Failed to insert news article on completion:", newsError);
+    }
+  }
+
+  revalidatePath("/admin", "layout");
   revalidatePath(`/admin/tournaments/${id}`);
   revalidatePath(`/tournaments/${id}`);
 }

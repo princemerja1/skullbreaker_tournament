@@ -44,7 +44,7 @@ export default async function BrandHomePage() {
 
   // In the future, we'll fetch active tournaments and sponsors from the DB
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen">
       {/* Hero Section */}
       <section className="relative h-[80vh] flex items-center justify-center overflow-hidden border-b border-zinc-900/50">
         {heroVideoLink ? (
@@ -151,7 +151,7 @@ export default async function BrandHomePage() {
       )}
 
       {/* Featured Section */}
-      <section className="py-24 px-4 bg-black grid-pattern relative">
+      <section className="py-24 px-4 relative">
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-end mb-12">
             <div>

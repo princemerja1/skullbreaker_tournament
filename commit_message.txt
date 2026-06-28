@@ -1,0 +1,15 @@
+feat: implement tournament image cropping, SteamGridDB integration, news auto-drafting, and layout enhancements
+
+- Banner Image Cropping:
+  - Created `components/admin/tournament-banner-field.tsx` to handle SteamGridDB search, dynamic random image generation, and precise 16:9 aspect ratio cropping.
+  - Implemented `/api/admin/image-proxy` to download remote images on the backend and serve them with same-origin CORS permissions, bypassing browser canvas tainting errors.
+  - Resolved crop coordinate transforms in canvas export to match client visual boundaries.
+
+- Automated News Drafting:
+  - Added news drafting confirmation dialogs on tournament creation and completion.
+  - Created `/api/admin/generate-news-launch-preview` and `/api/admin/generate-news-preview` routes to draft launch and podium congratulations texts using Groq AI.
+  - Added `TournamentStatusSelector` to client-side intercept "Completed" status submissions, showing confirmation popups, AI text editors, and toast notifications.
+
+- News Listing Page Grid Refactoring:
+  - Updated `app/news/page.tsx` grid structure to restrict the right-side vertical column to at most 2 side-cards.
+  - Rendered any additional articles (index 3+) in a separate bottom 3-column grid to prevent alignment gaps under the featured card.

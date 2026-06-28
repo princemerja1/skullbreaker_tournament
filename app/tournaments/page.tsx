@@ -16,7 +16,7 @@ export default async function TournamentsPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <div className="min-h-screen bg-black pt-24 pb-24 px-4 grid-pattern">
+    <div className="min-h-screen pt-24 pb-24 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="mb-16 animate-fade-in-up">
           <h1 className="text-6xl md:text-8xl font-bold uppercase tracking-wider text-white mb-4">
@@ -100,9 +100,11 @@ export default async function TournamentsPage() {
                       </div>
                       <div>
                         <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">Start Date</p>
-                        <p className="text-white font-sans text-sm flex items-center gap-1">
-                          <span className="font-bold text-white block">Starts:</span> 
-                          {tournament.start_date ? formatDateTime(tournament.start_date) : 'TBA'}
+                        <p className="text-white font-sans text-sm flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-zinc-500 flex-shrink-0" />
+                          <span>
+                            {tournament.start_date ? formatDateTime(tournament.start_date) : 'TBA'}
+                          </span>
                         </p>
                       </div>
                     </div>

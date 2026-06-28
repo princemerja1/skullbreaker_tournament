@@ -9,7 +9,7 @@ export default async function MediaPage() {
   const videos = await getVideos();
 
   return (
-    <div className="min-h-screen bg-black pt-24 pb-24 px-4">
+    <div className="min-h-screen pt-24 pb-24 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="mb-16 text-center animate-fade-in-up">
           <h1 className="text-6xl md:text-8xl font-bold uppercase tracking-wider text-white mb-4">

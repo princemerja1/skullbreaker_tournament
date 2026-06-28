@@ -8,7 +8,7 @@ export default async function CreatorsPage() {
   const creators = await getCreators();
 
   return (
-    <div className="min-h-screen bg-black pt-24 pb-24 px-4 grid-pattern relative overflow-hidden">
+    <div className="min-h-screen pt-24 pb-24 px-4 relative overflow-hidden">
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="mb-16 text-center animate-fade-in-up">
           <h1 className="text-6xl md:text-8xl font-bold uppercase tracking-wider text-white mb-4">

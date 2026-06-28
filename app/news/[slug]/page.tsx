@@ -15,7 +15,7 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
   }
 
   return (
-    <div className="min-h-screen bg-black pt-24 pb-24 px-4">
+    <div className="min-h-screen pt-24 pb-24 px-4">
       <div className="max-w-4xl mx-auto">
         <Link 
           href="/news" 

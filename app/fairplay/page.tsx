@@ -48,7 +48,7 @@ export default function FairPlayPage() {
                 <span className="text-white/20">03.</span> Account Sharing & Ringing
               </h3>
               <p>
-                Players must play on their registered, official BGMI accounts. Account sharing or allowing an unregistered player to play on your behalf (ringing) is illegal. The IGN of the player in the lobby must exactly match the IGN submitted during registration.
+                Players must play on their registered, official game accounts. Account sharing or allowing an unregistered player to play on your behalf (ringing) is illegal. The IGN of the player in the lobby must exactly match the IGN submitted during registration.
               </p>
             </div>
 

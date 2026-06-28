@@ -12,6 +12,7 @@ const links = [
   { href: "/tournaments", label: "Tournaments" },
   { href: "/news", label: "News" },
   { href: "/profile", label: "Profile" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function SiteHeader() {

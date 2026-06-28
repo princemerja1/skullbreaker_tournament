@@ -41,8 +41,8 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${oswald.variable} dark h-full`}
     >
-      <body className="min-h-full flex flex-col text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover antialiased bg-[#0a0a0a] bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(230,0,40,0.15),transparent_70%)] bg-fixed">
-        <div className="fixed inset-0 grid-pattern pointer-events-none opacity-50 z-[-1]" />
+      <body className="min-h-full flex flex-col text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover antialiased bg-fixed">
+        <div className="fixed inset-0 grid-pattern pointer-events-none opacity-40 z-[-1]" />
         <SiteLayoutWrapper>
           <main className="flex-1">{children}</main>
         </SiteLayoutWrapper>

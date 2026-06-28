@@ -7,7 +7,7 @@ export default async function SponsorsPage() {
   const sponsors = await getSponsors();
 
   return (
-    <div className="min-h-screen bg-black pt-24 pb-24 px-4 grid-pattern relative overflow-hidden">
+    <div className="min-h-screen pt-24 pb-24 px-4 relative overflow-hidden">
       {/* Decorative ambient lighting */}
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-brand/5 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-brand/5 rounded-full blur-[120px] pointer-events-none" />

@@ -225,7 +225,8 @@ export async function POST(request: Request) {
       socialLinks: ["community", "livestream_schedule", "livestream_started"].includes(messageType)
         ? {
             youtube: "https://youtube.com/@5kullbreaker?si=MD622KmajNgtG-Mb",
-            instagram: "https://www.instagram.com/skullbreakerrv?igsh=Nzk2ZzFueXd3MHF0&utm_source=qr"
+            instagram: "https://www.instagram.com/skullbreakerrv?igsh=Nzk2ZzFueXd3MHF0&utm_source=qr",
+            discord: "https://discord.gg/EM9Unap9gZ"
           }
         : undefined
     };

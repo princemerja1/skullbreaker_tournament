@@ -9,7 +9,7 @@ export default async function RostersPage() {
   const rosters = await getOrgTeams();
 
   return (
-    <div className="min-h-screen bg-black pt-24 pb-24 px-4 grid-pattern">
+    <div className="min-h-screen pt-24 pb-24 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="mb-16 text-center animate-fade-in-up">
           <h1 className="text-6xl md:text-8xl font-bold uppercase tracking-wider text-white mb-4">
@@ -28,7 +28,7 @@ export default async function RostersPage() {
             return (
               <div key={roster.id} className="animate-fade-in-up">
                 <div className="flex items-center gap-4 mb-8 pb-4 border-b border-zinc-900">
-                  <div className="bg-brand/10 p-3 flex items-center justify-center min-w-[56px]">
+                  <div className="p-3 flex items-center justify-center min-w-[56px]">
                     {roster.game.toLowerCase() === 'bgmi' ? (
                       <img src="/logos/bgmi.png" alt="BGMI" className="h-8 object-contain" />
                     ) : roster.game.toLowerCase() === 'valorant' ? (

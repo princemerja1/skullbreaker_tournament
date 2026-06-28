@@ -9,6 +9,7 @@ import Link from "next/link";
 import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteMatch, updateMatchTime } from "@/app/actions/v2-admin";
 import { PrizeDistributionEditor } from "./prize-editor";
 import { MessageGenerator } from "./message-generator";
+import { TournamentStatusSelector } from "./status-selector";
 
 export const dynamic = "force-dynamic";
 
@@ -80,18 +81,12 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                 Edit Details
               </Button>
             </Link>
-            <form action={updateTournamentStatus} className="flex items-center gap-2">
-              <input type="hidden" name="id" value={tournament.id} />
-              <select name="status" defaultValue={tournament.status} className="bg-zinc-950 border border-zinc-800 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-brand">
-                <option value="upcoming">Upcoming</option>
-                <option value="registration">Registration Open</option>
-                <option value="ongoing">Ongoing</option>
-                <option value="completed">Completed</option>
-              </select>
-              <Button type="submit" size="sm" className="bg-zinc-800 hover:bg-zinc-700 text-white font-bold uppercase tracking-wider text-xs">
-                Update Status
-              </Button>
-            </form>
+            <TournamentStatusSelector 
+              tournamentId={tournament.id} 
+              currentStatus={tournament.status} 
+              tournamentName={tournament.name}
+              game={tournament.game}
+            />
           </div>
         </div>
       </div>
