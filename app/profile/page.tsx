@@ -31,8 +31,13 @@ export default function ProfilePage() {
 
       if (!active) return;
 
+      const isLocal = typeof window !== "undefined" && 
+        (window.location.hostname === "localhost" || 
+         window.location.hostname === "127.0.0.1" || 
+         window.location.hostname.startsWith("192.168."));
+
       // Allow mock login bypass in local development
-      if (mockUserId && process.env.NODE_ENV === "development") {
+      if (mockUserId && (process.env.NODE_ENV === "development" || isLocal)) {
         setSession({ user: { id: mockUserId, email: "developer-mock@skullbreaker.com" } });
         fetchTeams(mockUserId);
         return;
@@ -57,7 +62,12 @@ export default function ProfilePage() {
 
       const params = new URLSearchParams(window.location.search);
       const mockUserId = params.get("mock_user_id");
-      if (mockUserId && process.env.NODE_ENV === "development") {
+      const isLocal = typeof window !== "undefined" && 
+        (window.location.hostname === "localhost" || 
+         window.location.hostname === "127.0.0.1" || 
+         window.location.hostname.startsWith("192.168."));
+
+      if (mockUserId && (process.env.NODE_ENV === "development" || isLocal)) {
         return; // Ignore real session changes while mocking
       }
 
