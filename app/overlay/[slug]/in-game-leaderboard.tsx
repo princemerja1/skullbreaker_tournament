@@ -99,7 +99,7 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
       <div data-hud-element="in-game-panel" className="w-[500px] flex flex-col shadow-[0_0_30px_rgba(0,0,0,0.8)] backdrop-blur-md rounded-lg overflow-hidden border border-white/10">
         
         {/* Header */}
-        <div className="flex bg-[#E60028]/90 backdrop-blur-md text-white h-12 items-center px-2 font-oswald text-base tracking-wider font-bold border-b border-black/50">
+        <div className="flex backdrop-blur-md text-white h-12 items-center px-2 font-oswald text-base tracking-wider font-bold border-b border-black/50" style={{ backgroundColor: 'var(--theme-ingame-header)' }}>
           <div className="w-8 text-center">#</div>
           <div className="flex-1 pl-2">TEAMS</div>
           <div className="w-12 text-center">FIN</div>

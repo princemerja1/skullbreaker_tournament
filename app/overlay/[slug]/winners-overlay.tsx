@@ -94,7 +94,7 @@ export function WinnersOverlay({ data, round, bg = "transparent" }: { data: any;
         <h1 data-hud-element="title" className="font-oswald text-8xl md:text-[9rem] font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-4">
           {tournament.name}
         </h1>
-        <div data-hud-element="subtitle" className="text-3xl font-oswald text-[#E60028] tracking-[0.2em] uppercase mb-16 drop-shadow-[0_0_15px_rgba(230,0,40,0.5)]">
+        <div data-hud-element="subtitle" className="text-3xl font-oswald tracking-[0.2em] uppercase mb-16" style={{ color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 15px var(--theme-glow))' }}>
           {round} Champions
         </div>
       </div>

@@ -14,7 +14,7 @@ const TeamRow = ({ team, idx, isLeft }: { team: any, idx: number, isLeft: boolea
   const animAttr = isLeft ? "team-row-left" : "team-row-right";
   
   return (
-    <div data-hud-element={animAttr} data-flip-id={team.id} className={`flex items-center h-16 px-4 ${isTop2 ? 'bg-[#E60028] text-white' : 'bg-[#1a1a1a]/80 text-white border-b border-zinc-800'}`}>
+    <div data-hud-element={animAttr} data-flip-id={team.id} className={`flex items-center h-16 px-4 ${isTop2 ? 'text-white font-extrabold' : 'bg-[#1a1a1a]/80 text-white border-b border-zinc-800'}`} style={isTop2 ? { backgroundColor: 'var(--theme-primary)' } : {}}>
       <div className="w-16 flex items-center justify-center gap-2 font-oswald text-2xl font-bold">
         <span className={isTop2 ? 'text-white/60 text-lg' : 'text-zinc-600 text-lg'}>-</span>
         {isLeft ? idx + 1 : idx + 9}
@@ -32,7 +32,10 @@ const TeamRow = ({ team, idx, isLeft }: { team: any, idx: number, isLeft: boolea
       <div className="w-24 text-center font-oswald text-3xl">{team.wwcd}</div>
       <div className="w-24 text-center font-oswald text-3xl">{team.total_kills}</div>
       <div className="w-24 text-center font-oswald text-3xl">{posPts}</div>
-      <div className={`w-24 text-center font-oswald text-3xl font-bold ${isTop2 ? 'text-white drop-shadow-none' : 'text-[#E60028] drop-shadow-[0_0_5px_rgba(230,0,40,0.5)]'}`}>
+      <div 
+        className={`w-24 text-center font-oswald text-3xl font-bold ${isTop2 ? 'text-white drop-shadow-none' : ''}`}
+        style={isTop2 ? {} : { color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 5px var(--theme-glow))' }}
+      >
         {team.total_points}
       </div>
     </div>
@@ -40,7 +43,7 @@ const TeamRow = ({ team, idx, isLeft }: { team: any, idx: number, isLeft: boolea
 };
 
 const TableHeader = () => (
-  <div data-hud-element="table-header" className="flex bg-[#0a0a0a] text-[#E60028] h-12 items-center px-4 font-oswald text-lg tracking-wider border-b border-[#E60028]/30">
+  <div data-hud-element="table-header" className="flex bg-[#0a0a0a] h-12 items-center px-4 font-oswald text-lg tracking-wider border-b" style={{ color: 'var(--theme-primary)', borderBottomColor: 'var(--theme-glow-light)' }}>
     <div className="w-16 text-center">#</div>
     <div className="flex-1 pl-14">TEAM</div>
     <div className="w-24 text-center">WWCD</div>
@@ -157,7 +160,7 @@ export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: 
         <h1 data-hud-element="title" className="font-oswald text-8xl md:text-[9rem] font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-4">
           OVERALL RANKING
         </h1>
-        <div data-hud-element="subtitle" className="text-3xl font-oswald text-[#E60028] tracking-[0.2em] uppercase mb-16 drop-shadow-[0_0_15px_rgba(230,0,40,0.5)]">
+        <div data-hud-element="subtitle" className="text-3xl font-oswald tracking-[0.2em] uppercase mb-16" style={{ color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 15px var(--theme-glow))' }}>
           {round}
         </div>
 

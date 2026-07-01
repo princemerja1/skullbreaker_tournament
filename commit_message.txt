@@ -1,9 +1,7 @@
-feat: implement multi-day tournaments, match sorting, Free Fire support, and OBS overlay improvements
+feat: add color theme section to admin overlay page and implement dynamic themed colors on OBS overlays
 
-- Database Schema: Add is_multiple_days to tournaments and match_day to tournament_matches.
-- Matches sorting: Sort matches by scheduled time (nulls last) on public schedule, admin details dashboard, and active match operations.
-- Admin UI & Forms: Add "Duration Type" select to tournament new/edit pages, conditionally render Day input/badge in match creation and operations, and render Map Name selector dropdowns for BGMI and Free Fire.
-- Free Fire support: Add default points system configuration for Free Fire (1st: 12pts, 2nd: 9pts, etc.) and Free Fire map dropdown selection.
-- Map Pool assets: Migrate BGMI map backgrounds from /logos/ to /logos/map/ and add Free Fire map backgrounds support with high-contrast text readability overlays.
-- OBS Overlays: Add Day Filter dropdown and Overall Standings (Day X) broadcast controls to stream controller, and update overlays to support day-specific overall standings.
-- Interface Cleanup: Remove Live Player Status Control panel from Stream Overlay Control.
+- Create `app/overlay/overlay-themes.ts` defining color maps for Crimson Red, Electric Blue, Golden Amber, Emerald Green, and Cyber Purple.
+- Configure `app/overlay/[slug]/obs-controller.tsx` to read the active theme from the database (under `point_system.overlay_theme` key) or URL parameter, and set CSS variables on the container wrapper.
+- Update `OverlayBackground`, `LeaderboardOverlay`, `WinnersOverlay`, `InGameLeaderboard`, and `FullScreenOverlay` to use themed CSS variables (`var(--theme-primary)`, `var(--theme-glow)`, etc.) instead of hardcoded colors.
+- Add an Overlay Color Theme selector grid to the Customizer Panel in the Admin Overlay Control page.
+- Add a theme change handler which persists the selected theme to the database and broadcasts the update in real-time to active overlays.

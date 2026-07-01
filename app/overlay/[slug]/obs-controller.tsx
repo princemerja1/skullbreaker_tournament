@@ -10,6 +10,7 @@ import { FullScreenOverlay } from "./fullscreen-overlay";
 import { CountdownOverlay } from "./countdown-overlay";
 import { InGameLeaderboard } from "./in-game-leaderboard";
 import { createBrowserClient } from "@/lib/supabase/client";
+import { getTheme } from "../overlay-themes";
 
 export function ObsController({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
@@ -78,20 +79,46 @@ export function ObsController({ slug }: { slug: string }) {
   if (loading) return null; // No loading state for OBS to keep it clean
   if (!data) return null;
 
+  const themeName = searchParams.get("theme") || data.tournament?.point_system?.overlay_theme || "red";
+  const themeColors = getTheme(themeName);
+
+  const containerStyle = {
+    '--theme-primary': themeColors.primary,
+    '--theme-accent': themeColors.accent,
+    '--theme-glow': themeColors.glow,
+    '--theme-glow-light': themeColors.glowLight,
+    '--theme-bg-radial': themeColors.bgRadial,
+    '--theme-bg-opacity': themeColors.bgOpacity,
+    '--theme-ingame-header': themeColors.inGameHeader,
+  } as React.CSSProperties;
+
+  let content;
   switch (type) {
     case "leaderboard":
-      return <LeaderboardOverlay data={data} round={round} bg={bg} />;
+      content = <LeaderboardOverlay data={data} round={round} bg={bg} />;
+      break;
     case "winners":
-      return <WinnersOverlay data={data} round={round} bg={bg} />;
+      content = <WinnersOverlay data={data} round={round} bg={bg} />;
+      break;
     case "top-fraggers":
-      return <TopFraggersOverlay data={data} round={round} bg={bg} />;
+      content = <TopFraggersOverlay data={data} round={round} bg={bg} />;
+      break;
     case "fullscreen":
-      return <FullScreenOverlay data={data} round={round} bg={bg} />;
+      content = <FullScreenOverlay data={data} round={round} bg={bg} />;
+      break;
     case "countdown":
-      return <CountdownOverlay data={data} round={round} bg={bg} />;
+      content = <CountdownOverlay data={data} round={round} bg={bg} />;
+      break;
     case "in-game":
-      return <InGameLeaderboard data={data} round={round} />;
+      content = <InGameLeaderboard data={data} round={round} />;
+      break;
     default:
-      return <LeaderboardOverlay data={data} round={round} bg={bg} />;
+      content = <LeaderboardOverlay data={data} round={round} bg={bg} />;
   }
+
+  return (
+    <div style={containerStyle} className="w-full h-full relative">
+      {content}
+    </div>
+  );
 }

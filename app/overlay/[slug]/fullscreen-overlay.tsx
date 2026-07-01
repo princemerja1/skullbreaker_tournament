@@ -114,11 +114,11 @@ export function FullScreenOverlay({ data, round, bg = "transparent" }: { data: a
             <div className="w-24 text-center">Rank</div>
             <div className="flex-1 pl-4">Team</div>
             <div className="w-32 text-center">Kills</div>
-            <div className="w-32 text-center text-brand">Pts</div>
+            <div className="w-32 text-center" style={{ color: 'var(--theme-primary)' }}>Pts</div>
           </div>
           <div className="flex flex-col p-6 gap-4">
             {leaderboard.map((team, idx) => (
-              <div key={team.id} data-hud-element="leaderboard-row" className={`flex items-center p-4 rounded-xl border ${idx < 3 ? 'bg-brand/10 border-brand/30 shadow-[0_0_15px_rgba(230,0,40,0.1)]' : 'bg-zinc-900/40 border-zinc-800/50'}`}>
+              <div key={team.id} data-hud-element="leaderboard-row" className="flex items-center p-4 rounded-xl border" style={idx < 3 ? { backgroundColor: 'var(--theme-glow-light)', borderColor: 'var(--theme-glow-light)', boxShadow: '0 0 15px var(--theme-glow-light)' } : { backgroundColor: 'rgba(24, 24, 27, 0.4)', borderColor: 'rgba(39, 39, 42, 0.5)' }}>
                 <div className={`w-24 text-center font-bold text-4xl ${idx === 0 ? 'text-yellow-500' : idx === 1 ? 'text-zinc-300' : idx === 2 ? 'text-amber-600' : 'text-zinc-500'}`}>
                   #{idx + 1}
                 </div>
@@ -133,7 +133,7 @@ export function FullScreenOverlay({ data, round, bg = "transparent" }: { data: a
                   <span className="font-bold uppercase tracking-widest text-3xl text-white truncate">{team.team_name}</span>
                 </div>
                 <div className="w-32 text-center font-mono text-zinc-300 font-bold text-3xl">{team.total_kills}</div>
-                <div className="w-32 text-center font-mono text-brand font-bold text-4xl">{team.total_points}</div>
+                <div className="w-32 text-center font-mono font-bold text-4xl" style={{ color: 'var(--theme-primary)' }}>{team.total_points}</div>
               </div>
             ))}
           </div>
@@ -141,9 +141,9 @@ export function FullScreenOverlay({ data, round, bg = "transparent" }: { data: a
 
         {/* Right: Top Fraggers */}
         <div data-hud-element="right-panel" className="w-[800px] bg-[#0a0a0a]/80 backdrop-blur-xl border border-zinc-800 rounded-2xl overflow-hidden shadow-[0_0_50px_-12px_rgba(0,0,0,0.8)] flex flex-col">
-          <div className="bg-brand/10 border-b border-brand/20 p-8 flex flex-col items-center justify-center">
+          <div className="border-b p-8 flex flex-col items-center justify-center" style={{ backgroundColor: 'var(--theme-glow-light)', borderBottomColor: 'var(--theme-glow-light)' }}>
             <h2 className="text-4xl font-bold uppercase tracking-widest text-white flex items-center gap-4">
-              <Crosshair className="h-10 w-10 text-brand" /> Top Fraggers
+              <Crosshair className="h-10 w-10" style={{ color: 'var(--theme-primary)' }} /> Top Fraggers
             </h2>
           </div>
           <div className="flex flex-col p-6 gap-4">
@@ -157,7 +157,7 @@ export function FullScreenOverlay({ data, round, bg = "transparent" }: { data: a
                   <span className="font-bold uppercase tracking-wider text-3xl text-white truncate">{player.ign}</span>
                   <span className="text-lg uppercase tracking-widest text-zinc-500 truncate">{player.team_name}</span>
                 </div>
-                <div className="w-32 text-center font-mono text-brand font-bold text-5xl z-10">{player.total_kills}</div>
+                <div className="w-32 text-center font-mono font-bold text-5xl z-10" style={{ color: 'var(--theme-primary)' }}>{player.total_kills}</div>
               </div>
             ))}
           </div>

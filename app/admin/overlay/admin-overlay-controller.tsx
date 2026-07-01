@@ -128,6 +128,46 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
     });
   };
 
+  const handleThemeChange = (newTheme: string) => {
+    if (!selectedTournament) return;
+
+    const updatedPointSystem = {
+      ...(selectedTournament.point_system || {}),
+      overlay_theme: newTheme
+    };
+
+    // Update local state first
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return {
+          ...t,
+          point_system: updatedPointSystem
+        };
+      }
+      return t;
+    }));
+
+    // Broadcast the update so overlays reload immediately
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { slug: selectedTournament.slug }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+
+    // Save to database
+    startTransition(async () => {
+      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
+    });
+  };
+
   const handleForceSync = () => {
     if (!selectedTournament) return;
     setIsSyncing(true);
@@ -493,6 +533,39 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                       <span className="text-[9px] text-zinc-500 mt-1 block leading-tight">{style.desc}</span>
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* Theme customizer */}
+              <div className="mt-8 pt-8 border-t border-zinc-850">
+                <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-3 block">
+                  OBS Overlay Color Theme (Syncs real-time to active overlays)
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  {[
+                    { id: "red", label: "Crimson Red", color: "#E60028" },
+                    { id: "blue", label: "Electric Blue", color: "#0066FF" },
+                    { id: "gold", label: "Golden Amber", color: "#FFB300" },
+                    { id: "green", label: "Emerald Green", color: "#10B981" },
+                    { id: "purple", label: "Cyber Purple", color: "#8B5CF6" }
+                  ].map((themeOpt) => {
+                    const activeTheme = selectedTournament?.point_system?.overlay_theme || "red";
+                    const isActive = activeTheme === themeOpt.id;
+                    return (
+                      <button
+                        key={themeOpt.id}
+                        onClick={() => handleThemeChange(themeOpt.id)}
+                        className={`p-3 rounded-lg border text-center flex flex-col items-center justify-center gap-2 transition-all ${
+                          isActive
+                            ? "bg-zinc-900 border-brand text-white font-extrabold"
+                            : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-850 hover:border-zinc-800"
+                        }`}
+                      >
+                        <div className="h-5 w-5 rounded-full border border-white/10" style={{ backgroundColor: themeOpt.color }} />
+                        <span className="text-[10px] uppercase tracking-wider block mt-1">{themeOpt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
