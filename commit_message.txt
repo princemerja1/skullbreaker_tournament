@@ -1,4 +1,7 @@
-feat: add Orange, Pink, Cyan, Lime, and Silver color themes to OBS overlays
+feat: implement live rank change indicators in leaderboard overlay
 
-- Update `app/overlay/overlay-themes.ts` to add color, glow, and shadow configurations for Orange (Flame), Pink (Hot Pink), Cyan (Neon Cyan), Lime (Lime Mint), and Silver (Metallic Silver) themes.
-- Update `app/admin/overlay/admin-overlay-controller.tsx` selector array to include the 5 new theme options.
+- Create reusable `RankChangeIndicator` component supporting rank shifts (Up, Down, Neutral, New) with custom animations and glows.
+- Integrate state management in `LeaderboardOverlay` to compute rank differences upon standings updates.
+- Configure GSAP Flip row animation `onComplete` to trigger rank indicators fade-in.
+- Implement a 5-second automatic fadeout timer for the indicators.
+- Replace placeholder row hyphens with the dynamic `RankChangeIndicator` component.

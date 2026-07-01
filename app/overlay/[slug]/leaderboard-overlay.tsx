@@ -1,23 +1,44 @@
 "use client";
 
-import { useMemo, useRef, useState, useLayoutEffect } from "react";
+import { useMemo, useRef, useState, useLayoutEffect, useEffect } from "react";
 import { OverlayBackground } from "./overlay-background";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Flip } from "gsap/Flip";
+import { RankChangeIndicator } from "./rank-change-indicator";
 
 gsap.registerPlugin(useGSAP, Flip);
 
-const TeamRow = ({ team, idx, isLeft }: { team: any, idx: number, isLeft: boolean }) => {
+const TeamRow = ({ 
+  team, 
+  idx, 
+  isLeft, 
+  previousRank, 
+  isInitialLoad, 
+  showIndicators 
+}: { 
+  team: any; 
+  idx: number; 
+  isLeft: boolean; 
+  previousRank?: number; 
+  isInitialLoad: boolean; 
+  showIndicators: boolean; 
+}) => {
   const isTop2 = idx < 2 && isLeft;
   const posPts = team.total_points - team.total_kills;
   const animAttr = isLeft ? "team-row-left" : "team-row-right";
+  const currentRank = isLeft ? idx + 1 : idx + 9;
   
   return (
     <div data-hud-element={animAttr} data-flip-id={team.id} className={`flex items-center h-16 px-4 ${isTop2 ? 'text-white font-extrabold' : 'bg-[#1a1a1a]/80 text-white border-b border-zinc-800'}`} style={isTop2 ? { backgroundColor: 'var(--theme-primary)' } : {}}>
       <div className="w-16 flex items-center justify-center gap-2 font-oswald text-2xl font-bold">
-        <span className={isTop2 ? 'text-white/60 text-lg' : 'text-zinc-600 text-lg'}>-</span>
-        {isLeft ? idx + 1 : idx + 9}
+        <RankChangeIndicator
+          previousRank={previousRank}
+          currentRank={currentRank}
+          isInitialLoad={isInitialLoad}
+          show={showIndicators}
+        />
+        <span>{currentRank}</span>
       </div>
       <div className="flex-1 flex items-center gap-4 pl-2 overflow-hidden">
         {team.logo_url ? (
@@ -101,14 +122,37 @@ export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: 
   const [renderedLeaderboard, setRenderedLeaderboard] = useState(leaderboard);
   const flipState = useRef<Flip.FlipState | null>(null);
 
+  const [previousRanks, setPreviousRanks] = useState<Record<string, number>>({});
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [showIndicators, setShowIndicators] = useState(false);
+
   // Capture Flip state before triggering render with new data
   useLayoutEffect(() => {
     const isDifferent = JSON.stringify(leaderboard) !== JSON.stringify(renderedLeaderboard);
     if (isDifferent) {
+      // 1. Calculate previous ranks from current renderedLeaderboard before updating
+      const prevRanks: Record<string, number> = {};
+      renderedLeaderboard.forEach((team, index) => {
+        prevRanks[team.id] = index + 1;
+      });
+      setPreviousRanks(prevRanks);
+      setIsInitialLoad(false);
+      setShowIndicators(false); // Hide during flip animation
+
+      // 2. Capture Flip state and trigger render
       flipState.current = Flip.getState('[data-flip-id]');
       setRenderedLeaderboard(leaderboard);
     }
   }, [leaderboard, renderedLeaderboard]);
+
+  useEffect(() => {
+    if (showIndicators) {
+      const timer = setTimeout(() => {
+        setShowIndicators(false);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [showIndicators]);
 
   const leftColumn = renderedLeaderboard.slice(0, 8);
   const rightColumn = renderedLeaderboard.slice(8, 16);
@@ -121,8 +165,12 @@ export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: 
         ease: "power3.inOut",
         targets: '[data-flip-id]',
         scale: true,
-        zIndex: 10
+        zIndex: 10,
+        onComplete: () => {
+          setShowIndicators(true);
+        }
       });
+      flipState.current = null;
     } else if (renderedLeaderboard.length > 0) {
       // Initial entry animation
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -172,7 +220,15 @@ export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: 
             <TableHeader />
             <div className="flex flex-col">
               {leftColumn.map((team, idx) => (
-                <TeamRow key={team.id} team={team} idx={idx} isLeft={true} />
+                <TeamRow 
+                  key={team.id} 
+                  team={team} 
+                  idx={idx} 
+                  isLeft={true} 
+                  previousRank={previousRanks[team.id]}
+                  isInitialLoad={isInitialLoad}
+                  showIndicators={showIndicators}
+                />
               ))}
             </div>
           </div>
@@ -182,7 +238,15 @@ export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: 
             <TableHeader />
             <div className="flex flex-col">
               {rightColumn.map((team, idx) => (
-                <TeamRow key={team.id} team={team} idx={idx} isLeft={false} />
+                <TeamRow 
+                  key={team.id} 
+                  team={team} 
+                  idx={idx} 
+                  isLeft={false} 
+                  previousRank={previousRanks[team.id]}
+                  isInitialLoad={isInitialLoad}
+                  showIndicators={showIndicators}
+                />
               ))}
             </div>
           </div>
