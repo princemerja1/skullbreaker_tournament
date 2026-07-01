@@ -1,5 +1,6 @@
-feat: add 3D Card Flip row transition option for overlays
+feat: trigger overlay data swap at the 180-degree midpoint of 3D Card Flip row animations
 
-- Implement transition change handler and selector toggle in `admin-overlay-controller.tsx` (persisted under `point_system.overlay_transition` as 'slide' or 'flip').
-- Update `leaderboard-overlay.tsx` to conditionally execute 3D vertical rotation (360° on X-axis) on changed rows in 'flip' mode.
-- Update `in-game-leaderboard.tsx` to support the conditional 3D Card Flip transition for the sidebar overlay.
+- Update `leaderboard-overlay.tsx` and `in-game-leaderboard.tsx` to handle 3D flips in two phases.
+- Phase 1: Rotate row elements with old details from 0 to 180 degrees.
+- Midpoint: Swap state data and trigger React re-render at exactly 180 degrees (when cards are backwards/invisible).
+- Phase 2: In the subsequent render loop, animate updated row elements from 180 to 360 degrees, presenting new scores rotating into view.

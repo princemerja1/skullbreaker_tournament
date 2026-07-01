@@ -51,15 +51,18 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
 
   const [renderedLeaderboard, setRenderedLeaderboard] = useState(leaderboard);
   const flipState = useRef<Flip.FlipState | null>(null);
+  const isSecondHalf = useRef(false);
 
   const [previousRanks, setPreviousRanks] = useState<Record<string, number>>({});
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [showIndicators, setShowIndicators] = useState(false);
 
+  const transitionStyle = tournament?.point_system?.overlay_transition || "slide";
+
   // Capture Flip state before triggering render with new data
   useLayoutEffect(() => {
     const isDifferent = JSON.stringify(leaderboard) !== JSON.stringify(renderedLeaderboard);
-    if (isDifferent) {
+    if (isDifferent && !isSecondHalf.current) {
       // 1. Calculate previous ranks from current renderedLeaderboard before updating
       const prevRanks: Record<string, number> = {};
       renderedLeaderboard.forEach((team, index) => {
@@ -69,11 +72,43 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
       setIsInitialLoad(false);
       setShowIndicators(false); // Hide during flip animation
 
-      // 2. Capture Flip state and trigger render
-      flipState.current = Flip.getState('[data-flip-id]');
-      setRenderedLeaderboard(leaderboard);
+      if (transitionStyle === "flip") {
+        // Find rows with rank changes in the current renderedLeaderboard
+        const changedTargets: string[] = [];
+        leaderboard.forEach((newTeam, newIndex) => {
+          const currentRank = newIndex + 1;
+          const prevRank = prevRanks[newTeam.id];
+          if (prevRank !== undefined && prevRank !== currentRank) {
+            changedTargets.push(`[data-flip-id="${newTeam.id}"]`);
+          }
+        });
+
+        if (changedTargets.length > 0) {
+          // Animate first half (0 to 180)
+          gsap.fromTo(changedTargets,
+            { rotationX: 0, transformPerspective: 1000 },
+            {
+              rotationX: 180,
+              duration: 0.6,
+              ease: "power2.in",
+              onComplete: () => {
+                isSecondHalf.current = true;
+                setRenderedLeaderboard(leaderboard);
+              }
+            }
+          );
+        } else {
+          // No targets changed, just update data
+          setRenderedLeaderboard(leaderboard);
+          setShowIndicators(true);
+        }
+      } else {
+        // 2. Capture Flip state and trigger render (Slide)
+        flipState.current = Flip.getState('[data-flip-id]');
+        setRenderedLeaderboard(leaderboard);
+      }
     }
-  }, [leaderboard, renderedLeaderboard]);
+  }, [leaderboard, renderedLeaderboard, transitionStyle]);
 
   useEffect(() => {
     if (showIndicators) {
@@ -84,53 +119,51 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
     }
   }, [showIndicators]);
 
-  const transitionStyle = tournament?.point_system?.overlay_transition || "slide";
-
   useGSAP(() => {
     if (renderedLeaderboard.length === 0) return;
 
-    if (flipState.current) {
-      if (transitionStyle === "flip") {
-        // Find rows with rank changes
-        const changedTargets: string[] = [];
-        renderedLeaderboard.forEach((team, index) => {
-          const currentRank = index + 1;
-          const prevRank = previousRanks[team.id];
-          if (prevRank !== undefined && prevRank !== currentRank) {
-            changedTargets.push(`[data-flip-id="${team.id}"]`);
-          }
-        });
-
-        if (changedTargets.length > 0) {
-          gsap.fromTo(changedTargets,
-            { rotationX: 0, transformPerspective: 1000 },
-            {
-              rotationX: 360,
-              duration: 1.2,
-              ease: "power2.inOut",
-              onComplete: () => {
-                setShowIndicators(true);
-              }
-            }
-          );
-        } else {
-          setShowIndicators(true);
+    if (isSecondHalf.current) {
+      // Find rows with rank changes in the new renderedLeaderboard
+      const changedTargets: string[] = [];
+      renderedLeaderboard.forEach((team, index) => {
+        const currentRank = index + 1;
+        const prevRank = previousRanks[team.id];
+        if (prevRank !== undefined && prevRank !== currentRank) {
+          changedTargets.push(`[data-flip-id="${team.id}"]`);
         }
-        flipState.current = null;
-      } else {
-        // Execute FLIP animation (Slide)
-        Flip.from(flipState.current, {
-          duration: 1.2,
-          ease: "power3.inOut",
-          targets: '[data-flip-id]',
-          scale: true,
-          zIndex: 10,
+      });
+
+      if (changedTargets.length > 0) {
+        // Set starting rotation to 180 (since they just re-rendered)
+        gsap.set(changedTargets, { rotationX: 180, transformPerspective: 1000 });
+        // Animate second half (180 to 360)
+        gsap.to(changedTargets, {
+          rotationX: 360,
+          duration: 0.6,
+          ease: "power2.out",
           onComplete: () => {
+            // Reset rotation to 0 to keep it clean
+            gsap.set(changedTargets, { rotationX: 0 });
             setShowIndicators(true);
           }
         });
-        flipState.current = null;
+      } else {
+        setShowIndicators(true);
       }
+      isSecondHalf.current = false;
+    } else if (flipState.current) {
+      // Execute FLIP animation (Slide)
+      Flip.from(flipState.current, {
+        duration: 1.2,
+        ease: "power3.inOut",
+        targets: '[data-flip-id]',
+        scale: true,
+        zIndex: 10,
+        onComplete: () => {
+          setShowIndicators(true);
+        }
+      });
+      flipState.current = null;
     } else {
       // Initial entry animation
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
