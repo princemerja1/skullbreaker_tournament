@@ -1,6 +1,4 @@
-feat: trigger overlay data swap at the 180-degree midpoint of 3D Card Flip row animations
+feat: optimize 3D row flip animation to rotate 180 degrees total and play slower
 
-- Update `leaderboard-overlay.tsx` and `in-game-leaderboard.tsx` to handle 3D flips in two phases.
-- Phase 1: Rotate row elements with old details from 0 to 180 degrees.
-- Midpoint: Swap state data and trigger React re-render at exactly 180 degrees (when cards are backwards/invisible).
-- Phase 2: In the subsequent render loop, animate updated row elements from 180 to 360 degrees, presenting new scores rotating into view.
+- Adjust 3D flip card timeline to execute exactly one flip: spin from 0 to 90 degrees (Phase 1), update content, reset to -90 degrees, and spin back to 0 degrees (Phase 2).
+- Increase duration from 0.6s to 0.8s per phase (total 1.6s) to create a slower, smoother, more readable visual effect in OBS.

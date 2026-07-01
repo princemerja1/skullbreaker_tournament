@@ -154,12 +154,12 @@ export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: 
         });
 
         if (changedTargets.length > 0) {
-          // Animate first half (0 to 180)
+          // Animate first half (0 to 90)
           gsap.fromTo(changedTargets,
             { rotationX: 0, transformPerspective: 1000 },
             {
-              rotationX: 180,
-              duration: 0.6,
+              rotationX: 90,
+              duration: 0.8,
               ease: "power2.in",
               onComplete: () => {
                 isSecondHalf.current = true;
@@ -205,16 +205,14 @@ export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: 
       });
 
       if (changedTargets.length > 0) {
-        // Set starting rotation to 180 (since they just re-rendered)
-        gsap.set(changedTargets, { rotationX: 180, transformPerspective: 1000 });
-        // Animate second half (180 to 360)
+        // Set starting rotation to -90 (since they just re-rendered)
+        gsap.set(changedTargets, { rotationX: -90, transformPerspective: 1000 });
+        // Animate second half (-90 to 0)
         gsap.to(changedTargets, {
-          rotationX: 360,
-          duration: 0.6,
+          rotationX: 0,
+          duration: 0.8,
           ease: "power2.out",
           onComplete: () => {
-            // Reset rotation to 0 to keep it clean
-            gsap.set(changedTargets, { rotationX: 0 });
             setShowIndicators(true);
           }
         });
