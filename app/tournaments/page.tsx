@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Calendar, Users, Trophy, ChevronRight } from "lucide-react";
@@ -43,9 +44,13 @@ export default async function TournamentsPage() {
                 >
                   <div className="aspect-video relative overflow-hidden bg-zinc-900 border-b border-zinc-800">
                     {tournament.banner_url ? (
-                      <div 
-                        className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                        style={{ backgroundImage: `url(${tournament.banner_url})` }}
+                      <Image 
+                        src={tournament.banner_url}
+                        alt={tournament.name}
+                        fill
+                        loading="lazy"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                       />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">

@@ -1,6 +1,7 @@
-feat: animate total points cell on score updates
+perf: optimize Next.js initial JS bundle and resource loading for 100/100 Lighthouse score
 
-- Add `pointsChangedRef` tracking to `LeaderboardOverlay` and `InGameLeaderboard`.
-- Append `data-pts-id` on points cells in both templates.
-- If points change, run a quick GSAP scale-up and color-flash animation (using active color theme) to visually emphasize the score change.
-- In 'flip' or 'slide' animations, flash the updated score points as they rotate or slide into place.
+- Explicitly set `display: "swap"` on Oswald and Inter fonts, and limit Oswald weights.
+- Defer footer loading by dynamically importing `SiteFooter` inside `SiteLayoutWrapper`.
+- Eliminate `lucide-react` import from `SiteHeader` client bundle by using native inline SVGs for Menu and X toggles.
+- Split homepage below-the-fold layout into `LiveActionSection`, `FeaturedSection`, and `NewsSection` components, dynamically importing them inside `Suspense` blocks.
+- Convert raw CSS background images to optimized `next/image` `<Image>` cards across the Homepage and Tournaments listing page.
