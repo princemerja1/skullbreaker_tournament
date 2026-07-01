@@ -157,20 +157,51 @@ export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: 
   const leftColumn = renderedLeaderboard.slice(0, 8);
   const rightColumn = renderedLeaderboard.slice(8, 16);
 
+  const transitionStyle = tournament?.point_system?.overlay_transition || "slide";
+
   useGSAP(() => {
     if (flipState.current) {
-      // Execute FLIP animation
-      Flip.from(flipState.current, {
-        duration: 1.2,
-        ease: "power3.inOut",
-        targets: '[data-flip-id]',
-        scale: true,
-        zIndex: 10,
-        onComplete: () => {
+      if (transitionStyle === "flip") {
+        // Find rows with rank changes
+        const changedTargets: string[] = [];
+        renderedLeaderboard.forEach((team, index) => {
+          const currentRank = index + 1;
+          const prevRank = previousRanks[team.id];
+          if (prevRank !== undefined && prevRank !== currentRank) {
+            changedTargets.push(`[data-flip-id="${team.id}"]`);
+          }
+        });
+
+        if (changedTargets.length > 0) {
+          gsap.fromTo(changedTargets,
+            { rotationX: 0, transformPerspective: 1000 },
+            {
+              rotationX: 360,
+              duration: 1.2,
+              ease: "power2.inOut",
+              onComplete: () => {
+                setShowIndicators(true);
+              }
+            }
+          );
+        } else {
           setShowIndicators(true);
         }
-      });
-      flipState.current = null;
+        flipState.current = null;
+      } else {
+        // Execute FLIP animation (Slide)
+        Flip.from(flipState.current, {
+          duration: 1.2,
+          ease: "power3.inOut",
+          targets: '[data-flip-id]',
+          scale: true,
+          zIndex: 10,
+          onComplete: () => {
+            setShowIndicators(true);
+          }
+        });
+        flipState.current = null;
+      }
     } else if (renderedLeaderboard.length > 0) {
       // Initial entry animation
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });

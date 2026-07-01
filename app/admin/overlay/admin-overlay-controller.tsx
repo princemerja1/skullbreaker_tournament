@@ -168,6 +168,46 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
     });
   };
 
+  const handleTransitionChange = (newTransition: string) => {
+    if (!selectedTournament) return;
+
+    const updatedPointSystem = {
+      ...(selectedTournament.point_system || {}),
+      overlay_transition: newTransition
+    };
+
+    // Update local state first
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return {
+          ...t,
+          point_system: updatedPointSystem
+        };
+      }
+      return t;
+    }));
+
+    // Broadcast the update so overlays reload immediately
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { slug: selectedTournament.slug }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+
+    // Save to database
+    startTransition(async () => {
+      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
+    });
+  };
+
   const handleForceSync = () => {
     if (!selectedTournament) return;
     setIsSyncing(true);
@@ -568,6 +608,37 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                       >
                         <div className="h-5 w-5 rounded-full border border-white/10" style={{ backgroundColor: themeOpt.color }} />
                         <span className="text-[10px] uppercase tracking-wider block mt-1">{themeOpt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Row Transition Style customizer */}
+              <div className="mt-8 pt-8 border-t border-zinc-850">
+                <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-3 block">
+                  OBS Row Transition Animation Style (Syncs real-time)
+                </label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {[
+                    { id: "slide", label: "Slide Re-arrange", desc: "Smooth layout sliding animation (GSAP Flip)" },
+                    { id: "flip", label: "3D Card Flip", desc: "Horizontal 3D rotation flip on X-axis" }
+                  ].map((styleOpt) => {
+                    const activeTransition = selectedTournament?.point_system?.overlay_transition || "slide";
+                    const isActive = activeTransition === styleOpt.id;
+                    return (
+                      <button
+                        key={styleOpt.id}
+                        type="button"
+                        onClick={() => handleTransitionChange(styleOpt.id)}
+                        className={`p-3 rounded-lg border text-left flex flex-col justify-between transition-all ${
+                          isActive
+                            ? "bg-zinc-900 border-brand text-white font-extrabold"
+                            : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-850 hover:border-zinc-800"
+                        }`}
+                      >
+                        <span className="text-xs font-bold uppercase tracking-wider block">{styleOpt.label}</span>
+                        <span className="text-[9px] text-zinc-500 mt-1 block leading-tight">{styleOpt.desc}</span>
                       </button>
                     );
                   })}

@@ -1,4 +1,5 @@
-feat: disable player kills editing for dead players in match score entry
+feat: add 3D Card Flip row transition option for overlays
 
-- Prevent updating kills in state for players marked as dead in `handleKillChange`.
-- Render player kills Input with `readOnly={!isAlive}` and visual disabled styling (`opacity-50 cursor-not-allowed bg-zinc-950/40`) when `isAlive` is false.
+- Implement transition change handler and selector toggle in `admin-overlay-controller.tsx` (persisted under `point_system.overlay_transition` as 'slide' or 'flip').
+- Update `leaderboard-overlay.tsx` to conditionally execute 3D vertical rotation (360° on X-axis) on changed rows in 'flip' mode.
+- Update `in-game-leaderboard.tsx` to support the conditional 3D Card Flip transition for the sidebar overlay.
