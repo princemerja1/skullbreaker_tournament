@@ -1,7 +1,4 @@
-feat: implement live rank change indicators in leaderboard overlay
+feat: add live rank change indicators to in-game sidebar overlay
 
-- Create reusable `RankChangeIndicator` component supporting rank shifts (Up, Down, Neutral, New) with custom animations and glows.
-- Integrate state management in `LeaderboardOverlay` to compute rank differences upon standings updates.
-- Configure GSAP Flip row animation `onComplete` to trigger rank indicators fade-in.
-- Implement a 5-second automatic fadeout timer for the indicators.
-- Replace placeholder row hyphens with the dynamic `RankChangeIndicator` component.
+- Update `app/overlay/[slug]/in-game-leaderboard.tsx` to compute rank differences, track states, and render the `RankChangeIndicator`.
+- Adjust the rank column and header widths from `w-8` to `w-14` in the in-game leaderboard sidebar to ensure proper visual spacing.

@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState, useLayoutEffect } from "react";
+import { useMemo, useRef, useState, useLayoutEffect, useEffect } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Flip } from "gsap/Flip";
+import { RankChangeIndicator } from "./rank-change-indicator";
 
 gsap.registerPlugin(useGSAP, Flip);
 
@@ -51,14 +52,37 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
   const [renderedLeaderboard, setRenderedLeaderboard] = useState(leaderboard);
   const flipState = useRef<Flip.FlipState | null>(null);
 
+  const [previousRanks, setPreviousRanks] = useState<Record<string, number>>({});
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [showIndicators, setShowIndicators] = useState(false);
+
   // Capture Flip state before triggering render with new data
   useLayoutEffect(() => {
     const isDifferent = JSON.stringify(leaderboard) !== JSON.stringify(renderedLeaderboard);
     if (isDifferent) {
+      // 1. Calculate previous ranks from current renderedLeaderboard before updating
+      const prevRanks: Record<string, number> = {};
+      renderedLeaderboard.forEach((team, index) => {
+        prevRanks[team.id] = index + 1;
+      });
+      setPreviousRanks(prevRanks);
+      setIsInitialLoad(false);
+      setShowIndicators(false); // Hide during flip animation
+
+      // 2. Capture Flip state and trigger render
       flipState.current = Flip.getState('[data-flip-id]');
       setRenderedLeaderboard(leaderboard);
     }
   }, [leaderboard, renderedLeaderboard]);
+
+  useEffect(() => {
+    if (showIndicators) {
+      const timer = setTimeout(() => {
+        setShowIndicators(false);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [showIndicators]);
 
   useGSAP(() => {
     if (renderedLeaderboard.length === 0) return;
@@ -70,8 +94,12 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
         ease: "power3.inOut",
         targets: '[data-flip-id]',
         scale: true,
-        zIndex: 10
+        zIndex: 10,
+        onComplete: () => {
+          setShowIndicators(true);
+        }
       });
+      flipState.current = null;
     } else {
       // Initial entry animation
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -100,7 +128,7 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
         
         {/* Header */}
         <div className="flex backdrop-blur-md text-white h-12 items-center px-2 font-oswald text-base tracking-wider font-bold border-b border-black/50" style={{ backgroundColor: 'var(--theme-ingame-header)' }}>
-          <div className="w-8 text-center">#</div>
+          <div className="w-14 text-center shrink-0">#</div>
           <div className="flex-1 pl-2">TEAMS</div>
           <div className="w-12 text-center">FIN</div>
           <div className="w-16 text-center text-black bg-white/20 h-full flex items-center justify-center border-l border-white/20">PTS</div>
@@ -116,8 +144,14 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
             return (
               <div key={team.id} data-flip-id={team.id} className={`flex items-center h-12 px-2 border-b border-black/50 w-full ${bgClass}`}>
                 
-                <div className="w-8 text-center font-oswald font-bold text-xl">
-                  {idx + 1}
+                <div className="w-14 flex items-center justify-center gap-1.5 font-oswald font-bold text-xl shrink-0">
+                  <RankChangeIndicator
+                    previousRank={previousRanks[team.id]}
+                    currentRank={idx + 1}
+                    isInitialLoad={isInitialLoad}
+                    show={showIndicators}
+                  />
+                  <span>{idx + 1}</span>
                 </div>
                 
                 <div className="flex-1 flex items-center gap-3 pl-2 overflow-hidden border-l border-black/50 h-full">
