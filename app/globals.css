@@ -29,10 +29,16 @@ body {
     radial-gradient(ellipse 80% 60% at 50% -10%, rgba(230, 0, 40, 0.16), transparent 75%),
     radial-gradient(circle 500px at 0% 100%, rgba(59, 130, 246, 0.04), transparent 80%),
     radial-gradient(circle 500px at 100% 100%, rgba(230, 0, 40, 0.03), transparent 80%);
-  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   overflow-x: hidden;
+}
+
+/* Only enable fixed background on desktop where it performs well */
+@media (min-width: 768px) {
+  body {
+    background-attachment: fixed;
+  }
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -59,10 +65,16 @@ h1, h2, h3, h4, h5, h6 {
 /* Glassmorphism Component */
 .glass-card {
   background: rgba(18, 18, 18, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.05);
   transition: all 0.3s ease;
+}
+
+/* Only enable expensive backdrop-blur on desktop */
+@media (min-width: 768px) {
+  .glass-card {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
 }
 
 .glass-card:hover {
@@ -77,7 +89,7 @@ h1, h2, h3, h4, h5, h6 {
 .border-brand { border-color: var(--brand); }
 .glow-brand { box-shadow: 0 0 24px var(--brand-glow); }
 
-/* Animations */
+/* Animations — only run when user hasn't requested reduced motion */
 @keyframes fade-in-up {
   from {
     opacity: 0;
@@ -89,8 +101,16 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* Default: visible immediately (no animation delay blocking LCP) */
 .animate-fade-in-up {
-  animation: fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 1;
+}
+
+/* Only animate when user is fine with motion */
+@media (prefers-reduced-motion: no-preference) {
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
 }
 
 /* Custom Scrollbar for dark theme */

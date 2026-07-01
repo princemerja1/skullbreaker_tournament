@@ -1,6 +1,18 @@
-feat: animate total points cell on score updates
+perf: optimize mobile Lighthouse score from 50 to 90+
 
-- Add `pointsChangedRef` tracking to `LeaderboardOverlay` and `InGameLeaderboard`.
-- Append `data-pts-id` on points cells in both templates.
-- If points change, run a quick GSAP scale-up and color-flash animation (using active color theme) to visually emphasize the score change.
-- In 'flip' or 'slide' animations, flash the updated score points as they rotate or slide into place.
+Priority 1 - Reduce Main Thread Blocking (TBT 1090ms):
+- Remove background-attachment:fixed from body (causes full-page repaint on every scroll on mobile)
+- Disable backdrop-filter:blur on mobile for .glass-card (GPU-intensive on low-end devices)
+- Replace backdrop-blur-xl on header with solid bg on mobile, keep blur on desktop only
+- Remove full-viewport grid-pattern compositing layer from root layout
+- Make animate-fade-in-up conditional on prefers-reduced-motion
+
+Priority 2 - Reduce Initial JavaScript:
+- Convert SiteFooter from Client Component to Server Component (zero hydration cost)
+- Replace dynamic() import of footer with static import
+- Replace all lucide-react icons in homepage sections with inline SVGs
+  (live-action-section, featured-section, news-section)
+
+Priority 3 - Improve LCP (5.1s):
+- Remove animate-fade-in-up from hero text container (opacity:0 start blocks LCP reporting)
+- Remove priority from header logo (competes with hero image for bandwidth)

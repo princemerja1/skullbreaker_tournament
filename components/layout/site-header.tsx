@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 
 const links = [
@@ -22,12 +21,11 @@ export function SiteHeader() {
   if (pathname?.includes("/overlay")) return null;
 
   return (
-    <header className="sticky top-0 z-50 pointer-events-auto border-b border-zinc-900 bg-black/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 pointer-events-auto border-b border-zinc-900 bg-black/95 md:bg-black/80 md:backdrop-blur-xl">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 relative">
         <SkullbreakerLogo
           showWordmark
           imageClassName="h-10 w-auto sm:h-12"
-          priority
         />
 
         {/* Desktop Navigation */}
@@ -67,7 +65,18 @@ export function SiteHeader() {
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           aria-label="Toggle mobile menu"
         >
-          {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          {isMobileMenuOpen ? (
+            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" x2="6" y1="6" y2="18" />
+              <line x1="6" x2="18" y1="6" y2="18" />
+            </svg>
+          ) : (
+            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="4" x2="20" y1="12" y2="12" />
+              <line x1="4" x2="20" y1="6" y2="6" />
+              <line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+          )}
         </button>
 
         {/* Mobile Dropdown Menu */}

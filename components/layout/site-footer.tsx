@@ -1,11 +1,6 @@
-"use client";
-
-import { usePathname } from "next/navigation";
 import Link from "next/link";
 
 export function SiteFooter() {
-  const pathname = usePathname();
-  if (pathname?.includes("/overlay")) return null;
   const contactsEnv =
     process.env.NEXT_PUBLIC_ORGANIZER_CONTACTS || "WhatsApp:+919876543210";
   const contacts = contactsEnv
