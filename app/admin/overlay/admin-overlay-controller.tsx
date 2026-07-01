@@ -547,7 +547,12 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                     { id: "blue", label: "Electric Blue", color: "#0066FF" },
                     { id: "gold", label: "Golden Amber", color: "#FFB300" },
                     { id: "green", label: "Emerald Green", color: "#10B981" },
-                    { id: "purple", label: "Cyber Purple", color: "#8B5CF6" }
+                    { id: "purple", label: "Cyber Purple", color: "#8B5CF6" },
+                    { id: "orange", label: "Flame Orange", color: "#F97316" },
+                    { id: "pink", label: "Hot Pink", color: "#EC4899" },
+                    { id: "cyan", label: "Neon Cyan", color: "#06B6D4" },
+                    { id: "lime", label: "Lime Mint", color: "#84CC16" },
+                    { id: "silver", label: "Metallic Silver", color: "#94A3B8" }
                   ].map((themeOpt) => {
                     const activeTheme = selectedTournament?.point_system?.overlay_theme || "red";
                     const isActive = activeTheme === themeOpt.id;

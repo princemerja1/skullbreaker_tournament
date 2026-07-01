@@ -1,7 +1,4 @@
-feat: add color theme section to admin overlay page and implement dynamic themed colors on OBS overlays
+feat: add Orange, Pink, Cyan, Lime, and Silver color themes to OBS overlays
 
-- Create `app/overlay/overlay-themes.ts` defining color maps for Crimson Red, Electric Blue, Golden Amber, Emerald Green, and Cyber Purple.
-- Configure `app/overlay/[slug]/obs-controller.tsx` to read the active theme from the database (under `point_system.overlay_theme` key) or URL parameter, and set CSS variables on the container wrapper.
-- Update `OverlayBackground`, `LeaderboardOverlay`, `WinnersOverlay`, `InGameLeaderboard`, and `FullScreenOverlay` to use themed CSS variables (`var(--theme-primary)`, `var(--theme-glow)`, etc.) instead of hardcoded colors.
-- Add an Overlay Color Theme selector grid to the Customizer Panel in the Admin Overlay Control page.
-- Add a theme change handler which persists the selected theme to the database and broadcasts the update in real-time to active overlays.
+- Update `app/overlay/overlay-themes.ts` to add color, glow, and shadow configurations for Orange (Flame), Pink (Hot Pink), Cyan (Neon Cyan), Lime (Lime Mint), and Silver (Metallic Silver) themes.
+- Update `app/admin/overlay/admin-overlay-controller.tsx` selector array to include the 5 new theme options.
