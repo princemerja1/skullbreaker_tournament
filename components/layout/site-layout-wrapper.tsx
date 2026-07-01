@@ -2,11 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "./site-header";
-import dynamic from "next/dynamic";
-
-const SiteFooter = dynamic(() => import("./site-footer").then(mod => mod.SiteFooter), {
-  ssr: true,
-});
+import { SiteFooter } from "./site-footer";
 
 export function SiteLayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

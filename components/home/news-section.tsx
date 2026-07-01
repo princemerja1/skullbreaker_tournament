@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Calendar } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 
 interface NewsItem {
@@ -28,7 +27,8 @@ export function NewsSection({ latestNews }: NewsSectionProps) {
             <h3 className="text-4xl md:text-5xl font-bold uppercase text-white">Latest News</h3>
           </div>
           <Link href="/news" className="mt-4 md:mt-0 group flex items-center gap-2 text-zinc-400 hover:text-white transition-colors uppercase text-sm font-bold tracking-wider">
-            View All News <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            View All News
+            <svg className="h-4 w-4 group-hover:translate-x-1 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </Link>
         </div>
         
@@ -53,7 +53,8 @@ export function NewsSection({ latestNews }: NewsSectionProps) {
               <div className="flex-1 flex flex-col p-5">
                 <div className="flex items-center gap-3 mb-3">
                   <p className="text-zinc-500 text-[11px] font-bold tracking-widest font-sans flex items-center gap-1.5 uppercase">
-                    <Calendar className="h-3 w-3" />
+                    {/* Calendar icon */}
+                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
                     {formatDateTime(item.published_at || item.created_at)}
                   </p>
                 </div>
@@ -64,7 +65,8 @@ export function NewsSection({ latestNews }: NewsSectionProps) {
                   {item.content}
                 </p>
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-zinc-300 group-hover:text-brand transition-colors mt-auto">
-                  Read More <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+                  Read More
+                  <svg className="h-3 w-3 group-hover:translate-x-1 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                 </div>
               </div>
             </Link>

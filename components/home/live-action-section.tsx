@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Play } from "lucide-react";
 
 interface LiveActionSectionProps {
   liveVideoId: string;
@@ -46,7 +45,10 @@ export function LiveActionSection({
           
           <div className="absolute inset-0 flex items-center justify-center">
             <div className={`h-20 w-20 rounded-full ${isLiveActive ? 'bg-red-600/90 shadow-[0_0_30px_rgba(230,0,40,0.6)]' : 'bg-brand/90 shadow-[0_0_30px_rgba(230,57,70,0.6)]'} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-              <Play className="h-8 w-8 text-white ml-2 fill-current" />
+              {/* Play icon - inline SVG replaces lucide-react Play */}
+              <svg className="h-8 w-8 text-white ml-2" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
             </div>
           </div>
           <div className="absolute top-6 left-6 flex items-center gap-2">
