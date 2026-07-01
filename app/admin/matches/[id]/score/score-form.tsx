@@ -125,6 +125,9 @@ export function ScoreForm({
   };
 
   const handleKillChange = (teamId: string, playerId: string, val: string) => {
+    // Prevent updating kills if the player is marked as dead
+    if (alivePlayers[playerId] === false) return;
+
     setScores(prev => ({
       ...prev,
       [teamId]: {
@@ -352,10 +355,13 @@ export function ScoreForm({
                                   type="number" 
                                   name={`player_kill_${team.id}_${p.id}`}
                                   min={0}
-                                  className="w-16 h-8 text-sm font-bold text-center bg-zinc-900 border-zinc-700 px-1 shrink-0" 
+                                  className={`w-16 h-8 text-sm font-bold text-center bg-zinc-900 border-zinc-700 px-1 shrink-0 ${
+                                    !isAlive ? "opacity-50 cursor-not-allowed bg-zinc-950/40" : ""
+                                  }`} 
                                   placeholder="0"
                                   value={scores[team.id]?.playerKills?.[p.id] || ""}
                                   onChange={(e) => handleKillChange(team.id, p.id, e.target.value)}
+                                  readOnly={!isAlive}
                                 />
                               </div>
                             </div>
