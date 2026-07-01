@@ -52,6 +52,7 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
   const [renderedLeaderboard, setRenderedLeaderboard] = useState(leaderboard);
   const flipState = useRef<Flip.FlipState | null>(null);
   const isSecondHalf = useRef(false);
+  const hasEntered = useRef(false);
 
   const [previousRanks, setPreviousRanks] = useState<Record<string, number>>({});
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -162,9 +163,14 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
         }
       });
       flipState.current = null;
-    } else {
+    } else if (!hasEntered.current) {
       // Initial entry animation
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      const tl = gsap.timeline({ 
+        defaults: { ease: "power3.out" },
+        onComplete: () => {
+          hasEntered.current = true;
+        }
+      });
       
       const entryElements = [
         '[data-hud-element="in-game-panel"]',
