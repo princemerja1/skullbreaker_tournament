@@ -1,5 +1,6 @@
-fix: prevent leaderboard automatic reload on score updates with no rank changes
+feat: animate total points cell on score updates
 
-- Introduce `hasEntered` ref flag inside `LeaderboardOverlay` and `InGameLeaderboard`.
-- Guard the initial entry animation blocks with `!hasEntered.current`.
-- This ensures that if scores update but ranks do not change, the overlay does not perform a full re-entry animation, avoiding flashes or reloads.
+- Add `pointsChangedRef` tracking to `LeaderboardOverlay` and `InGameLeaderboard`.
+- Append `data-pts-id` on points cells in both templates.
+- If points change, run a quick GSAP scale-up and color-flash animation (using active color theme) to visually emphasize the score change.
+- In 'flip' or 'slide' animations, flash the updated score points as they rotate or slide into place.

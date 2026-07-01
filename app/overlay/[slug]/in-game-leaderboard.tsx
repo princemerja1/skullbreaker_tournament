@@ -53,6 +53,7 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
   const flipState = useRef<Flip.FlipState | null>(null);
   const isSecondHalf = useRef(false);
   const hasEntered = useRef(false);
+  const pointsChangedRef = useRef<string[]>([]);
 
   const [previousRanks, setPreviousRanks] = useState<Record<string, number>>({});
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -64,6 +65,16 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
   useLayoutEffect(() => {
     const isDifferent = JSON.stringify(leaderboard) !== JSON.stringify(renderedLeaderboard);
     if (isDifferent && !isSecondHalf.current) {
+      // Find teams whose points changed
+      const ptsChanged: string[] = [];
+      leaderboard.forEach((newTeam) => {
+        const oldTeam = renderedLeaderboard.find(t => t.id === newTeam.id);
+        if (oldTeam && oldTeam.total_points !== newTeam.total_points) {
+          ptsChanged.push(newTeam.id);
+        }
+      });
+      pointsChangedRef.current = ptsChanged;
+
       // 1. Calculate previous ranks from current renderedLeaderboard before updating
       const prevRanks: Record<string, number> = {};
       renderedLeaderboard.forEach((team, index) => {
@@ -149,6 +160,16 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
       } else {
         setShowIndicators(true);
       }
+
+      // Flash points text when they are rotating back
+      const ptsTargets = pointsChangedRef.current.map(id => `[data-pts-id="${id}"]`);
+      if (ptsTargets.length > 0) {
+        gsap.fromTo(ptsTargets,
+          { scale: 1.3, color: "var(--theme-primary, #E60028)" },
+          { scale: 1, color: "#FFFFFF", duration: 0.6, ease: "power2.out", delay: 0.2, clearProps: "all" }
+        );
+      }
+      pointsChangedRef.current = [];
       isSecondHalf.current = false;
     } else if (flipState.current) {
       // Execute FLIP animation (Slide)
@@ -162,6 +183,16 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
           setShowIndicators(true);
         }
       });
+
+      // Flash points text in slide mode
+      const ptsTargets = pointsChangedRef.current.map(id => `[data-pts-id="${id}"]`);
+      if (ptsTargets.length > 0) {
+        gsap.fromTo(ptsTargets,
+          { scale: 1.3, color: "var(--theme-primary, #E60028)" },
+          { scale: 1, color: "#FFFFFF", duration: 0.6, ease: "power2.out", delay: 0.4, clearProps: "all" }
+        );
+      }
+      pointsChangedRef.current = [];
       flipState.current = null;
     } else if (!hasEntered.current) {
       // Initial entry animation
@@ -183,6 +214,16 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
 
       tl.to('[data-hud-element="in-game-panel"]', { autoAlpha: 1, xPercent: 0, duration: 0.8, ease: "power2.out" })
         .to('[data-flip-id]', { autoAlpha: 1, xPercent: 0, duration: 0.5, stagger: 0.08 }, "-=0.4");
+    }
+
+    // Flash points on updates where no row animations (slide or flip) are running
+    if (pointsChangedRef.current.length > 0 && !isSecondHalf.current && !flipState.current) {
+      const ptsTargets = pointsChangedRef.current.map(id => `[data-pts-id="${id}"]`);
+      gsap.fromTo(ptsTargets,
+        { scale: 1.3, color: "var(--theme-primary, #E60028)" },
+        { scale: 1, color: "#FFFFFF", duration: 0.6, ease: "power2.out", clearProps: "all" }
+      );
+      pointsChangedRef.current = [];
     }
   }, { scope: containerRef, dependencies: [renderedLeaderboard] });
 
@@ -259,7 +300,10 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
                   {team.total_kills}
                 </div>
                 
-                <div className={`w-16 text-center font-oswald text-3xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md ${numClass}`}>
+                <div 
+                  data-pts-id={team.id}
+                  className={`w-16 text-center font-oswald text-3xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md ${numClass}`}
+                >
                   {team.total_points}
                 </div>
               </div>
