@@ -1,3 +1,9 @@
-chore: add Public read tournament_players SELECT policy to schema.sql
+feat: implement multi-day tournaments, match sorting, Free Fire support, and OBS overlay improvements
 
-- Documents the newly executed database RLS policy in `supabase/schema.sql` to allow public read access for pre-filling player details on the client side.
+- Database Schema: Add is_multiple_days to tournaments and match_day to tournament_matches.
+- Matches sorting: Sort matches by scheduled time (nulls last) on public schedule, admin details dashboard, and active match operations.
+- Admin UI & Forms: Add "Duration Type" select to tournament new/edit pages, conditionally render Day input/badge in match creation and operations, and render Map Name selector dropdowns for BGMI and Free Fire.
+- Free Fire support: Add default points system configuration for Free Fire (1st: 12pts, 2nd: 9pts, etc.) and Free Fire map dropdown selection.
+- Map Pool assets: Migrate BGMI map backgrounds from /logos/ to /logos/map/ and add Free Fire map backgrounds support with high-contrast text readability overlays.
+- OBS Overlays: Add Day Filter dropdown and Overall Standings (Day X) broadcast controls to stream controller, and update overlays to support day-specific overall standings.
+- Interface Cleanup: Remove Live Player Status Control panel from Stream Overlay Control.

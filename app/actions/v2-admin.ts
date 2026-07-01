@@ -90,6 +90,7 @@ export async function createTournament(formData: FormData) {
   const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
+  const isMultipleDays = formData.get("is_multiple_days") === "true";
 
   const bgmiPointsDefault = {
     placement: {
@@ -109,11 +110,32 @@ export async function createTournament(formData: FormData) {
     kill_points: 1,
   };
 
+  const freeFirePointsDefault = {
+    placement: {
+      "1": 12,
+      "2": 9,
+      "3": 8,
+      "4": 7,
+      "5": 6,
+      "6": 5,
+      "7": 4,
+      "8": 3,
+      "9": 2,
+      "10": 1,
+      "11": 0,
+      "12": 0
+    },
+    kill_points: 1,
+  };
+
   let tournamentFormat = format;
   let pointSystem = undefined;
   if (game === "BGMI") {
     tournamentFormat = "points";
     pointSystem = bgmiPointsDefault;
+  } else if (game === "Free Fire") {
+    tournamentFormat = "points";
+    pointSystem = freeFirePointsDefault;
   }
 
   const { data, error } = await supabase
@@ -130,6 +152,7 @@ export async function createTournament(formData: FormData) {
       start_date: startDate || null,
       banner_url: bannerUrl || null,
       whatsapp_group_link: whatsappGroupLink || null,
+      is_multiple_days: isMultipleDays,
       status: "upcoming",
       ...(pointSystem ? { point_system: pointSystem } : {})
     }])
@@ -183,6 +206,7 @@ export async function updateTournament(formData: FormData) {
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const pointSystemRaw = formData.get("point_system") as string;
+  const isMultipleDays = formData.get("is_multiple_days") === "true";
   
   const liveStreamUrl = formData.get("live_stream_url") as string;
   const isLiveStreamActive = formData.get("is_live_stream_active") === "on";
@@ -211,6 +235,7 @@ export async function updateTournament(formData: FormData) {
       start_date: startDate || null,
       banner_url: bannerUrl || null,
       whatsapp_group_link: whatsappGroupLink || null,
+      is_multiple_days: isMultipleDays,
       ...(pointSystem ? { point_system: pointSystem } : {})
     })
     .eq("id", id);
@@ -360,6 +385,7 @@ export async function generateTournamentMatch(formData: FormData) {
   const roundName = formData.get("round_name") as string;
   const mapName = formData.get("map_name") as string;
   const scheduledTime = formData.get("scheduled_time") as string;
+  const matchDay = formData.get("match_day") ? parseInt(formData.get("match_day") as string) : 1;
 
   const { error } = await supabase
     .from("tournament_matches")
@@ -368,6 +394,7 @@ export async function generateTournamentMatch(formData: FormData) {
       round_name: roundName,
       map_name: mapName,
       scheduled_time: scheduledTime || null,
+      match_day: matchDay,
       status: "pending"
     }]);
 
@@ -376,6 +403,17 @@ export async function generateTournamentMatch(formData: FormData) {
     throw new Error("Failed to generate match");
   }
 
+  // Find tournament slug to revalidate public matches page
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("slug")
+    .eq("id", tournamentId)
+    .single();
+
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  if (tournament) {
+    revalidatePath(`/tournaments/${tournament.slug}/matches`);
+  }
   revalidatePath("/admin", "layout");
 }
 
@@ -402,10 +440,16 @@ export async function updateMatchTime(formData: FormData) {
   const matchId = formData.get("match_id") as string;
   const tournamentId = formData.get("tournament_id") as string;
   const scheduledTime = formData.get("scheduled_time") as string;
+  const matchDayRaw = formData.get("match_day");
+
+  const updateData: any = { scheduled_time: scheduledTime || null };
+  if (matchDayRaw !== null && matchDayRaw !== undefined) {
+    updateData.match_day = parseInt(matchDayRaw as string) || 1;
+  }
 
   const { error } = await supabase
     .from("tournament_matches")
-    .update({ scheduled_time: scheduledTime || null })
+    .update(updateData)
     .eq("id", matchId);
 
   if (error) {
@@ -413,7 +457,17 @@ export async function updateMatchTime(formData: FormData) {
     throw new Error("Failed to update match time");
   }
 
+  // Find tournament slug to revalidate public matches page
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("slug")
+    .eq("id", tournamentId)
+    .single();
+
   revalidatePath(`/admin/tournaments/${tournamentId}`);
+  if (tournament) {
+    revalidatePath(`/tournaments/${tournament.slug}/matches`);
+  }
 }
 
 // 3. Match Management

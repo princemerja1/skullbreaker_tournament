@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useMemo } from "react";
 import { 
   Tv, 
   Copy, 
@@ -44,8 +44,9 @@ interface Tournament {
   status: string;
   game: string;
   point_system: any;
+  is_multiple_days?: boolean;
   tournament_teams?: Team[];
-  tournament_matches?: Array<{ id: string; round_name: string; map_name: string }>;
+  tournament_matches?: Array<{ id: string; round_name: string; map_name: string; match_day: number }>;
 }
 
 export function AdminOverlayController({ initialTournaments }: { initialTournaments: Tournament[] }) {
@@ -61,12 +62,30 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
   const [isDownloadingLogos, setIsDownloadingLogos] = useState<boolean>(false);
   const [logoDownloadStatus, setLogoDownloadStatus] = useState<string | null>(null);
   const [origin, setOrigin] = useState<string>("");
+  const [filterDay, setFilterDay] = useState<string>("all");
 
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
 
+  useEffect(() => {
+    setFilterDay("all");
+  }, [selectedId]);
+
   const selectedTournament = tournaments.find(t => t.id === selectedId);
+
+  const uniqueDays = useMemo(() => {
+    if (!selectedTournament || !selectedTournament.tournament_matches) return [];
+    const days = selectedTournament.tournament_matches.map(m => m.match_day || 1);
+    return Array.from(new Set(days)).sort((a, b) => a - b);
+  }, [selectedTournament]);
+
+  const filteredMatchesForSelector = useMemo(() => {
+    if (!selectedTournament || !selectedTournament.tournament_matches) return [];
+    if (filterDay === "all") return selectedTournament.tournament_matches;
+    const dayNum = parseInt(filterDay);
+    return selectedTournament.tournament_matches.filter(m => (m.match_day || 1) === dayNum);
+  }, [selectedTournament, filterDay]);
 
   // Auto fallback to "Overall" if no round is set
   const currentRound = selectedTournament?.point_system?.overlay_round || "Overall";
@@ -162,85 +181,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
     });
   };
 
-  const togglePlayerAlive = (playerId: string, makeAlive: boolean) => {
-    if (!selectedTournament) return;
-    
-    const currentAlive = selectedTournament.point_system?.alive_players || {};
-    const updatedAlive = { ...currentAlive, [playerId]: makeAlive };
-    const updatedPointSystem = { 
-      ...(selectedTournament.point_system || {}), 
-      alive_players: updatedAlive 
-    };
 
-    setTournaments(prev => prev.map(t => {
-      if (t.id === selectedTournament.id) {
-        return { ...t, point_system: updatedPointSystem };
-      }
-      return t;
-    }));
-
-    // Broadcast update_data so overlays reload players list and alive status
-    const supabase = createBrowserClient();
-    const channel = supabase.channel('overlay-updates');
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        channel.send({
-          type: 'broadcast',
-          event: 'update_data',
-          payload: { slug: selectedTournament.slug }
-        }).then(() => {
-          setTimeout(() => supabase.removeChannel(channel), 1000);
-        });
-      }
-    });
-
-    startTransition(async () => {
-      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
-    });
-  };
-
-  const toggleTeamAlive = (teamId: string, makeAlive: boolean) => {
-    if (!selectedTournament) return;
-    const team = selectedTournament.tournament_teams?.find(t => t.id === teamId);
-    if (!team || !team.tournament_players) return;
-
-    const currentAlive = selectedTournament.point_system?.alive_players || {};
-    const updatedAlive = { ...currentAlive };
-    
-    team.tournament_players.forEach(p => {
-      updatedAlive[p.id] = makeAlive;
-    });
-
-    const updatedPointSystem = { 
-      ...(selectedTournament.point_system || {}), 
-      alive_players: updatedAlive 
-    };
-
-    setTournaments(prev => prev.map(t => {
-      if (t.id === selectedTournament.id) {
-        return { ...t, point_system: updatedPointSystem };
-      }
-      return t;
-    }));
-
-    const supabase = createBrowserClient();
-    const channel = supabase.channel('overlay-updates');
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        channel.send({
-          type: 'broadcast',
-          event: 'update_data',
-          payload: { slug: selectedTournament.slug }
-        }).then(() => {
-          setTimeout(() => supabase.removeChannel(channel), 1000);
-        });
-      }
-    });
-
-    startTransition(async () => {
-      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
-    });
-  };
 
   if (tournaments.length === 0) {
     return (
@@ -450,6 +391,27 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                 </div>
               </div>
 
+              {/* Day filter selector if tournament is multi-day */}
+              {selectedTournament.is_multiple_days && (
+                <div className="mb-6 p-4 bg-zinc-950 border border-zinc-900 rounded-lg max-w-xs animate-fade-in">
+                  <label className="block text-[10px] text-zinc-500 uppercase tracking-widest font-bold mb-2">
+                    Filter Matches by Day
+                  </label>
+                  <select
+                    value={filterDay}
+                    onChange={(e) => setFilterDay(e.target.value)}
+                    className="w-full bg-zinc-900 border border-zinc-850 rounded p-2.5 text-xs text-white focus:outline-none focus:border-brand font-sans"
+                  >
+                    <option value="all">All Days</option>
+                    {uniqueDays.map((dayNum) => (
+                      <option key={dayNum} value={String(dayNum)}>
+                        Day {dayNum}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* Broadcast Round Selector Badge Group */}
               <div className="mb-2">
                 <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-3 block">
@@ -465,10 +427,23 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                         : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
                     }`}
                   >
-                    Overall Standings
+                    Overall Standings (All Days)
                   </button>
 
-                  {selectedTournament.tournament_matches && selectedTournament.tournament_matches.map((m) => (
+                  {selectedTournament.is_multiple_days && filterDay !== "all" && (
+                    <button
+                      onClick={() => handleRoundChange(`Overall - Day ${filterDay}`)}
+                      className={`px-4 py-2.5 rounded-lg border text-xs font-bold uppercase tracking-wider transition-all ${
+                        currentRound === `Overall - Day ${filterDay}`
+                          ? "bg-brand/10 border-brand text-brand glow-brand font-extrabold"
+                          : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
+                      }`}
+                    >
+                      Overall Standings (Day {filterDay})
+                    </button>
+                  )}
+
+                  {filteredMatchesForSelector.map((m) => (
                     <button
                       key={m.id}
                       onClick={() => handleRoundChange(m.round_name)}
@@ -522,85 +497,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
               </div>
             </div>
 
-            {/* Live Player Status Control */}
-            <div className="glass-card p-6 border border-zinc-800 rounded-xl">
-              <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-400 mb-4 flex items-center gap-2">
-                <Users className="h-4 w-4 text-brand" />
-                Live Player Status Control (In-Game Sidebar indicators)
-              </h2>
 
-              <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
-                {verifiedTeams.length > 0 ? (
-                  verifiedTeams.map((team) => {
-                    const teamPlayers = team.tournament_players || [];
-                    const allAlive = teamPlayers.every(p => selectedTournament.point_system?.alive_players?.[p.id] !== false);
-                    const allDead = teamPlayers.every(p => selectedTournament.point_system?.alive_players?.[p.id] === false);
-
-                    return (
-                      <div key={team.id} className="p-3 bg-zinc-950/60 border border-zinc-900 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          {team.logo_url ? (
-                            <img src={team.logo_url} className="w-6 h-6 object-contain" />
-                          ) : (
-                            <div className="w-6 h-6 rounded bg-white/10 flex items-center justify-center font-bold text-[10px] text-white">
-                              {team.team_name.substring(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                          <span className="font-bold text-sm text-white uppercase truncate max-w-[150px]">{team.team_name}</span>
-                        </div>
-
-                        {/* Player Buttons */}
-                        <div className="flex flex-wrap items-center gap-2">
-                          {teamPlayers.length > 0 ? (
-                            teamPlayers.map((player) => {
-                              const isAlive = selectedTournament.point_system?.alive_players?.[player.id] !== false;
-                              return (
-                                <button
-                                  key={player.id}
-                                  onClick={() => togglePlayerAlive(player.id, !isAlive)}
-                                  className={`px-3 py-1.5 rounded text-[11px] font-bold uppercase tracking-wider transition-all border ${
-                                    isAlive
-                                      ? "bg-green-950/40 border-green-500/30 text-green-400 hover:bg-green-900/20"
-                                      : "bg-zinc-900 border-zinc-800 text-zinc-600 line-through hover:bg-zinc-800"
-                                  }`}
-                                  title={isAlive ? "Click to Eliminate" : "Click to Revive"}
-                                >
-                                  {player.player_name}
-                                </button>
-                              );
-                            })
-                          ) : (
-                            <span className="text-[10px] text-zinc-600 italic">No players registered</span>
-                          )}
-                        </div>
-
-                        {/* Bulk Actions */}
-                        {teamPlayers.length > 0 && (
-                          <div className="flex items-center gap-1.5 border-l border-zinc-900 pl-3">
-                            <button
-                              onClick={() => toggleTeamAlive(team.id, true)}
-                              disabled={allAlive}
-                              className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded disabled:opacity-30 disabled:hover:text-zinc-400 transition-all"
-                            >
-                              Revive
-                            </button>
-                            <button
-                              onClick={() => toggleTeamAlive(team.id, false)}
-                              disabled={allDead}
-                              className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-red-400 rounded disabled:opacity-30 disabled:hover:text-zinc-400 transition-all"
-                            >
-                              Kill
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="text-center py-6 text-xs text-zinc-500">No verified teams in this tournament</p>
-                )}
-              </div>
-            </div>
 
             {/* OBS SOURCES CARDS */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

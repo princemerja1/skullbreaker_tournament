@@ -21,7 +21,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
   // Fetch Tournament
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("id, name, game, status, max_teams, prize_pool, start_date, description, prize_distribution")
+    .select("id, name, game, status, max_teams, prize_pool, start_date, description, prize_distribution, is_multiple_days")
     .eq("id", id)
     .single();
 
@@ -38,10 +38,26 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
       .order("created_at", { ascending: false }),
     supabase
       .from("tournament_matches")
-      .select("id, round_name, map_name, status, scheduled_time, room_id, room_pass")
+      .select("id, round_name, map_name, status, scheduled_time, room_id, room_pass, match_day")
       .eq("tournament_id", id)
+      .order("match_day", { ascending: true })
       .order("created_at", { ascending: true })
   ]);
+
+  // Sort matches by day and then by scheduled_time (nulls last)
+  const sortedMatches = matches ? [...matches].sort((a, b) => {
+    if (tournament.is_multiple_days) {
+      const aDay = a.match_day || 1;
+      const bDay = b.match_day || 1;
+      if (aDay !== bDay) {
+        return aDay - bDay;
+      }
+    }
+    if (!a.scheduled_time && !b.scheduled_time) return 0;
+    if (!a.scheduled_time) return 1;
+    if (!b.scheduled_time) return -1;
+    return new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime();
+  }) : [];
 
   // Fetch Players for these teams
   const { data: players } = await supabase
@@ -232,8 +248,43 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Map Name</label>
-                  <Input name="map_name" placeholder="e.g. Erangel, Ascent" required />
+                  {tournament.game?.toLowerCase() === "bgmi" ? (
+                    <select 
+                      name="map_name" 
+                      required 
+                      className="w-full bg-zinc-950 border border-zinc-850 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-brand font-sans"
+                    >
+                      <option value="Erangel">Erangel</option>
+                      <option value="Miramar">Miramar</option>
+                      <option value="Sanhok">Sanhok</option>
+                      <option value="Vikendi">Vikendi</option>
+                      <option value="Karakin">Karakin</option>
+                      <option value="Rondo">Rondo</option>
+                      <option value="Nusa">Nusa</option>
+                    </select>
+                  ) : tournament.game?.toLowerCase() === "free fire" ? (
+                    <select 
+                      name="map_name" 
+                      required 
+                      className="w-full bg-zinc-950 border border-zinc-850 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-brand font-sans"
+                    >
+                      <option value="Bermuda">Bermuda</option>
+                      <option value="Purgatory">Purgatory</option>
+                      <option value="Kalahari">Kalahari</option>
+                      <option value="Alpine">Alpine</option>
+                      <option value="NexTerra">NexTerra</option>
+                    </select>
+                  ) : (
+                    <Input name="map_name" placeholder="e.g. Erangel, Ascent" required />
+                  )}
                 </div>
+
+                {tournament.is_multiple_days && (
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Day</label>
+                    <Input type="number" name="match_day" min="1" defaultValue="1" placeholder="e.g. 1" required />
+                  </div>
+                )}
                 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Scheduled Time</label>
@@ -247,16 +298,29 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             </div>
             
             <div className="lg:col-span-2 space-y-4">
-              {matches && matches.length > 0 ? (
-                matches.map((match) => (
+              {sortedMatches && sortedMatches.length > 0 ? (
+                sortedMatches.map((match) => (
                   <div key={match.id} className="glass-card p-5 border border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex-1">
                       <h4 className="text-xl font-bold uppercase text-white tracking-wider">{match.round_name}</h4>
-                      <p className="text-xs font-mono text-zinc-400 mt-1 mb-3">Map: <span className="text-brand font-bold">{match.map_name}</span> • Status: {match.status}</p>
+                      <p className="text-xs font-mono text-zinc-400 mt-1 mb-3">
+                        {tournament.is_multiple_days && <span className="text-brand font-bold mr-1">Day {match.match_day} •</span>}
+                        Map: <span className="text-brand font-bold">{match.map_name}</span> • Status: {match.status}
+                      </p>
                       
                       <form action={updateMatchTime} className="flex items-center gap-2 max-w-sm">
                         <input type="hidden" name="match_id" value={match.id} />
                         <input type="hidden" name="tournament_id" value={id} />
+                        {tournament.is_multiple_days && (
+                          <Input 
+                            type="number" 
+                            name="match_day" 
+                            defaultValue={match.match_day || 1}
+                            className="h-8 text-xs w-16 bg-zinc-950 border-zinc-800 focus:border-brand"
+                            required
+                            min="1"
+                          />
+                        )}
                         <Input 
                           type="datetime-local" 
                           name="scheduled_time" 
@@ -298,7 +362,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
         <TabsContent value="messages">
           <MessageGenerator 
             tournamentId={tournament.id} 
-            matches={matches || []} 
+            matches={sortedMatches || []} 
             teams={verifiedTeams || []} 
           />
         </TabsContent>

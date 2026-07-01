@@ -18,7 +18,11 @@ export function FullScreenOverlay({ data, round, bg = "transparent" }: { data: a
       teamStats.set(team.id, { ...team, total_kills: 0, total_points: 0, matches_played: 0 });
     });
 
-    const filteredMatches = round === "Overall" ? matches : matches.filter((m: any) => m.round_name === round);
+    const filteredMatches = round === "Overall"
+      ? matches
+      : round.startsWith("Overall - Day ")
+      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
+      : matches.filter((m: any) => m.round_name === round);
     const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
 
     matchResults.forEach((result: any) => {
@@ -32,7 +36,7 @@ export function FullScreenOverlay({ data, round, bg = "transparent" }: { data: a
     });
 
     return Array.from(teamStats.values())
-      .filter(team => team.matches_played > 0 || round === "Overall")
+      .filter(team => team.matches_played > 0 || round.startsWith("Overall"))
       .sort((a, b) => {
         if (b.total_points !== a.total_points) return b.total_points - a.total_points;
         return b.total_kills - a.total_kills;
@@ -52,7 +56,11 @@ export function FullScreenOverlay({ data, round, bg = "transparent" }: { data: a
       });
     });
 
-    const filteredMatches = round === "Overall" ? matches : matches.filter((m: any) => m.round_name === round);
+    const filteredMatches = round === "Overall"
+      ? matches
+      : round.startsWith("Overall - Day ")
+      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
+      : matches.filter((m: any) => m.round_name === round);
     const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
 
     playerResults.forEach((result: any) => {

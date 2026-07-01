@@ -326,25 +326,48 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {mapPool.map((mapName) => {
                     let bgStyle = {};
+                    const lowerMap = mapName.toLowerCase();
                     if (tournament.game === 'BGMI') {
-                      const lowerMap = mapName.toLowerCase();
                       if (lowerMap === 'erangel' || lowerMap === 'erangle') {
-                        bgStyle = { backgroundImage: 'url(/logos/erangel.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                        bgStyle = { backgroundImage: 'url(/logos/map/erangel.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
                       } else if (lowerMap === 'miramar') {
-                        bgStyle = { backgroundImage: 'url(/logos/miramar.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                        bgStyle = { backgroundImage: 'url(/logos/map/miramar.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
                       } else if (lowerMap === 'rondo') {
-                        bgStyle = { backgroundImage: 'url(/logos/rondo.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                        bgStyle = { backgroundImage: 'url(/logos/map/rondo.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                      }
+                    } else if (tournament.game === 'Free Fire') {
+                      if (lowerMap === 'bermuda') {
+                        bgStyle = { backgroundImage: 'url(/logos/map/bermuda.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                      } else if (lowerMap === 'purgatory') {
+                        bgStyle = { backgroundImage: 'url(/logos/map/purgatory.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                      } else if (lowerMap === 'kalahari') {
+                        bgStyle = { backgroundImage: 'url(/logos/map/kalahari.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                      } else if (lowerMap === 'alpine') {
+                        bgStyle = { backgroundImage: 'url(/logos/map/Alpine.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                      } else if (lowerMap === 'nexterra') {
+                        bgStyle = { backgroundImage: 'url(/logos/map/Nextera.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
                       }
                     }
                     return (
-                    <div key={mapName} className="glass-card p-4 text-center bg-cover bg-center relative overflow-hidden" style={bgStyle}>
-                      {/* Black overlay removed as requested */}
-                      <div className="relative z-10">
-                        <h3 className="text-xl font-bold uppercase text-white mb-1">{mapName}</h3>
-                        <p className="text-xs font-sans text-brand tracking-widest uppercase">Scheduled Map</p>
+                      <div 
+                        key={mapName} 
+                        className="relative group overflow-hidden border border-zinc-800/80 bg-zinc-950/40 p-6 text-center hover:border-brand/40 transition-all duration-300 h-28 flex flex-col justify-center items-center bg-cover bg-center"
+                        style={bgStyle}
+                      >
+                        {/* Overlay to guarantee readability while showing map backgrounds */}
+                        <div className="absolute inset-0 bg-black/60 group-hover:bg-black/50 transition-colors duration-300" />
+                        
+                        <div className="relative z-10 flex flex-col items-center">
+                          <h3 className="text-xl font-bold uppercase text-white tracking-wider mb-1.5 group-hover:scale-105 transition-transform duration-300">
+                            {mapName}
+                          </h3>
+                          <span className="text-[10px] font-sans font-bold text-brand tracking-widest uppercase border border-brand/20 bg-brand/5 px-2.5 py-0.5 rounded-full">
+                            Scheduled Map
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  )})}
+                    );
+                  })}
                 </div>
               </section>
             )}

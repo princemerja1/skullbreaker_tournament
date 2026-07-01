@@ -15,6 +15,7 @@ export default async function AdminOverlayPage() {
       status, 
       game, 
       point_system, 
+      is_multiple_days,
       tournament_teams ( 
         id, 
         team_name, 
@@ -26,7 +27,7 @@ export default async function AdminOverlayPage() {
           is_substitute 
         ) 
       ),
-      tournament_matches ( id, round_name, map_name )
+      tournament_matches ( id, round_name, map_name, match_day )
     `)
     .order("created_at", { ascending: false });
 

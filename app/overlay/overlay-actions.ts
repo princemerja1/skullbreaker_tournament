@@ -43,7 +43,7 @@ export async function fetchOverlayData(slug: string, roundName?: string) {
       .eq("payment_status", "verified"),
     supabase
       .from("tournament_matches")
-      .select("id, round_name, map_name, status, scheduled_time")
+      .select("id, round_name, map_name, status, scheduled_time, match_day")
       .eq("tournament_id", tournament.id)
       .in("status", ["completed", "active", "pending"])
   ]);

@@ -60,6 +60,16 @@ export function EditTournamentForm({
           </div>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Duration Type</label>
+            <select name="is_multiple_days" defaultValue={tournament.is_multiple_days ? "true" : "false"} required className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white focus:outline-none focus:border-brand">
+              <option value="false">Single Day Tournament</option>
+              <option value="true">Multiple Days Tournament</option>
+            </select>
+          </div>
+        </div>
+
         <div>
           <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">URL Slug</label>
           <Input name="slug" defaultValue={tournament.slug} placeholder="e.g. sb-champ-s3" required />

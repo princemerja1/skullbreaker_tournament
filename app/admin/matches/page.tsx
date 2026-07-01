@@ -18,10 +18,19 @@ export default async function AdminMatchesPage() {
       status, 
       room_id, 
       room_pass,
-      tournaments ( name )
+      match_day,
+      tournaments ( name, is_multiple_days )
     `)
     .in("status", ["pending", "active"])
     .order("scheduled_time", { ascending: true });
+
+  // Sort matches by time (nulls last)
+  const sortedMatches = matches ? [...matches].sort((a: any, b: any) => {
+    if (!a.scheduled_time && !b.scheduled_time) return 0;
+    if (!a.scheduled_time) return 1;
+    if (!b.scheduled_time) return -1;
+    return new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime();
+  }) : [];
 
   return (
     <div className="p-6 md:p-10">
@@ -33,13 +42,16 @@ export default async function AdminMatchesPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {matches && matches.length > 0 ? (
-          matches.map((match: any) => (
+        {sortedMatches && sortedMatches.length > 0 ? (
+          sortedMatches.map((match: any) => (
             <div key={match.id} className="glass-card p-6 border border-zinc-800">
               <div className="flex justify-between items-start mb-4">
                 <div>
                   <p className="text-xs text-brand font-bold uppercase tracking-widest mb-1">
                     {match.tournaments?.name || "Unknown Tournament"}
+                    {match.tournaments?.is_multiple_days && (
+                      <span className="ml-2 text-[10px] bg-brand/10 border border-brand/20 px-1.5 py-0.5 rounded font-mono">Day {match.match_day}</span>
+                    )}
                   </p>
                   <h3 className="text-xl font-bold text-white uppercase tracking-wider">{match.round_name} • {match.map_name}</h3>
                 </div>

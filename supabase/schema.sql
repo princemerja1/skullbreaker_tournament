@@ -215,37 +215,70 @@ CREATE POLICY "Public read match_results" ON match_results FOR SELECT USING (tru
 
 -- No public write policies; all writes handled by Next.js Server Actions with Supabase Service Role Key
 -- or by authenticated Admin users.
-- -   1 .   A d d   P o i n t   S y s t e m   t o   T o u r n a m e n t s  
- A L T E R   T A B L E   p u b l i c . t o u r n a m e n t s    
- A D D   C O L U M N   I F   N O T   E X I S T S   p o i n t _ s y s t e m   J S O N B   D E F A U L T   ' {  
-     " k i l l _ p o i n t s " :   1 ,    
-     " p l a c e m e n t " :   {  
-         " 1 " :   1 5 ,   " 2 " :   1 2 ,   " 3 " :   1 0 ,   " 4 " :   8 ,   " 5 " :   6 ,   " 6 " :   4 ,    
-         " 7 " :   2 ,   " 8 " :   1 ,   " 9 " :   1 ,   " 1 0 " :   1 ,   " 1 1 " :   1 ,   " 1 2 " :   1  
-     }  
- } ' : : j s o n b ;  
-  
- - -   2 .   C r e a t e   M a t c h   P l a y e r   R e s u l t s   T a b l e  
- C R E A T E   T A B L E   I F   N O T   E X I S T S   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s   (  
-         i d   U U I D   D E F A U L T   g e n _ r a n d o m _ u u i d ( )   P R I M A R Y   K E Y ,  
-         m a t c h _ i d   U U I D   R E F E R E N C E S   p u b l i c . t o u r n a m e n t _ m a t c h e s ( i d )   O N   D E L E T E   C A S C A D E ,  
-         t e a m _ i d   U U I D   R E F E R E N C E S   p u b l i c . t o u r n a m e n t _ t e a m s ( i d )   O N   D E L E T E   C A S C A D E ,  
-         p l a y e r _ i d   U U I D   R E F E R E N C E S   p u b l i c . t o u r n a m e n t _ p l a y e r s ( i d )   O N   D E L E T E   C A S C A D E ,  
-         k i l l s   I N T E G E R   D E F A U L T   0 ,  
-         c r e a t e d _ a t   T I M E S T A M P   W I T H   T I M E   Z O N E   D E F A U L T   t i m e z o n e ( ' u t c ' : : t e x t ,   n o w ( ) )   N O T   N U L L ,  
-         U N I Q U E ( m a t c h _ i d ,   p l a y e r _ i d )  
- ) ;  
-  
- - -   3 .   R L S   f o r   M a t c h   P l a y e r   R e s u l t s  
- A L T E R   T A B L E   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s   E N A B L E   R O W   L E V E L   S E C U R I T Y ;  
-  
- C R E A T E   P O L I C Y   " P u b l i c   r e a d   m a t c h   p l a y e r   r e s u l t s "   O N   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s  
-         F O R   S E L E C T   U S I N G   ( t r u e ) ;  
-  
- - -   I n d e x e s   f o r   p e r f o r m a n c e  
- C R E A T E   I N D E X   I F   N O T   E X I S T S   i d x _ m a t c h _ p l a y e r _ r e s u l t s _ m a t c h _ i d   O N   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s ( m a t c h _ i d ) ;  
- C R E A T E   I N D E X   I F   N O T   E X I S T S   i d x _ m a t c h _ p l a y e r _ r e s u l t s _ t e a m _ i d   O N   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s ( t e a m _ i d ) ;  
- C R E A T E   I N D E X   I F   N O T   E X I S T S   i d x _ m a t c h _ p l a y e r _ r e s u l t s _ p l a y e r _ i d   O N   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s ( p l a y e r _ i d ) ;  
- - -   A d d   r o o m _ s l o t   t o   t o u r n a m e n t _ t e a m s  
- A L T E R   T A B L E   p u b l i c . t o u r n a m e n t _ t e a m s   A D D   C O L U M N   I F   N O T   E X I S T S   r o o m _ s l o t   I N T E G E R ;  
+- -   1 .   A d d   P o i n t   S y s t e m   t o   T o u r n a m e n t s 
+ 
+ A L T E R   T A B L E   p u b l i c . t o u r n a m e n t s   
+ 
+ A D D   C O L U M N   I F   N O T   E X I S T S   p o i n t _ s y s t e m   J S O N B   D E F A U L T   ' { 
+ 
+     " k i l l _ p o i n t s " :   1 ,   
+ 
+     " p l a c e m e n t " :   { 
+ 
+         " 1 " :   1 5 ,   " 2 " :   1 2 ,   " 3 " :   1 0 ,   " 4 " :   8 ,   " 5 " :   6 ,   " 6 " :   4 ,   
+ 
+         " 7 " :   2 ,   " 8 " :   1 ,   " 9 " :   1 ,   " 1 0 " :   1 ,   " 1 1 " :   1 ,   " 1 2 " :   1 
+ 
+     } 
+ 
+ } ' : : j s o n b ; 
+ 
+ 
+ 
+ - -   2 .   C r e a t e   M a t c h   P l a y e r   R e s u l t s   T a b l e 
+ 
+ C R E A T E   T A B L E   I F   N O T   E X I S T S   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s   ( 
+ 
+         i d   U U I D   D E F A U L T   g e n _ r a n d o m _ u u i d ( )   P R I M A R Y   K E Y , 
+ 
+         m a t c h _ i d   U U I D   R E F E R E N C E S   p u b l i c . t o u r n a m e n t _ m a t c h e s ( i d )   O N   D E L E T E   C A S C A D E , 
+ 
+         t e a m _ i d   U U I D   R E F E R E N C E S   p u b l i c . t o u r n a m e n t _ t e a m s ( i d )   O N   D E L E T E   C A S C A D E , 
+ 
+         p l a y e r _ i d   U U I D   R E F E R E N C E S   p u b l i c . t o u r n a m e n t _ p l a y e r s ( i d )   O N   D E L E T E   C A S C A D E , 
+ 
+         k i l l s   I N T E G E R   D E F A U L T   0 , 
+ 
+         c r e a t e d _ a t   T I M E S T A M P   W I T H   T I M E   Z O N E   D E F A U L T   t i m e z o n e ( ' u t c ' : : t e x t ,   n o w ( ) )   N O T   N U L L , 
+ 
+         U N I Q U E ( m a t c h _ i d ,   p l a y e r _ i d ) 
+ 
+ ) ; 
+ 
+ 
+ 
+ - -   3 .   R L S   f o r   M a t c h   P l a y e r   R e s u l t s 
+ 
+ A L T E R   T A B L E   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s   E N A B L E   R O W   L E V E L   S E C U R I T Y ; 
+ 
+ 
+ 
+ C R E A T E   P O L I C Y   " P u b l i c   r e a d   m a t c h   p l a y e r   r e s u l t s "   O N   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s 
+ 
+         F O R   S E L E C T   U S I N G   ( t r u e ) ; 
+ 
+ 
+ 
+ - -   I n d e x e s   f o r   p e r f o r m a n c e 
+ 
+ C R E A T E   I N D E X   I F   N O T   E X I S T S   i d x _ m a t c h _ p l a y e r _ r e s u l t s _ m a t c h _ i d   O N   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s ( m a t c h _ i d ) ; 
+ 
+ C R E A T E   I N D E X   I F   N O T   E X I S T S   i d x _ m a t c h _ p l a y e r _ r e s u l t s _ t e a m _ i d   O N   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s ( t e a m _ i d ) ; 
+ 
+ C R E A T E   I N D E X   I F   N O T   E X I S T S   i d x _ m a t c h _ p l a y e r _ r e s u l t s _ p l a y e r _ i d   O N   p u b l i c . m a t c h _ p l a y e r _ r e s u l t s ( p l a y e r _ i d ) ; 
+ 
+ - -   A d d   r o o m _ s l o t   t o   t o u r n a m e n t _ t e a m s 
+ 
+ A L T E R   T A B L E   p u b l i c . t o u r n a m e n t _ t e a m s   A D D   C O L U M N   I F   N O T   E X I S T S   r o o m _ s l o t   I N T E G E R ; 
+ 
  

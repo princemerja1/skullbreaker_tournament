@@ -25,6 +25,8 @@ export function WinnersOverlay({ data, round, bg = "transparent" }: { data: any;
 
     const filteredMatches = round === "Overall" 
       ? matches 
+      : round.startsWith("Overall - Day ")
+      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
       : matches.filter((m: any) => m.round_name === round);
 
     const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
@@ -40,7 +42,7 @@ export function WinnersOverlay({ data, round, bg = "transparent" }: { data: any;
     });
 
     return Array.from(teamStats.values())
-      .filter(team => team.matches_played > 0 || round === "Overall")
+      .filter(team => team.matches_played > 0 || round.startsWith("Overall"))
       .sort((a, b) => {
         if (b.total_points !== a.total_points) return b.total_points - a.total_points;
         return b.total_kills - a.total_kills;

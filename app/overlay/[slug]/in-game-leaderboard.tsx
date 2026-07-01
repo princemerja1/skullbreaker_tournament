@@ -24,6 +24,8 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
 
     const filteredMatches = round === "Overall" 
       ? matches 
+      : round.startsWith("Overall - Day ")
+      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
       : matches.filter((m: any) => m.round_name === round);
 
     const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
