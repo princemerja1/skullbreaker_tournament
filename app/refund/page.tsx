@@ -3,6 +3,9 @@ import { CircleDollarSign } from "lucide-react";
 
 export const metadata = {
   title: "Refund Policy | Skullbreaker Esports",
+  alternates: {
+    canonical: "/refund",
+  },
 };
 
 export default function RefundPage() {

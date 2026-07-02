@@ -3,6 +3,9 @@ import { Crosshair } from "lucide-react";
 
 export const metadata = {
   title: "Fair Play & Anti-Cheat | Skullbreaker Esports",
+  alternates: {
+    canonical: "/fairplay",
+  },
 };
 
 export default function FairPlayPage() {

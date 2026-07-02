@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Latest News & Esports Updates | SkullBreaker Esports",
   description:
     "Stay up to date with the latest roster moves, tournament announcements, and organizational updates from SkullBreaker Esports (SB).",
+  alternates: {
+    canonical: "/news",
+  },
 };
 
 export const dynamic = "force-dynamic";

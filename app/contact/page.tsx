@@ -5,6 +5,9 @@ import { ContactForm } from "./contact-form";
 
 export const metadata = {
   title: "Contact Support | Skullbreaker Esports",
+  alternates: {
+    canonical: "/contact",
+  },
 };
 
 export default function ContactPage() {

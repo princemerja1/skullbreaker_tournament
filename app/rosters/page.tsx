@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "Esports Teams & Rosters | SkullBreaker Esports",
   description:
     "Meet the elite professional players and squads competing under the SkullBreaker Esports banner in BGMI, Valorant, and other premier titles.",
+  alternates: {
+    canonical: "/rosters",
+  },
 };
 
 export const dynamic = "force-dynamic";

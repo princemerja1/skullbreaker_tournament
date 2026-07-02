@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   title: "Esports Tournaments & Registrations | SkullBreaker Esports",
   description:
     "Register for upcoming high-stakes gaming tournaments, view live match brackets, schedules, and check team leaderboards organized by SkullBreaker (SB).",
+  alternates: {
+    canonical: "/tournaments",
+  },
 };
 
 export const dynamic = "force-dynamic";

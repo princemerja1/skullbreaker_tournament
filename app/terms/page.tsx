@@ -3,6 +3,9 @@ import { ScrollText } from "lucide-react";
 
 export const metadata = {
   title: "Terms & Conditions | Skullbreaker Esports",
+  alternates: {
+    canonical: "/terms",
+  },
 };
 
 export default function TermsPage() {

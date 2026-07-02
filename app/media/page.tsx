@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "Videos, Highlights & Media | SkullBreaker Esports",
   description:
     "Watch dynamic esports game highlights, stream highlights, promotional videos, and clips from SkullBreaker Esports (SB) teams and creators.",
+  alternates: {
+    canonical: "/media",
+  },
 };
 
 export const dynamic = "force-dynamic";

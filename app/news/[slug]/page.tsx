@@ -1,8 +1,26 @@
+import { Metadata } from "next";
 import { getContentBySlug } from "@/lib/content";
 import { formatDateTime } from "@/lib/utils";
 import { Calendar, ArrowLeft, Tag } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const article = await getContentBySlug(slug);
+
+  if (!article || article.type !== "news") {
+    return { title: "Article Not Found" };
+  }
+
+  return {
+    title: `${article.title} | Skullbreaker Esports`,
+    description: article.content ? article.content.substring(0, 160) : "",
+    alternates: {
+      canonical: `/news/${slug}`,
+    },
+  };
+}
 
 export const dynamic = "force-dynamic";
 

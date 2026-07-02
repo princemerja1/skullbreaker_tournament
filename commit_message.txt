@@ -1,13 +1,18 @@
-feat: expand SEO footprint with dynamic page metadata, Open Graph cards, and SB variants
+seo: add canonical URL metadata tags to all pages
 
-- Update `app/layout.tsx` to include Google and Yandex verification tags.
-- Configure `metadataBase` in `app/layout.tsx` to properly resolve Open Graph and Twitter Card social sharing images.
-- Add "SB", "SB Esports", and "Skullbreak" to global metadata keywords and the Organization schema alternateName list.
-- Append tournament registration paths `/tournaments/[slug]/register` to dynamic sitemap entries in `app/sitemap.ts`.
-- Add unique search-optimized Title and Description metadata to key public pages:
-  - Rosters page (`app/rosters/page.tsx`)
-  - Creators page (`app/creators/page.tsx`)
-  - News listing page (`app/news/page.tsx`)
-  - Tournaments listing page (`app/tournaments/page.tsx`)
-  - Media listing page (`app/media/page.tsx`)
-  - Sponsors listing page (`app/sponsors/page.tsx`)
+- Define global canonical fallback '/' in root metadata layout (`app/layout.tsx`).
+- Configure explicit canonical URLs on all static pages:
+  - `/contact`
+  - `/creators`
+  - `/fairplay`
+  - `/media`
+  - `/news`
+  - `/privacy`
+  - `/refund`
+  - `/rosters`
+  - `/rules`
+  - `/sponsors`
+  - `/terms`
+  - `/tournaments`
+- Add dynamic canonical generation to `/tournaments/[slug]` inside `generateMetadata`.
+- Add `generateMetadata` function to `/news/[slug]` to fetch article and output dynamic title, description, and `/news/[slug]` canonical URL.

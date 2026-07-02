@@ -12,6 +12,9 @@ import {
 
 export const metadata = {
   title: "Official Rules | Skullbreaker Esports",
+  alternates: {
+    canonical: "/rules",
+  },
 };
 
 export default function RulesPage() {

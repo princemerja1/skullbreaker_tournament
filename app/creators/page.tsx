@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: "Content Creators & Streamers | SkullBreaker Esports",
   description:
     "Meet the official content creators, live streamers, and entertainers representing SkullBreaker Esports (SB) across YouTube, Twitch, and Instagram.",
+  alternates: {
+    canonical: "/creators",
+  },
 };
 
 export const dynamic = "force-dynamic";

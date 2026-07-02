@@ -19,6 +19,9 @@ const oswald = Oswald({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.skullbreaker.in"),
+  alternates: {
+    canonical: "/",
+  },
   title: "SkullBreaker Esports",
   description:
     "The premier esports organization and tournament platform. Professional rosters, high-stakes tournaments, and a thriving community.",

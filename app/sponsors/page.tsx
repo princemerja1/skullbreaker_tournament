@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "Official Sponsors & Partners | SkullBreaker Esports",
   description:
     "Discover the brands, gaming sponsors, and industry partners supporting the SkullBreaker Esports (SB) community and tournament infrastructure.",
+  alternates: {
+    canonical: "/sponsors",
+  },
 };
 
 export const dynamic = "force-dynamic";

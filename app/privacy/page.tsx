@@ -3,6 +3,9 @@ import { Shield } from "lucide-react";
 
 export const metadata = {
   title: "Privacy Policy | Skullbreaker Esports",
+  alternates: {
+    canonical: "/privacy",
+  },
 };
 
 export default function PrivacyPage() {
