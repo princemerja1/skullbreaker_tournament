@@ -7,8 +7,32 @@ export const dynamic = "force-dynamic";
 export default async function CreatorsPage() {
   const creators = await getCreators();
 
+  const schemas = creators.map((creator: any) => ({
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": creator.ign,
+    "jobTitle": "Content Creator",
+    "worksFor": {
+      "@type": "Organization",
+      "name": "SkullBreaker Esports",
+      "url": "https://www.skullbreaker.in"
+    },
+    "sameAs": [
+      creator.social_links?.youtube,
+      creator.social_links?.twitch,
+      creator.social_links?.instagram
+    ].filter(Boolean)
+  }));
+
   return (
     <div className="min-h-screen pt-24 pb-24 px-4 relative overflow-hidden">
+      {schemas.map((schema, idx) => (
+        <script
+          key={idx}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="mb-16 text-center animate-fade-in-up">
           <h1 className="text-6xl md:text-8xl font-bold uppercase tracking-wider text-white mb-4">

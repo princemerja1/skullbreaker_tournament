@@ -26,6 +26,9 @@ export const metadata: Metadata = {
     shortcut: "/SkullBreaker.webp",
     apple: "/SkullBreaker.webp",
   },
+  verification: {
+    google: "UBhSzVqcQlRDH5LCOqPImXNlJTU9rsuwqSsmF30HmOI", // REPLACE with your actual verification code
+  },
 };
 
 export const viewport = {
@@ -44,12 +47,29 @@ export default async function RootLayout({
   const host = headersList.get("host") || "";
   const isAdminDomain = host === "admin.skullbreaker.in" || host.startsWith("admin.");
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "SkullBreaker Esports",
+    "url": "https://www.skullbreaker.in",
+    "logo": "https://www.skullbreaker.in/SkullBreaker.webp",
+    "sameAs": [
+      "https://youtube.com/@5kullbreaker",
+      "https://www.instagram.com/skullbreakerrv",
+      "https://discord.gg/EM9Unap9gZ"
+    ]
+  };
+
   return (
     <html
       lang="en"
       className={`${inter.variable} ${oswald.variable} dark h-full`}
     >
       <body className="min-h-full flex flex-col text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <SiteLayoutWrapper isAdminDomain={isAdminDomain}>
           <main className="flex-1">{children}</main>
         </SiteLayoutWrapper>

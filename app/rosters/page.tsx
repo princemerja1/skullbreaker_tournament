@@ -8,8 +8,41 @@ export const dynamic = "force-dynamic";
 export default async function RostersPage() {
   const rosters = await getOrgTeams();
 
+  const schemas = rosters.map((roster: any) => ({
+    "@context": "https://schema.org",
+    "@type": "SportsTeam",
+    "name": roster.name,
+    "sport": "Esports",
+    "subOrganization": {
+      "@type": "Organization",
+      "name": "SkullBreaker Esports",
+      "url": "https://www.skullbreaker.in"
+    },
+    "member": roster.org_players?.map((player: any) => ({
+      "@type": "OrganizationRole",
+      "member": {
+        "@type": "Person",
+        "name": player.real_name || player.ign,
+        "alternateName": player.ign,
+        "jobTitle": player.role,
+        "sameAs": [
+          player.social_links?.youtube,
+          player.social_links?.instagram
+        ].filter(Boolean)
+      },
+      "roleName": player.role
+    }))
+  }));
+
   return (
     <div className="min-h-screen pt-24 pb-24 px-4">
+      {schemas.map((schema, idx) => (
+        <script
+          key={idx}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
       <div className="max-w-7xl mx-auto">
         <div className="mb-16 text-center animate-fade-in-up">
           <h1 className="text-6xl md:text-8xl font-bold uppercase tracking-wider text-white mb-4">
