@@ -9,3 +9,4 @@ feat: implement subdomain routing and clean URLs for admin.skullbreaker.in
 - Update `app/layout.tsx` to determine `isAdminDomain` server-side via headers and pass it to the layout wrapper.
 - Update `components/layout/site-layout-wrapper.tsx` to hide main site headers and footers on the admin subdomain.
 - Fix Google OAuth redirect URLs in `app/login/page.tsx` and `components/auth/google-login.tsx` by removing query parameters, ensuring they match Supabase Redirect URLs exact-whitelist entries.
+- Disable direct access to `/admin` and `/secret-admin` routes on the main production domains (`skullbreaker.in` and `www.skullbreaker.in`), rewriting them to `/404` while keeping them enabled for local testing.
