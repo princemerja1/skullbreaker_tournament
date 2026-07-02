@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Oswald } from "next/font/google";
 import { SiteLayoutWrapper } from "@/components/layout/site-layout-wrapper";
+import { headers } from "next/headers";
 import "./globals.css";
 
 const inter = Inter({
@@ -34,18 +35,22 @@ export const viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headersList = await headers();
+  const host = headersList.get("host") || "";
+  const isAdminDomain = host === "admin.skullbreaker.in" || host.startsWith("admin.");
+
   return (
     <html
       lang="en"
       className={`${inter.variable} ${oswald.variable} dark h-full`}
     >
       <body className="min-h-full flex flex-col text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover antialiased">
-        <SiteLayoutWrapper>
+        <SiteLayoutWrapper isAdminDomain={isAdminDomain}>
           <main className="flex-1">{children}</main>
         </SiteLayoutWrapper>
       </body>

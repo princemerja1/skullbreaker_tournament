@@ -2,10 +2,24 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  const hostname = request.headers.get('host') || ''
+  const url = request.nextUrl.clone()
+  const pathname = url.pathname
+
+  // Check if admin domain (production or local dev)
+  const isAdminDomain = hostname === 'admin.skullbreaker.in' || hostname.startsWith('admin.')
+
+  // Define route exclusions for rewrite
+  const isLoginPage = pathname.startsWith('/login')
+  const isAuthPage = pathname.startsWith('/auth')
+  const isApiRoute = pathname.startsWith('/api')
+
+  // Initialize standard supabaseResponse to handle cookie refreshes
   let supabaseResponse = NextResponse.next({
     request,
   })
 
+  // Set up Supabase client
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -27,26 +41,103 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // IMPORTANT: Avoid writing any logic between createServerClient and
-  // supabase.auth.getUser(). A simple mistake could make it very hard to debug
-  // issues with cross-browser cookies, e.g. Safari blocking third-party cookies.
-  //
-  // As recommended by Supabase docs.
+  // As recommended by Supabase docs, getUser needs to be called to refresh session/cookies.
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Protect /admin routes
-  if (request.nextUrl.pathname.startsWith('/admin')) {
-    if (!user) {
-      // If not authenticated at all, go to login
-      return NextResponse.redirect(new URL('/login', request.url))
-    }
+  // Determine if this request is trying to access admin panel routes
+  // For the admin domain, any path except public paths (login, auth, api, etc.) is considered an admin route.
+  // For other domains, only paths starting with /admin are admin routes.
+  const isTargetingAdmin =
+    (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute) ||
+    pathname.startsWith('/admin')
+
+  // Auth protection check
+  if (isTargetingAdmin && !user) {
+    // If not authenticated, redirect to /login
+    // We want the redirect to target the current domain (e.g. admin.skullbreaker.in/login or localhost:3000/login)
+    const redirectUrl = new URL('/login', request.url)
+    const response = NextResponse.redirect(redirectUrl)
+    
+    // Copy headers and cookies from supabaseResponse so that cookie updates (like cleared sessions) propagate
+    supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
+    supabaseResponse.cookies.getAll().forEach(cookie => {
+      response.cookies.set(cookie.name, cookie.value, {
+        path: cookie.path,
+        domain: cookie.domain,
+        expires: cookie.expires,
+        maxAge: cookie.maxAge,
+        secure: cookie.secure,
+        sameSite: cookie.sameSite,
+        httpOnly: cookie.httpOnly,
+      })
+    })
+    return response
   }
 
   // Also protect the legacy secret-admin route if any links still point there
-  if (request.nextUrl.pathname.startsWith('/secret-admin') && !user) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  if (pathname.startsWith('/secret-admin') && !user) {
+    const redirectUrl = new URL('/login', request.url)
+    const response = NextResponse.redirect(redirectUrl)
+    supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
+    supabaseResponse.cookies.getAll().forEach(cookie => {
+      response.cookies.set(cookie.name, cookie.value, {
+        path: cookie.path,
+        domain: cookie.domain,
+        expires: cookie.expires,
+        maxAge: cookie.maxAge,
+        secure: cookie.secure,
+        sameSite: cookie.sameSite,
+        httpOnly: cookie.httpOnly,
+      })
+    })
+    return response
+  }
+
+  // Handle subdomain rewrites/redirects for admin domain
+  if (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute) {
+    // 1. If path is "/admin" or starts with "/admin/", redirect to remove the prefix (clean URL)
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      const cleanPath = pathname === '/admin' ? '/' : pathname.slice(6) // Remove '/admin' prefix
+      const redirectUrl = new URL(cleanPath, request.url)
+      const response = NextResponse.redirect(redirectUrl)
+      
+      // Copy headers and cookies
+      supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
+      supabaseResponse.cookies.getAll().forEach(cookie => {
+        response.cookies.set(cookie.name, cookie.value, {
+          path: cookie.path,
+          domain: cookie.domain,
+          expires: cookie.expires,
+          maxAge: cookie.maxAge,
+          secure: cookie.secure,
+          sameSite: cookie.sameSite,
+          httpOnly: cookie.httpOnly,
+        })
+      })
+      return response
+    }
+
+    // 2. Otherwise, rewrite the URL internally to prepend /admin
+    const targetPath = pathname === '/' ? '/admin' : `/admin${pathname}`
+    url.pathname = targetPath
+    const response = NextResponse.rewrite(url)
+    
+    // Copy headers and cookies from supabaseResponse so that cookies (like auth tokens) persist
+    supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
+    supabaseResponse.cookies.getAll().forEach(cookie => {
+      response.cookies.set(cookie.name, cookie.value, {
+        path: cookie.path,
+        domain: cookie.domain,
+        expires: cookie.expires,
+        maxAge: cookie.maxAge,
+        secure: cookie.secure,
+        sameSite: cookie.sameSite,
+        httpOnly: cookie.httpOnly,
+      })
+    })
+    return response
   }
 
   return supabaseResponse
