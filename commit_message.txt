@@ -1,12 +1,8 @@
-feat: implement subdomain routing and clean URLs for admin.skullbreaker.in
+feat: implement search engine indexing, robots.txt, dynamic sitemap, and brand & player schemas
 
-- Create `proxy.ts` in root by merging and expanding the previous auth logic to support subdomain routing.
-- Detect request host to check if on `admin.skullbreaker.in` or `admin.localhost` subdomain.
-- Implement internal Next.js rewrites to prepend `/admin` for all admin subdomain page requests (excluding `_next`, `api`, `login`, `auth`, and static assets).
-- Set up automatic redirects to strip the `/admin` prefix from URLs requested on the admin subdomain (e.g., `admin.skullbreaker.in/admin/matches` -> `admin.skullbreaker.in/matches`), preserving clean URLs in the browser.
-- Ensure Supabase auth cookie refresh and `/admin` page protection rules are maintained, copying headers and cookies correctly on rewrites and redirects.
-- Remove obsolete `proxy.ts` file from Git tracking and stage the updated version.
-- Update `app/layout.tsx` to determine `isAdminDomain` server-side via headers and pass it to the layout wrapper.
-- Update `components/layout/site-layout-wrapper.tsx` to hide main site headers and footers on the admin subdomain.
-- Fix Google OAuth redirect URLs in `app/login/page.tsx` and `components/auth/google-login.tsx` by removing query parameters, ensuring they match Supabase Redirect URLs exact-whitelist entries.
-- Disable direct access to `/admin` and `/secret-admin` routes on the main production domains (`skullbreaker.in` and `www.skullbreaker.in`), rewriting them to `/404` while keeping them enabled for local testing.
+- Create `app/robots.ts` to manage search engine crawler indexing rules, allowing all crawlers on public pages and disallowing admin, auth, overlay, api, and profile paths.
+- Create `app/sitemap.ts` to dynamically fetch active tournament slugs and news articles from the Supabase database and generate search sitemaps. Added the `/rosters` page to sitemap indexation.
+- Update `app/layout.tsx` to define a structured JSON-LD Organization schema, linking the homepage to the official YouTube, Instagram, and Discord channels (using clean, parameter-free URLs).
+- Dynamically generate and embed Schema.org `SportsTeam` and `Person` structured JSON-LD data in `app/rosters/page.tsx`, linking player profiles, their IGNs, alternateNames, and social media profiles.
+- Dynamically generate and embed Schema.org `Person` structured JSON-LD data in `app/creators/page.tsx` for each content creator, including their Twitch, YouTube, and Instagram accounts.
+- Add Google Search Console verification placeholder to site metadata.
