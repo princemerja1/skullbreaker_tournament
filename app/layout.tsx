@@ -27,7 +27,8 @@ export const metadata: Metadata = {
     apple: "/SkullBreaker.webp",
   },
   verification: {
-    google: "UBhSzVqcQlRDH5LCOqPImXNlJTU9rsuwqSsmF30HmOI", // REPLACE with your actual verification code
+    google: "UBhSzVqcQlRDH5LCOqPImXNlJTU9rsuwqSsmF30HmOI",
+    yandex: "6d95268ad266e799", // REPLACE with your actual verification code
   },
 };
 
