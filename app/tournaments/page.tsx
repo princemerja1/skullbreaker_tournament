@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Calendar, Users, Trophy, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+export const metadata: Metadata = {
+  title: "Esports Tournaments & Registrations | SkullBreaker Esports",
+  description:
+    "Register for upcoming high-stakes gaming tournaments, view live match brackets, schedules, and check team leaderboards organized by SkullBreaker (SB).",
+};
 
 export const dynamic = "force-dynamic";
 

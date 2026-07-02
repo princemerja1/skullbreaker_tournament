@@ -66,6 +66,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           changeFrequency: 'daily',
           priority: 0.6,
         })
+
+        // Tournament registration page
+        sitemapEntries.push({
+          url: `${baseUrl}/tournaments/${t.slug}/register`,
+          lastModified: lastMod,
+          changeFrequency: 'weekly',
+          priority: 0.6,
+        })
       })
     }
 

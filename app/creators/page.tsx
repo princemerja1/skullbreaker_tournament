@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import { getCreators } from "@/lib/organization";
 import { Video } from "lucide-react";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Content Creators & Streamers | SkullBreaker Esports",
+  description:
+    "Meet the official content creators, live streamers, and entertainers representing SkullBreaker Esports (SB) across YouTube, Twitch, and Instagram.",
+};
 
 export const dynamic = "force-dynamic";
 

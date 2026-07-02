@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { getSponsors } from "@/lib/organization";
 import { ExternalLink, Star } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Official Sponsors & Partners | SkullBreaker Esports",
+  description:
+    "Discover the brands, gaming sponsors, and industry partners supporting the SkullBreaker Esports (SB) community and tournament infrastructure.",
+};
 
 export const dynamic = "force-dynamic";
 

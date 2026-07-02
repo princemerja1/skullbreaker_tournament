@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import { Play, Calendar } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 
 import { getVideos } from "@/lib/content";
+
+export const metadata: Metadata = {
+  title: "Videos, Highlights & Media | SkullBreaker Esports",
+  description:
+    "Watch dynamic esports game highlights, stream highlights, promotional videos, and clips from SkullBreaker Esports (SB) teams and creators.",
+};
 
 export const dynamic = "force-dynamic";
 

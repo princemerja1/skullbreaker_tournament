@@ -1,8 +1,13 @@
-feat: implement search engine indexing, robots.txt, dynamic sitemap, and brand & player schemas
+feat: expand SEO footprint with dynamic page metadata, Open Graph cards, and SB variants
 
-- Create `app/robots.ts` to manage search engine crawler indexing rules, allowing all crawlers on public pages and disallowing admin, auth, overlay, api, and profile paths.
-- Create `app/sitemap.ts` to dynamically fetch active tournament slugs and news articles from the Supabase database and generate search sitemaps. Added the `/rosters` page to sitemap indexation.
-- Update `app/layout.tsx` to define a structured JSON-LD Organization schema, linking the homepage to the official YouTube, Instagram, and Discord channels (using clean, parameter-free URLs).
-- Dynamically generate and embed Schema.org `SportsTeam` and `Person` structured JSON-LD data in `app/rosters/page.tsx`, linking player profiles, their IGNs, alternateNames, and social media profiles.
-- Dynamically generate and embed Schema.org `Person` structured JSON-LD data in `app/creators/page.tsx` for each content creator, including their Twitch, YouTube, and Instagram accounts.
-- Add Google Search Console verification placeholder to site metadata.
+- Update `app/layout.tsx` to include Google and Yandex verification tags.
+- Configure `metadataBase` in `app/layout.tsx` to properly resolve Open Graph and Twitter Card social sharing images.
+- Add "SB", "SB Esports", and "Skullbreak" to global metadata keywords and the Organization schema alternateName list.
+- Append tournament registration paths `/tournaments/[slug]/register` to dynamic sitemap entries in `app/sitemap.ts`.
+- Add unique search-optimized Title and Description metadata to key public pages:
+  - Rosters page (`app/rosters/page.tsx`)
+  - Creators page (`app/creators/page.tsx`)
+  - News listing page (`app/news/page.tsx`)
+  - Tournaments listing page (`app/tournaments/page.tsx`)
+  - Media listing page (`app/media/page.tsx`)
+  - Sponsors listing page (`app/sponsors/page.tsx`)

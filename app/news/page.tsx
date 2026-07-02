@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Calendar, Tag } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 
 import { getNews } from "@/lib/content";
+
+export const metadata: Metadata = {
+  title: "Latest News & Esports Updates | SkullBreaker Esports",
+  description:
+    "Stay up to date with the latest roster moves, tournament announcements, and organizational updates from SkullBreaker Esports (SB).",
+};
 
 export const dynamic = "force-dynamic";
 

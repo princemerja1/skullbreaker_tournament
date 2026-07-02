@@ -18,9 +18,28 @@ const oswald = Oswald({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.skullbreaker.in"),
   title: "SkullBreaker Esports",
   description:
     "The premier esports organization and tournament platform. Professional rosters, high-stakes tournaments, and a thriving community.",
+  keywords: [
+    "SkullBreaker",
+    "Skullbreak",
+    "SkullBreaker Esports",
+    "SKB Esports",
+    "SKB",
+    "SB Esports",
+    "SB",
+    "Esports India",
+    "Esports Tournaments",
+    "BGMI Tournaments",
+    "Valorant Tournaments",
+    "Gaming Organization",
+    "Esports Rosters",
+    "Content Creators",
+    "Gaming Community",
+    "Esports Platform"
+  ],
   icons: {
     icon: "/SkullBreaker.webp",
     shortcut: "/SkullBreaker.webp",
@@ -28,7 +47,31 @@ export const metadata: Metadata = {
   },
   verification: {
     google: "UBhSzVqcQlRDH5LCOqPImXNlJTU9rsuwqSsmF30HmOI",
-    yandex: "6d95268ad266e799", // REPLACE with your actual verification code
+    yandex: "6d95268ad266e799",
+  },
+  openGraph: {
+    title: "SkullBreaker Esports",
+    description:
+      "The premier esports organization and tournament platform. Professional rosters, high-stakes tournaments, and a thriving community.",
+    url: "https://www.skullbreaker.in",
+    siteName: "SkullBreaker Esports",
+    images: [
+      {
+        url: "/SkullBreaker.webp",
+        width: 512,
+        height: 512,
+        alt: "SkullBreaker Logo",
+      },
+    ],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SkullBreaker Esports",
+    description:
+      "The premier esports organization and tournament platform. Professional rosters, high-stakes tournaments, and a thriving community.",
+    images: ["/SkullBreaker.webp"],
   },
 };
 
@@ -52,6 +95,7 @@ export default async function RootLayout({
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "SkullBreaker Esports",
+    "alternateName": ["SKB Esports", "SKB", "SkullBreaker", "SB Esports", "SB", "Skullbreak"],
     "url": "https://www.skullbreaker.in",
     "logo": "https://www.skullbreaker.in/SkullBreaker.webp",
     "sameAs": [
