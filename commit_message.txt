@@ -1,19 +1,4 @@
-seo: add canonical URL metadata tags to all pages
+metadata: crop and scale SB.webp to focus on the main logo shield
 
-- Define global canonical fallback '/' in root metadata layout (`app/layout.tsx`).
-- Configure explicit canonical URLs on all static pages:
-  - `/contact`
-  - `/creators`
-  - `/fairplay`
-  - `/media`
-  - `/news`
-  - `/privacy`
-  - `/refund`
-  - `/rosters`
-  - `/rules`
-  - `/sponsors`
-  - `/terms`
-  - `/tournaments`
-- Add dynamic canonical generation to `/tournaments/[slug]` inside `generateMetadata`.
-- Add `generateMetadata` function to `/news/[slug]` to fetch article and output dynamic title, description, and `/news/[slug]` canonical URL.
-- This maximizes the visibility and size of the favicon inside browser tabs.
+- Trim outer side weapons from `public/SB.webp` and zoom in (1.7x) on the central red shield & skull logo.
+- Scale output to a high-resolution 512x512 square.
