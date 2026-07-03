@@ -1,5 +1,4 @@
-metadata: configure SB.webp as browser favicon and SkullBreaker.webp for Google index
+metadata: crop transparent padding of SB.webp to optimize tab icon size
 
-- Update `app/layout.tsx` metadata icons.
-- Set `SB.webp` as the primary browser favicon and shortcut icon (sizes: "16x16 32x32 48x48", type: "image/webp").
-- Retain `SkullBreaker.webp` as a high-resolution icon (sizes: "512x512", type: "image/webp") for search engine crawling/Google indexing and as the `apple-touch-icon`.
+- Analyze and trim transparent padding from `public/SB.webp` to create a perfect 1:1 square icon (327x327).
+- This prevents the browser from rendering the logo too small due to rectangular dimension padding.
