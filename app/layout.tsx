@@ -45,10 +45,10 @@ export const metadata: Metadata = {
   ],
   icons: {
     icon: [
-      { url: "/SB.ico", sizes: "any" },
       { url: "/SkullBreaker.webp", sizes: "512x512", type: "image/webp" },
+      { url: "/SB.webp?v=2", sizes: "16x16 32x32 48x48", type: "image/webp" },
     ],
-    shortcut: "/SB.ico",
+    shortcut: "/SB.webp?v=2",
     apple: "/SkullBreaker.webp",
   },
   verification: {
