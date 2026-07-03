@@ -85,7 +85,7 @@ export default async function BrandHomePage() {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent"></div>
         <div className="absolute inset-0 hero-gradient"></div>
-        
+
         <div className="relative z-10 text-center px-4 max-w-5xl mx-auto flex flex-col items-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-4 py-1.5 text-xs font-bold text-brand tracking-widest uppercase mb-6">
             <span className="relative flex h-2 w-2">
@@ -94,15 +94,15 @@ export default async function BrandHomePage() {
             </span>
             The Next Era of Esports
           </div>
-          
+
           <h1 className="text-5xl sm:text-6xl md:text-8xl lg:text-9xl font-bold uppercase tracking-wider text-white drop-shadow-2xl leading-[0.9] mb-6">
             Skull<span className="text-brand">Breaker</span>
           </h1>
-          
+
           <p className="text-lg md:text-xl text-zinc-400 font-sans max-w-2xl mx-auto mb-10">
             Professional rosters. High-stakes tournaments. A community forged in battle. Welcome to the premier esports organization.
           </p>
-          
+
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
             <Link href="/tournaments">
               <Button size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-heading tracking-widest uppercase bg-brand hover:bg-brand-hover text-white rounded-none border-b-4 border-brand-muted active:border-b-0 active:mt-1 transition-all">

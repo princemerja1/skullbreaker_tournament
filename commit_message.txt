@@ -1,18 +1,5 @@
-seo: add canonical URL metadata tags to all pages
+metadata: configure SB.ico as browser favicon and SkullBreaker.webp for Google index
 
-- Define global canonical fallback '/' in root metadata layout (`app/layout.tsx`).
-- Configure explicit canonical URLs on all static pages:
-  - `/contact`
-  - `/creators`
-  - `/fairplay`
-  - `/media`
-  - `/news`
-  - `/privacy`
-  - `/refund`
-  - `/rosters`
-  - `/rules`
-  - `/sponsors`
-  - `/terms`
-  - `/tournaments`
-- Add dynamic canonical generation to `/tournaments/[slug]` inside `generateMetadata`.
-- Add `generateMetadata` function to `/news/[slug]` to fetch article and output dynamic title, description, and `/news/[slug]` canonical URL.
+- Update `app/layout.tsx` metadata icons configuration.
+- Set `SB.ico` as the primary browser favicon/shortcut icon (sizes: "any").
+- Retain `SkullBreaker.webp` as a high-resolution icon (sizes: "512x512", type: "image/webp") for search engine crawling/Google indexing and as the `apple-touch-icon`.

@@ -44,8 +44,11 @@ export const metadata: Metadata = {
     "Esports Platform"
   ],
   icons: {
-    icon: "/SkullBreaker.webp",
-    shortcut: "/SkullBreaker.webp",
+    icon: [
+      { url: "/SB.ico", sizes: "any" },
+      { url: "/SkullBreaker.webp", sizes: "512x512", type: "image/webp" },
+    ],
+    shortcut: "/SB.ico",
     apple: "/SkullBreaker.webp",
   },
   verification: {
