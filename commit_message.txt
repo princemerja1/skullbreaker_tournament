@@ -1,4 +1,19 @@
-metadata: crop transparent padding of SB.webp to optimize tab icon size
+seo: add canonical URL metadata tags to all pages
 
-- Analyze and trim transparent padding from `public/SB.webp` to create a perfect 1:1 square icon (327x327).
-- This prevents the browser from rendering the logo too small due to rectangular dimension padding.
+- Define global canonical fallback '/' in root metadata layout (`app/layout.tsx`).
+- Configure explicit canonical URLs on all static pages:
+  - `/contact`
+  - `/creators`
+  - `/fairplay`
+  - `/media`
+  - `/news`
+  - `/privacy`
+  - `/refund`
+  - `/rosters`
+  - `/rules`
+  - `/sponsors`
+  - `/terms`
+  - `/tournaments`
+- Add dynamic canonical generation to `/tournaments/[slug]` inside `generateMetadata`.
+- Add `generateMetadata` function to `/news/[slug]` to fetch article and output dynamic title, description, and `/news/[slug]` canonical URL.
+- This maximizes the visibility and size of the favicon inside browser tabs.
