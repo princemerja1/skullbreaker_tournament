@@ -2,6 +2,7 @@
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { notifyGoogleIndexing } from "@/lib/googleIndexing";
 
 export async function updateLiveStreamLink(link: string, isActive: boolean) {
   const supabase = createServiceClient();
@@ -27,6 +28,11 @@ export async function updateLiveStreamLink(link: string, isActive: boolean) {
     throw new Error(error.message);
   }
 
+  // Google Indexing submission for updated home page (fire-and-forget)
+  notifyGoogleIndexing('https://www.skullbreaker.in', 'URL_UPDATED').catch(err => {
+    console.error("[Google Indexing] Failed in updateLiveStreamLink:", err);
+  });
+
   // Revalidate the homepage and the admin page to reflect the new link
   revalidatePath("/");
   revalidatePath("/admin");
@@ -48,6 +54,11 @@ export async function updateHeroVideoLink(link: string) {
   if (error) {
     throw new Error(error.message);
   }
+
+  // Google Indexing submission for updated home page (fire-and-forget)
+  notifyGoogleIndexing('https://www.skullbreaker.in', 'URL_UPDATED').catch(err => {
+    console.error("[Google Indexing] Failed in updateHeroVideoLink:", err);
+  });
 
   revalidatePath("/");
   revalidatePath("/admin");

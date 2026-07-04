@@ -48,6 +48,12 @@ async function main() {
     // 3. Construct all derived URLs
     const entries: { url: string; type: 'URL_UPDATED' | 'URL_DELETED' }[] = [];
 
+    // Add static Home and Roster pages
+    entries.push(
+      { url: 'https://www.skullbreaker.in', type: 'URL_UPDATED' },
+      { url: 'https://www.skullbreaker.in/rosters', type: 'URL_UPDATED' }
+    );
+
     if (tournaments) {
       for (const t of tournaments) {
         if (!t.slug) continue;
