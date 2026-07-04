@@ -64,7 +64,7 @@ async function getGoogleAuthToken(): Promise<string | null> {
       }
     }
 
-        const token = await authClientInstance.getAccessToken();
+    const token = await authClientInstance.getAccessToken();
     return typeof token === 'string' ? token : (token && (token as any).token) || null;
   } catch (err: any) {
     console.error('[Google Indexing] Failed to authenticate with Google APIs:', err.message || err);
@@ -75,9 +75,15 @@ async function getGoogleAuthToken(): Promise<string | null> {
 /**
  * Notifies Google Indexing API of a single URL change (publish or update / deletion).
  * This function will catch and log all errors, ensuring it never throws to the caller.
+ * Skips execution during local development (NODE_ENV === 'development').
  */
 export async function notifyGoogleIndexing(url: string, type: 'URL_UPDATED' | 'URL_DELETED') {
   try {
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[Google Indexing] Skipping submission in local development (NODE_ENV === 'development') for: ${url} (${type})`);
+      return;
+    }
+
     const allowed = checkAndUpdateQuota(1);
     if (allowed === 0) {
       console.warn(`[Google Indexing] Quota exceeded (200/day). Skipping submission for: ${url}`);
@@ -115,11 +121,17 @@ export async function notifyGoogleIndexing(url: string, type: 'URL_UPDATED' | 'U
  * Notifies Google Indexing API of multiple URL changes using the batch endpoint.
  * Groups requests in chunks of up to 100 URLs to respect Google's batch limits.
  * This function will catch and log all errors, ensuring it never throws to the caller.
+ * Skips execution during local development (NODE_ENV === 'development').
  */
 export async function notifyGoogleIndexingBatch(entries: { url: string; type: 'URL_UPDATED' | 'URL_DELETED' }[]) {
   if (entries.length === 0) return;
 
   try {
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[Google Indexing Batch] Skipping submission in local development (NODE_ENV === 'development') for ${entries.length} URLs.`);
+      return;
+    }
+
     // Check daily quota
     const allowedCount = checkAndUpdateQuota(entries.length);
     if (allowedCount === 0) {
