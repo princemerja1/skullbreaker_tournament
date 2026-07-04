@@ -1,4 +1,6 @@
-metadata: crop and scale SB.webp to focus on the main logo shield
+feat: integrate Google Indexing API for instant crawling
 
-- Trim outer side weapons from `public/SB.webp` and zoom in (1.7x) on the central red shield & skull logo.
-- Scale output to a high-resolution 512x512 square.
+- Created lib/googleIndexing.ts with auth detection, batching, and daily quota limits.
+- Added credentials.json to .gitignore to prevent secrets leakage.
+- Hooked Supabase mutation actions (create, update, delete, status) for tournaments and news items.
+- Added scripts/reindex-all.ts CLI script for historical URL backfilling.

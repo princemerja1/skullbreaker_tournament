@@ -3,6 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { createServiceClient } from "@/lib/supabase/server";
+import { notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
 
 function getTeamLogoUrl(teamId: string, dbLogoUrl: string | null) {
   const dirPath = path.join(process.cwd(), "public", "logos", "teams");
@@ -124,6 +125,19 @@ export async function updateTournamentPointSystem(slug: string, pointSystem: any
   const { data: t } = await supabase.from("tournaments").select("id").eq("slug", slug).single();
   if (t) {
     await supabase.from("tournaments").update({ point_system: pointSystem }).eq("id", t.id);
+
+    // Google Indexing submission for updated point system (fire-and-forget)
+    if (slug) {
+      const urls = [
+        `https://www.skullbreaker.in/tournaments/${slug}`,
+        `https://www.skullbreaker.in/tournaments/${slug}/matches`,
+        `https://www.skullbreaker.in/tournaments/${slug}/leaderboard`,
+        `https://www.skullbreaker.in/tournaments/${slug}/register`
+      ];
+      notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
+        console.error("[Google Indexing] Failed to submit tournament URLs in updateTournamentPointSystem:", err);
+      });
+    }
   }
 }
 
