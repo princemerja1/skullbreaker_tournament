@@ -40,6 +40,7 @@ type Team = {
   created_at: string;
   tournament_id: string;
   tournament: Tournament | null;
+  transaction_id: string | null;
 };
 
 type Player = {
@@ -378,6 +379,12 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
                                     <span className="text-zinc-500">Reg ID</span>
                                     <span className="text-zinc-300 font-mono">{team.registration_id}</span>
                                   </div>
+                                  {team.transaction_id && (
+                                    <div className="flex justify-between gap-4">
+                                      <span className="text-zinc-500">Transaction ID</span>
+                                      <span className="text-zinc-300 font-mono bg-zinc-900 border border-zinc-800 px-1 py-0.5 rounded text-[11px] select-all">{team.transaction_id}</span>
+                                    </div>
+                                  )}
                                   <div className="flex justify-between gap-4">
                                     <span className="text-zinc-500">Room Slot</span>
                                     <span className="text-brand font-bold">{team.room_slot || "—"}</span>

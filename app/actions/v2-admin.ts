@@ -92,6 +92,7 @@ export async function createTournament(formData: FormData) {
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const isMultipleDays = formData.get("is_multiple_days") === "true";
+  const autoVerify = formData.get("auto_verify") === "on";
 
   const bgmiPointsDefault = {
     placement: {
@@ -155,6 +156,7 @@ export async function createTournament(formData: FormData) {
       whatsapp_group_link: whatsappGroupLink || null,
       is_multiple_days: isMultipleDays,
       status: "upcoming",
+      auto_verify: autoVerify,
       ...(pointSystem ? { point_system: pointSystem } : {})
     }])
     .select()
@@ -230,6 +232,7 @@ export async function updateTournament(formData: FormData) {
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const pointSystemRaw = formData.get("point_system") as string;
   const isMultipleDays = formData.get("is_multiple_days") === "true";
+  const autoVerify = formData.get("auto_verify") === "on";
   
   const liveStreamUrl = formData.get("live_stream_url") as string;
   const isLiveStreamActive = formData.get("is_live_stream_active") === "on";
@@ -259,6 +262,7 @@ export async function updateTournament(formData: FormData) {
       banner_url: bannerUrl || null,
       whatsapp_group_link: whatsappGroupLink || null,
       is_multiple_days: isMultipleDays,
+      auto_verify: autoVerify,
       ...(pointSystem ? { point_system: pointSystem } : {})
     })
     .eq("id", id);

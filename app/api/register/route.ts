@@ -325,6 +325,7 @@ export async function POST(request: Request) {
       registrationId: finalRegistrationId,
       teamName: data.team_name.trim(),
       paymentStatus: paymentStatus,
+      teamId: team.id,
     });
   } catch (err: any) {
     console.error("register error:", err?.message || err, err?.stack);

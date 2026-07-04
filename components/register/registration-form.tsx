@@ -197,6 +197,7 @@ export function RegistrationForm({
         team_name: registerJson.teamName,
         status: registerJson.paymentStatus || "pending",
         tournament_id: tournamentId,
+        team_id: registerJson.teamId || "",
       });
       router.push(`/success?${params.toString()}`);
     } catch {
