@@ -67,16 +67,42 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         // Check if they won a free slot in the last completed tournament (only if current tournament has a fee > 0)
         let userHasFreeSlot = false;
         if (entryFee > 0) {
+          // Fetch current tournament game type
+          const { data: currentTourney } = await supabase
+            .from("tournaments")
+            .select("game")
+            .eq("id", tournamentId)
+            .single();
+          const currentGame = currentTourney?.game;
+
           const { data: lastCompletedTournaments } = await supabase
             .from("tournaments")
             .select("id, entry_fee, prize_distribution")
             .eq("status", "completed")
+            .eq("game", currentGame)
             .neq("id", tournamentId)
             .order("created_at", { ascending: false })
             .limit(10); // Query up to 10 completed tournaments to allow chaining fallbacks
 
           if (lastCompletedTournaments && lastCompletedTournaments.length > 0) {
             for (const targetTourney of lastCompletedTournaments) {
+              // Optimization check: Did the user even participate with a verified team in this completed tournament?
+              const { data: userParticipation } = await supabase
+                .from("tournament_teams")
+                .select("id")
+                .eq("tournament_id", targetTourney.id)
+                .eq("user_id", userId)
+                .eq("payment_status", "verified")
+                .limit(1);
+
+              if (!userParticipation || userParticipation.length === 0) {
+                // User did not participate in this tournament, skip computing leaderboard
+                if (targetTourney.entry_fee > 0) {
+                  break;
+                }
+                continue;
+              }
+
               const { data: matches } = await supabase
                 .from("tournament_matches")
                 .select("id")

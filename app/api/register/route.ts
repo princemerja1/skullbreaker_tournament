@@ -118,6 +118,7 @@ export async function POST(request: Request) {
         .from("tournaments")
         .select("id, entry_fee, prize_distribution")
         .eq("status", "completed")
+        .eq("game", tournament.game)
         .neq("id", tournamentId)
         .order("created_at", { ascending: false })
         .limit(10); // Query up to 10 completed tournaments to allow chaining fallbacks
