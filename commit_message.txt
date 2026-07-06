@@ -1,4 +1,5 @@
-fix: add missing auto_verify column to tournaments table in Supabase database
+feat: update payment verification failure message and duration SLA
 
+- Updated the payment verification API (`/api/register/verify-payment`) and `<LiveVerification>` component to prompt the user when the transaction ID is not found or cannot be read.
+- Set the manual review SLA expectation to 1 hour instead of 1-2 hours.
 - Created and ran Supabase migration `20260706074910_add_auto_verify.sql` to add the `auto_verify` column to the `tournaments` table.
-- Successfully pushed the database changes using Supabase CLI.

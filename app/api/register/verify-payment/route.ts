@@ -239,7 +239,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         status: "pending",
-        reason: "Could not analyze the receipt. Our team will verify it manually.",
+        reason: "We can't see the transaction ID in the image. For that reason, an admin will manually verify it. Your team status will be verified before 1 hour.",
       });
     }
 
@@ -260,7 +260,7 @@ export async function POST(request: Request) {
     const matchesAmount = Math.abs(amount - expectedAmount) < 1;
 
     if (confidence !== "high" || !transactionId || !matchesAmount) {
-      let failReason = "Could not read transaction details clearly. Queued for manual approval.";
+      let failReason = "We can't see the transaction ID in the image. For that reason, an admin will manually verify it. Your team status will be verified before 1 hour.";
       if (transactionId && !matchesAmount) {
         failReason = `Extracted amount (₹${amount}) does not match tournament entry fee (₹${expectedAmount}). Queued for manual approval.`;
       }

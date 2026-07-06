@@ -255,7 +255,7 @@ export function LiveVerification({
               <p className="text-xs font-bold text-zinc-300 font-sans">What happens next?</p>
               <ul className="text-[11px] text-zinc-500 font-sans list-disc list-inside space-y-1">
                 <li>Your submission has been safely recorded as <span className="text-yellow-500 font-bold">Pending</span>.</li>
-                <li>Organizers will cross-reference your screenshot within 1-2 hours.</li>
+                <li>Organizers will cross-reference your screenshot within 1 hour.</li>
                 <li>Your room slot and finalized ID will be emailed and updated in your profile.</li>
               </ul>
             </div>
