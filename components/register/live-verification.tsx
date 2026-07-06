@@ -113,6 +113,9 @@ export function LiveVerification({
               <p className="text-sm text-zinc-400 max-w-sm mx-auto font-sans">
                 Our AI-powered system is matching your payment screenshot with our bank confirmation email.
               </p>
+              <p className="text-[11px] text-zinc-500 font-sans italic">
+                Auto-verification speed takes time based on network speed.
+              </p>
             </div>
 
             {/* Stepper tracker */}
