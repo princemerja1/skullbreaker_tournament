@@ -124,6 +124,23 @@ export async function POST(request: Request) {
 
       if (lastCompletedTournaments && lastCompletedTournaments.length > 0) {
         for (const targetTourney of lastCompletedTournaments) {
+          // Optimization check: Did the user even participate with a verified team in this completed tournament?
+          const { data: userParticipation } = await supabase
+            .from("tournament_teams")
+            .select("id")
+            .eq("tournament_id", targetTourney.id)
+            .eq("user_id", userId)
+            .eq("payment_status", "verified")
+            .limit(1);
+
+          if (!userParticipation || userParticipation.length === 0) {
+            // User did not participate in this tournament, skip computing leaderboard
+            if (targetTourney.entry_fee > 0) {
+              break;
+            }
+            continue;
+          }
+
           const { data: matches } = await supabase
             .from("tournament_matches")
             .select("id")
