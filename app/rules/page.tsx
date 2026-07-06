@@ -320,62 +320,222 @@ export default function RulesPage() {
 
         {/* FREE FIRE RULES */}
         <TabsContent value="freefire" className="space-y-8">
+          {/* Section 1: Tournament Format */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
-              <Shield className="h-5 w-5 text-brand" />
-              <h2 className="text-lg font-bold text-white uppercase tracking-wider">Device & Client Rules</h2>
+              <Gamepad2 className="h-5 w-5 text-brand" />
+              <h2 className="text-lg font-bold text-white uppercase tracking-wider">1. Tournament Format</h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold text-zinc-200">Emulator Ban</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Format & Mode</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    Only mobile and tablet devices are permitted. Emulators are strictly banned. Any team found with an emulator player will be immediately disqualified.
-                  </p>
+                <CardContent className="space-y-2 text-xs text-zinc-400 font-sans leading-relaxed">
+                  <ul className="list-disc list-inside space-y-1">
+                    <li><strong className="text-zinc-200">Tournament Mode:</strong> Squad</li>
+                    <li><strong className="text-zinc-200">Total Matches:</strong> 6</li>
+                    <li>Overall standings will be determined by the total points earned across all matches.</li>
+                    <li>The map order will be announced in the official match schedule.</li>
+                  </ul>
                 </CardContent>
               </Card>
+
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold text-zinc-200">Graphics & Settings</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Official Map Pool & Download Notice</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    Modifying Free Fire configuration files (such as removing grass/textures or enhancing player models) is considered cheating and leads to a lifetime ban.
+                <CardContent className="space-y-3 text-xs text-zinc-400 font-sans leading-relaxed">
+                  <div className="flex flex-wrap gap-1.5">
+                    {["Bermuda", "Purgatory", "Kalahari", "Alpine", "NexTerra"].map(map => (
+                      <span key={map} className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-medium font-mono text-[10px]">{map}</span>
+                    ))}
+                  </div>
+                  <div className="rounded border border-yellow-500/20 bg-yellow-500/5 p-2.5 text-[11px] text-yellow-400">
+                    <strong className="block mb-0.5">⚠️ Important Map Download Notice</strong>
+                    Every player must download all maps before the tournament begins. Players who fail to join a match due to missing map downloads will not receive a restart, rematch, or compensation.
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Section 2: Scoring System */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+              <Award className="h-5 w-5 text-brand" />
+              <h2 className="text-lg font-bold text-white uppercase tracking-wider">2. Scoring System</h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 items-start">
+              <div className="glass-card p-6 border border-zinc-800 bg-zinc-950/50">
+                <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">Placement Points Matrix</h3>
+                <table className="w-full text-left text-xs font-sans">
+                  <thead>
+                    <tr className="border-b border-zinc-800 text-zinc-400 font-bold">
+                      <th className="py-1.5">Placement</th>
+                      <th className="py-1.5 text-right">Points</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-zinc-300">
+                    <tr><td className="py-1">🥇 1st Place</td><td className="py-1 text-right font-bold text-yellow-500">12</td></tr>
+                    <tr><td className="py-1">🥈 2nd Place</td><td className="py-1 text-right font-bold">9</td></tr>
+                    <tr><td className="py-1">🥉 3rd Place</td><td className="py-1 text-right font-bold">8</td></tr>
+                    <tr><td className="py-1">4th Place</td><td className="py-1 text-right font-bold">7</td></tr>
+                    <tr><td className="py-1">5th Place</td><td className="py-1 text-right font-bold">6</td></tr>
+                    <tr><td className="py-1">6th Place</td><td className="py-1 text-right font-bold">5</td></tr>
+                    <tr><td className="py-1">7th Place</td><td className="py-1 text-right font-bold">4</td></tr>
+                    <tr><td className="py-1">8th Place</td><td className="py-1 text-right font-bold">3</td></tr>
+                    <tr><td className="py-1">9th Place</td><td className="py-1 text-right font-bold">2</td></tr>
+                    <tr><td className="py-1">10th Place</td><td className="py-1 text-right font-bold">1</td></tr>
+                    <tr><td className="py-1 text-zinc-500">11th - 12th Place</td><td className="py-1 text-right font-bold text-zinc-500">0</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="space-y-4">
+                <Card className="border-zinc-800 bg-zinc-950/40">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Kill Points</CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-xs text-zinc-400 font-sans">
+                    Every elimination (<strong className="text-brand">Kill</strong>) awards <strong className="text-zinc-200">1 Point</strong>.
+                  </CardContent>
+                </Card>
+
+                <Card className="border-brand/20 bg-brand/5">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-bold text-brand font-sans">Total Score Formula</CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-xs text-zinc-300 font-mono font-bold">
+                    Total Score = Placement Points + Kill Points
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3 & 4: Lobby & Teams */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+              <Clock className="h-5 w-5 text-brand" />
+              <h2 className="text-lg font-bold text-white uppercase tracking-wider">3. Lobby & 4. Team Requirements</h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Lobby Rules</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-xs text-zinc-400 font-sans leading-relaxed">
+                  <ul className="list-disc list-inside space-y-1">
+                    <li>Players must join the custom room before the scheduled room joining time.</li>
+                    <li><strong className="text-yellow-500">Late joining is not permitted</strong> under any circumstances.</li>
+                    <li>Matches will begin according to the official schedule.</li>
+                    <li>Teams are responsible for ensuring all registered players are present before the room closes.</li>
+                    <li>Tournament schedules will not be delayed for absent players.</li>
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Team Requirements</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-xs text-zinc-400 font-sans leading-relaxed">
+                  <ul className="list-disc list-inside space-y-1">
+                    <li>Only registered players may participate.</li>
+                    <li>Player substitutions are not allowed unless approved by tournament administrators before the tournament starts.</li>
+                    <li>Account sharing is strictly prohibited.</li>
+                    <li>Each player may compete for only one registered team during the tournament.</li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Section 5 & 6: Fair Play & Technicals */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+              <AlertTriangle className="h-5 w-5 text-brand" />
+              <h2 className="text-lg font-bold text-white uppercase tracking-wider">5. Fair Play & 6. Technical Policies</h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Fair Play Policy</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-xs text-zinc-400 font-sans leading-relaxed">
+                  <p>
+                    Using hacks, cheats, scripts, macros, third-party software, exploiting bugs/glitches, teaming, stream sniping, match fixing, or exhibiting abusive behavior is strictly prohibited.
+                  </p>
+                  <div className="rounded border border-red-500/20 bg-red-500/5 p-2.5 text-[11px] text-red-400 leading-normal font-sans">
+                    <strong className="block mb-0.5">Penalties include:</strong>
+                    Warnings, point deductions, match or tournament disqualification, and temporary or permanent bans from future SkullBreaker events.
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Technical & Disconnect Policy</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-xs text-zinc-400 font-sans leading-relaxed">
+                  <p>
+                    Every participant is responsible for having a stable connection, compatible device, and all maps downloaded.
+                  </p>
+                  <p className="text-[11px] text-zinc-500">
+                    No restart/rematch will be granted for disconnections, device/game crashes, low battery, or missing downloads.
+                  </p>
+                  <p className="text-[11px] border-t border-zinc-900 pt-1 text-zinc-400">
+                    A match may only be restarted if tournament officials determine that a server-wide technical issue has affected the fairness of the match.
                   </p>
                 </CardContent>
               </Card>
             </div>
           </div>
 
+          {/* Section 7, 8, 9, 10: Results & Disputes */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
-              <Gamepad2 className="h-5 w-5 text-brand" />
-              <h2 className="text-lg font-bold text-white uppercase tracking-wider">In-Game & Loadouts</h2>
+              <FileText className="h-5 w-5 text-brand" />
+              <h2 className="text-lg font-bold text-white uppercase tracking-wider">7. Results, 8. Disputes, 9. Organizer Rights & 10. Conduct</h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold text-zinc-200">Skin Restrictions</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Results & Disputes</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    Unless stated otherwise by administrators, gun attributes/skins will be disabled in the lobby room setup to ensure purely skill-based competitive play.
+                <CardContent className="space-y-2 text-xs text-zinc-400 font-sans leading-relaxed">
+                  <p>
+                    <strong className="text-zinc-300">Results:</strong> Screenshots are optional unless requested. Official organizer records are final. Scoring corrections will only be made after verification by staff.
+                  </p>
+                  <p>
+                    <strong className="text-zinc-300">Disputes:</strong> Report immediately after the match with supporting screenshot/video evidence. Complaints submitted after the dispute window may not be considered.
                   </p>
                 </CardContent>
               </Card>
+
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold text-zinc-200">Re-hosts</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-zinc-200 font-sans">Organizer Decisions & Conduct</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    Lobbies will only be re-hosted in case of custom room server glitches, or if 3 or more squads experience massive disconnects before the first zone.
+                <CardContent className="space-y-2 text-xs text-zinc-400 font-sans leading-relaxed">
+                  <p>
+                    <strong className="text-zinc-300">Organizer:</strong> We reserve the right to modify rules, penalize teams, resolve unforeseen situations, and remove players to protect tournament integrity. All decisions are final and binding.
+                  </p>
+                  <p>
+                    <strong className="text-zinc-300">Conduct:</strong> Respect opponents, officials, and staff. Good sportsmanship is mandatory at all times.
                   </p>
                 </CardContent>
               </Card>
             </div>
+          </div>
+
+          {/* Section 11: Important Note */}
+          <div className="rounded-xl border border-brand/30 bg-brand/5 p-6 shadow-xl relative overflow-hidden">
+            <h3 className="text-base font-black text-white uppercase tracking-widest mb-2">11. Important Agreement Notice</h3>
+            <p className="text-xs text-zinc-400 font-sans leading-relaxed">
+              By registering for a SkullBreaker tournament, every participant confirms that they have read and understood all tournament rules, downloaded all required tournament maps, agreed to abide by all regulations, and accepted that the organizers' decisions are final, fair, and binding.
+            </p>
           </div>
         </TabsContent>
       </Tabs>

@@ -1,5 +1,4 @@
-feat: restrict free-slot checking to same-game tournaments
+docs: update official Free Fire tournament rules
 
-- Updated free slot eligibility logic in the registration API (`/api/register`) and the client-side `<RegisterWrapper>` component.
-- Restricted the query of past completed tournaments to match the registering tournament's game type (e.g., only check past BGMI tournaments for a BGMI registration, and only check past Free Fire tournaments for a Free Fire registration).
-- Added participation performance optimization to `<RegisterWrapper>` to prevent slow queries on the client side.
+- Replaced the placeholder Free Fire tab content in `/rules` with the official 11-section SkullBreaker Free Fire Tournament Rulebook.
+- Formatted the rules using premium card layouts, alert notice boxes, and an interactive placement points matrix table.
