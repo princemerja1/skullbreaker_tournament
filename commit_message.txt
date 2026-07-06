@@ -1,4 +1,4 @@
-perf: optimize tournament registration endpoint database queries
+feat: add automatic dynamic SEO metadata for all tournament pages
 
-- Added a fast user-participation database check in `/api/register` before loading matches and match results of completed tournaments.
-- Prevents loading and processing entire tournament leaderboards in memory for non-participants, drastically reducing DB load and registration time (from 48s to <1s for non-participants).
+- Added dynamic metadata generation exports (`generateMetadata`) to the tournament details, matches, leaderboard, and registration pages.
+- Configured each page to automatically populate structured titles, descriptions, canonical links, OpenGraph, and Twitter Card tags based on tournament details for optimal search engine indexing.

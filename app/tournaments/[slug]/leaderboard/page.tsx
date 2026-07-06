@@ -4,6 +4,50 @@ import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { LeaderboardView } from "./leaderboard-view";
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const resolvedParams = await params;
+  const slug = resolvedParams.slug;
+  const supabase = await createClient();
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("name, game, banner_url")
+    .eq("slug", slug)
+    .single();
+  
+  if (!tournament) return { title: "Leaderboard Not Found | SkullBreaker Esports" };
+  
+  const title = `${tournament.name} (${tournament.game}) Live Leaderboard & Standings | SkullBreaker Esports`;
+  const description = `Check the live team standings, match points table, and rankings for ${tournament.name} on SkullBreaker Esports.`;
+  const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `https://www.skullbreaker.in/tournaments/${slug}/leaderboard`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `https://www.skullbreaker.in/tournaments/${slug}/leaderboard`,
+      siteName: "SkullBreaker Esports",
+      images: [
+        {
+          url: banner,
+          alt: `${tournament.name} Leaderboard`,
+        },
+      ],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [banner],
+    },
+  };
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function TournamentLeaderboardPage({ params }: { params: Promise<{ slug: string }> }) {
