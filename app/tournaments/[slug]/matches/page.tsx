@@ -4,6 +4,50 @@ import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, Calendar, Map, Clock } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const resolvedParams = await params;
+  const slug = resolvedParams.slug;
+  const supabase = await createClient();
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("name, game, banner_url")
+    .eq("slug", slug)
+    .single();
+  
+  if (!tournament) return { title: "Matches Not Found | SkullBreaker Esports" };
+  
+  const title = `${tournament.name} (${tournament.game}) Matches & Schedules | SkullBreaker Esports`;
+  const description = `View custom room schedules, match map rotations, status updates, and schedules for ${tournament.name} on SkullBreaker Esports.`;
+  const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `https://www.skullbreaker.in/tournaments/${slug}/matches`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `https://www.skullbreaker.in/tournaments/${slug}/matches`,
+      siteName: "SkullBreaker Esports",
+      images: [
+        {
+          url: banner,
+          alt: `${tournament.name} Matches`,
+        },
+      ],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [banner],
+    },
+  };
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function TournamentMatchesPage({ params }: { params: Promise<{ slug: string }> }) {

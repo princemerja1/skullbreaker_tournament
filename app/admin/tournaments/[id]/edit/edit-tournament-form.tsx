@@ -103,6 +103,14 @@ export function EditTournamentForm({
         
         <TournamentBannerField initialValue={tournament.banner_url || ""} initialGame={game} key={game} />
 
+        <label className="flex items-center gap-3 p-4 bg-zinc-900 border border-zinc-800 rounded-lg cursor-pointer hover:border-brand/30 transition-colors my-4">
+          <input type="checkbox" name="auto_verify" defaultChecked={tournament.auto_verify !== false} className="w-5 h-5 accent-brand rounded border-zinc-700 bg-zinc-950" />
+          <div>
+            <span className="block text-sm font-bold uppercase text-white tracking-widest">Enable AI Auto-Verification</span>
+            <span className="block text-xs text-zinc-400 font-sans mt-0.5">Use OCR and FamPay email confirmation to verify payments automatically.</span>
+          </div>
+        </label>
+
         <div>
           <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">WhatsApp Group Link</label>
           <Input name="whatsapp_group_link" defaultValue={tournament.whatsapp_group_link || ""} placeholder="https://chat.whatsapp.com/..." />

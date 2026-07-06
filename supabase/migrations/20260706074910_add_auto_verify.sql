@@ -1,0 +1,2 @@
+ALTER TABLE public.tournaments 
+ADD COLUMN IF NOT EXISTS auto_verify BOOLEAN NOT NULL DEFAULT true;

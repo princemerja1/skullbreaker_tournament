@@ -11,7 +11,7 @@ export default async function AdminVerifyPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("tournament_teams")
-      .select("id, team_name, captain_name, whatsapp, payment_status, payment_screenshot_url, registration_id, room_slot, logo_url, created_at, tournament_id")
+      .select("id, team_name, captain_name, whatsapp, payment_status, payment_screenshot_url, registration_id, room_slot, logo_url, created_at, tournament_id, transaction_id")
       .order("created_at", { ascending: false }),
     supabase
       .from("tournament_players")

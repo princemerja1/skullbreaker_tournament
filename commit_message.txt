@@ -1,6 +1,5 @@
-feat: integrate Google Indexing API for instant crawling
+feat: restrict free-slot checking to same-game tournaments
 
-- Created lib/googleIndexing.ts with auth detection, batching, and daily quota limits.
-- Added credentials.json to .gitignore to prevent secrets leakage.
-- Hooked Supabase mutation actions (create, update, delete, status) for tournaments, news, rosters, and live stream settings.
-- Added scripts/reindex-all.ts CLI script for historical URL backfilling (including static Home and Rosters pages).
+- Updated free slot eligibility logic in the registration API (`/api/register`) and the client-side `<RegisterWrapper>` component.
+- Restricted the query of past completed tournaments to match the registering tournament's game type (e.g., only check past BGMI tournaments for a BGMI registration, and only check past Free Fire tournaments for a Free Fire registration).
+- Added participation performance optimization to `<RegisterWrapper>` to prevent slow queries on the client side.

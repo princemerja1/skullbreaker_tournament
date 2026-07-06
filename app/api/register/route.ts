@@ -118,12 +118,30 @@ export async function POST(request: Request) {
         .from("tournaments")
         .select("id, entry_fee, prize_distribution")
         .eq("status", "completed")
+        .eq("game", tournament.game)
         .neq("id", tournamentId)
         .order("created_at", { ascending: false })
         .limit(10); // Query up to 10 completed tournaments to allow chaining fallbacks
 
       if (lastCompletedTournaments && lastCompletedTournaments.length > 0) {
         for (const targetTourney of lastCompletedTournaments) {
+          // Optimization check: Did the user even participate with a verified team in this completed tournament?
+          const { data: userParticipation } = await supabase
+            .from("tournament_teams")
+            .select("id")
+            .eq("tournament_id", targetTourney.id)
+            .eq("user_id", userId)
+            .eq("payment_status", "verified")
+            .limit(1);
+
+          if (!userParticipation || userParticipation.length === 0) {
+            // User did not participate in this tournament, skip computing leaderboard
+            if (targetTourney.entry_fee > 0) {
+              break;
+            }
+            continue;
+          }
+
           const { data: matches } = await supabase
             .from("tournament_matches")
             .select("id")
@@ -257,7 +275,7 @@ export async function POST(request: Request) {
       // Update seq in tournaments table
       await supabase.from("tournaments").update({ registration_seq: newSeq }).eq("id", tournament.id);
 
-      if (tournament.game === "BGMI") {
+      if (tournament.game === "BGMI" || tournament.game === "Free Fire") {
         // Get all existing room slots for this tournament
         const { data: existingTeams } = await supabase
           .from("tournament_teams")
@@ -266,7 +284,7 @@ export async function POST(request: Request) {
           .not("room_slot", "is", null);
 
         const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
-        let nextSlot = 5; // Start from slot 5
+        let nextSlot = tournament.game === "Free Fire" ? 1 : 5;
         while (usedSlots.has(nextSlot)) {
           nextSlot++;
         }
@@ -325,6 +343,7 @@ export async function POST(request: Request) {
       registrationId: finalRegistrationId,
       teamName: data.team_name.trim(),
       paymentStatus: paymentStatus,
+      teamId: team.id,
     });
   } catch (err: any) {
     console.error("register error:", err?.message || err, err?.stack);

@@ -16,14 +16,42 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
   const supabase = await createClient();
-  const { data: tournament } = await supabase.from("tournaments").select("name").eq("slug", slug).single();
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("name, game, description, banner_url, entry_fee, prize_pool")
+    .eq("slug", slug)
+    .single();
   
-  if (!tournament) return { title: "Tournament Not Found" };
+  if (!tournament) return { title: "Tournament Not Found | SkullBreaker Esports" };
+  
+  const title = `${tournament.name} (${tournament.game}) - Register Now | SkullBreaker Esports`;
+  const description = tournament.description || `Register for the ${tournament.name} tournament on SkullBreaker Esports. Entry Fee: ₹${tournament.entry_fee}. Prize Pool: ${tournament.prize_pool || "N/A"}. Join the arena now!`;
+  const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
   
   return {
-    title: `${tournament.name} | Skullbreaker Esports`,
+    title,
+    description,
     alternates: {
-      canonical: `/tournaments/${slug}`,
+      canonical: `https://www.skullbreaker.in/tournaments/${slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `https://www.skullbreaker.in/tournaments/${slug}`,
+      siteName: "SkullBreaker Esports",
+      images: [
+        {
+          url: banner,
+          alt: `${tournament.name} Banner`,
+        },
+      ],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [banner],
     },
   };
 }

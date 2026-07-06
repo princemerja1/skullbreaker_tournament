@@ -41,7 +41,7 @@ export async function verifyPayment(formData: FormData) {
       updateData.registration_id = finalRegId;
     }
 
-    if (game === "BGMI") {
+    if (game === "BGMI" || game === "Free Fire") {
       // Get all existing room slots for this tournament
       const { data: existingTeams } = await supabase
         .from("tournament_teams")
@@ -50,7 +50,7 @@ export async function verifyPayment(formData: FormData) {
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
-      let nextSlot = 5; // Start from slot 5
+      let nextSlot = game === "Free Fire" ? 1 : 5;
       while (usedSlots.has(nextSlot)) {
         nextSlot++;
       }
@@ -92,6 +92,7 @@ export async function createTournament(formData: FormData) {
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const isMultipleDays = formData.get("is_multiple_days") === "true";
+  const autoVerify = formData.get("auto_verify") === "on";
 
   const bgmiPointsDefault = {
     placement: {
@@ -155,6 +156,7 @@ export async function createTournament(formData: FormData) {
       whatsapp_group_link: whatsappGroupLink || null,
       is_multiple_days: isMultipleDays,
       status: "upcoming",
+      auto_verify: autoVerify,
       ...(pointSystem ? { point_system: pointSystem } : {})
     }])
     .select()
@@ -230,6 +232,7 @@ export async function updateTournament(formData: FormData) {
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const pointSystemRaw = formData.get("point_system") as string;
   const isMultipleDays = formData.get("is_multiple_days") === "true";
+  const autoVerify = formData.get("auto_verify") === "on";
   
   const liveStreamUrl = formData.get("live_stream_url") as string;
   const isLiveStreamActive = formData.get("is_live_stream_active") === "on";
@@ -259,6 +262,7 @@ export async function updateTournament(formData: FormData) {
       banner_url: bannerUrl || null,
       whatsapp_group_link: whatsappGroupLink || null,
       is_multiple_days: isMultipleDays,
+      auto_verify: autoVerify,
       ...(pointSystem ? { point_system: pointSystem } : {})
     })
     .eq("id", id);
