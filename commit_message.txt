@@ -1,8 +1,4 @@
-feat: implement payment auto-verification using OCR and FamPay email confirmation
+fix: add missing auto_verify column to tournaments table in Supabase database
 
-- Added a new API route `/api/register/verify-payment` that performs OCR using Gemini 2.5 Flash on uploaded screenshot to extract transaction details and verifies against FamPay confirmations in the Gmail inbox via IMAPFlow.
-- Created the `<LiveVerification>` client component with premium visuals and step-by-step progress loaders.
-- Updated `/success` page to render `<LiveVerification>` when the team registration is pending.
-- Included `teamId` in the registration response and passed it through URLSearchParams.
-- Exposed and displayed the extracted `transaction_id` in the admin Verify Dashboard.
-- Added toggle button on the admin panel to enable/disable auto-verification for each tournament.
+- Created and ran Supabase migration `20260706074910_add_auto_verify.sql` to add the `auto_verify` column to the `tournaments` table.
+- Successfully pushed the database changes using Supabase CLI.
