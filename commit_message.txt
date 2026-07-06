@@ -1,4 +1,4 @@
-feat: add automatic dynamic SEO metadata for all tournament pages
+feat: configure Free Fire room slots to start from slot 1
 
-- Added dynamic metadata generation exports (`generateMetadata`) to the tournament details, matches, leaderboard, and registration pages.
-- Configured each page to automatically populate structured titles, descriptions, canonical links, OpenGraph, and Twitter Card tags based on tournament details for optimal search engine indexing.
+- Updated room slot allocation logic in the registration API (`/api/register`), auto-verification route (`/api/register/verify-payment`), and admin actions (`v2-admin.ts`) to enable slot allocation for Free Fire.
+- Set room slots to start from slot 1 for Free Fire, while keeping the default starting slot at 5 for BGMI.

@@ -303,8 +303,8 @@ export async function POST(request: Request) {
         .eq("id", tournament.id);
     }
 
-    // Allocate room slot for BGMI game if not already set
-    if (tournament.game === "BGMI" && !roomSlot) {
+    // Allocate room slot for BGMI (starts at 5) or Free Fire (starts at 1) if not already set
+    if ((tournament.game === "BGMI" || tournament.game === "Free Fire") && !roomSlot) {
       const { data: existingTeams } = await supabase
         .from("tournament_teams")
         .select("room_slot")
@@ -312,7 +312,7 @@ export async function POST(request: Request) {
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map((t) => t.room_slot) || []);
-      let nextSlot = 5; // Start from slot 5
+      let nextSlot = tournament.game === "Free Fire" ? 1 : 5;
       while (usedSlots.has(nextSlot)) {
         nextSlot++;
       }

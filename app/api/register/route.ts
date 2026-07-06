@@ -274,7 +274,7 @@ export async function POST(request: Request) {
       // Update seq in tournaments table
       await supabase.from("tournaments").update({ registration_seq: newSeq }).eq("id", tournament.id);
 
-      if (tournament.game === "BGMI") {
+      if (tournament.game === "BGMI" || tournament.game === "Free Fire") {
         // Get all existing room slots for this tournament
         const { data: existingTeams } = await supabase
           .from("tournament_teams")
@@ -283,7 +283,7 @@ export async function POST(request: Request) {
           .not("room_slot", "is", null);
 
         const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
-        let nextSlot = 5; // Start from slot 5
+        let nextSlot = tournament.game === "Free Fire" ? 1 : 5;
         while (usedSlots.has(nextSlot)) {
           nextSlot++;
         }
