@@ -20,9 +20,34 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const description = `View custom room schedules, match map rotations, status updates, and schedules for ${tournament.name} on SkullBreaker Esports.`;
   const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
   
+  const keywords = [
+    // Matches variations
+    `${tournament.name} matches`,
+    `${tournament.name} schedule`,
+    `${tournament.name} fixtures`,
+    `${tournament.name} room id`,
+    `${tournament.name} room password`,
+    `${tournament.name} map rotation`,
+    `${tournament.name} timings`,
+    `${tournament.name} custom rooms`,
+    
+    // Game and general
+    tournament.game,
+    `${tournament.game} matches`,
+    `${tournament.game} scrims schedule`,
+    `${tournament.game} custom match room`,
+    "esports match timings",
+    "live custom matches",
+    "SkullBreaker custom rooms",
+    "SkullBreaker",
+    "Skullbreaker Esports",
+    `SkullBreaker ${tournament.name} matches`
+  ];
+
   return {
     title,
     description,
+    keywords,
     alternates: {
       canonical: `https://www.skullbreaker.in/tournaments/${slug}/matches`,
     },

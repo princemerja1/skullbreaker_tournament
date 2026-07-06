@@ -18,9 +18,34 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const description = `Secure your squad's slot for the ${tournament.name} tournament. Entry Fee: ₹${tournament.entry_fee}. Prize Pool: ${tournament.prize_pool || "N/A"}. Register now!`;
   const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
   
+  const keywords = [
+    // Registration variations
+    `${tournament.name} register`,
+    `${tournament.name} sign up`,
+    `${tournament.name} team registration`,
+    `${tournament.name} squad entry`,
+    `${tournament.name} slot booking`,
+    `${tournament.name} entry fee`,
+    `${tournament.name} prize pool signup`,
+    `how to register for ${tournament.name}`,
+    
+    // Game and general
+    tournament.game,
+    `${tournament.game} registration`,
+    `${tournament.game} tournament sign up`,
+    `${tournament.game} register squad`,
+    "register gaming team",
+    "esports team slot booking",
+    "SkullBreaker registration portal",
+    "SkullBreaker",
+    "Skullbreaker Esports",
+    `SkullBreaker ${tournament.name} register`
+  ];
+
   return {
     title,
     description,
+    keywords,
     alternates: {
       canonical: `https://www.skullbreaker.in/tournaments/${slug}/register`,
     },

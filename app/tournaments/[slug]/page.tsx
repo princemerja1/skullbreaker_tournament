@@ -28,9 +28,43 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const description = tournament.description || `Register for the ${tournament.name} tournament on SkullBreaker Esports. Entry Fee: ₹${tournament.entry_fee}. Prize Pool: ${tournament.prize_pool || "N/A"}. Join the arena now!`;
   const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
   
+  const keywords = [
+    // Tournament name variations
+    tournament.name,
+    `${tournament.name} tournament`,
+    `${tournament.name} esports`,
+    `${tournament.name} registration`,
+    `${tournament.name} signup`,
+    `${tournament.name} details`,
+    `${tournament.name} start date`,
+    `${tournament.name} entry fee`,
+    `${tournament.name} prize pool`,
+    `${tournament.name} schedule`,
+    
+    // Game name variations
+    tournament.game,
+    `${tournament.game} tournament`,
+    `${tournament.game} competitive scene`,
+    `${tournament.game} esports tournament`,
+    `${tournament.game} cash prize tournament`,
+    `play ${tournament.game} online`,
+    `register for ${tournament.game} match`,
+    
+    // Brand keywords
+    "SkullBreaker",
+    "Skullbreaker Esports",
+    `SkullBreaker ${tournament.name}`,
+    `SkullBreaker ${tournament.game}`,
+    "SkullBreaker tournaments",
+    "India esports platform",
+    "competitive gaming India",
+    "gaming tournaments cash prize"
+  ];
+
   return {
     title,
     description,
+    keywords,
     alternates: {
       canonical: `https://www.skullbreaker.in/tournaments/${slug}`,
     },

@@ -1,4 +1,4 @@
-docs: update official Free Fire tournament rules
+feat: generate rich dynamic SEO keywords for tournament pages
 
-- Replaced the placeholder Free Fire tab content in `/rules` with the official 11-section SkullBreaker Free Fire Tournament Rulebook.
-- Formatted the rules using premium card layouts, alert notice boxes, and an interactive placement points matrix table.
+- Enhanced `generateMetadata` exports in all tournament subpages (details, matches, leaderboard, registration) with a dynamic `keywords` property.
+- Populated the keywords array with varied search terms matching the specific tournament's name, game type (BGMI / Free Fire), and page intent (e.g. schedules, standings, slot bookings, registration rules) for better indexing visibility.
