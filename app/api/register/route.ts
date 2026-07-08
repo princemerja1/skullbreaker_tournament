@@ -276,11 +276,12 @@ export async function POST(request: Request) {
       await supabase.from("tournaments").update({ registration_seq: newSeq }).eq("id", tournament.id);
 
       if (tournament.game === "BGMI" || tournament.game === "Free Fire") {
-        // Get all existing room slots for this tournament
+        // Get all existing room slots for this tournament (only verified teams count)
         const { data: existingTeams } = await supabase
           .from("tournament_teams")
           .select("room_slot")
           .eq("tournament_id", tournament.id)
+          .eq("payment_status", "verified")
           .not("room_slot", "is", null);
 
         const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);

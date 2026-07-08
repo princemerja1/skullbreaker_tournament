@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/utils";
 import { ArrowLeft, Check, X, Plus, Calendar, Trophy, Users, ShieldAlert, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteMatch, updateMatchTime } from "@/app/actions/v2-admin";
+import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteMatch, updateMatchTime, realignTournamentSlots } from "@/app/actions/v2-admin";
 import { PrizeDistributionEditor } from "./prize-editor";
 import { MessageGenerator } from "./message-generator";
 import { TournamentStatusSelector } from "./status-selector";
@@ -156,6 +156,19 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
 
         {/* TEAMS TAB */}
         <TabsContent value="teams">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            <p className="text-xs text-zinc-400 font-sans">
+              Manage registrations, view screenshots, and assign or align room slots.
+            </p>
+            {verifiedTeams.length > 0 && (
+              <form action={realignTournamentSlots}>
+                <input type="hidden" name="tournamentId" value={tournament.id} />
+                <Button type="submit" variant="outline" size="sm" className="border-zinc-700 bg-zinc-900 text-white hover:bg-zinc-800 font-bold uppercase tracking-wider text-xs">
+                  Re-align Slots
+                </Button>
+              </form>
+            )}
+          </div>
           <div className="glass-card border border-zinc-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">

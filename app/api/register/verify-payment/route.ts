@@ -316,6 +316,7 @@ export async function POST(request: Request) {
         .from("tournament_teams")
         .select("room_slot")
         .eq("tournament_id", tournament.id)
+        .eq("payment_status", "verified")
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map((t) => t.room_slot) || []);

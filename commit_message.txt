@@ -1,15 +1,8 @@
-feat: add database-free real-time broadcast notification system for team verification and approvals
+fix: resolve skipped, missed, and misaligned room slots in team management
 
-- Created database migration to add RLS read policy on `admin_roles` allowing users to query their role client-side.
-- Cleaned up database by dropping the `notifications` table to keep the database free of transient notification data.
-- Implemented server-side `broadcastNotification` helper (`lib/broadcast-notifications.ts`) to stream transient notification payloads to Supabase Realtime broadcast channels without table persistence.
-- Configured backend triggers in `app/api/register/route.ts` to broadcast free-slot registrations to `admin-broadcast-alerts` and `user-broadcast-alerts:[userId]`.
-- Configured backend triggers in `app/api/register/verify-payment/route.ts` to broadcast auto-verified and pending paid registrations to targeted admin and captain channels.
-- Configured backend triggers in manual approval/rejection action (`app/actions/v2-admin.ts`) to broadcast team verification outcomes to the captain's channel.
-- Updated `NotificationCenter` client component to listen to low-latency broadcast events on the client, managing notification lists and read statuses entirely in-memory.
-- Integrated OS-level notifications (PC system tray and mobile notification drawer) via the browser's Notification API and a Service Worker (`public/sw.js`).
-- Implemented inline notification permission request check on tournament registration submit (`components/register/registration-form.tsx`).
-- Prompts users with native browser notification permission request when clicking the "Register" button if not yet decided, and displays explanatory alerts/guidelines if permissions are blocked or need to be set.
-- Added `/api/test-broadcast` diagnostics route and client-side verbose console logging in `NotificationCenter` to easily test and troubleshoot notifications on localhost.
-- Added a 1.5-second connection delay before unsubscribing/destroying the server-side channel to ensure WebSocket broadcast messages are fully flushed.
-- Integrated `NotificationCenter` into the `AdminLayoutClient` header (`app/admin/admin-layout-client.tsx`) to allow admins to receive alerts while inside the operations control panel.
+- Updated room slot query in `app/actions/v2-admin.ts` to only include verified teams when determining the next available room slot.
+- Modified the rejection path in `app/actions/v2-admin.ts` to explicitly set `room_slot` to `null` to release the slot for future teams.
+- Updated room slot query in `app/api/register/verify-payment/route.ts` to only count verified teams during auto-verification.
+- Updated room slot query in `app/api/register/route.ts` to only count verified teams during free-slot registration.
+- Added `realignTournamentSlots` action in `app/actions/v2-admin.ts` to sequentially resequence all verified team slots (starting at 5 for BGMI and 1 for others) and clear unverified slots.
+- Added "Re-align Slots" manual control button to the tournament details Teams tab inside `app/admin/tournaments/[id]/page.tsx`.

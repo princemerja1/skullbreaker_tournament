@@ -43,11 +43,12 @@ export async function verifyPayment(formData: FormData) {
     }
 
     if (game === "BGMI" || game === "Free Fire") {
-      // Get all existing room slots for this tournament
+      // Get all existing room slots for this tournament (only verified teams count)
       const { data: existingTeams } = await supabase
         .from("tournament_teams")
         .select("room_slot")
         .eq("tournament_id", teamData!.tournament_id)
+        .eq("payment_status", "verified")
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
@@ -57,6 +58,9 @@ export async function verifyPayment(formData: FormData) {
       }
       roomSlot = nextSlot;
     }
+  } else {
+    // Release the room slot on rejection
+    updateData.room_slot = null;
   }
 
   if (roomSlot !== null) {
@@ -1377,4 +1381,54 @@ export async function completeTournamentWithNews(formData: FormData) {
   revalidatePath("/admin", "layout");
   revalidatePath(`/admin/tournaments/${id}`);
   revalidatePath(`/tournaments/${id}`);
+}
+
+export async function realignTournamentSlots(formData: FormData) {
+  const tournamentId = formData.get("tournamentId") as string;
+  const supabase = createServiceClient();
+
+  // Fetch tournament info
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("game")
+    .eq("id", tournamentId)
+    .single();
+
+  if (!tournament) throw new Error("Tournament not found");
+
+  const game = tournament.game;
+
+  // Clear slots for all non-verified teams to avoid conflicts
+  await supabase
+    .from("tournament_teams")
+    .update({ room_slot: null })
+    .eq("tournament_id", tournamentId)
+    .neq("payment_status", "verified");
+
+  // Fetch all verified teams ordered by current slot, then by creation date
+  const { data: verifiedTeams } = await supabase
+    .from("tournament_teams")
+    .select("id, room_slot")
+    .eq("tournament_id", tournamentId)
+    .eq("payment_status", "verified")
+    .order("room_slot", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: true });
+
+  if (!verifiedTeams || verifiedTeams.length === 0) return;
+
+  const startingSlot = game === "Free Fire" ? 1 : 5;
+  
+  // Re-sequence slots sequentially without gaps
+  for (let i = 0; i < verifiedTeams.length; i++) {
+    const expectedSlot = startingSlot + i;
+    if (verifiedTeams[i].room_slot !== expectedSlot) {
+      await supabase
+        .from("tournament_teams")
+        .update({ room_slot: expectedSlot })
+        .eq("id", verifiedTeams[i].id);
+    }
+  }
+
+  revalidatePath("/admin", "layout");
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
 }
