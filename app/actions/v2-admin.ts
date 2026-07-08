@@ -17,19 +17,20 @@ export async function verifyPayment(formData: FormData) {
   let roomSlot = null;
   const updateData: any = { payment_status: status };
 
+  // Fetch team and tournament info (needed for both approval/rejection notifications)
+  const { data: teamData } = await supabase
+    .from("tournament_teams")
+    .select("registration_id, tournament_id, user_id, team_name, tournaments(game, slug, name, registration_seq)")
+    .eq("id", teamId)
+    .single();
+
+  const tournamentInfo = teamData?.tournaments as any;
+  const game = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.game : tournamentInfo?.game;
+  const slug = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.slug : tournamentInfo?.slug;
+  const name = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.name : tournamentInfo?.name;
+  const seq = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.registration_seq : tournamentInfo?.registration_seq;
+
   if (action === "approve") {
-    // Fetch team and tournament info
-    const { data: teamData } = await supabase
-      .from("tournament_teams")
-      .select("registration_id, tournament_id, tournaments(game, slug, registration_seq)")
-      .eq("id", teamId)
-      .single();
-
-    const tournamentInfo = teamData?.tournaments as any;
-    const game = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.game : tournamentInfo?.game;
-    const slug = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.slug : tournamentInfo?.slug;
-    const seq = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.registration_seq : tournamentInfo?.registration_seq;
-
     // Generate Final Registration ID if it's currently pending
     if (teamData?.registration_id?.startsWith("PENDING-")) {
       const newSeq = (seq || 0) + 1;
@@ -70,6 +71,41 @@ export async function verifyPayment(formData: FormData) {
   if (error) {
     console.error("Failed to verify payment:", error);
     throw new Error("Failed to verify payment");
+  }
+
+  // Handle notifications after database update is successful
+  try {
+    const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+    
+    const userId = teamData?.user_id;
+    const teamName = teamData?.team_name;
+    const tournamentName = name || "Tournament";
+
+    if (action === "approve") {
+      if (userId) {
+        await broadcastNotification({
+          target: "user",
+          userId: userId,
+          title: "Team Approved!",
+          message: `Your team "${teamName}" has been approved for "${tournamentName}".`,
+          type: "team_approved",
+          link: `/profile`
+        });
+      }
+    } else {
+      if (userId) {
+        await broadcastNotification({
+          target: "user",
+          userId: userId,
+          title: "Registration Rejected",
+          message: `Your team "${teamName}" registration for "${tournamentName}" was rejected by the admin.`,
+          type: "team_rejected",
+          link: `/profile`
+        });
+      }
+    }
+  } catch (notifErr) {
+    console.error("Failed to broadcast manual verification notifications:", notifErr);
   }
 
   revalidatePath("/admin", "layout");

@@ -338,6 +338,33 @@ export async function POST(request: Request) {
       );
     }
 
+    if (paymentStatus === "verified") {
+      try {
+        const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+
+        // 1. Admin notification
+        await broadcastNotification({
+          target: "admin",
+          title: "Team Auto-Verified (Free Slot)",
+          message: `Team "${data.team_name.trim()}" registered and auto-verified for "${tournament.name}" (Free Slot).`,
+          type: "verify_team_auto",
+          link: `/admin/tournaments/${tournament.id}`
+        });
+
+        // 2. Captain notification
+        await broadcastNotification({
+          target: "user",
+          userId: userId,
+          title: "Team Approved!",
+          message: `Your team "${data.team_name.trim()}" has been approved for "${tournament.name}".`,
+          type: "team_approved",
+          link: `/profile`
+        });
+      } catch (notifErr) {
+        console.error("Failed to broadcast registration notifications:", notifErr);
+      }
+    }
+
     return NextResponse.json({
       success: true,
       registrationId: finalRegistrationId,
