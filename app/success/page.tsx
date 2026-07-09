@@ -31,16 +31,20 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
   }
 
   let whatsappGroupLink = null;
+  let autoVerify = true;
   if (params.tournament_id) {
     const supabase = createServiceClient();
     const { data } = await supabase
       .from("tournaments")
-      .select("whatsapp_group_link")
+      .select("whatsapp_group_link, auto_verify")
       .eq("id", params.tournament_id)
       .single();
     
-    if (data?.whatsapp_group_link) {
+    if (data) {
       whatsappGroupLink = data.whatsapp_group_link;
+      if (data.auto_verify === false) {
+        autoVerify = false;
+      }
     }
   }
 
@@ -53,6 +57,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
           tournamentId={params.tournament_id || ""}
           teamName={params.team_name || ""}
           whatsappGroupLink={whatsappGroupLink}
+          autoVerify={autoVerify}
         />
       ) : (
         <Card className="border-green-500/30">

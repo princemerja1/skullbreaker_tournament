@@ -7,6 +7,6 @@ export const options = {
 };
 
 export default function () {
-  http.get("http://localhost:3000");
+  http.get("https://skullbreaker-nkb446bim-princemerja-projects.vercel.app");
   sleep(1);
 }
