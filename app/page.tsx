@@ -4,9 +4,9 @@ import nextDynamic from "next/dynamic";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { getNews } from "@/lib/content";
-import { createClient } from "@/lib/supabase/server";
+import { createStaticClient } from "@/lib/supabase/server";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 function getYoutubeVideoId(url: string) {
   if (!url) return null;
@@ -32,30 +32,25 @@ const NewsSection = nextDynamic(() => import("@/components/home/news-section").t
 });
 
 export default async function BrandHomePage() {
-  const supabase = await createClient();
-  const { data: liveStreamContent } = await supabase
-    .from("content")
-    .select("content")
-    .eq("slug", "home-live-stream")
-    .single();
+  const supabase = createStaticClient();
 
-  const { data: liveStreamActiveContent } = await supabase
-    .from("content")
-    .select("content")
-    .eq("slug", "home-live-stream-active")
-    .single();
+  const [contentResult, newsItems] = await Promise.all([
+    supabase
+      .from("content")
+      .select("slug, content")
+      .in("slug", ["home-live-stream", "home-live-stream-active", "home-hero-video"]),
+    getNews(),
+  ]);
 
-  const { data: heroVideoContent } = await supabase
-    .from("content")
-    .select("content")
-    .eq("slug", "home-hero-video")
-    .single();
+  const contentItems = contentResult.data || [];
+  const liveStreamContent = contentItems.find(item => item.slug === "home-live-stream");
+  const liveStreamActiveContent = contentItems.find(item => item.slug === "home-live-stream-active");
+  const heroVideoContent = contentItems.find(item => item.slug === "home-hero-video");
 
   const liveVideoId = getYoutubeVideoId(liveStreamContent?.content || "");
   const isLiveActive = liveStreamActiveContent?.content === "true";
   const heroVideoLink = heroVideoContent?.content || null;
 
-  const newsItems = await getNews();
   const latestNews = newsItems.slice(0, 3);
 
   return (

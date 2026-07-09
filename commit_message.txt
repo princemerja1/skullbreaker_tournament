@@ -1,8 +1,8 @@
-fix: resolve skipped, missed, and misaligned room slots in team management
+perf: resolve high latency under concurrent load via static caching and query parallelization
 
-- Updated room slot query in `app/actions/v2-admin.ts` to only include verified teams when determining the next available room slot.
-- Modified the rejection path in `app/actions/v2-admin.ts` to explicitly set `room_slot` to `null` to release the slot for future teams.
-- Updated room slot query in `app/api/register/verify-payment/route.ts` to only count verified teams during auto-verification.
-- Updated room slot query in `app/api/register/route.ts` to only count verified teams during free-slot registration.
-- Added `realignTournamentSlots` action in `app/actions/v2-admin.ts` to sequentially resequence all verified team slots (starting at 5 for BGMI and 1 for others) and clear unverified slots.
-- Added "Re-align Slots" manual control button to the tournament details Teams tab inside `app/admin/tournaments/[id]/page.tsx`.
+- Added `createStaticClient` to `lib/supabase/server.ts` to instantiate a server-side client without reading cookies, making public reads static-safe.
+- Updated `lib/content.ts` and `lib/organization.ts` database queries to use `createStaticClient` for public content.
+- Removed `headers()` invocation from root layout in `app/layout.tsx` to enable static optimization of layout children.
+- Moved admin subdomain checking to client-side mounts in `components/layout/site-layout-wrapper.tsx` to avoid layout dynamic routing flags.
+- Optimized homepage (`app/page.tsx`) queries to retrieve all live content slugs in a single call (`.in('slug', [...])`) and parallelized it with news fetches (`Promise.all`).
+- Removed `force-dynamic` flag and set revalidation interval of 60 seconds on the homepage to leverage Next.js static caching (ISR).

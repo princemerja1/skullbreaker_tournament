@@ -1,7 +1,7 @@
-import { createClient } from "@/lib/supabase/server";
+import { createStaticClient } from "@/lib/supabase/server";
 
 export async function getOrgTeams() {
-  const supabase = await createClient();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("org_teams")
     .select(`
@@ -19,7 +19,7 @@ export async function getOrgTeams() {
 }
 
 export async function getSponsors() {
-  const supabase = await createClient();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("sponsors")
     .select("*")
@@ -35,7 +35,7 @@ export async function getSponsors() {
 }
 
 export async function getCreators() {
-  const supabase = await createClient();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("org_players")
     .select("*, org_teams(name)")

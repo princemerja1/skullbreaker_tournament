@@ -7,6 +7,6 @@ export const options = {
 };
 
 export default function () {
-  http.get("https://skullbreaker.in");
+  http.get("http://localhost:3000");
   sleep(1);
 }

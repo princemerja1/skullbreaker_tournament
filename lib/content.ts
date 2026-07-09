@@ -1,7 +1,7 @@
-import { createClient } from "@/lib/supabase/server";
+import { createStaticClient } from "@/lib/supabase/server";
 
 export async function getContentByType(type: "news" | "blog" | "video") {
-  const supabase = await createClient();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("content")
     .select("*")
@@ -25,7 +25,7 @@ export async function getVideos() {
 }
 
 export async function getContentBySlug(slug: string) {
-  const supabase = await createClient();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("content")
     .select("*")
