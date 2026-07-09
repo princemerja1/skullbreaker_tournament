@@ -206,6 +206,7 @@ export async function POST(request: Request) {
 
     // Check if auto-verification is disabled for this tournament
     if (tournament.auto_verify === false) {
+      await handlePaymentNotification(teamId, "pending", { autoVerifyDisabled: true });
       return NextResponse.json({
         success: true,
         status: "pending",
@@ -224,6 +225,7 @@ export async function POST(request: Request) {
     }
 
     if (!team.payment_screenshot_url) {
+      await handlePaymentNotification(teamId, "pending", { reason: "No screenshot uploaded" });
       return NextResponse.json({
         success: true,
         status: "pending",
@@ -236,6 +238,7 @@ export async function POST(request: Request) {
     const ocrResult = await runOcrOnScreenshot(team.payment_screenshot_url);
     
     if (!ocrResult) {
+      await handlePaymentNotification(teamId, "pending", { reason: "OCR failed to read transaction ID" });
       return NextResponse.json({
         success: true,
         status: "pending",
@@ -261,9 +264,12 @@ export async function POST(request: Request) {
 
     if (confidence !== "high" || !transactionId || !matchesAmount) {
       let failReason = "We can't see the transaction ID in the image. For that reason, an admin will manually verify it. Your team status will be verified before 1 hour.";
+      let shortReason = "OCR confidence low or transaction ID missing";
       if (transactionId && !matchesAmount) {
         failReason = `Extracted amount (₹${amount}) does not match tournament entry fee (₹${expectedAmount}). Queued for manual approval.`;
+        shortReason = `Extracted amount (₹${amount}) mismatch (expected ₹${expectedAmount})`;
       }
+      await handlePaymentNotification(teamId, "pending", { reason: shortReason });
       return NextResponse.json({
         success: true,
         status: "pending",
@@ -276,6 +282,7 @@ export async function POST(request: Request) {
     const emailMatched = await checkEmailConfirmation(transactionId, amount);
 
     if (!emailMatched) {
+      await handlePaymentNotification(teamId, "pending", { reason: "Email confirmation not found in inbox" });
       return NextResponse.json({
         success: true,
         status: "pending",
@@ -309,6 +316,7 @@ export async function POST(request: Request) {
         .from("tournament_teams")
         .select("room_slot")
         .eq("tournament_id", tournament.id)
+        .eq("payment_status", "verified")
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map((t) => t.room_slot) || []);
@@ -332,6 +340,7 @@ export async function POST(request: Request) {
 
     if (updateError) {
       console.error("Failed to update verified team in DB:", updateError);
+      await handlePaymentNotification(teamId, "pending", { reason: "Failed to save verified status" });
       return NextResponse.json({
         success: true,
         status: "pending",
@@ -340,6 +349,7 @@ export async function POST(request: Request) {
       });
     }
 
+    await handlePaymentNotification(teamId, "verified");
     return NextResponse.json({
       success: true,
       status: "verified",
@@ -353,5 +363,72 @@ export async function POST(request: Request) {
       { error: error?.message || "Failed to process payment verification" },
       { status: 500 }
     );
+  }
+}
+
+async function handlePaymentNotification(
+  teamId: string,
+  status: "verified" | "pending",
+  details?: { autoVerifyDisabled?: boolean; reason?: string }
+) {
+  try {
+    const supabase = createServiceClient();
+    
+    // Fetch team and tournament info
+    const { data: team, error } = await supabase
+      .from("tournament_teams")
+      .select("*, tournaments(*)")
+      .eq("id", teamId)
+      .single();
+      
+    if (error || !team) return;
+
+    const tournament = team.tournaments;
+    const tournamentName = tournament?.name || "Tournament";
+    const teamName = team.team_name;
+    const userId = team.user_id;
+
+    const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+
+    if (status === "verified") {
+      // 1. Admin notification
+      await broadcastNotification({
+        target: "admin",
+        title: "Team Auto-Verified",
+        message: `Team "${teamName}" registered and auto-verified for "${tournamentName}".`,
+        type: "verify_team_auto",
+        link: `/admin/tournaments/${tournament.id}`
+      });
+
+      // 2. Captain notification
+      if (userId) {
+        await broadcastNotification({
+          target: "user",
+          userId: userId,
+          title: "Team Approved!",
+          message: `Your team "${teamName}" has been approved for "${tournamentName}".`,
+          type: "team_approved",
+          link: `/profile`
+        });
+      }
+    } else {
+      // status is pending (yet to be verified)
+      let msg = `Team "${teamName}" registered and is yet to be verified for "${tournamentName}".`;
+      if (details?.autoVerifyDisabled) {
+        msg = `Team "${teamName}" registered and is yet to be verified for "${tournamentName}" (Auto-verify disabled).`;
+      } else if (details?.reason) {
+        msg = `Team "${teamName}" registered and is yet to be verified for "${tournamentName}" (${details.reason}).`;
+      }
+
+      await broadcastNotification({
+        target: "admin",
+        title: "Team Pending Verification",
+        message: msg,
+        type: "verify_team_pending",
+        link: `/admin/verify`
+      });
+    }
+  } catch (err) {
+    console.error("Error in handlePaymentNotification:", err);
   }
 }

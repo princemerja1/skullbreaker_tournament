@@ -11,6 +11,7 @@ interface LiveVerificationProps {
   tournamentId: string;
   teamName: string;
   whatsappGroupLink: string | null;
+  autoVerify?: boolean;
 }
 
 export function LiveVerification({
@@ -19,12 +20,15 @@ export function LiveVerification({
   tournamentId,
   teamName,
   whatsappGroupLink,
+  autoVerify = true,
 }: LiveVerificationProps) {
   const [status, setStatus] = useState<"verifying" | "verified" | "manual" | "error">(
-    initialStatus === "verified" ? "verified" : "verifying"
+    initialStatus === "verified" ? "verified" : (autoVerify ? "verifying" : "manual")
   );
   const [currentStep, setCurrentStep] = useState(1);
-  const [failReason, setFailReason] = useState<string | null>(null);
+  const [failReason, setFailReason] = useState<string | null>(
+    autoVerify ? null : "Auto-verification is disabled for this tournament. An organizer will manually verify your registration soon."
+  );
   const [regId, setRegId] = useState<string | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
   const [extracted, setExtracted] = useState<{ transactionId?: string; amount?: number } | null>(null);
@@ -32,6 +36,18 @@ export function LiveVerification({
   useEffect(() => {
     if (initialStatus === "verified") {
       setStatus("verified");
+      return;
+    }
+
+    if (!autoVerify) {
+      // Trigger verify-payment API in background to create notification logs
+      fetch("/api/register/verify-payment", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ teamId }),
+      }).catch((err) => console.error("Error triggering verification in background:", err));
       return;
     }
 

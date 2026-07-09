@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Oswald } from "next/font/google";
 import { SiteLayoutWrapper } from "@/components/layout/site-layout-wrapper";
-import { headers } from "next/headers";
 import "./globals.css";
 
 const inter = Inter({
@@ -260,10 +259,6 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headersList = await headers();
-  const host = headersList.get("host") || "";
-  const isAdminDomain = host === "admin.skullbreaker.in" || host.startsWith("admin.");
-
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -288,7 +283,7 @@ export default async function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <SiteLayoutWrapper isAdminDomain={isAdminDomain}>
+        <SiteLayoutWrapper>
           <main className="flex-1">{children}</main>
         </SiteLayoutWrapper>
       </body>

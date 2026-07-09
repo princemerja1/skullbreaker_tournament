@@ -82,6 +82,26 @@ export function RegistrationForm({
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [permissionStatus, setPermissionStatus] = useState<string>("default");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPermissionStatus(Notification.permission);
+    }
+  }, []);
+
+  const requestNotificationPermission = async () => {
+    if (!("Notification" in window)) {
+      console.warn("This browser does not support system notifications.");
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setPermissionStatus(permission);
+    } catch (err) {
+      console.error("Failed to request notification permission:", err);
+    }
+  };
 
   const {
     register,
@@ -170,6 +190,21 @@ export function RegistrationForm({
     }
     setIsSubmitting(true);
     setSubmitError(null);
+
+    // Request notification permission if not yet decided
+    if (typeof window !== "undefined" && "Notification" in window) {
+      if (Notification.permission === "default") {
+        alert("Please enable notification permission on the next browser prompt. We will notify you instantly with your team confirmation (including your room slot number) and your real-time lobby room ID & password once the match is ready.");
+        try {
+          const permission = await Notification.requestPermission();
+          setPermissionStatus(permission);
+        } catch (err) {
+          console.error("Failed to request notification permission in onSubmit:", err);
+        }
+      } else if (Notification.permission === "denied") {
+        alert("System notifications are blocked. Please enable notification permissions in your browser settings to receive your team confirmation, room slot number, and lobby room ID & password details.");
+      }
+    }
 
     try {
       const formData = new FormData();
@@ -425,6 +460,7 @@ export function RegistrationForm({
           </CardContent>
         </Card>
         )}
+
 
         {submitError && (
           <div className="rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-300">

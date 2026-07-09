@@ -17,19 +17,20 @@ export async function verifyPayment(formData: FormData) {
   let roomSlot = null;
   const updateData: any = { payment_status: status };
 
+  // Fetch team and tournament info (needed for both approval/rejection notifications)
+  const { data: teamData } = await supabase
+    .from("tournament_teams")
+    .select("registration_id, tournament_id, user_id, team_name, tournaments(game, slug, name, registration_seq)")
+    .eq("id", teamId)
+    .single();
+
+  const tournamentInfo = teamData?.tournaments as any;
+  const game = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.game : tournamentInfo?.game;
+  const slug = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.slug : tournamentInfo?.slug;
+  const name = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.name : tournamentInfo?.name;
+  const seq = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.registration_seq : tournamentInfo?.registration_seq;
+
   if (action === "approve") {
-    // Fetch team and tournament info
-    const { data: teamData } = await supabase
-      .from("tournament_teams")
-      .select("registration_id, tournament_id, tournaments(game, slug, registration_seq)")
-      .eq("id", teamId)
-      .single();
-
-    const tournamentInfo = teamData?.tournaments as any;
-    const game = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.game : tournamentInfo?.game;
-    const slug = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.slug : tournamentInfo?.slug;
-    const seq = Array.isArray(tournamentInfo) ? tournamentInfo[0]?.registration_seq : tournamentInfo?.registration_seq;
-
     // Generate Final Registration ID if it's currently pending
     if (teamData?.registration_id?.startsWith("PENDING-")) {
       const newSeq = (seq || 0) + 1;
@@ -42,11 +43,12 @@ export async function verifyPayment(formData: FormData) {
     }
 
     if (game === "BGMI" || game === "Free Fire") {
-      // Get all existing room slots for this tournament
+      // Get all existing room slots for this tournament (only verified teams count)
       const { data: existingTeams } = await supabase
         .from("tournament_teams")
         .select("room_slot")
         .eq("tournament_id", teamData!.tournament_id)
+        .eq("payment_status", "verified")
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
@@ -56,6 +58,9 @@ export async function verifyPayment(formData: FormData) {
       }
       roomSlot = nextSlot;
     }
+  } else {
+    // Release the room slot on rejection
+    updateData.room_slot = null;
   }
 
   if (roomSlot !== null) {
@@ -70,6 +75,41 @@ export async function verifyPayment(formData: FormData) {
   if (error) {
     console.error("Failed to verify payment:", error);
     throw new Error("Failed to verify payment");
+  }
+
+  // Handle notifications after database update is successful
+  try {
+    const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+    
+    const userId = teamData?.user_id;
+    const teamName = teamData?.team_name;
+    const tournamentName = name || "Tournament";
+
+    if (action === "approve") {
+      if (userId) {
+        await broadcastNotification({
+          target: "user",
+          userId: userId,
+          title: "Team Approved!",
+          message: `Your team "${teamName}" has been approved for "${tournamentName}".`,
+          type: "team_approved",
+          link: `/profile`
+        });
+      }
+    } else {
+      if (userId) {
+        await broadcastNotification({
+          target: "user",
+          userId: userId,
+          title: "Registration Rejected",
+          message: `Your team "${teamName}" registration for "${tournamentName}" was rejected by the admin.`,
+          type: "team_rejected",
+          link: `/profile`
+        });
+      }
+    }
+  } catch (notifErr) {
+    console.error("Failed to broadcast manual verification notifications:", notifErr);
   }
 
   revalidatePath("/admin", "layout");
@@ -1341,4 +1381,54 @@ export async function completeTournamentWithNews(formData: FormData) {
   revalidatePath("/admin", "layout");
   revalidatePath(`/admin/tournaments/${id}`);
   revalidatePath(`/tournaments/${id}`);
+}
+
+export async function realignTournamentSlots(formData: FormData) {
+  const tournamentId = formData.get("tournamentId") as string;
+  const supabase = createServiceClient();
+
+  // Fetch tournament info
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("game")
+    .eq("id", tournamentId)
+    .single();
+
+  if (!tournament) throw new Error("Tournament not found");
+
+  const game = tournament.game;
+
+  // Clear slots for all non-verified teams to avoid conflicts
+  await supabase
+    .from("tournament_teams")
+    .update({ room_slot: null })
+    .eq("tournament_id", tournamentId)
+    .neq("payment_status", "verified");
+
+  // Fetch all verified teams ordered by current slot, then by creation date
+  const { data: verifiedTeams } = await supabase
+    .from("tournament_teams")
+    .select("id, room_slot")
+    .eq("tournament_id", tournamentId)
+    .eq("payment_status", "verified")
+    .order("room_slot", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: true });
+
+  if (!verifiedTeams || verifiedTeams.length === 0) return;
+
+  const startingSlot = game === "Free Fire" ? 1 : 5;
+  
+  // Re-sequence slots sequentially without gaps
+  for (let i = 0; i < verifiedTeams.length; i++) {
+    const expectedSlot = startingSlot + i;
+    if (verifiedTeams[i].room_slot !== expectedSlot) {
+      await supabase
+        .from("tournament_teams")
+        .update({ room_slot: expectedSlot })
+        .eq("id", verifiedTeams[i].id);
+    }
+  }
+
+  revalidatePath("/admin", "layout");
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
 }

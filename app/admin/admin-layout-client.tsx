@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { NotificationCenter } from "@/components/layout/notification-center";
 
 const navItems = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
@@ -106,6 +107,12 @@ export function AdminLayoutClient({
           
           <div className="font-bold text-xs uppercase tracking-wider text-zinc-500 font-mono select-none">
             SKB Operations Panel
+          </div>
+          
+          <div className="flex-grow" />
+          
+          <div className="flex items-center gap-4">
+            <NotificationCenter />
           </div>
         </header>
 

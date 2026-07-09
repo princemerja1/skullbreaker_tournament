@@ -3,15 +3,22 @@
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
+import { useEffect, useState } from "react";
 
 export function SiteLayoutWrapper({
   children,
-  isAdminDomain = false,
 }: {
   children: React.ReactNode;
-  isAdminDomain?: boolean;
 }) {
   const pathname = usePathname();
+  const [isAdminDomain, setIsAdminDomain] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const host = window.location.host;
+      setIsAdminDomain(host === "admin.skullbreaker.in" || host.startsWith("admin."));
+    }
+  }, []);
   
   // Hide header and footer for admin dashboard, OBS overlay sources, or if accessing via admin subdomain
   const hideLayout = pathname?.startsWith("/admin") || pathname?.startsWith("/overlay") || isAdminDomain;

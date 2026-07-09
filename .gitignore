@@ -50,3 +50,4 @@ backups/
 # google indexing credentials
 credentials.json
 /credentials.json
+.vercel
