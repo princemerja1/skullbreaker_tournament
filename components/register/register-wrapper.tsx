@@ -18,14 +18,14 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
   useEffect(() => {
     if (typeof window !== "undefined") {
       const ua = navigator.userAgent || navigator.vendor || (window as any).opera;
-      
+
       const isInstagram = /Instagram/i.test(ua);
       const isFacebook = /FBAN|FBAV/i.test(ua);
       const isDiscord = /Discord/i.test(ua);
       const isWhatsApp = /WhatsApp/i.test(ua);
       const isTelegram = /Telegram/i.test(ua);
       const isGenericWebView = /WebView|wv|iPh.*Mobile.*Safari|Android.*Version\/[0-9.]+/i.test(ua) && !/Safari/i.test(ua);
-      
+
       const isWebView = isInstagram || isFacebook || isDiscord || isWhatsApp || isTelegram || isGenericWebView;
 
       if (isWebView) {
@@ -63,7 +63,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
       setLoading(false);
       return;
     }
-    
+
     // Check if team already registered by user_id for THIS tournament
     const { data } = await supabase
       .from("tournament_teams")
@@ -71,7 +71,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
       .eq("user_id", userId)
       .eq("tournament_id", tournamentId)
       .maybeSingle();
-    
+
     if (data) {
       setHasTeam(true);
     } else {
@@ -173,10 +173,10 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
                 const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
                 if (userWinnerIndex !== -1) {
                   const rank = userWinnerIndex + 1;
-                  
+
                   const rawDist = targetTourney.prize_distribution || {};
                   const prizes: Record<string, { amount: number; free_slot?: boolean }> = {};
-                  
+
                   let parsedDist = rawDist;
                   if (typeof rawDist === "string") {
                     try {
@@ -185,7 +185,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
                       parsedDist = {};
                     }
                   }
-                  
+
                   for (const [rankKey, val] of Object.entries(parsedDist || {})) {
                     if (typeof val === "number" || typeof val === "string") {
                       prizes[rankKey] = { amount: Number(val), free_slot: false };
@@ -270,7 +270,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
           </div>
           <div className="flex items-start gap-3">
             <span className="bg-brand/20 text-brand px-2 py-0.5 rounded text-[10px] font-bold">2</span>
-            <p>Select <strong className="text-brand font-sans">Open in Safari</strong> from the menu options.</p>
+            <p>Select <strong className="text-brand font-sans">Open in Browser</strong> from the menu options.</p>
           </div>
         </div>
         <p className="text-zinc-500 text-[11px] leading-relaxed">
@@ -298,8 +298,8 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         <h2 className="text-2xl font-bold text-white font-orbitron tracking-wider text-green-500">Already Registered</h2>
         <p className="text-zinc-400 font-sans">Your account has already registered a team for this tournament.</p>
         <p className="text-zinc-500 text-sm mt-4">If you need to change your team details, please contact support.</p>
-        <button 
-          onClick={() => supabase.auth.signOut()} 
+        <button
+          onClick={() => supabase.auth.signOut()}
           className="mt-6 text-sm text-brand hover:underline font-mono"
         >
           Sign out
@@ -318,10 +318,10 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
           Sign out
         </button>
       </div>
-      <RegistrationForm 
+      <RegistrationForm
         tournamentId={tournamentId}
-        entryFee={entryFee} 
-        tournamentName={tournamentName} 
+        entryFee={entryFee}
+        tournamentName={tournamentName}
         slotsAvailable={slotsAvailable}
         userId={session.user.id}
         previousRegistration={previousRegistration}

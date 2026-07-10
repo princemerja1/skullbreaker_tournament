@@ -1,9 +1,0 @@
-fix: resolve mobile-specific unclickable registration and authentication issues
-
-- Implemented in-app WebView detection in `RegisterWrapper`.
-- Added automatic Android redirect to Google Chrome via `intent://` URL scheme to bypass WebView sign-in blocks.
-- Added a custom iOS instruction guide overlay to guide Safari manual opening.
-- Wrapped notification permission request in `try...catch` block to prevent crashes in iOS WebViews.
-- Added `onValidationError` helper in `RegistrationForm` to automatically scroll to off-screen input validation errors.
-- Replaced hidden file input Tailwind classes (`hidden`) with `sr-only` to fix touch event propagation on Safari.
-- Replaced `createImageBitmap` with cross-browser compatible `FileReader` and HTML `Image` loading for logo rendering.
