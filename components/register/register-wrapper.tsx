@@ -11,7 +11,36 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
   const [loading, setLoading] = useState(true);
   const [hasTeam, setHasTeam] = useState(false);
   const [previousRegistration, setPreviousRegistration] = useState<any>(null);
+  const [isAndroidWebView, setIsAndroidWebView] = useState(false);
+  const [isIosWebView, setIsIosWebView] = useState(false);
   const supabase = createBrowserClient();
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const ua = navigator.userAgent || navigator.vendor || (window as any).opera;
+      
+      const isInstagram = /Instagram/i.test(ua);
+      const isFacebook = /FBAN|FBAV/i.test(ua);
+      const isDiscord = /Discord/i.test(ua);
+      const isWhatsApp = /WhatsApp/i.test(ua);
+      const isTelegram = /Telegram/i.test(ua);
+      const isGenericWebView = /WebView|wv|iPh.*Mobile.*Safari|Android.*Version\/[0-9.]+/i.test(ua) && !/Safari/i.test(ua);
+      
+      const isWebView = isInstagram || isFacebook || isDiscord || isWhatsApp || isTelegram || isGenericWebView;
+
+      if (isWebView) {
+        const isAndroid = /Android/i.test(ua);
+        const isIos = /iPhone|iPad|iPod/i.test(ua);
+        if (isAndroid) {
+          setIsAndroidWebView(true);
+          const currentUrlWithoutProtocol = window.location.href.replace(/^https?:\/\//, "");
+          window.location.href = `intent://${currentUrlWithoutProtocol}#Intent;scheme=https;package=com.android.chrome;end`;
+        } else if (isIos) {
+          setIsIosWebView(true);
+        }
+      }
+    }
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -203,6 +232,50 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
       <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
         <Loader2 className="h-8 w-8 animate-spin mb-4" />
         <p>Checking authentication...</p>
+      </div>
+    );
+  }
+
+  if (isAndroidWebView) {
+    return (
+      <div className="mx-auto max-w-md text-center space-y-6 py-12 rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 shadow-2xl">
+        <Loader2 className="h-8 w-8 animate-spin text-brand mx-auto mb-4" />
+        <h2 className="text-xl font-bold text-white font-orbitron tracking-wider">Redirecting...</h2>
+        <p className="text-zinc-400 font-sans text-sm">
+          Opening registration page in Google Chrome to enable secure sign-in.
+        </p>
+      </div>
+    );
+  }
+
+  if (isIosWebView) {
+    return (
+      <div className="mx-auto max-w-md text-center space-y-6 py-12 rounded-xl border border-zinc-800 bg-zinc-900/90 p-8 shadow-2xl">
+        <div className="flex justify-center">
+          <div className="h-16 w-16 rounded-full bg-brand/10 flex items-center justify-center text-brand animate-pulse">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-8 h-8">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+          </div>
+        </div>
+        <h2 className="text-2xl font-bold text-white font-orbitron tracking-wider">Action Required</h2>
+        <p className="text-zinc-300 font-sans text-sm leading-relaxed">
+          Google Sign-In is blocked inside app webviews (like Instagram, Discord, or WhatsApp).
+        </p>
+        <div className="bg-zinc-950/80 p-5 rounded-lg border border-zinc-800 text-left space-y-4 text-xs font-mono text-zinc-400">
+          <p className="font-bold text-zinc-200 uppercase tracking-widest text-center border-b border-zinc-800 pb-2">How to open in Safari:</p>
+          <div className="flex items-start gap-3">
+            <span className="bg-brand/20 text-brand px-2 py-0.5 rounded text-[10px] font-bold">1</span>
+            <p>Tap the **Share** icon (usually at the top right <span className="text-zinc-200">···</span> or bottom <span className="text-zinc-200">⎋</span>).</p>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="bg-brand/20 text-brand px-2 py-0.5 rounded text-[10px] font-bold">2</span>
+            <p>Select <strong className="text-brand font-sans">Open in Safari</strong> from the menu options.</p>
+          </div>
+        </div>
+        <p className="text-zinc-500 text-[11px] leading-relaxed">
+          Once opened in Safari, you will be able to complete your Google authentication and tournament registration.
+        </p>
       </div>
     );
   }

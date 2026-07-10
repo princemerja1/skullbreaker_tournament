@@ -44,23 +44,38 @@ interface RegistrationFormProps {
 }
 
 async function convertImageToPngWithWhiteBackground(file: File): Promise<File> {
-  const imageBitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = imageBitmap.width;
-  canvas.height = imageBitmap.height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Unable to create canvas context");
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Unable to create canvas context"));
+          return;
+        }
 
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(imageBitmap, 0, 0);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
 
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/png"),
-  );
-  if (!blob) throw new Error("Failed to convert logo image");
-
-  return new File([blob], file.name, { type: "image/png" });
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            reject(new Error("Failed to convert logo image"));
+            return;
+          }
+          resolve(new File([blob], file.name, { type: "image/png" }));
+        }, "image/png");
+      };
+      img.onerror = () => reject(new Error("Failed to load logo image element"));
+      img.src = event.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error("Failed to read logo file"));
+    reader.readAsDataURL(file);
+  });
 }
 
 export function RegistrationForm({
@@ -91,13 +106,20 @@ export function RegistrationForm({
   }, []);
 
   const requestNotificationPermission = async () => {
-    if (!("Notification" in window)) {
+    if (!("Notification" in window) || typeof Notification.requestPermission !== "function") {
       console.warn("This browser does not support system notifications.");
       return;
     }
     try {
-      const permission = await Notification.requestPermission();
-      setPermissionStatus(permission);
+      const req = Notification.requestPermission();
+      if (req && typeof req.then === "function") {
+        const permission = await req;
+        setPermissionStatus(permission);
+      } else {
+        Notification.requestPermission((permission) => {
+          setPermissionStatus(permission);
+        });
+      }
     } catch (err) {
       console.error("Failed to request notification permission:", err);
     }
@@ -132,6 +154,45 @@ export function RegistrationForm({
   });
 
   const acceptedRules = watch("accepted_rules");
+
+  const onValidationError = (formErrors: any) => {
+    const findFirstErrorKey = (obj: any, prefix = ""): string | null => {
+      for (const key in obj) {
+        if (obj[key]) {
+          const currentPath = prefix ? `${prefix}.${key}` : key;
+          if (obj[key].message) {
+            return currentPath;
+          }
+          if (typeof obj[key] === "object") {
+            const nested = findFirstErrorKey(obj[key], currentPath);
+            if (nested) return nested;
+          }
+        }
+      }
+      return null;
+    };
+
+    const firstErrorField = findFirstErrorKey(formErrors);
+    if (firstErrorField) {
+      let element: HTMLElement | null = null;
+      if (firstErrorField === "accepted_rules") {
+        element = document.getElementById("accept_rules");
+      } else {
+        element = (document.getElementsByName(firstErrorField)[0] || document.getElementById(firstErrorField)) as HTMLElement | null;
+        if (!element) {
+          const selector = `[name="${firstErrorField}"]`;
+          try {
+            element = document.querySelector(selector) as HTMLElement;
+          } catch {}
+        }
+      }
+
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "center" });
+        element.focus({ preventScroll: true });
+      }
+    }
+  };
 
   async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -192,12 +253,20 @@ export function RegistrationForm({
     setSubmitError(null);
 
     // Request notification permission if not yet decided
-    if (typeof window !== "undefined" && "Notification" in window) {
+    if (typeof window !== "undefined" && "Notification" in window && typeof Notification.requestPermission === "function") {
       if (Notification.permission === "default") {
         alert("Please enable notification permission on the next browser prompt. We will notify you instantly with your team confirmation (including your room slot number) and your real-time lobby room ID & password once the match is ready.");
         try {
-          const permission = await Notification.requestPermission();
-          setPermissionStatus(permission);
+          const req = Notification.requestPermission();
+          if (req && typeof req.then === "function") {
+            const permission = await req;
+            setPermissionStatus(permission);
+          } else {
+            // Older callback-based signature
+            Notification.requestPermission((permission) => {
+              setPermissionStatus(permission);
+            });
+          }
         } catch (err) {
           console.error("Failed to request notification permission in onSubmit:", err);
         }
@@ -255,7 +324,7 @@ export function RegistrationForm({
           <p className="text-zinc-400 text-xs">We&apos;ve pre-filled your form with details from your last tournament registration. You can edit any field before submitting.</p>
         </div>
       )}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit, onValidationError)} className="space-y-8">
         <Card>
           <CardHeader>
             <CardTitle>Team Information</CardTitle>
@@ -303,7 +372,7 @@ export function RegistrationForm({
                     id="logo"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
+                    className="sr-only"
                     onChange={handleLogoChange}
                   />
                 </label>
@@ -451,7 +520,7 @@ export function RegistrationForm({
                     id="screenshot"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
+                    className="sr-only"
                     onChange={handleScreenshotChange}
                   />
                 </label>

@@ -1,14 +1,9 @@
-perf: resolve high latency under concurrent load via static caching and query parallelization
+fix: resolve mobile-specific unclickable registration and authentication issues
 
-- Added `createStaticClient` to `lib/supabase/server.ts` to instantiate a server-side client without reading cookies, making public reads static-safe.
-- Updated `lib/content.ts` and `lib/organization.ts` database queries to use `createStaticClient` for public content.
-- Removed `headers()` invocation from root layout in `app/layout.tsx` to enable static optimization of layout children.
-- Moved admin subdomain checking to client-side mounts in `components/layout/site-layout-wrapper.tsx` to avoid layout dynamic routing flags.
-- Optimized homepage (`app/page.tsx`) queries to retrieve all live content slugs in a single call (`.in('slug', [...])`) and parallelized it with news fetches (`Promise.all`).
-- Removed `force-dynamic` flag and set revalidation interval of 60 seconds on the homepage to leverage Next.js static caching (ISR).
-
-fix: bypass visual AI verification step if auto-verification is disabled
-
-- Updated `app/success/page.tsx` to retrieve the `auto_verify` setting of the tournament and pass it to the `LiveVerification` component.
-- Modified `components/register/live-verification.tsx` to skip scanning animations and immediately transition to the manual review layout when `autoVerify` is false.
-- Ensured the `verify-payment` API is still invoked in the background to log pending registrations and notify organizers.
+- Implemented in-app WebView detection in `RegisterWrapper`.
+- Added automatic Android redirect to Google Chrome via `intent://` URL scheme to bypass WebView sign-in blocks.
+- Added a custom iOS instruction guide overlay to guide Safari manual opening.
+- Wrapped notification permission request in `try...catch` block to prevent crashes in iOS WebViews.
+- Added `onValidationError` helper in `RegistrationForm` to automatically scroll to off-screen input validation errors.
+- Replaced hidden file input Tailwind classes (`hidden`) with `sr-only` to fix touch event propagation on Safari.
+- Replaced `createImageBitmap` with cross-browser compatible `FileReader` and HTML `Image` loading for logo rendering.
