@@ -41,6 +41,7 @@ interface RegistrationFormProps {
   slotsAvailable: boolean;
   userId: string;
   previousRegistration?: PreviousRegistration | null;
+  isAdmin?: boolean;
 }
 
 async function convertImageToPngWithWhiteBackground(file: File): Promise<File> {
@@ -85,6 +86,7 @@ export function RegistrationForm({
   slotsAvailable,
   userId,
   previousRegistration,
+  isAdmin,
 }: RegistrationFormProps) {
   const router = useRouter();
   const hasClaimableFreeSlot = !!previousRegistration?.has_free_slot;
@@ -98,6 +100,7 @@ export function RegistrationForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState<string>("default");
+  const [targetUserId, setTargetUserId] = useState("");
 
   useEffect(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
@@ -252,6 +255,17 @@ export function RegistrationForm({
     setIsSubmitting(true);
     setSubmitError(null);
 
+    let submissionUserId = userId;
+    if (isAdmin && targetUserId.trim()) {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(targetUserId.trim())) {
+        setSubmitError("Target User ID must be a valid UUID.");
+        setIsSubmitting(false);
+        return;
+      }
+      submissionUserId = targetUserId.trim();
+    }
+
     // Request notification permission if not yet decided
     if (typeof window !== "undefined" && "Notification" in window && typeof Notification.requestPermission === "function") {
       if (Notification.permission === "default") {
@@ -281,7 +295,7 @@ export function RegistrationForm({
       else if (existingLogoUrl) formData.append("existing_logo_url", existingLogoUrl);
       if (screenshotFile) formData.append("screenshot", screenshotFile);
       formData.append("data", JSON.stringify(data));
-      formData.append("user_id", userId);
+      formData.append("user_id", submissionUserId);
       formData.append("tournament_id", tournamentId);
 
       const registerRes = await fetch("/api/register", {
@@ -325,6 +339,31 @@ export function RegistrationForm({
         </div>
       )}
       <form onSubmit={handleSubmit(onSubmit, onValidationError)} className="space-y-8">
+        {isAdmin && (
+          <Card className="border-brand/40 bg-brand/5 shadow-xl animate-fade-in-up">
+            <CardHeader>
+              <CardTitle className="text-brand font-orbitron tracking-wider">Admin Override Mode</CardTitle>
+              <CardDescription className="text-zinc-300">
+                You can register a team on behalf of another user by providing their Supabase User ID (UUID).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="custom_user_id">Target User ID (UUID)</Label>
+                <Input
+                  id="custom_user_id"
+                  placeholder="e.g. d3b07384-d113-4956-a5d6-ecf1d6305a6f"
+                  value={targetUserId}
+                  onChange={(e) => setTargetUserId(e.target.value)}
+                  className="font-mono bg-zinc-950 border-zinc-800 text-white placeholder-zinc-700 focus:border-brand/50"
+                />
+                <p className="text-xs text-zinc-500 mt-1.5">
+                  Leave blank to register under your own account ({userId}).
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle>Team Information</CardTitle>

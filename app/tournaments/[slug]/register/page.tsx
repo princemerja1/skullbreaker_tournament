@@ -88,6 +88,19 @@ export default async function TournamentRegistrationPage({ params }: { params: P
     notFound();
   }
 
+  const { data: { user } } = await supabase.auth.getUser();
+  let isAdmin = false;
+  if (user) {
+    const { data: adminRole } = await supabase
+      .from("admin_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (adminRole) {
+      isAdmin = true;
+    }
+  }
+
   const { count: registeredCount } = await supabase
     .from("tournament_teams")
     .select("id", { count: "exact", head: true })
@@ -118,6 +131,7 @@ export default async function TournamentRegistrationPage({ params }: { params: P
           entryFee={tournament.entry_fee}
           tournamentName={tournament.name}
           slotsAvailable={slotsAvailable}
+          isAdmin={isAdmin}
         />
       </div>
     </div>

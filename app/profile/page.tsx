@@ -9,6 +9,7 @@ import { Loader2, Trophy, Clock, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime } from "@/lib/utils";
+import { GoogleLogin } from "@/components/auth/google-login";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -45,7 +46,7 @@ export default function ProfilePage() {
 
       if (!session) {
         setLoading(false);
-        router.replace("/tournaments");
+        setSession(null);
         return;
       }
 
@@ -73,7 +74,7 @@ export default function ProfilePage() {
 
       if (!session) {
         setLoading(false);
-        router.replace("/tournaments");
+        setSession(null);
         return;
       }
       setSession(session);
@@ -149,6 +150,22 @@ export default function ProfilePage() {
       <div className="flex min-h-[50vh] flex-col items-center justify-center text-zinc-500">
         <Loader2 className="mb-4 h-8 w-8 animate-spin" />
         <p>Loading profile...</p>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="mx-auto max-w-md text-center space-y-6 py-24 pt-40 px-4">
+        <div className="glass-card p-8 border border-zinc-800 bg-zinc-900/50 rounded-xl shadow-2xl">
+          <h2 className="text-2xl font-bold text-white font-orbitron tracking-wider mb-2">Authentication Required</h2>
+          <p className="text-zinc-400 font-sans mb-6 text-sm leading-relaxed">
+            You must sign in with Google to view and manage your profile, registered teams, and tournament career stats.
+          </p>
+          <div className="pt-2">
+            <GoogleLogin />
+          </div>
+        </div>
       </div>
     );
   }

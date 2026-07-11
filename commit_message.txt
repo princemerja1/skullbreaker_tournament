@@ -1,0 +1,7 @@
+fix: resolve mobile-specific registration bugs, add admin registration override, and improve profile page auth redirection
+
+- WebView Redirection & Guide: Implemented in-app WebView detection in `RegisterWrapper` to automatically redirect Android users to Chrome via the `intent://` scheme and present iOS users with a premium Safari manual-open helper overlay.
+- Form Validation Auto-Scroll: Added `onValidationError` to automatically scroll the mobile screen to the first invalid field upon clicking submission.
+- File Upload & Image Conversion: Replaced hidden file input Tailwind classes with `sr-only` to ensure mobile Safari registers touch propagation; swapped `createImageBitmap` for highly compatible client-side `FileReader` + HTML `Image` decoding.
+- Admin Registration Override: Integrated query checks to identify user admin status in `TournamentRegistrationPage`, passing the role status down to `RegistrationForm`. Conditionally render a target `user_id` input card that allows admins to register on behalf of other players using their UUIDs with built-in client-side UUID validation.
+- Profile Page Redirection & Login: Replaced automatic redirection on `ProfilePage` to `/tournaments` for non-logged-in users with a dedicated premium Google Login check and prompt. Updated `GoogleLogin` component to pass the current pathname dynamically as a `next` redirect query parameter so users are returned directly to the profile page upon successful sign-in.

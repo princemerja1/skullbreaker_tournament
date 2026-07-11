@@ -10,10 +10,11 @@ export function GoogleLogin() {
 
   const handleLogin = async () => {
     setIsLoading(true);
+    const nextPath = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
       },
     });
   };
