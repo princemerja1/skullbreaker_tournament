@@ -164,8 +164,10 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
     }
   }
 
-  // Calculate Winners if Completed
+  // Calculate Winners & MVP if Completed
   let winners: any[] = [];
+  let overallMvp: any = null;
+  
   if (tournament.status === 'completed') {
     const { data: matches } = await supabase
       .from("tournament_matches")
@@ -176,11 +178,29 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
     const matchIds = matches?.map(m => m.id) || [];
     
     if (matchIds.length > 0) {
-      const { data: results } = await supabase
-        .from("match_results")
-        .select("team_id, kills, points")
-        .in("match_id", matchIds);
+      const [
+        resultsResponse,
+        playerKillsResponse,
+        playersResponse
+      ] = await Promise.all([
+        supabase
+          .from("match_results")
+          .select("team_id, kills, points")
+          .in("match_id", matchIds),
+        supabase
+          .from("match_player_results")
+          .select("player_id, kills, team_id")
+          .in("match_id", matchIds),
+        supabase
+          .from("tournament_players")
+          .select("id, player_name, tournament_team_id")
+          .in("tournament_team_id", verifiedTeams?.map(t => t.id) || [])
+      ]);
         
+      const results = resultsResponse.data;
+      const playerKillsData = playerKillsResponse.data;
+      const players = playersResponse.data;
+
       const teamStats = new Map();
       verifiedTeams?.forEach(team => {
         teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
@@ -201,6 +221,31 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
           return b.total_kills - a.total_kills;
         })
         .slice(0, 4);
+
+      // Calculate Overall MVP
+      if (players && players.length > 0) {
+        const playerStats = new Map();
+        players.forEach(player => {
+          const team = verifiedTeams?.find(t => t.id === player.tournament_team_id);
+          playerStats.set(player.id, {
+            ...player,
+            team_name: team?.team_name || "Unknown",
+            team_logo: team?.logo_url,
+            total_kills: 0,
+          });
+        });
+
+        playerKillsData?.forEach(pk => {
+          const player = playerStats.get(pk.player_id);
+          if (player) {
+            player.total_kills += pk.kills;
+          }
+        });
+
+        overallMvp = Array.from(playerStats.values())
+          .filter(p => p.total_kills > 0)
+          .sort((a, b) => b.total_kills - a.total_kills)[0] || null;
+      }
     }
   }
 
@@ -284,60 +329,100 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
             
 
 
-            {/* Winners Showcase */}
-            {tournament.status === 'completed' && winners.length > 0 && (
+            {/* Winners & MVP Showcase */}
+            {tournament.status === 'completed' && (winners.length > 0 || overallMvp) && (
               <section className="animate-fade-in-up">
-                <div className="bg-gradient-to-br from-yellow-500/20 via-zinc-900 to-zinc-950 p-8 rounded-xl border border-yellow-500/30 relative overflow-hidden">
-                  <div className="absolute top-0 right-0 p-8 opacity-10">
-                    <Trophy className="w-32 h-32 text-yellow-500" />
-                  </div>
-                  <h2 className="text-3xl font-bold uppercase text-white mb-8 flex items-center gap-3">
-                    <Trophy className="h-8 w-8 text-yellow-500" /> Champions
-                  </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 relative z-10">
-                    {winners.map((winner, idx) => (
-                      <div key={winner.id} className={`glass-card p-6 flex flex-col items-center text-center border ${
-                        idx === 0 ? 'border-yellow-500/50 bg-yellow-500/10 scale-105 animate-pulse-subtle' : 
-                        idx === 1 ? 'border-zinc-400/50 bg-zinc-400/10' : 
-                        idx === 2 ? 'border-amber-700/50 bg-amber-700/10' : 
-                        'border-zinc-700/50 bg-zinc-800/10'
-                      }`}>
-                        <div className="mb-4 relative">
-                          {winner.logo_url ? (
-                            <img src={winner.logo_url} alt={winner.team_name} className="w-20 h-20 rounded-full object-cover border-2 border-zinc-700" />
-                          ) : (
-                            <div className="w-20 h-20 rounded-full bg-zinc-800 border-2 border-zinc-700 flex items-center justify-center text-xl font-bold text-zinc-400">
-                              {winner.team_name.substring(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                          <div className={`absolute -bottom-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center font-bold text-black text-sm border-2 border-zinc-900 ${
-                            idx === 0 ? 'bg-yellow-500' : 
-                            idx === 1 ? 'bg-zinc-300' : 
-                            idx === 2 ? 'bg-amber-600' : 
-                            'bg-zinc-600 text-zinc-100'
+                <div className="space-y-6">
+                  {winners.length > 0 && (
+                    <div className="bg-gradient-to-br from-yellow-500/20 via-zinc-900 to-zinc-950 p-8 rounded-xl border border-yellow-500/30 relative overflow-hidden">
+                      <div className="absolute top-0 right-0 p-8 opacity-10">
+                        <Trophy className="w-32 h-32 text-yellow-500" />
+                      </div>
+                      <h2 className="text-3xl font-bold uppercase text-white mb-8 flex items-center gap-3">
+                        <Trophy className="h-8 w-8 text-yellow-500" /> Champions
+                      </h2>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 relative z-10">
+                        {winners.map((winner, idx) => (
+                          <div key={winner.id} className={`glass-card p-6 flex flex-col items-center text-center border ${
+                            idx === 0 ? 'border-yellow-500/50 bg-yellow-500/10 scale-105 animate-pulse-subtle' : 
+                            idx === 1 ? 'border-zinc-400/50 bg-zinc-400/10' : 
+                            idx === 2 ? 'border-amber-700/50 bg-amber-700/10' : 
+                            'border-zinc-700/50 bg-zinc-800/10'
                           }`}>
-                            #{idx + 1}
+                            <div className="mb-4 relative">
+                              {winner.logo_url ? (
+                                <img src={winner.logo_url} alt={winner.team_name} className="w-20 h-20 rounded-full object-cover border-2 border-zinc-700" />
+                              ) : (
+                                <div className="w-20 h-20 rounded-full bg-zinc-800 border-2 border-zinc-700 flex items-center justify-center text-xl font-bold text-zinc-400">
+                                  {winner.team_name.substring(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                              <div className={`absolute -bottom-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center font-bold text-black text-sm border-2 border-zinc-900 ${
+                                idx === 0 ? 'bg-yellow-500' : 
+                                idx === 1 ? 'bg-zinc-300' : 
+                                idx === 2 ? 'bg-amber-600' : 
+                                'bg-zinc-600 text-zinc-100'
+                              }`}>
+                                #{idx + 1}
+                              </div>
+                            </div>
+                            <h3 className="font-bold uppercase text-white text-lg truncate w-full">{winner.team_name}</h3>
+                            <p className="text-xs font-mono text-zinc-400 mt-1">{winner.total_points} Pts</p>
+                            {prizes[idx + 1] && (
+                              <div className="mt-3 flex flex-col gap-1.5 items-center w-full">
+                                {prizes[idx + 1].amount > 0 && (
+                                  <div className="text-brand font-bold bg-brand/10 px-3 py-1 rounded text-sm flex items-center gap-1">
+                                    <IndianRupee className="h-3 w-3" /> {prizes[idx + 1].amount}
+                                  </div>
+                                )}
+                                {prizes[idx + 1].free_slot && (
+                                  <div className="text-yellow-500 font-bold bg-yellow-500/10 px-3 py-1 rounded text-[10px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1 border border-yellow-500/20 text-center w-full max-w-[180px]">
+                                    {idx === 3 ? "+ Free Slot in Upcoming Tournament" : "+ Free Slot"}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* MVP Showcase Card */}
+                  {overallMvp && (
+                    <div className="bg-gradient-to-br from-brand/20 via-zinc-900 to-zinc-950 p-8 rounded-xl border border-brand/30 relative overflow-hidden">
+                      <div className="absolute top-0 right-0 p-8 opacity-10">
+                        <Crosshair className="w-32 h-32 text-brand" />
+                      </div>
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+                        <div className="flex items-center gap-6">
+                          <div className="relative shrink-0">
+                            {overallMvp.team_logo ? (
+                              <img src={overallMvp.team_logo} alt={overallMvp.team_name} className="w-20 h-20 rounded-full object-cover border-2 border-brand" />
+                            ) : (
+                              <div className="w-20 h-20 rounded-full bg-zinc-900 border-2 border-brand flex items-center justify-center text-brand text-2xl font-bold">
+                                MVP
+                              </div>
+                            )}
+                            <div className="absolute -bottom-2 -right-2 bg-brand text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border-2 border-zinc-950">
+                              MVP
+                            </div>
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-mono font-bold text-brand uppercase tracking-widest block mb-1">Tournament Most Valuable Player</span>
+                            <h3 className="text-3xl font-extrabold uppercase text-white tracking-wide">{overallMvp.player_name}</h3>
+                            <span className="text-sm font-sans text-zinc-400">{overallMvp.team_name}</span>
                           </div>
                         </div>
-                        <h3 className="font-bold uppercase text-white text-lg truncate w-full">{winner.team_name}</h3>
-                        <p className="text-xs font-mono text-zinc-400 mt-1">{winner.total_points} Pts</p>
-                        {prizes[idx + 1] && (
-                          <div className="mt-3 flex flex-col gap-1.5 items-center w-full">
-                            {prizes[idx + 1].amount > 0 && (
-                              <div className="text-brand font-bold bg-brand/10 px-3 py-1 rounded text-sm flex items-center gap-1">
-                                <IndianRupee className="h-3 w-3" /> {prizes[idx + 1].amount}
-                              </div>
-                            )}
-                            {prizes[idx + 1].free_slot && (
-                              <div className="text-yellow-500 font-bold bg-yellow-500/10 px-3 py-1 rounded text-[10px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1 border border-yellow-500/20 text-center w-full max-w-[180px]">
-                                {idx === 3 ? "+ Free Slot in Upcoming Tournament" : "+ Free Slot"}
-                              </div>
-                            )}
-                          </div>
-                        )}
+
+                        <div className="bg-zinc-950/80 border border-zinc-800 rounded-lg px-6 py-4 flex flex-col justify-center items-center shrink-0 min-w-[150px] shadow-lg">
+                          <span className="text-[10px] font-mono text-zinc-500 font-bold uppercase tracking-widest mb-1.5">Total Kills</span>
+                          <span className="text-4xl font-extrabold text-brand font-orbitron">{overallMvp.total_kills}</span>
+                          <span className="text-[10px] font-sans text-zinc-400 mt-1 uppercase tracking-wider">Eliminations</span>
+                        </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </section>
             )}

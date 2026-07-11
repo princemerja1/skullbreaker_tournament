@@ -1,4 +1,4 @@
-feat: update leaderboard display/sorting, fix proxy redirects, and enhance admin score entry with realtime autosave and player search
+feat: update leaderboard display/sorting, fix proxy redirects, and enhance admin score entry and tournament detail pages
 
 Leaderboard & Overlays:
 - Modified `InGameLeaderboard` to sort teams primarily by `total_kills` (kill points) rather than overall points.
@@ -17,3 +17,8 @@ Admin Match Score Entry:
 - Added a visual match highlight that adds a brand border/glow and underlines matching player names.
 - Implemented debounced real-time autosave (800ms) on score changes (kills & placements) that automatically persists data to Supabase and broadcasts realtime updates to OBS overlays without requiring a manual save click.
 - Integrated a live status indicator showing the autosave state (Autosaving... / All changes autosaved / Autosave failed!).
+
+Tournament Details Page:
+- Implemented an overall MVP showcase on the completed tournament details page (`/tournaments/[slug]`).
+- Calculated the overall MVP based on the player with the highest total kills across all matches in the tournament using parallel Supabase fetching via `Promise.all`.
+- Rendered a premium MVP card featuring the player's name, team logo, and total kills count.
