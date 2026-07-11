@@ -43,8 +43,8 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
 
     return Array.from(teamStats.values())
       .sort((a, b) => {
-        if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-        return b.total_kills - a.total_kills;
+        if (b.total_kills !== a.total_kills) return b.total_kills - a.total_kills;
+        return b.total_points - a.total_points;
       })
       .slice(0, 16); // Standard 16 teams for right-side view
   }, [teams, matches, matchResults, round]);
@@ -69,7 +69,7 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
       const ptsChanged: string[] = [];
       leaderboard.forEach((newTeam) => {
         const oldTeam = renderedLeaderboard.find(t => t.id === newTeam.id);
-        if (oldTeam && oldTeam.total_points !== newTeam.total_points) {
+        if (oldTeam && oldTeam.total_kills !== newTeam.total_kills) {
           ptsChanged.push(newTeam.id);
         }
       });
@@ -239,8 +239,7 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
         <div className="flex backdrop-blur-md text-white h-12 items-center px-2 font-oswald text-base tracking-wider font-bold border-b border-black/50" style={{ backgroundColor: 'var(--theme-ingame-header)' }}>
           <div className="w-14 text-center shrink-0">#</div>
           <div className="flex-1 pl-2">TEAMS</div>
-          <div className="w-12 text-center">FIN</div>
-          <div className="w-16 text-center text-black bg-white/20 h-full flex items-center justify-center border-l border-white/20">PTS</div>
+          <div className="w-20 text-center text-black bg-white/20 h-full flex items-center justify-center border-l border-white/20">KILL PTS</div>
         </div>
 
         {/* Rows */}
@@ -265,7 +264,7 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
                 
                 <div className="flex-1 flex items-center gap-3 pl-2 overflow-hidden border-l border-black/50 h-full">
                   {team.logo_url ? (
-                    <img src={team.logo_url} className="w-8 h-8 object-contain" />
+                    <img src={team.logo_url} className="w-8 h-8 object-cover aspect-square rounded" />
                   ) : (
                     <div className={`w-8 h-8 rounded bg-white/10 flex items-center justify-center font-bold text-xs text-white`}>
                       {team.team_name.substring(0, 2).toUpperCase()}
@@ -296,15 +295,11 @@ export function InGameLeaderboard({ data, round }: { data: any; round: string })
                   </div>
                 </div>
                 
-                <div className="w-12 text-center font-oswald text-2xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md">
-                  {team.total_kills}
-                </div>
-                
                 <div 
                   data-pts-id={team.id}
-                  className={`w-16 text-center font-oswald text-3xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md ${numClass}`}
+                  className={`w-20 text-center font-oswald text-3xl font-bold border-l border-black/50 h-full flex items-center justify-center drop-shadow-md ${numClass}`}
                 >
-                  {team.total_points}
+                  {team.total_kills}
                 </div>
               </div>
             );

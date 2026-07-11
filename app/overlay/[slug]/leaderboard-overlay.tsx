@@ -42,7 +42,7 @@ const TeamRow = ({
       </div>
       <div className="flex-1 flex items-center gap-4 pl-2 overflow-hidden">
         {team.logo_url ? (
-          <img src={team.logo_url} className="w-8 h-8 object-contain" />
+          <img src={team.logo_url} className="w-8 h-8 object-cover aspect-square rounded" />
         ) : (
            <div className={`w-8 h-8 rounded bg-black/20 flex items-center justify-center font-bold text-xs ${isTop2 ? 'text-white' : 'text-zinc-400'}`}>
              {team.team_name.substring(0, 2).toUpperCase()}

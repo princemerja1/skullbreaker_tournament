@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useMemo, useEffect, useTransition } from "react";
+import { useState, useMemo, useEffect, useTransition, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Save, User, Play, CheckCircle } from "lucide-react";
+import { Save, User, Play, CheckCircle, Search, X } from "lucide-react";
 import { bulkSubmitMatchScores, updateMatchStatus } from "@/app/actions/v2-admin";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
@@ -36,6 +36,26 @@ export function ScoreForm({
     pointSystem?.alive_players || {}
   );
   const [isPending, startTransition] = useTransition();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const sortedTeams = useMemo(() => {
+    return [...teams].sort((a, b) => {
+      const slotA = a.room_slot ?? 999;
+      const slotB = b.room_slot ?? 999;
+      if (slotA !== slotB) return slotA - slotB;
+      return a.team_name.localeCompare(b.team_name);
+    });
+  }, [teams]);
+
+  const matchingTeamsCount = useMemo(() => {
+    if (!searchQuery.trim()) return sortedTeams.length;
+    const query = searchQuery.toLowerCase();
+    return sortedTeams.filter(team => {
+      if (team.team_name.toLowerCase().includes(query)) return true;
+      const teamPlayers = players.filter(p => p.tournament_team_id === team.id);
+      return teamPlayers.some(p => p.player_name.toLowerCase().includes(query));
+    }).length;
+  }, [sortedTeams, players, searchQuery]);
 
   useEffect(() => {
     const initialState: Record<string, { placement: number | "", playerKills: Record<string, number> }> = {};
@@ -55,7 +75,69 @@ export function ScoreForm({
     });
 
     setScores(initialState);
+    
+    // Set hasLoadedInitial to true after state has settled
+    const timer = setTimeout(() => {
+      hasLoadedInitial.current = true;
+    }, 200);
+    return () => clearTimeout(timer);
   }, [initialTeamResults, initialPlayerResults]);
+
+  const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const hasLoadedInitial = useRef(false);
+
+  const performAutosave = async () => {
+    setAutosaveStatus("saving");
+    try {
+      const formData = new FormData();
+      formData.append("match_id", matchId);
+      formData.append("team_ids", sortedTeams.map(t => t.id).join(","));
+
+      sortedTeams.forEach(team => {
+        const teamData = scores[team.id];
+        if (teamData) {
+          formData.append(`placement_${team.id}`, (teamData.placement || "").toString());
+          
+          const stats = calculateTeamStats(team.id);
+          formData.append(`kills_${team.id}`, stats.totalKills.toString());
+          formData.append(`points_${team.id}`, stats.points.toString());
+
+          Object.entries(teamData.playerKills || {}).forEach(([pId, kills]) => {
+            formData.append(`player_kill_${team.id}_${pId}`, kills.toString());
+          });
+        }
+      });
+
+      await bulkSubmitMatchScores(formData);
+
+      // Trigger overlay update instantly without waiting for postgres replication
+      if (broadcastChannel) {
+        broadcastChannel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { timestamp: Date.now() }
+        });
+      }
+
+      setAutosaveStatus("saved");
+      setTimeout(() => {
+        setAutosaveStatus(prev => prev === "saved" ? "idle" : prev);
+      }, 2000);
+    } catch (err) {
+      console.error("Autosave failed:", err);
+      setAutosaveStatus("error");
+    }
+  };
+
+  useEffect(() => {
+    if (!hasLoadedInitial.current || Object.keys(scores).length === 0) return;
+
+    const timer = setTimeout(() => {
+      performAutosave();
+    }, 800); // 800ms debounce
+
+    return () => clearTimeout(timer);
+  }, [scores]);
 
   useEffect(() => {
     if (pointSystem?.alive_players) {
@@ -238,25 +320,69 @@ export function ScoreForm({
         </div>
       </div>
 
+      {/* Search Input */}
+      <div className="glass-card p-4 border border-zinc-800 rounded-xl flex items-center gap-3">
+        <div className="flex-1 relative">
+          <Input
+            type="text"
+            placeholder="Search by player name or team..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-zinc-950 border-zinc-700 pl-10 text-white placeholder-zinc-500 focus:border-brand h-10"
+          />
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">
+            <Search className="w-5 h-5" />
+          </div>
+        </div>
+        {searchQuery && (
+          <Button 
+            type="button" 
+            onClick={() => setSearchQuery("")} 
+            className="bg-zinc-850 hover:bg-zinc-800 text-zinc-300 font-bold uppercase tracking-wider text-xs h-10 px-4"
+          >
+            <X className="h-4 w-4 mr-2" /> Clear
+          </Button>
+        )}
+      </div>
+
       <form action={onSubmitAction} className="glass-card p-6 border border-zinc-800 rounded-xl space-y-6">
         <input type="hidden" name="match_id" value={matchId} />
-        <input type="hidden" name="team_ids" value={teams.map(t => t.id).join(",")} />
+        <input type="hidden" name="team_ids" value={sortedTeams.map(t => t.id).join(",")} />
         
         <div className="space-y-6">
           <div className="flex justify-between items-center border-b border-zinc-800 pb-4">
-            <h2 className="text-lg font-bold uppercase tracking-widest text-white">Bulk Score Entry</h2>
+            <div className="flex items-center gap-3.5">
+              <h2 className="text-lg font-bold uppercase tracking-widest text-white">Bulk Score Entry</h2>
+              {autosaveStatus === "saving" && (
+                <span className="text-xs text-yellow-500 font-sans animate-pulse font-bold tracking-wider">Autosaving...</span>
+              )}
+              {autosaveStatus === "saved" && (
+                <span className="text-xs text-green-500 font-sans font-bold tracking-wider">All changes autosaved</span>
+              )}
+              {autosaveStatus === "error" && (
+                <span className="text-xs text-red-500 font-sans font-bold tracking-wider">Autosave failed!</span>
+              )}
+            </div>
             <Button type="submit" disabled={isSaving} className="bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider h-9 disabled:opacity-50">
               <Save className="h-4 w-4 mr-2" /> {isSaving ? "Saving..." : "Save All Scores"}
             </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {teams.map(team => {
+            {sortedTeams.map(team => {
               const teamPlayers = players.filter(p => p.tournament_team_id === team.id);
               const stats = calculateTeamStats(team.id);
+              const matchesSearch = !searchQuery.trim() || 
+                team.team_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                teamPlayers.some(p => p.player_name.toLowerCase().includes(searchQuery.toLowerCase()));
 
               return (
-                <div key={team.id} className="p-5 bg-zinc-900/50 rounded-xl border border-zinc-800 flex flex-col justify-between gap-5">
+                <div 
+                  key={team.id} 
+                  className={`p-5 bg-zinc-900/50 rounded-xl border flex flex-col justify-between gap-5 transition-all ${
+                    matchesSearch ? "border-zinc-800" : "hidden"
+                  }`}
+                >
                   {/* Card Header: Slot, Team Name, Stats summary */}
                   <div className="flex items-center justify-between border-b border-zinc-800 pb-3.5">
                     <div className="flex items-center gap-2 min-w-0">
@@ -330,10 +456,18 @@ export function ScoreForm({
                       <div className="grid grid-cols-2 gap-2.5">
                         {teamPlayers.map(p => {
                           const isAlive = alivePlayers[p.id] !== false;
+                          const isQueryMatched = searchQuery.trim() !== "" && p.player_name.toLowerCase().includes(searchQuery.toLowerCase());
                           return (
-                            <div key={p.id} className="bg-zinc-950 p-3 rounded border border-zinc-900/60 flex flex-col justify-between gap-2.5">
+                            <div 
+                              key={p.id} 
+                              className={`p-3 rounded border flex flex-col justify-between gap-2.5 transition-all ${
+                                isQueryMatched 
+                                  ? "bg-brand/10 border-brand shadow-[0_0_10px_rgba(230,0,40,0.2)]" 
+                                  : "bg-zinc-950 border-zinc-900/60"
+                              }`}
+                            >
                               <div className="flex items-center justify-between gap-1.5 min-w-0">
-                                <span className="text-xs text-zinc-300 font-bold truncate" title={p.player_name}>
+                                <span className={`text-xs font-bold truncate ${isQueryMatched ? 'text-white underline decoration-brand decoration-2' : 'text-zinc-300'}`} title={p.player_name}>
                                   {p.player_name}
                                 </span>
                                 <button
@@ -374,8 +508,14 @@ export function ScoreForm({
               );
             })}
           </div>
+
+          {matchingTeamsCount === 0 && sortedTeams.length > 0 && (
+            <div className="text-center py-12 text-zinc-500 font-sans italic text-base">
+              No matching players or teams found.
+            </div>
+          )}
           
-          {teams.length === 0 && (
+          {sortedTeams.length === 0 && (
             <div className="text-center py-8 text-zinc-500 font-sans italic text-sm">
               No verified teams found for this tournament.
             </div>

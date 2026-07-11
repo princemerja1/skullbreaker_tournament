@@ -1,7 +1,19 @@
-fix: resolve mobile-specific registration bugs, add admin registration override, and improve profile page auth redirection
+feat: update leaderboard display/sorting, fix proxy redirects, and enhance admin score entry with realtime autosave and player search
 
-- WebView Redirection & Guide: Implemented in-app WebView detection in `RegisterWrapper` to automatically redirect Android users to Chrome via the `intent://` scheme and present iOS users with a premium Safari manual-open helper overlay.
-- Form Validation Auto-Scroll: Added `onValidationError` to automatically scroll the mobile screen to the first invalid field upon clicking submission.
-- File Upload & Image Conversion: Replaced hidden file input Tailwind classes with `sr-only` to ensure mobile Safari registers touch propagation; swapped `createImageBitmap` for highly compatible client-side `FileReader` + HTML `Image` decoding.
-- Admin Registration Override: Integrated query checks to identify user admin status in `TournamentRegistrationPage`, passing the role status down to `RegistrationForm`. Conditionally render a target `user_id` input card that allows admins to register on behalf of other players using their UUIDs with built-in client-side UUID validation.
-- Profile Page Redirection & Login: Replaced automatic redirection on `ProfilePage` to `/tournaments` for non-logged-in users with a dedicated premium Google Login check and prompt. Updated `GoogleLogin` component to pass the current pathname dynamically as a `next` redirect query parameter so users are returned directly to the profile page upon successful sign-in.
+Leaderboard & Overlays:
+- Modified `InGameLeaderboard` to sort teams primarily by `total_kills` (kill points) rather than overall points.
+- Consolidated columns by removing the separate 'FIN' (kills) and 'PTS' (overall points) columns.
+- Replaced them with a single 'KILL PTS' column displaying `total_kills` in both header and rows.
+- Updated rank transition comparison logic to track changes in `total_kills` so GSAP animations trigger correctly when kill points update.
+- Cropped team logos to 1:1 using `object-cover`, `aspect-square`, and `rounded` classes in both the in-game (sidebar) and main leaderboard overlays to prevent distortion.
+
+Proxy & Routing:
+- Fixed an infinite redirect loop on the `admin` subdomain by introducing an `x-internal-rewrite` request header during rewrite matching. This prevents rewritten `/admin/*` requests from triggering clean URL redirects back to `/`.
+
+Admin Match Score Entry:
+- Sorted teams by `room_slot` ascending in the Supabase query of `MatchScorePage` and sorted them as a fallback alphabetically on the frontend.
+- Added a player/team search bar to `ScoreForm` allowing administrators to quickly find specific players or teams.
+- Filtered teams visually using CSS `hidden` to avoid losing form data on submit.
+- Added a visual match highlight that adds a brand border/glow and underlines matching player names.
+- Implemented debounced real-time autosave (800ms) on score changes (kills & placements) that automatically persists data to Supabase and broadcasts realtime updates to OBS overlays without requiring a manual save click.
+- Integrated a live status indicator showing the autosave state (Autosaving... / All changes autosaved / Autosave failed!).

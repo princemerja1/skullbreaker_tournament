@@ -105,10 +105,13 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
+  // Check if it is an internal rewrite to avoid infinite redirect loops
+  const isInternalRewrite = request.headers.get('x-internal-rewrite') === 'true'
+
   // Handle subdomain rewrites/redirects for admin domain
   if (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute) {
     // 1. If path is "/admin" or starts with "/admin/", redirect to remove the prefix (clean URL)
-    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    if (!isInternalRewrite && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
       const cleanPath = pathname === '/admin' ? '/' : pathname.slice(6) // Remove '/admin' prefix
       const redirectUrl = new URL(cleanPath, request.url)
       const response = NextResponse.redirect(redirectUrl)
@@ -132,7 +135,15 @@ export async function proxy(request: NextRequest) {
     // 2. Otherwise, rewrite the URL internally to prepend /admin
     const targetPath = pathname === '/' ? '/admin' : `/admin${pathname}`
     url.pathname = targetPath
-    const response = NextResponse.rewrite(url)
+    
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-internal-rewrite', 'true')
+    
+    const response = NextResponse.rewrite(url, {
+      request: {
+        headers: requestHeaders,
+      }
+    })
     
     // Copy headers and cookies from supabaseResponse so that cookies (like auth tokens) persist
     supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
