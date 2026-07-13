@@ -15,9 +15,9 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent" }
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Find the next pending match based on the selected round
+    // Find the next pending or active match based on the selected round
     const upcomingMatch = matches
-      .filter((m: any) => m.status === 'pending' && m.scheduled_time && (
+      .filter((m: any) => (m.status === 'pending' || m.status === 'active') && m.scheduled_time && (
         round === 'Overall' || 
         (round.startsWith("Overall - Day ") && (m.match_day || 1) === parseInt(round.replace("Overall - Day ", ""))) || 
         m.round_name === round

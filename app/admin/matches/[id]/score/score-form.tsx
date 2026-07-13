@@ -58,6 +58,8 @@ export function ScoreForm({
   }, [sortedTeams, players, searchQuery]);
 
   useEffect(() => {
+    if (hasLoadedInitial.current) return;
+
     const initialState: Record<string, { placement: number | "", playerKills: Record<string, number> }> = {};
     
     initialTeamResults.forEach(tr => {

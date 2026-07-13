@@ -1,24 +1,5 @@
-feat: update leaderboard display/sorting, fix proxy redirects, and enhance admin score entry and tournament detail pages
+fix(admin-scores): prevent score input state from resetting during autosave and revalidation
 
-Leaderboard & Overlays:
-- Modified `InGameLeaderboard` to sort teams primarily by `total_kills` (kill points) rather than overall points.
-- Consolidated columns by removing the separate 'FIN' (kills) and 'PTS' (overall points) columns.
-- Replaced them with a single 'KILL PTS' column displaying `total_kills` in both header and rows.
-- Updated rank transition comparison logic to track changes in `total_kills` so GSAP animations trigger correctly when kill points update.
-- Cropped team logos to 1:1 using `object-cover`, `aspect-square`, and `rounded` classes in both the in-game (sidebar) and main leaderboard overlays to prevent distortion.
+When entering scores, the autosave triggers a server revalidation of the score page path. This revalidation updates the server component's props (initialTeamResults and initialPlayerResults). Previously, this would trigger the client-side initialization useEffect and overwrite the local scores state, causing active user inputs to get reset/wiped out.
 
-Proxy & Routing:
-- Fixed an infinite redirect loop on the `admin` subdomain by introducing an `x-internal-rewrite` request header during rewrite matching. This prevents rewritten `/admin/*` requests from triggering clean URL redirects back to `/`.
-
-Admin Match Score Entry:
-- Sorted teams by `room_slot` ascending in the Supabase query of `MatchScorePage` and sorted them as a fallback alphabetically on the frontend.
-- Added a player/team search bar to `ScoreForm` allowing administrators to quickly find specific players or teams.
-- Filtered teams visually using CSS `hidden` to avoid losing form data on submit.
-- Added a visual match highlight that adds a brand border/glow and underlines matching player names.
-- Implemented debounced real-time autosave (800ms) on score changes (kills & placements) that automatically persists data to Supabase and broadcasts realtime updates to OBS overlays without requiring a manual save click.
-- Integrated a live status indicator showing the autosave state (Autosaving... / All changes autosaved / Autosave failed!).
-
-Tournament Details Page:
-- Implemented an overall MVP showcase on the completed tournament details page (`/tournaments/[slug]`).
-- Calculated the overall MVP based on the player with the highest total kills across all matches in the tournament using parallel Supabase fetching via `Promise.all`.
-- Rendered a premium MVP card featuring the player's name, team logo, and total kills count.
+By checking hasLoadedInitial.current in the initialization useEffect, we ensure that the state is only loaded once on component mount, preventing any subsequent prop updates from resetting the client's current score entries.
