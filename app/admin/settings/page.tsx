@@ -8,23 +8,31 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const supabase = await createClient();
 
-  const { data: liveStreamContent } = await supabase
-    .from("content")
-    .select("content")
-    .eq("slug", "home-live-stream")
-    .single();
+  const [
+    liveStreamContentRes,
+    liveStreamActiveRes,
+    heroVideoContentRes
+  ] = await Promise.all([
+    supabase
+      .from("content")
+      .select("content")
+      .eq("slug", "home-live-stream")
+      .single(),
+    supabase
+      .from("content")
+      .select("content")
+      .eq("slug", "home-live-stream-active")
+      .single(),
+    supabase
+      .from("content")
+      .select("content")
+      .eq("slug", "home-hero-video")
+      .single()
+  ]);
 
-  const { data: liveStreamActive } = await supabase
-    .from("content")
-    .select("content")
-    .eq("slug", "home-live-stream-active")
-    .single();
-
-  const { data: heroVideoContent } = await supabase
-    .from("content")
-    .select("content")
-    .eq("slug", "home-hero-video")
-    .single();
+  const liveStreamContent = liveStreamContentRes.data;
+  const liveStreamActive = liveStreamActiveRes.data;
+  const heroVideoContent = heroVideoContentRes.data;
 
   const currentLiveLink = liveStreamContent?.content || "";
   const isLiveActive = liveStreamActive?.content === "true";

@@ -1,5 +1,4 @@
-fix(admin-scores): prevent score input state from resetting during autosave and revalidation
+perf: optimize admin portal queries and fix override registration profile visibility
 
-When entering scores, the autosave triggers a server revalidation of the score page path. This revalidation updates the server component's props (initialTeamResults and initialPlayerResults). Previously, this would trigger the client-side initialization useEffect and overwrite the local scores state, causing active user inputs to get reset/wiped out.
-
-By checking hasLoadedInitial.current in the initialization useEffect, we ensure that the state is only loaded once on component mount, preventing any subsequent prop updates from resetting the client's current score entries.
+- Admin Query Parallelization: Parallelized sequential database query waterfalls on Overview, CMS, Settings, and Tournament detail pages, significantly reducing admin operations center load times.
+- Admin Override Email Resolver: Enhanced the Admin Override Mode to accept either a Supabase UUID or a user's registered email. When an email is supplied, the API resolves it to the correct user ID from the `auth.users` table. This ensures overridden registrations always map perfectly to the target user's career stats and profile dashboard.

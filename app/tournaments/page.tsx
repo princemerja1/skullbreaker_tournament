@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Calendar, Users, Trophy, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getCachedTournaments } from "@/lib/cached-queries";
 
 export const metadata: Metadata = {
   title: "Esports Tournaments & Registrations | SkullBreaker Esports",
@@ -18,13 +18,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function TournamentsPage() {
-  const supabase = await createClient();
-  
-  // Fetch tournaments
-  const { data: tournaments, error } = await supabase
-    .from("tournaments")
-    .select("id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format")
-    .order("created_at", { ascending: false });
+  const tournaments = await getCachedTournaments();
 
   return (
     <div className="min-h-screen pt-24 pb-24 px-4">
@@ -38,7 +32,7 @@ export default async function TournamentsPage() {
           </p>
         </div>
 
-        {error || !tournaments || tournaments.length === 0 ? (
+        {!tournaments || tournaments.length === 0 ? (
           <div className="text-center py-24 bg-zinc-900/50 border border-zinc-800 rounded-2xl animate-fade-in-up">
             <Trophy className="h-16 w-16 text-zinc-600 mx-auto mb-4" />
             <h2 className="text-2xl font-bold uppercase text-white mb-2">No Active Tournaments</h2>

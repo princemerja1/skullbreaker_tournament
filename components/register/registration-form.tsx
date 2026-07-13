@@ -258,12 +258,14 @@ export function RegistrationForm({
     let submissionUserId = userId;
     if (isAdmin && targetUserId.trim()) {
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!uuidRegex.test(targetUserId.trim())) {
-        setSubmitError("Target User ID must be a valid UUID.");
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const target = targetUserId.trim();
+      if (!uuidRegex.test(target) && !emailRegex.test(target)) {
+        setSubmitError("Target must be a valid UUID or Email address.");
         setIsSubmitting(false);
         return;
       }
-      submissionUserId = targetUserId.trim();
+      submissionUserId = target;
     }
 
     // Request notification permission if not yet decided
@@ -349,10 +351,10 @@ export function RegistrationForm({
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="custom_user_id">Target User ID (UUID)</Label>
+                <Label htmlFor="custom_user_id">Target User ID (UUID) or Email</Label>
                 <Input
                   id="custom_user_id"
-                  placeholder="e.g. d3b07384-d113-4956-a5d6-ecf1d6305a6f"
+                  placeholder="e.g. user@example.com or Supabase UUID"
                   value={targetUserId}
                   onChange={(e) => setTargetUserId(e.target.value)}
                   className="font-mono bg-zinc-950 border-zinc-800 text-white placeholder-zinc-700 focus:border-brand/50"

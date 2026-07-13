@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { uploadTeamLogo } from "@/lib/registration";
 import { notifyGoogleIndexing, notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
+import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 
 // 1. Verifications
 export async function verifyPayment(formData: FormData) {
@@ -110,6 +111,11 @@ export async function verifyPayment(formData: FormData) {
     }
   } catch (notifErr) {
     console.error("Failed to broadcast manual verification notifications:", notifErr);
+  }
+
+  if (teamData?.tournament_id) {
+    revalidateTag(`tournament_teams_${teamData.tournament_id}`);
+    revalidateTag(`tournament_players_${teamData.tournament_id}`);
   }
 
   revalidatePath("/admin", "layout");
@@ -251,6 +257,9 @@ export async function createTournament(formData: FormData) {
     }
   }
 
+  revalidateTag("tournaments");
+  revalidateTag("news");
+
   revalidatePath("/admin/tournaments");
   redirect("/admin/tournaments");
 }
@@ -341,6 +350,11 @@ export async function updateTournament(formData: FormData) {
       content: isLiveStreamActive ? 'true' : 'false'
     }
   ], { onConflict: 'slug' });
+
+  revalidateTag("tournaments");
+  revalidateTag(`tournament_${slug}`);
+  revalidateTag(`content_tournament-${id}-live-stream`);
+  revalidateTag(`content_tournament-${id}-live-stream-active`);
 
   revalidatePath("/admin", "layout");
   redirect(`/admin/tournaments/${id}`);
@@ -472,6 +486,13 @@ export async function updateTournamentStatus(formData: FormData) {
     }
   }
 
+  if (updatedData?.slug) {
+    revalidateTag(`tournament_${updatedData.slug}`);
+  }
+  revalidateTag("tournaments");
+  revalidateTag("news");
+  revalidateTag(`content_tournament-${id}-live-stream-active`);
+
   revalidatePath("/admin", "layout");
 }
 
@@ -507,6 +528,8 @@ export async function generateTournamentMatch(formData: FormData) {
     .eq("id", tournamentId)
     .single();
 
+  revalidateTag(`tournament_matches_${tournamentId}`);
+
   revalidatePath(`/admin/tournaments/${tournamentId}`);
   if (tournament) {
     revalidatePath(`/tournaments/${tournament.slug}/matches`);
@@ -529,6 +552,7 @@ export async function deleteMatch(formData: FormData) {
     throw new Error("Failed to delete match");
   }
 
+  revalidateTag(`tournament_matches_${tournamentId}`);
   revalidatePath(`/admin/tournaments/${tournamentId}`);
 }
 
@@ -560,6 +584,8 @@ export async function updateMatchTime(formData: FormData) {
     .select("slug")
     .eq("id", tournamentId)
     .single();
+
+  revalidateTag(`tournament_matches_${tournamentId}`);
 
   revalidatePath(`/admin/tournaments/${tournamentId}`);
   if (tournament) {
@@ -596,6 +622,7 @@ export async function updateMatchRoom(formData: FormData) {
     .single();
 
   if (match) {
+    revalidateTag(`tournament_matches_${match.tournament_id}`);
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
     redirect(`/admin/tournaments/${match.tournament_id}?tab=matches`);
   }
@@ -659,6 +686,8 @@ export async function submitMatchScore(formData: FormData) {
     .single();
 
   if (match) {
+    revalidateTag(`tournament_matches_${match.tournament_id}`);
+    revalidateTag(`tournament_results_${match.tournament_id}`);
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
     redirect(`/admin/tournaments/${match.tournament_id}?tab=matches`);
   }
@@ -706,6 +735,13 @@ export async function createContent(formData: FormData) {
     ]).catch(err => {
       console.error("[Google Indexing] Failed to submit news URL in createContent:", err);
     });
+  }
+
+  if (type === 'news') {
+    revalidateTag("news");
+  }
+  if (slug) {
+    revalidateTag(`content_${slug}`);
   }
 
   revalidatePath("/admin/cms");
@@ -756,6 +792,13 @@ export async function updateContent(formData: FormData) {
     });
   }
 
+  if (type === 'news') {
+    revalidateTag("news");
+  }
+  if (slug) {
+    revalidateTag(`content_${slug}`);
+  }
+
   revalidatePath("/admin/cms", "layout");
   redirect("/admin/cms");
 }
@@ -789,6 +832,11 @@ export async function deleteContent(formData: FormData) {
     ]).catch(err => {
       console.error("[Google Indexing] Failed to submit deleted news URL in deleteContent:", err);
     });
+  }
+
+  revalidateTag("news");
+  if (contentData?.slug) {
+    revalidateTag(`content_${contentData.slug}`);
   }
 
   revalidatePath("/admin/cms", "layout");
@@ -1021,6 +1069,8 @@ export async function updateMatchStatus(formData: FormData) {
     .single();
 
   if (match) {
+    revalidateTag(`tournament_matches_${match.tournament_id}`);
+    revalidateTag(`tournament_results_${match.tournament_id}`);
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
     revalidatePath(`/tournaments/${match.tournament_id}/matches`);
     revalidatePath(`/tournaments/${match.tournament_id}/leaderboard`);
@@ -1097,6 +1147,8 @@ export async function bulkSubmitMatchScores(formData: FormData) {
     .single();
 
   if (match) {
+    revalidateTag(`tournament_matches_${match.tournament_id}`);
+    revalidateTag(`tournament_results_${match.tournament_id}`);
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
     revalidatePath(`/tournaments/${match.tournament_id}/leaderboard`);
     revalidatePath(`/admin/matches/${matchId}/score`);
@@ -1378,6 +1430,13 @@ export async function completeTournamentWithNews(formData: FormData) {
     }
   }
 
+  if (updatedData?.slug) {
+    revalidateTag(`tournament_${updatedData.slug}`);
+  }
+  revalidateTag("tournaments");
+  revalidateTag("news");
+  revalidateTag(`content_tournament-${id}-live-stream-active`);
+
   revalidatePath("/admin", "layout");
   revalidatePath(`/admin/tournaments/${id}`);
   revalidatePath(`/tournaments/${id}`);
@@ -1428,6 +1487,8 @@ export async function realignTournamentSlots(formData: FormData) {
         .eq("id", verifiedTeams[i].id);
     }
   }
+
+  revalidateTag(`tournament_teams_${tournamentId}`);
 
   revalidatePath("/admin", "layout");
   revalidatePath(`/admin/tournaments/${tournamentId}`);

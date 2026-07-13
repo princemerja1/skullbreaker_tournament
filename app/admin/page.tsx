@@ -6,34 +6,42 @@ export const dynamic = "force-dynamic";
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
 
-  // Basic stats fetching
-  const { count: pendingCount } = await supabase
-    .from("tournament_teams")
-    .select("*", { count: "exact", head: true })
-    .eq("payment_status", "pending");
+  // Basic stats and recent items fetching in parallel
+  const [
+    pendingCountRes,
+    tournamentCountRes,
+    matchCountRes,
+    recentRegistrationsRes,
+    recentMatchesRes
+  ] = await Promise.all([
+    supabase
+      .from("tournament_teams")
+      .select("*", { count: "exact", head: true })
+      .eq("payment_status", "pending"),
+    supabase
+      .from("tournaments")
+      .select("*", { count: "exact", head: true }),
+    supabase
+      .from("tournament_matches")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending"),
+    supabase
+      .from("tournament_teams")
+      .select("id, team_name, payment_status, created_at, tournaments(name)")
+      .order("created_at", { ascending: false })
+      .limit(5),
+    supabase
+      .from("tournament_matches")
+      .select("id, match_time, group_name, status, tournaments(name)")
+      .order("match_time", { ascending: true })
+      .limit(5)
+  ]);
 
-  const { count: tournamentCount } = await supabase
-    .from("tournaments")
-    .select("*", { count: "exact", head: true });
-
-  const { count: matchCount } = await supabase
-    .from("tournament_matches")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "pending");
-
-  // Recent Registrations
-  const { data: recentRegistrations } = await supabase
-    .from("tournament_teams")
-    .select("id, team_name, payment_status, created_at, tournaments(name)")
-    .order("created_at", { ascending: false })
-    .limit(5);
-
-  // Recent Matches
-  const { data: recentMatches } = await supabase
-    .from("tournament_matches")
-    .select("id, match_time, group_name, status, tournaments(name)")
-    .order("match_time", { ascending: true })
-    .limit(5);  return (
+  const pendingCount = pendingCountRes.count;
+  const tournamentCount = tournamentCountRes.count;
+  const matchCount = matchCountRes.count;
+  const recentRegistrations = recentRegistrationsRes.data;
+  const recentMatches = recentMatchesRes.data;  return (
     <div className="p-6 md:p-10">
       <div className="mb-10">
         <h1 className="text-3xl font-bold uppercase text-white tracking-widest">Dashboard Overview</h1>

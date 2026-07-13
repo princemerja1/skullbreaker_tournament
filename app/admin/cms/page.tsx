@@ -10,9 +10,20 @@ export const dynamic = "force-dynamic";
 export default async function AdminCMSPage() {
   const supabase = await createClient();
 
-  // Fetch data for all CMS tabs
-  const { data: news } = await supabase.from("content").select("*").order("created_at", { ascending: false });
-  const { data: players } = await supabase.from("org_players").select("*, org_teams(name, game)").order("created_at", { ascending: false });
+  // Fetch data for all CMS tabs in parallel
+  const [
+    newsRes,
+    playersRes,
+    sponsorsRes
+  ] = await Promise.all([
+    supabase.from("content").select("*").order("created_at", { ascending: false }),
+    supabase.from("org_players").select("*, org_teams(name, game)").order("created_at", { ascending: false }),
+    supabase.from("sponsors").select("*").order("created_at", { ascending: false })
+  ]);
+
+  const news = newsRes.data;
+  const players = playersRes.data;
+  const sponsors = sponsorsRes.data;
 
   const creators = players?.filter(p => !p.team_id || p.role?.toLowerCase().includes('creator') || p.role?.toLowerCase().includes('streamer') || p.role?.toLowerCase().includes('influencer')) || [];
   const rosterPlayers = players?.filter(p => !creators.includes(p)) || [];
@@ -23,7 +34,6 @@ export default async function AdminCMSPage() {
     acc[game].push(player);
     return acc;
   }, {} as Record<string, typeof rosterPlayers>);
-  const { data: sponsors } = await supabase.from("sponsors").select("*").order("created_at", { ascending: false });
 
   return (
     <div className="p-6 md:p-10">

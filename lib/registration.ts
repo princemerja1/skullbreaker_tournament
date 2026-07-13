@@ -1,5 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import type { RegistrationPayload } from "@/types";
+import sharp from "sharp";
 
 export async function generateRegistrationId(): Promise<string> {
   const supabase = createServiceClient();
@@ -114,24 +115,56 @@ export async function uploadTeamLogo(
     return { error: "Logo must be under 5 MB" };
   }
 
-  let ext = "png";
-  if (file.type === "image/jpeg") ext = "jpg";
-  if (file.type === "image/webp") ext = "webp";
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const inputBuffer = Buffer.from(arrayBuffer);
 
-  const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
+    let sharpInstance = sharp(inputBuffer);
 
-  const { error } = await supabase.storage
-    .from("team-logos")
-    .upload(path, buffer, {
-      contentType: file.type,
-      upsert: false,
-    });
+    if (prefix === "content") {
+      // Banners: resize to max width 1280, height 720 (fit inside, no upscale)
+      sharpInstance = sharpInstance.resize(1280, 720, { fit: "inside", withoutEnlargement: true });
+    } else {
+      // Logos/Photos: resize to max 512x512
+      sharpInstance = sharpInstance.resize(512, 512, { fit: "inside", withoutEnlargement: true });
+    }
 
-  if (error) return { error: error.message };
+    const optimizedBuffer = await sharpInstance
+      .webp({ quality: 80 })
+      .toBuffer();
 
-  const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
-  return { url: data.publicUrl };
+    const path = `${prefix}/${crypto.randomUUID()}.webp`;
+
+    const { error } = await supabase.storage
+      .from("team-logos")
+      .upload(path, optimizedBuffer, {
+        contentType: "image/webp",
+        upsert: false,
+      });
+
+    if (error) return { error: error.message };
+
+    const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
+    return { url: data.publicUrl };
+  } catch (err: any) {
+    console.error("Image optimization failed, falling back to original file upload", err);
+    // Fallback to original file upload if sharp fails
+    const ext = file.type === "image/jpeg" ? "jpg" : file.type === "image/webp" ? "webp" : "png";
+    const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
+
+    const { error } = await supabase.storage
+      .from("team-logos")
+      .upload(path, buffer, {
+        contentType: file.type,
+        upsert: false,
+      });
+
+    if (error) return { error: error.message };
+
+    const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
+    return { url: data.publicUrl };
+  }
 }
 
 export async function createInitialsLogoAndUpload(
@@ -186,23 +219,46 @@ export async function uploadPaymentScreenshot(
     return { error: "Screenshot must be under 5 MB" };
   }
 
-  let ext = "png";
-  if (file.type === "image/jpeg") ext = "jpg";
-  if (file.type === "image/webp") ext = "webp";
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const inputBuffer = Buffer.from(arrayBuffer);
 
-  const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
+    // Optimize screenshot: resize to max 1024 width/height to keep legible, convert to webp
+    const optimizedBuffer = await sharp(inputBuffer)
+      .resize(1024, 1024, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer();
 
-  const { error } = await supabase.storage
-    .from("team-logos")
-    .upload(path, buffer, {
-      contentType: file.type,
-      upsert: false,
-    });
+    const path = `${prefix}/${crypto.randomUUID()}.webp`;
 
-  if (error) return { error: error.message };
+    const { error } = await supabase.storage
+      .from("team-logos")
+      .upload(path, optimizedBuffer, {
+        contentType: "image/webp",
+        upsert: false,
+      });
 
-  const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
-  return { url: data.publicUrl };
+    if (error) return { error: error.message };
+
+    const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
+    return { url: data.publicUrl };
+  } catch (err: any) {
+    console.error("Screenshot optimization failed, falling back to original file upload", err);
+    const ext = file.type === "image/jpeg" ? "jpg" : file.type === "image/webp" ? "webp" : "png";
+    const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
+
+    const { error } = await supabase.storage
+      .from("team-logos")
+      .upload(path, buffer, {
+        contentType: file.type,
+        upsert: false,
+      });
+
+    if (error) return { error: error.message };
+
+    const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
+    return { url: data.publicUrl };
+  }
 }
 

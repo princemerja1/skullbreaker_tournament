@@ -29,7 +29,8 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
 
   const [
     { data: teams },
-    { data: matches }
+    { data: matches },
+    { data: players }
   ] = await Promise.all([
     supabase
       .from("tournament_teams")
@@ -41,7 +42,11 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
       .select("id, round_name, map_name, status, scheduled_time, room_id, room_pass, match_day")
       .eq("tournament_id", id)
       .order("match_day", { ascending: true })
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("tournament_players")
+      .select("id, tournament_team_id, player_name, is_substitute, tournament_teams!inner(tournament_id)")
+      .eq("tournament_teams.tournament_id", id)
   ]);
 
   // Sort matches by day and then by scheduled_time (nulls last)
@@ -58,12 +63,6 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
     if (!b.scheduled_time) return -1;
     return new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime();
   }) : [];
-
-  // Fetch Players for these teams
-  const { data: players } = await supabase
-    .from("tournament_players")
-    .select("id, tournament_team_id, player_name, is_substitute")
-    .in("tournament_team_id", teams?.map((t) => t.id) || []);
 
   const pendingTeams = teams?.filter(t => t.payment_status === 'pending') || [];
   const verifiedTeams = teams?.filter(t => t.payment_status === 'verified') || [];
