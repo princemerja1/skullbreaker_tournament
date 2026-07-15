@@ -163,8 +163,8 @@ export async function POST(request: NextRequest) {
       for (const p of playerKillsToInsert) {
         const existing = existingPlayerMap.get(p.player_id);
         if (existing) {
-          // Only update if the new kills value is higher than what is already stored
-          if (p.kills > existing.kills) {
+          // Update the database value with the incoming OCR value
+          if (p.kills !== existing.kills) {
             playerUpdates.push({
               id: existing.id,
               match_id: matchId,

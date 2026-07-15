@@ -269,8 +269,7 @@ export function ScoreForm({
           };
         }
         Object.entries(playerKills).forEach(([playerId, kills]) => {
-          const currentKills = next[teamId].playerKills[playerId] || 0;
-          next[teamId].playerKills[playerId] = Math.max(currentKills, kills);
+          next[teamId].playerKills[playerId] = kills;
         });
       });
       return next;
@@ -599,8 +598,7 @@ export function ScoreForm({
           };
         }
         Object.entries(playerKills).forEach(([playerId, kills]) => {
-          const currentKills = next[teamId].playerKills[playerId] || 0;
-          next[teamId].playerKills[playerId] = Math.max(currentKills, kills);
+          next[teamId].playerKills[playerId] = kills;
         });
       });
       return next;
