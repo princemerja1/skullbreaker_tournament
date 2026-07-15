@@ -1,0 +1,605 @@
+import re
+import os
+import asyncio
+import winocr
+from PIL import Image, ImageDraw, ImageFont
+
+# Global configuration constants for standard 2772x1240 resolution
+STD_WIDTH = 2772
+STD_HEIGHT = 1240
+
+# Grid coordinates of cards on standard screen
+CARD_X_START = 352
+CARD_Y_START = 174
+COL_WIDTH = 672
+ROW_HEIGHT = 354
+
+# Player name offsets relative to card top-left
+PLAYER_Y_OFFSETS = [13, 87, 159, 234]
+PLAYER_HEIGHT = 30
+
+def map_to_standard_coords(x, y, w, h, screen_width, screen_height):
+    """
+    Maps screen coordinates (x, y) from an arbitrary screen resolution/aspect ratio
+    back to the standard 2772x1240 coordinate system using 16:9 aspect ratio fitting rules.
+    """
+    # 16:9 canvas dimensions in standard space
+    STD_16_9_W = 1240 * (16 / 9) # 2204.44
+    STD_PAD_X = (2772 - STD_16_9_W) / 2 # 283.78
+    
+    # Check aspect ratio of target screen
+    target_aspect = screen_width / screen_height
+    std_aspect = 16 / 9
+    
+    if target_aspect > std_aspect:
+        # Wider screen (e.g. 20:9) - padded horizontally
+        active_w = screen_height * std_aspect
+        pad_x = (screen_width - active_w) / 2
+        
+        # Map x back
+        x_rel = (x - pad_x) / active_w
+        x_std = STD_PAD_X + x_rel * STD_16_9_W
+        
+        # Map y back (full height)
+        y_std = (y / screen_height) * 1240
+        
+        w_std = (w / active_w) * STD_16_9_W
+        h_std = (h / screen_height) * 1240
+    elif target_aspect < std_aspect:
+        # Narrower screen (padded vertically)
+        active_h = screen_width / std_aspect
+        pad_y = (screen_height - active_h) / 2
+        
+        # Map x back (full width)
+        x_rel = x / screen_width
+        x_std = STD_PAD_X + x_rel * STD_16_9_W
+        
+        # Map y back
+        y_rel = (y - pad_y) / active_h
+        y_std = y_rel * 1240
+        
+        w_std = (w / screen_width) * STD_16_9_W
+        h_std = (h / active_h) * 1240
+    else:
+        # Exact 16:9 screen
+        x_rel = x / screen_width
+        x_std = STD_PAD_X + x_rel * STD_16_9_W
+        y_std = (y / screen_height) * 1240
+        
+        w_std = (w / screen_width) * STD_16_9_W
+        h_std = (h / screen_height) * 1240
+        
+    return x_std, y_std, w_std, h_std
+
+def map_from_standard_coords(std_x, std_y, std_w, std_h, screen_width, screen_height):
+    """
+    Maps standard 2772x1240 coordinates back to the screen space coordinates.
+    """
+    STD_16_9_W = 1240 * (16 / 9) # 2204.44
+    STD_PAD_X = (2772 - STD_16_9_W) / 2 # 283.78
+    
+    target_aspect = screen_width / screen_height
+    std_aspect = 16 / 9
+    
+    if target_aspect > std_aspect:
+        active_w = screen_height * std_aspect
+        pad_x = (screen_width - active_w) / 2
+        
+        x_rel = (std_x - STD_PAD_X) / STD_16_9_W
+        x = pad_x + x_rel * active_w
+        y = (std_y / 1240) * screen_height
+        
+        w = (std_w / STD_16_9_W) * active_w
+        h = (std_h / 1240) * screen_height
+    elif target_aspect < std_aspect:
+        active_h = screen_width / std_aspect
+        pad_y = (screen_height - active_h) / 2
+        
+        x_rel = (std_x - STD_PAD_X) / STD_16_9_W
+        x = x_rel * screen_width
+        
+        y_rel = std_y / 1240
+        y = pad_y + y_rel * active_h
+        
+        w = (std_w / STD_16_9_W) * screen_width
+        h = (std_h / 1240) * active_h
+    else:
+        x_rel = (std_x - STD_PAD_X) / STD_16_9_W
+        x = x_rel * screen_width
+        y = (std_y / 1240) * screen_height
+        w = (std_w / STD_16_9_W) * screen_width
+        h = (std_h / 1240) * screen_height
+        
+    return x, y, w, h
+
+def parse_kills(text):
+    """
+    Cleans up common OCR misreadings of numbers in the elimination text.
+    For example: '/O Eliminations' -> 0, '/l Eliminations' -> 1, '/2' -> 2
+    """
+    text = text.strip()
+    match = re.search(r'/([^ ]+)', text)
+    if not match:
+        match = re.search(r'([^\s]+)\s*(?:Elimin|finish|fin)', text, re.IGNORECASE)
+        
+    val = match.group(1) if match else text
+    val = val.lower().replace(" ", "")
+    
+    number_map = {
+        '0': 0, 'o': 0, 'q': 0, 'd': 0,
+        '1': 1, 'l': 1, 'i': 1, 't': 1, 'j': 1, 'f': 1, '|': 1,
+        '2': 2, 'z': 2, 's': 2,
+        '3': 3, 'b': 3,
+        '4': 4, 'a': 4,
+        '5': 5, 's': 5,
+        '6': 6, 'g': 6, 'b': 6,
+        '7': 7, 'y': 7, 't': 7,
+        '8': 8, 'b': 8,
+        '9': 9, 'g': 9, 'q': 9
+    }
+    
+    clean_val = re.sub(r'[^a-z0-9]', '', val)
+    if not clean_val:
+        return 0
+        
+    first_char = clean_val[0]
+    if first_char in number_map:
+        return number_map[first_char]
+        
+    digits = re.findall(r'\d+', val)
+    if digits:
+        return int(digits[0])
+        
+    return 0
+
+def check_player_alive(img, card_x, card_y, player_idx):
+    """
+    Crops the player's name region and checks if the text is white (Alive) or greyed out (Dead).
+    """
+    width, height = img.size
+    
+    # Calculate standard coordinates
+    std_y_start = card_y + PLAYER_Y_OFFSETS[player_idx]
+    std_y_end = std_y_start + PLAYER_HEIGHT
+    std_x_start = card_x + 60
+    std_x_end = card_x + 350
+    
+    # Map to actual screen coordinates
+    x_start, y_start, w, h = map_from_standard_coords(std_x_start, std_y_start, std_x_end - std_x_start, std_y_end - std_y_start, width, height)
+    x_end = int(x_start + w)
+    y_end = int(y_start + h)
+    x_start = int(x_start)
+    y_start = int(y_start)
+    
+    if x_end <= x_start or y_end <= y_start:
+        return True
+        
+    try:
+        crop_img = img.crop((x_start, y_start, x_end, y_end))
+        gray_crop = crop_img.convert('L')
+        pixels = list(gray_crop.getdata())
+        if not pixels:
+            return True
+            
+        max_brightness = max(pixels)
+        return max_brightness >= 120
+    except Exception as e:
+        print(f"Error checking alive status for player {player_idx}: {e}")
+        return True
+
+async def process_match_screenshot(img_path):
+    """
+    Parses an active game overlay screenshot.
+    """
+    if not os.path.exists(img_path):
+        return {"error": f"File not found: {img_path}"}
+        
+    img = Image.open(img_path)
+    width, height = img.size
+    
+    # Create debug image copy for drawing rectangles
+    debug_img = img.copy()
+    debug_draw = ImageDraw.Draw(debug_img)
+    
+    ocr_result = await winocr.recognize_pil(img, lang="en")
+    
+    # Collect all words and normalize coordinates back to standard 2772x1240
+    words = []
+    for line in ocr_result.lines:
+        for word in line.words:
+            rect = word.bounding_rect
+            # Map coordinate using aspect-ratio awareness
+            x_std, y_std, w_std, h_std = map_to_standard_coords(rect.x, rect.y, rect.width, rect.height, width, height)
+            words.append({
+                "text": word.text,
+                "x": x_std,
+                "y": y_std,
+                "w": w_std,
+                "h": h_std,
+                "raw_x": rect.x,
+                "raw_y": rect.y,
+                "raw_w": rect.width,
+                "raw_h": rect.height
+            })
+    
+    # Draw all detected OCR word bounding boxes in dim white
+    for w in words:
+        x1 = int(w["raw_x"])
+        y1 = int(w["raw_y"])
+        x2 = int(w["raw_x"] + w["raw_w"])
+        y2 = int(w["raw_y"] + w["raw_h"])
+        debug_draw.rectangle([x1, y1, x2, y2], outline=(255, 255, 255, 80), width=1)
+            
+    # Extract match metadata
+    remaining_players = None
+    remaining_teams = None
+    
+    for i, w in enumerate(words):
+        txt = w["text"].lower()
+        if "remain" in txt:
+            best_num = None
+            min_dist = float("inf")
+            for other in words:
+                if other != w and other["text"].isdigit():
+                    dx = other["x"] - (w["x"] + w["w"])
+                    dy = abs(other["y"] - w["y"])
+                    if 0 <= dx < 250 and dy < 30:
+                        if dx < min_dist:
+                            min_dist = dx
+                            best_num = int(other["text"])
+            if best_num is not None:
+                remaining_players = best_num
+                
+        if txt == "team":
+            best_num = None
+            min_dist = float("inf")
+            for other in words:
+                if other != w and other["text"].isdigit():
+                    dx = other["x"] - (w["x"] + w["w"])
+                    dy = abs(other["y"] - w["y"])
+                    if 0 <= dx < 250 and dy < 30:
+                        if dx < min_dist:
+                            min_dist = dx
+                            best_num = int(other["text"])
+            if best_num is not None:
+                remaining_teams = best_num
+
+    # Grid mapping
+    grid = {}
+    detected_slots = []
+    
+    for row in range(3):
+        for col in range(3):
+            card_x = CARD_X_START + col * COL_WIDTH
+            card_y = CARD_Y_START + row * ROW_HEIGHT
+            
+            # --- DEBUG: Draw card boundary (GREEN) ---
+            card_x1, card_y1, card_w, card_h = map_from_standard_coords(
+                card_x - 15, card_y - 15, 615, 375, width, height)
+            debug_draw.rectangle(
+                [int(card_x1), int(card_y1), int(card_x1 + card_w), int(card_y1 + card_h)],
+                outline=(0, 255, 0), width=2)
+            # Label
+            try:
+                debug_draw.text((int(card_x1) + 4, int(card_y1) + 2), 
+                    f"R{row}C{col}", fill=(0, 255, 0))
+            except Exception:
+                pass
+            
+            # --- DEBUG: Draw slot number zone (BLUE) ---
+            slot_x1, slot_y1, slot_w, slot_h = map_from_standard_coords(
+                card_x - 10, card_y - 10, 75, 75, width, height)
+            debug_draw.rectangle(
+                [int(slot_x1), int(slot_y1), int(slot_x1 + slot_w), int(slot_y1 + slot_h)],
+                outline=(50, 100, 255), width=2)
+            
+            card_words = []
+            for w in words:
+                cx = w["x"] + w["w"]/2
+                cy = w["y"] + w["h"]/2
+                if (card_x - 15 <= cx <= card_x + 600) and (card_y - 15 <= cy <= card_y + 360):
+                    card_words.append(w)
+                    
+            slot_header = None
+            for w in card_words:
+                cx = w["x"] + w["w"]/2
+                cy = w["y"] + w["h"]/2
+                if (card_x - 10 <= cx <= card_x + 65) and (card_y - 10 <= cy <= card_y + 65):
+                    clean_text = re.sub(r'[^0-9]', '', w["text"])
+                    if clean_text:
+                        slot_header = int(clean_text)
+                        detected_slots.append((row, col, slot_header))
+                        break
+                        
+            players_data = []
+            for p_idx in range(4):
+                p_y_target = card_y + PLAYER_Y_OFFSETS[p_idx]
+                
+                # --- DEBUG: Draw player name zone (CYAN) ---
+                name_x1, name_y1, name_w, name_h = map_from_standard_coords(
+                    card_x + 50, p_y_target - 25, 360, 60, width, height)
+                debug_draw.rectangle(
+                    [int(name_x1), int(name_y1), int(name_x1 + name_w), int(name_y1 + name_h)],
+                    outline=(0, 255, 255), width=1)
+                
+                # --- DEBUG: Draw kills zone (YELLOW) ---
+                kill_x1, kill_y1, kill_w, kill_h = map_from_standard_coords(
+                    card_x + 410, p_y_target - 25, 185, 60, width, height)
+                debug_draw.rectangle(
+                    [int(kill_x1), int(kill_y1), int(kill_x1 + kill_w), int(kill_y1 + kill_h)],
+                    outline=(255, 255, 0), width=1)
+                
+                name_words = []
+                elim_words = []
+                
+                for w in card_words:
+                    cx = w["x"] + w["w"]/2
+                    cy = w["y"] + w["h"]/2
+                    
+                    if (card_x + 50 <= cx <= card_x + 410) and (p_y_target - 25 <= cy <= p_y_target + 35):
+                        name_words.append(w)
+                    if (card_x + 410 <= cx <= card_x + 595) and (p_y_target - 25 <= cy <= p_y_target + 35):
+                        elim_words.append(w)
+                
+                name_words.sort(key=lambda item: item["x"])
+                player_name = " ".join([w["text"] for w in name_words]).strip()
+                
+                elim_words.sort(key=lambda item: item["x"])
+                elim_text = " ".join([w["text"] for w in elim_words]).strip()
+                kills = parse_kills(elim_text) if elim_text else 0
+                
+                if player_name:
+                    alive = check_player_alive(img, card_x, card_y, p_idx)
+                    
+                    # --- DEBUG: Draw alive check zone (GREEN=alive, RED=dead) ---
+                    alive_color = (0, 255, 100) if alive else (255, 50, 50)
+                    std_ay = card_y + PLAYER_Y_OFFSETS[p_idx]
+                    alive_x1, alive_y1, alive_w, alive_h = map_from_standard_coords(
+                        card_x + 60, std_ay, 290, PLAYER_HEIGHT, width, height)
+                    debug_draw.rectangle(
+                        [int(alive_x1), int(alive_y1), int(alive_x1 + alive_w), int(alive_y1 + alive_h)],
+                        outline=alive_color, width=2)
+                    
+                    # --- DEBUG: Label detected name + kills ---
+                    try:
+                        label = f"{player_name} | K:{kills} | {'ALIVE' if alive else 'DEAD'}"
+                        debug_draw.text((int(name_x1), int(name_y1) - 12), 
+                            label, fill=alive_color)
+                    except Exception:
+                        pass
+                    
+                    players_data.append({
+                        "index": p_idx,
+                        "name": player_name,
+                        "eliminations": kills,
+                        "alive": alive
+                    })
+                    
+            grid[(row, col)] = {
+                "detected_slot": slot_header,
+                "players": players_data
+            }
+
+    # Save debug image
+    try:
+        debug_img.save("debug_overlay.jpg", "JPEG", quality=95)
+    except Exception as e:
+        print(f"Failed to save debug image: {e}")
+
+    # Slot Sequence Reconciliation
+    offset_votes = {}
+    for row, col, slot_num in detected_slots:
+        val = (slot_num - 5 - col) / 3 - row
+        if val.is_integer() and val >= 0:
+            offset = int(val)
+            offset_votes[offset] = offset_votes.get(offset, 0) + 1
+            
+    resolved_offset = max(offset_votes, key=offset_votes.get) if offset_votes else 0
+        
+    reconciled_slots = {}
+    for row in range(3):
+        for col in range(3):
+            slot_num = (5 + col) + 3 * (row + resolved_offset)
+            card_info = grid[(row, col)]
+            slot_name = f"{slot_num:02d}"
+            
+            reconciled_slots[slot_name] = {
+                "grid_position": {"row": row, "col": col},
+                "players": card_info["players"]
+            }
+            
+    active_slots = {}
+    for slot_name, info in reconciled_slots.items():
+        if info["players"]:
+            active_slots[slot_name] = info
+            
+    return {
+        "screen_type": "in_game_overlay",
+        "remaining_players": remaining_players,
+        "remaining_teams": remaining_teams,
+        "scroll_offset": resolved_offset,
+        "slots": active_slots
+    }
+
+async def process_results_screenshot(img_path):
+    """
+    Parses the end-of-match results scoreboard.
+    """
+    if not os.path.exists(img_path):
+        return {"error": f"File not found: {img_path}"}
+        
+    img = Image.open(img_path)
+    width, height = img.size
+    
+    # Create debug image copy for drawing rectangles
+    debug_img = img.copy()
+    debug_draw = ImageDraw.Draw(debug_img)
+    
+    ocr_result = await winocr.recognize_pil(img, lang="en")
+    
+    words = []
+    for line in ocr_result.lines:
+        for word in line.words:
+            rect = word.bounding_rect
+            x_std, y_std, w_std, h_std = map_to_standard_coords(rect.x, rect.y, rect.width, rect.height, width, height)
+            words.append({
+                "text": word.text,
+                "x": x_std,
+                "y": y_std,
+                "w": w_std,
+                "h": h_std,
+                "raw_x": rect.x,
+                "raw_y": rect.y,
+                "raw_w": rect.width,
+                "raw_h": rect.height
+            })
+    
+    # Draw all detected OCR word bounding boxes in dim white
+    for w in words:
+        x1 = int(w["raw_x"])
+        y1 = int(w["raw_y"])
+        x2 = int(w["raw_x"] + w["raw_w"])
+        y2 = int(w["raw_y"] + w["raw_h"])
+        debug_draw.rectangle([x1, y1, x2, y2], outline=(255, 255, 255, 80), width=1)
+            
+    rank_colors = {
+        1: (255, 215, 0),    # Gold
+        2: (192, 192, 192),  # Silver
+        3: (205, 127, 50),   # Bronze
+        4: (100, 200, 255),  # Light blue
+        5: (200, 150, 255),  # Light purple
+    }
+    
+    rank_bounds = {
+        1: {"x_name": [580, 950], "x_elim": [1230, 1380], "y": [180, 540]},
+        2: {"x_name": [580, 950], "x_elim": [1230, 1380], "y": [600, 960]},
+        3: {"x_name": [1640, 2050], "x_elim": [2220, 2380], "y": [180, 480]},
+        4: {"x_name": [1640, 2050], "x_elim": [2220, 2380], "y": [490, 760]},
+        5: {"x_name": [1640, 2050], "x_elim": [2220, 2380], "y": [770, 1050]}
+    }
+    
+    results = {}
+    
+    for rank, bounds in rank_bounds.items():
+        color = rank_colors.get(rank, (0, 255, 0))
+        
+        # --- DEBUG: Draw rank card full Y-band (GREEN outline) ---
+        full_x_min = min(bounds["x_name"][0], bounds["x_elim"][0])
+        full_x_max = max(bounds["x_name"][1], bounds["x_elim"][1])
+        band_x1, band_y1, band_w, band_h = map_from_standard_coords(
+            full_x_min, bounds["y"][0], full_x_max - full_x_min, bounds["y"][1] - bounds["y"][0], width, height)
+        debug_draw.rectangle(
+            [int(band_x1), int(band_y1), int(band_x1 + band_w), int(band_y1 + band_h)],
+            outline=color, width=2)
+        try:
+            debug_draw.text((int(band_x1) + 4, int(band_y1) + 2), f"RANK #{rank}", fill=color)
+        except Exception:
+            pass
+        
+        # --- DEBUG: Draw name zone (CYAN) ---
+        name_zx1, name_zy1, name_zw, name_zh = map_from_standard_coords(
+            bounds["x_name"][0], bounds["y"][0], 
+            bounds["x_name"][1] - bounds["x_name"][0], bounds["y"][1] - bounds["y"][0], width, height)
+        debug_draw.rectangle(
+            [int(name_zx1), int(name_zy1), int(name_zx1 + name_zw), int(name_zy1 + name_zh)],
+            outline=(0, 255, 255), width=1)
+        
+        # --- DEBUG: Draw elimination zone (YELLOW) ---
+        elim_zx1, elim_zy1, elim_zw, elim_zh = map_from_standard_coords(
+            bounds["x_elim"][0], bounds["y"][0],
+            bounds["x_elim"][1] - bounds["x_elim"][0], bounds["y"][1] - bounds["y"][0], width, height)
+        debug_draw.rectangle(
+            [int(elim_zx1), int(elim_zy1), int(elim_zx1 + elim_zw), int(elim_zy1 + elim_zh)],
+            outline=(255, 255, 0), width=1)
+        
+        card_words = []
+        for w in words:
+            cx = w["x"] + w["w"]/2
+            cy = w["y"] + w["h"]/2
+            if bounds["y"][0] <= cy <= bounds["y"][1]:
+                card_words.append(w)
+                
+        name_words_in_card = [w for w in card_words if bounds["x_name"][0] <= (w["x"] + w["w"]/2) <= bounds["x_name"][1]]
+        elim_words_in_card = [w for w in card_words if bounds["x_elim"][0] <= (w["x"] + w["w"]/2) <= bounds["x_elim"][1]]
+        
+        lines = []
+        for nw in name_words_in_card:
+            placed = False
+            for line in lines:
+                avg_y = sum(item["y"] for item in line) / len(line)
+                if abs(nw["y"] - avg_y) < 20:
+                    line.append(nw)
+                    placed = True
+                    break
+            if not placed:
+                lines.append([nw])
+                
+        for line in lines:
+            line.sort(key=lambda w: w["x"])
+        lines.sort(key=lambda line: sum(w["y"] for w in line) / len(line))
+        
+        players = []
+        for idx, line in enumerate(lines[:4]):
+            name = " ".join([w["text"] for w in line]).strip()
+            avg_name_y = sum(w["y"] for w in line) / len(line)
+            
+            line_elim_words = []
+            for ew in elim_words_in_card:
+                if abs(ew["y"] - avg_name_y) < 25:
+                    line_elim_words.append(ew)
+            
+            line_elim_words.sort(key=lambda w: w["x"])
+            elim_text = " ".join([w["text"] for w in line_elim_words]).strip()
+            finishes = parse_kills(elim_text) if elim_text else 0
+            
+            # --- DEBUG: Label detected player ---
+            try:
+                first_word = line[0]
+                lx, ly, lw, lh = map_from_standard_coords(
+                    first_word["x"], first_word["y"] - 15, 300, 12, width, height)
+                debug_draw.text((int(lx), int(ly)), 
+                    f"{name} | F:{finishes}", fill=(0, 255, 255))
+            except Exception:
+                pass
+            
+            players.append({
+                "index": idx,
+                "name": name,
+                "finishes": finishes
+            })
+            
+        if players:
+            results[f"rank_{rank}"] = {
+                "rank": rank,
+                "players": players
+            }
+            
+    # Save debug image
+    try:
+        debug_img.save("debug_overlay.jpg", "JPEG", quality=95)
+    except Exception as e:
+        print(f"Failed to save debug image: {e}")
+    
+    return {
+        "screen_type": "match_results",
+        "ranks": results
+    }
+
+async def process_image(img_path):
+    """
+    Main entry point. Automatically detects the screen type and processes it.
+    """
+    if not os.path.exists(img_path):
+        return {"error": f"File not found: {img_path}"}
+        
+    img = Image.open(img_path)
+    
+    ocr_result = await winocr.recognize_pil(img, lang="en")
+    full_text = " ".join([line.text for line in ocr_result.lines]).lower()
+    
+    if "remaining" in full_text or "team" in full_text:
+        return await process_match_screenshot(img_path)
+    elif "finish" in full_text or "continue" in full_text:
+        return await process_results_screenshot(img_path)
+    else:
+        return await process_match_screenshot(img_path)

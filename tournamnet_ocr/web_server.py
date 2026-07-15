@@ -468,6 +468,14 @@ def get_latest_frame():
         return StaticFiles(directory=".").lookup_path("latest_frame.jpg")
     raise HTTPException(status_code=404, detail="No frame captured yet.")
 
+@app.get("/api/debug_overlay")
+def get_debug_overlay():
+    """Serves the debug overlay image with colored detection zone rectangles."""
+    from fastapi.responses import FileResponse
+    if os.path.exists("debug_overlay.jpg"):
+        return FileResponse("debug_overlay.jpg", media_type="image/jpeg")
+    raise HTTPException(status_code=404, detail="No debug overlay image. Process an image first.")
+
 @app.post("/api/sync_last")
 def api_sync_last():
     if state["last_result"] and "error" not in state["last_result"]:
