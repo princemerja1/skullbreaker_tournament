@@ -427,6 +427,20 @@ async def process_match_screenshot(img_path, players_list=None):
             except ValueError:
                 pass
 
+    # Correct single-digit misreads (e.g. 11/21 read as 1, 12/22 read as 2, etc.) using other visible 2-digit slot numbers
+    corrected_slots_global = []
+    for r, c, val, oline in detected_slots_global:
+        corrected_val = val
+        if val < 10:
+            for other_r, other_c, other_val, _ in detected_slots_global:
+                if other_val >= 10:
+                    expected = other_val + (c - other_c) + 3 * (r - other_r)
+                    if expected > 0 and expected % 10 == val:
+                        corrected_val = expected
+                        break
+        corrected_slots_global.append((r, c, corrected_val, oline))
+    detected_slots_global = corrected_slots_global
+
     # Compute median alignment offset for the entire grid based on detected slot positions
     dx_list = []
     dy_list = []
