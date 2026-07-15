@@ -354,6 +354,9 @@ export function ScoreForm({
     setOcrProgress("Initializing OCR Engine...");
     try {
       const worker = await createWorker("eng");
+      await worker.setParameters({
+        tessedit_pageseg_mode: "6" as any
+      });
       
       setOcrProgress("Preprocessing screenshot...");
       const imgElement = document.createElement("img");
@@ -363,11 +366,15 @@ export function ScoreForm({
       });
 
       const canvas = document.createElement("canvas");
-      canvas.width = imgElement.width;
-      canvas.height = imgElement.height;
+      // Upscale image: aim for width of 2500px for high-definition text size
+      const targetWidth = 2500;
+      const scale = Math.max(1, targetWidth / imgElement.width);
+      canvas.width = imgElement.width * scale;
+      canvas.height = imgElement.height * scale;
+      
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.drawImage(imgElement, 0, 0);
+        ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
         preprocessCanvasForOcr(canvas);
       }
 
@@ -450,6 +457,9 @@ export function ScoreForm({
       const initWorker = async () => {
         try {
           activeWorker = await createWorker("eng");
+          await activeWorker.setParameters({
+            tessedit_pageseg_mode: "6" as any
+          });
         } catch (err) {
           console.error("Failed to initialize Tesseract worker for stream:", err);
         }
@@ -467,8 +477,12 @@ export function ScoreForm({
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
 
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        // Upscale captured frame: aim for width of 2500px
+        const targetWidth = 2500;
+        const scale = Math.max(1, targetWidth / video.videoWidth);
+        canvas.width = video.videoWidth * scale;
+        canvas.height = video.videoHeight * scale;
+        
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         
         // Binarize the stream capture canvas
