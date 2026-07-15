@@ -264,11 +264,23 @@ def match_player_name(ocr_text, players_list, threshold=0.75):
     best_match = None
     best_score = 0.0
     
-    # Strip trailing numbers representing kills
-    cleaned_ocr = ocr_text.strip()
-    kills_match = re.search(r'\s+\d+$', cleaned_ocr)
-    if kills_match:
-        cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
+    # Strip trailing kills suffix (e.g. "/2 Eliminations", "/2Elimin", "💀2", "l0", "|1")
+    # Find the last match of a skull/slash character followed by digits, and strip from there
+    kills_suffix_match = list(re.finditer(r'(?:\s+|^)(?:/|\\|l|I|i|t|f|j|\||💀)\s*\d+', ocr_text))
+    if kills_suffix_match:
+        # Take the last match to avoid cutting inside names that might contain these characters
+        last_match = kills_suffix_match[-1]
+        cleaned_ocr = ocr_text[:last_match.start()].strip()
+    else:
+        # Fallback: check for standard trailing digits followed by optional keyword
+        cleaned_ocr = ocr_text.strip()
+        kills_match = re.search(r'\s+\d+\s*(?:Elimin|finish|fin|kill|kl|ations|s)*$', cleaned_ocr, re.IGNORECASE)
+        if kills_match:
+            cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
+        else:
+            kills_match = re.search(r'\s+\d+$', cleaned_ocr)
+            if kills_match:
+                cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
         
     normalized_ocr = normalize_name(cleaned_ocr)
     if not normalized_ocr:
