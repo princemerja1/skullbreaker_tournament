@@ -462,9 +462,10 @@ export function ScoreForm({
     });
 
     if (data.slots) {
-      Object.entries(data.slots).forEach(([slotName, slotInfo: any]) => {
+      Object.entries(data.slots).forEach(([slotName, _slotInfo]) => {
+        const slotInfo = _slotInfo as any;
         if (slotInfo.players) {
-          slotInfo.players.forEach((ocrPlayer: any) => {
+          (slotInfo.players as any[]).forEach((ocrPlayer) => {
             let bestMatch: any = null;
             let bestScore = 0;
 
@@ -544,10 +545,11 @@ export function ScoreForm({
     });
 
     if (data.ranks) {
-      Object.entries(data.ranks).forEach(([rankKey, rankInfo: any]) => {
+      Object.entries(data.ranks).forEach(([rankKey, _rankInfo]) => {
+        const rankInfo = _rankInfo as any;
         const rank = rankInfo.rank;
         if (rankInfo.players) {
-          rankInfo.players.forEach((ocrPlayer: any) => {
+          (rankInfo.players as any[]).forEach((ocrPlayer) => {
             let bestMatch: any = null;
             let bestScore = 0;
 
