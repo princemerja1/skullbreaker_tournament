@@ -308,12 +308,23 @@ def extract_kills(ocr_text):
     if not ocr_text:
         return 0
         
-    # Check for trailing digits
+    # Strategy 1: Look for skull icon / slash patterns followed by digits anywhere in the line
+    # Common characters that the skull icon gets misread as: /, \, l, I, i, t, f, j, |, 💀
+    skull_pattern = re.search(r'(?:/|\\|l|I|i|t|f|j|\||💀)\s*(\d+)', ocr_text)
+    if skull_pattern:
+        return int(skull_pattern.group(1))
+        
+    # Strategy 2: Look for digits followed by keyword (e.g. "2 Eliminations", "2 finish")
+    keyword_pattern = re.search(r'\b(\d+)\s*(?:Elimin|finish|fin|kill|kl)\b', ocr_text, re.IGNORECASE)
+    if keyword_pattern:
+        return int(keyword_pattern.group(1))
+        
+    # Strategy 3: Check for trailing digits
     digits_match = re.search(r'\b\d+\b\s*$', ocr_text)
     if digits_match:
         return int(digits_match.group())
         
-    # Standard parse fallback
+    # Strategy 4: Standard parse fallback on the last word
     last_word = ocr_text.split()[-1] if ocr_text.split() else ""
     if last_word:
         return parse_kills(last_word)
