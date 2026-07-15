@@ -115,40 +115,72 @@ def map_from_standard_coords(std_x, std_y, std_w, std_h, screen_width, screen_he
 def parse_kills(text):
     """
     Cleans up common OCR misreadings of numbers in the elimination text.
-    For example: '/O Eliminations' -> 0, '/l Eliminations' -> 1, '/2' -> 2
+    The game shows: [skull_icon][number] e.g. 💀0, 💀2, 💀12
+    OCR reads the skull icon as: /, l, I, t, |, f, i, j, etc.
+    So we get: /0, l0, I2, t3, |1, /12, l12, etc.
+    The actual kill count is the digit(s) AFTER the icon character.
     """
     text = text.strip()
-    match = re.search(r'/([^ ]+)', text)
-    if not match:
-        match = re.search(r'([^\s]+)\s*(?:Elimin|finish|fin)', text, re.IGNORECASE)
-        
-    val = match.group(1) if match else text
-    val = val.lower().replace(" ", "")
-    
-    number_map = {
-        '0': 0, 'o': 0, 'q': 0, 'd': 0,
-        '1': 1, 'l': 1, 'i': 1, 't': 1, 'j': 1, 'f': 1, '|': 1,
-        '2': 2, 'z': 2, 's': 2,
-        '3': 3, 'b': 3,
-        '4': 4, 'a': 4,
-        '5': 5, 's': 5,
-        '6': 6, 'g': 6, 'b': 6,
-        '7': 7, 'y': 7, 't': 7,
-        '8': 8, 'b': 8,
-        '9': 9, 'g': 9, 'q': 9
-    }
-    
-    clean_val = re.sub(r'[^a-z0-9]', '', val)
-    if not clean_val:
+    if not text:
         return 0
-        
-    first_char = clean_val[0]
-    if first_char in number_map:
-        return number_map[first_char]
-        
-    digits = re.findall(r'\d+', val)
+    
+    # Common characters that the skull icon gets misread as
+    skull_icon_chars = {'/', '\\', 'l', 'I', 'i', 't', 'f', 'j', '|', '[', ']', '(', ')', '{', '}'}
+    
+    # Strategy 1: If text starts with / followed by something, extract after /
+    match = re.search(r'/([^ ]+)', text)
+    if match:
+        after_slash = match.group(1).strip()
+        # Extract pure digits from what follows the slash
+        digit_match = re.search(r'\d+', after_slash)
+        if digit_match:
+            return int(digit_match.group())
+        # If no digits, map single character (e.g. /O -> 0)
+        char = after_slash[0].lower() if after_slash else ''
+        zero_chars = {'o', '0', 'q', 'd'}
+        if char in zero_chars:
+            return 0
+        return 0
+    
+    # Strategy 2: Check for "Eliminations" / "Finishes" keyword pattern
+    match = re.search(r'([^\s]+)\s*(?:Elimin|finish|fin)', text, re.IGNORECASE)
+    if match:
+        text = match.group(1).strip()
+    
+    # Strategy 3: If text is [icon_char][digits], skip the icon and parse digits
+    # e.g. "l0" -> 0, "I2" -> 2, "t12" -> 12, "|3" -> 3
+    if len(text) >= 2 and text[0] in skull_icon_chars:
+        rest = text[1:]
+        digit_match = re.search(r'\d+', rest)
+        if digit_match:
+            return int(digit_match.group())
+        # Rest might be a letter misread of a digit (e.g. lO -> skip l, O -> 0)
+        rest_lower = rest.lower().strip()
+        if rest_lower in ('o', 'q', 'd'):
+            return 0
+    
+    # Strategy 4: Extract any digits from the full text
+    digits = re.findall(r'\d+', text)
     if digits:
         return int(digits[0])
+    
+    # Strategy 5: Single character number mapping (last resort)
+    number_map = {
+        '0': 0, 'o': 0, 'O': 0,
+        '1': 1,
+        '2': 2,
+        '3': 3,
+        '4': 4,
+        '5': 5,
+        '6': 6,
+        '7': 7,
+        '8': 8,
+        '9': 9,
+    }
+    
+    clean_val = text.strip()
+    if len(clean_val) == 1 and clean_val in number_map:
+        return number_map[clean_val]
         
     return 0
 
