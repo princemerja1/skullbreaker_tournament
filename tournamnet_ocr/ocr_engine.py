@@ -546,20 +546,26 @@ async def process_match_screenshot(img_path, players_list=None):
     except Exception as e:
         print(f"Failed to save debug image: {e}")
 
-    # Slot Sequence Reconciliation
-    offset_votes = {}
-    for row, col, slot_num in detected_slots:
-        val = (slot_num - 5 - col) / 3 - row
-        if val.is_integer() and val >= 0:
-            offset = int(val)
-            offset_votes[offset] = offset_votes.get(offset, 0) + 1
-            
-    resolved_offset = max(offset_votes, key=offset_votes.get) if offset_votes else 0
-        
+    # Dynamic Slot Reconciliation using Voting System
     reconciled_slots = {}
     for row in range(3):
         for col in range(3):
-            slot_num = (5 + col) + 3 * (row + resolved_offset)
+            # Collect votes for this slot
+            votes = {}
+            for r, c, slot_val in detected_slots:
+                # Slot numbers increment horizontally by 1, and vertically by 3.
+                # So we can calculate target slot based on the detected slot:
+                predicted_slot = slot_val + (col - c) + 3 * (row - r)
+                if predicted_slot > 0:
+                    votes[predicted_slot] = votes.get(predicted_slot, 0) + 1
+            
+            if votes:
+                # Use the slot number with the most votes
+                slot_num = max(votes, key=votes.get)
+            else:
+                # Fallback default grid slot mapping (5 to 13) if no slots detected on screen
+                slot_num = (5 + col) + 3 * row
+                
             card_info = grid[(row, col)]
             slot_name = f"{slot_num:02d}"
             
@@ -572,6 +578,11 @@ async def process_match_screenshot(img_path, players_list=None):
     for slot_name, info in reconciled_slots.items():
         if info["players"]:
             active_slots[slot_name] = info
+            
+    # Calculate resolved offset relative to base 5 for backward compatibility
+    all_slot_nums = [slot_val for r, c, slot_val in detected_slots]
+    min_slot = min(all_slot_nums) if all_slot_nums else 5
+    resolved_offset = max(0, (min_slot - 5) // 3)
             
     return {
         "screen_type": "in_game_overlay",
