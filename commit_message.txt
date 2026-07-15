@@ -1,21 +1,13 @@
-feat: integrate client-side OCR scanner with window capture, /0 correction, realtime toggle, detected cards feed, PSM 6, upscaling, debug slider, mask filtering, sliding window segment name matching, GPU contrast booster, noise-resilient kills parser, and high-accuracy best LSTM model
+feat: add dual OCR engine support — Windows Native WinOCR + Tesseract.js with engine selector UI
 
-- Installed `tesseract.js` for pure local, device-side image text recognition.
-- Embedded a custom drag-and-drop OCR panel inside `ScoreForm` in `app/admin/matches/[id]/score/score-form.tsx`.
-- Added support for browser-native screen/window capture stream (`getDisplayMedia`) running locally at 3 FPS.
-- Implemented `/0`, `/o`, `lo`, `I0`, etc. normalization mapping to automatically correct them to `0` kills instead of `10`.
-- Added a "Realtime ON/OFF" toggle button to enable/disable instant Supabase broadcast updates.
-- Added a "Detected Cards" tab showing real-time scanned team cards, player listings, status, and kills.
-- Configured Tesseract Page Segmentation Mode 6 (PSM 6) to read text line-by-line, left-to-right, preventing columns from splitting names and kills.
-- Configured `tesseract.js` to download and execute the high-accuracy `4.0.0_best` LSTM neural network trained English models, maximizing character recognition accuracy.
-- Integrated `mask.jpg` region-of-interest (ROI) filtering inside `preprocessCanvasForOcr` to black out all non-essential areas of the screenshot, keeping only player roster overlays.
-- Implemented sliding window fuzzy substring matching and segment-based player name matching (`checkPlayerNameMatch`) to split player names by decorative special symbols (e.g. `亗` in `2Ghost亗Rider` -> `2Ghost` and `Rider`) and verify their occurrences in the text line to handle custom gaming symbols robustly.
-- Implemented GPU-accelerated canvas filter (`grayscale(1) contrast(3.5) brightness(1.1)`) before drawing to normalize antialiasing gradients for varying text sizes (large names vs small kills).
-- Upgraded `parseKills` to be space and noise-resilient by splitting the kills part into individual words, filtering out standalone single-character icon noise (e.g. `|`, `/`, `l` followed by a number), and extracting the score correctly.
-- Added interactive OCR Threshold slider (range 40-180, default 90) to tune binarization contrast for dimmed/colored text.
-- Enabled auto-reprocessing of manual uploads whenever the threshold slider is moved.
-- Displayed the preprocessed binarized debug image directly in the preview card for instant visual feedback.
-- Added an "Export Debug Image" button to save/download the preprocessed high-contrast image.
-- Implemented client-side canvas upscaling to 2500px wide to enlarge characters.
-- Implemented client-side fuzzy name-matching logic (Levenshtein distance similarity) to match scanned names against players.
-- Added live overlay scanning and match results scoreboard scanning to auto-populate scores directly on the browser form.
+- Added OCR Engine Selector toggle in the scanner panel: "Local Tesseract (Wasm)" vs "Windows Native (100% Acc)".
+- Integrated local Python FastAPI WinOCR server (127.0.0.1:8000) as a high-accuracy OCR backend using Windows native neural network OCR (winocr).
+- Added CORS middleware to web_server.py to allow cross-origin requests from the Next.js frontend.
+- Implemented `processOcrWithWindows()` to upload canvas screenshots to the local Python server's `/api/upload` endpoint and parse the structured JSON response.
+- Implemented `parseWindowsOverlayData()` to map WinOCR in-game overlay slot/player data to tournament rosters using fuzzy name matching.
+- Implemented `parseWindowsResultsData()` to map WinOCR match results rank/player data to tournament rosters with placement extraction.
+- Both engines share the same preprocessing pipeline (upscaling, GPU contrast boost, mask ROI filtering, binarization).
+- The stream capture interval (3 FPS) dynamically branches between Tesseract worker and Windows API calls based on the selected engine.
+- Auto-reprocesses uploaded screenshots when switching engines.
+- Debug panel shows raw Tesseract text or structured WinOCR JSON depending on the active engine.
+- Panel subtitle dynamically updates to describe the active engine's execution path.

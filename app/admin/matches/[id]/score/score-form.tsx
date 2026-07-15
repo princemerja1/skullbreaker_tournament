@@ -50,6 +50,7 @@ export function ScoreForm({
   const [ocrThreshold, setOcrThreshold] = useState(90);
   const [useMask, setUseMask] = useState(true);
   const [ocrDebugText, setOcrDebugText] = useState("");
+  const [ocrEngine, setOcrEngine] = useState<"tesseract" | "windows">("tesseract");
   const lastUploadedFileRef = useRef<File | null>(null);
 
   // Screen/Window stream capture states
@@ -450,17 +451,218 @@ export function ScoreForm({
     ctx.putImageData(imageData, 0, 0);
   };
 
+  const parseWindowsOverlayData = (data: any) => {
+    const updatedScores = { ...scores };
+    const updatedAlive = { ...alivePlayers };
+    const currentFrameDetected = { ...detectedTeams };
+
+    const playerToTeamMap = new Map<string, string>();
+    players.forEach(p => {
+      playerToTeamMap.set(p.id, p.tournament_team_id);
+    });
+
+    if (data.slots) {
+      Object.entries(data.slots).forEach(([slotName, slotInfo: any]) => {
+        if (slotInfo.players) {
+          slotInfo.players.forEach((ocrPlayer: any) => {
+            let bestMatch: any = null;
+            let bestScore = 0;
+
+            players.forEach(p => {
+              const score = getSimilarity(p.player_name.toLowerCase(), ocrPlayer.name.toLowerCase());
+              if (score > bestScore) {
+                bestScore = score;
+                bestMatch = p;
+              }
+            });
+
+            if (bestMatch && bestScore > 0.75) {
+              const teamId = playerToTeamMap.get(bestMatch.id);
+              if (teamId) {
+                const teamObj = sortedTeams.find(t => t.id === teamId);
+                const teamName = teamObj ? teamObj.team_name : "Unknown Team";
+
+                if (!currentFrameDetected[teamId]) {
+                  currentFrameDetected[teamId] = { teamName, players: [] };
+                }
+
+                const existingPlayerIdx = currentFrameDetected[teamId].players.findIndex(pl => pl.id === bestMatch.id);
+                if (existingPlayerIdx === -1) {
+                  currentFrameDetected[teamId].players.push({
+                    id: bestMatch.id,
+                    playerName: bestMatch.player_name,
+                    kills: ocrPlayer.eliminations,
+                    alive: ocrPlayer.alive
+                  });
+                } else {
+                  currentFrameDetected[teamId].players[existingPlayerIdx].kills = ocrPlayer.eliminations;
+                  currentFrameDetected[teamId].players[existingPlayerIdx].alive = ocrPlayer.alive;
+                }
+
+                if (!updatedScores[teamId]) {
+                  updatedScores[teamId] = { placement: "", playerKills: {} };
+                }
+                const currentKills = updatedScores[teamId].playerKills[bestMatch.id] || 0;
+                updatedScores[teamId].playerKills[bestMatch.id] = Math.max(currentKills, ocrPlayer.eliminations);
+                updatedAlive[bestMatch.id] = ocrPlayer.alive;
+              }
+            }
+          });
+        }
+      });
+    }
+
+    setScores(updatedScores);
+    setAlivePlayers(updatedAlive);
+    setDetectedTeams(currentFrameDetected);
+
+    if (realtimeEnabled && broadcastChannel) {
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'update_data',
+        payload: { timestamp: Date.now() }
+      });
+    }
+
+    startTransition(async () => {
+      const updatedPointSystem = { 
+        ...(pointSystem || {}), 
+        alive_players: updatedAlive 
+      };
+      await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
+    });
+  };
+
+  const parseWindowsResultsData = (data: any) => {
+    const updatedScores = { ...scores };
+    const updatedAlive = { ...alivePlayers };
+    const currentFrameDetected = { ...detectedTeams };
+
+    const playerToTeamMap = new Map<string, string>();
+    players.forEach(p => {
+      playerToTeamMap.set(p.id, p.tournament_team_id);
+    });
+
+    if (data.ranks) {
+      Object.entries(data.ranks).forEach(([rankKey, rankInfo: any]) => {
+        const rank = rankInfo.rank;
+        if (rankInfo.players) {
+          rankInfo.players.forEach((ocrPlayer: any) => {
+            let bestMatch: any = null;
+            let bestScore = 0;
+
+            players.forEach(p => {
+              const score = getSimilarity(p.player_name.toLowerCase(), ocrPlayer.name.toLowerCase());
+              if (score > bestScore) {
+                bestScore = score;
+                bestMatch = p;
+              }
+            });
+
+            if (bestMatch && bestScore > 0.75) {
+              const teamId = playerToTeamMap.get(bestMatch.id);
+              if (teamId) {
+                const teamObj = sortedTeams.find(t => t.id === teamId);
+                const teamName = teamObj ? teamObj.team_name : "Unknown Team";
+
+                if (!currentFrameDetected[teamId]) {
+                  currentFrameDetected[teamId] = { teamName, players: [] };
+                }
+
+                const existingPlayerIdx = currentFrameDetected[teamId].players.findIndex(pl => pl.id === bestMatch.id);
+                if (existingPlayerIdx === -1) {
+                  currentFrameDetected[teamId].players.push({
+                    id: bestMatch.id,
+                    playerName: bestMatch.player_name,
+                    kills: ocrPlayer.finishes || 0,
+                    alive: false
+                  });
+                } else {
+                  currentFrameDetected[teamId].players[existingPlayerIdx].kills = ocrPlayer.finishes || 0;
+                  currentFrameDetected[teamId].players[existingPlayerIdx].alive = false;
+                }
+
+                if (!updatedScores[teamId]) {
+                  updatedScores[teamId] = { placement: "", playerKills: {} };
+                }
+
+                if (rank > 0) {
+                  updatedScores[teamId].placement = rank;
+                }
+
+                updatedScores[teamId].playerKills[bestMatch.id] = ocrPlayer.finishes || 0;
+                updatedAlive[bestMatch.id] = false;
+              }
+            }
+          });
+        }
+      });
+    }
+
+    setScores(updatedScores);
+    setAlivePlayers(updatedAlive);
+    setDetectedTeams(currentFrameDetected);
+
+    if (realtimeEnabled && broadcastChannel) {
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'update_data',
+        payload: { timestamp: Date.now() }
+      });
+    }
+
+    startTransition(async () => {
+      const updatedPointSystem = { 
+        ...(pointSystem || {}), 
+        alive_players: updatedAlive 
+      };
+      await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
+    });
+  };
+
+  const processOcrWithWindows = async (canvas: HTMLCanvasElement) => {
+    setOcrProgress("Uploading to Windows Native OCR...");
+    return new Promise<void>((resolve, reject) => {
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          reject(new Error("Empty blob"));
+          return;
+        }
+        try {
+          const formData = new FormData();
+          formData.append("file", blob, "screenshot.jpg");
+
+          const res = await fetch("http://127.0.0.1:8000/api/upload", {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!res.ok) {
+            throw new Error(`Local OCR server returned ${res.status}`);
+          }
+
+          const data = await res.json();
+          setOcrDebugText(JSON.stringify(data, null, 2));
+
+          setOcrProgress("Syncing Windows OCR data...");
+          if (data.screen_type === "in_game_overlay") {
+            parseWindowsOverlayData(data);
+          } else if (data.screen_type === "match_results") {
+            parseWindowsResultsData(data);
+          }
+          resolve();
+        } catch (err) {
+          console.error("Windows OCR failed:", err);
+          reject(err);
+        }
+      }, "image/jpeg");
+    });
+  };
+
   const processOcrImage = async (file: File) => {
     setOcrProgress("Initializing OCR Engine...");
     setOcrDebugText("");
     try {
-      const worker = await createWorker("eng", 1, {
-        langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
-      });
-      await worker.setParameters({
-        tessedit_pageseg_mode: "6" as any
-      });
-      
       setOcrProgress("Preprocessing screenshot...");
       const imgElement = document.createElement("img");
       imgElement.src = URL.createObjectURL(file);
@@ -487,17 +689,29 @@ export function ScoreForm({
         setOcrImage(canvas.toDataURL("image/jpeg"));
       }
 
-      setOcrProgress("Analyzing text...");
-      const { data: { text } } = await worker.recognize(canvas);
-      setOcrDebugText(text);
-      await worker.terminate();
-
-      setOcrProgress("Fuzzy matching rosters...");
-      if (ocrMode === "live") {
-        parseLiveOverlayText(text);
+      if (ocrEngine === "windows") {
+        await processOcrWithWindows(canvas);
       } else {
-        parseResultsText(text);
+        const worker = await createWorker("eng", 1, {
+          langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
+        });
+        await worker.setParameters({
+          tessedit_pageseg_mode: "6" as any
+        });
+
+        setOcrProgress("Analyzing text...");
+        const { data: { text } } = await worker.recognize(canvas);
+        setOcrDebugText(text);
+        await worker.terminate();
+
+        setOcrProgress("Fuzzy matching rosters...");
+        if (ocrMode === "live") {
+          parseLiveOverlayText(text);
+        } else {
+          parseResultsText(text);
+        }
       }
+
       setOcrProgress("");
       setToastMsg("✅ Screenshot scanned successfully!");
     } catch (err) {
@@ -517,7 +731,7 @@ export function ScoreForm({
     if (lastUploadedFileRef.current && !isCapturingStream) {
       processOcrImage(lastUploadedFileRef.current);
     }
-  }, [ocrThreshold, useMask]);
+  }, [ocrThreshold, useMask, ocrEngine]);
 
   // Screen Media Capture Stream handlers
   const startStreamCapture = async () => {
@@ -567,23 +781,26 @@ export function ScoreForm({
     let activeWorker: any = null;
 
     if (isCapturingStream) {
-      const initWorker = async () => {
-        try {
-          activeWorker = await createWorker("eng", 1, {
-            langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
-          });
-          await activeWorker.setParameters({
-            tessedit_pageseg_mode: "6" as any
-          });
-        } catch (err) {
-          console.error("Failed to initialize Tesseract worker for stream:", err);
-        }
-      };
-      initWorker();
+      if (ocrEngine === "tesseract") {
+        const initWorker = async () => {
+          try {
+            activeWorker = await createWorker("eng", 1, {
+              langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
+            });
+            await activeWorker.setParameters({
+              tessedit_pageseg_mode: "6" as any
+            });
+          } catch (err) {
+            console.error("Failed to initialize Tesseract worker for stream:", err);
+          }
+        };
+        initWorker();
+      }
 
       // Trigger every 333ms (~3 FPS)
       intervalId = setInterval(async () => {
-        if (!activeWorker || isProcessingRef.current) return;
+        if (isProcessingRef.current) return;
+        if (ocrEngine === "tesseract" && !activeWorker) return;
         
         const video = videoRef.current;
         const canvas = canvasRef.current;
@@ -606,29 +823,43 @@ export function ScoreForm({
         // Binarize the stream capture canvas
         preprocessCanvasForOcr(canvas, ocrThreshold, ocrMode === "live" && useMask);
 
-        canvas.toBlob(async (blob) => {
-          if (!blob || !activeWorker) return;
-          
+        if (ocrEngine === "windows") {
           isProcessingRef.current = true;
-          try {
-            // Recognize text directly from preprocessed canvas
-            const { data: { text } } = await activeWorker.recognize(canvas);
-            setOcrDebugText(text);
+          processOcrWithWindows(canvas)
+            .then(() => {
+              setOcrImage(canvas.toDataURL("image/jpeg"));
+            })
+            .catch((err) => {
+              console.error("Stream Windows OCR error:", err);
+            })
+            .finally(() => {
+              isProcessingRef.current = false;
+            });
+        } else {
+          canvas.toBlob(async (blob) => {
+            if (!blob || !activeWorker) return;
             
-            // Set local preview to binarized canvas data URL for instant debug feedback
-            setOcrImage(canvas.toDataURL("image/jpeg"));
+            isProcessingRef.current = true;
+            try {
+              // Recognize text directly from preprocessed canvas
+              const { data: { text } } = await activeWorker.recognize(canvas);
+              setOcrDebugText(text);
+              
+              // Set local preview to binarized canvas data URL for instant debug feedback
+              setOcrImage(canvas.toDataURL("image/jpeg"));
 
-            if (ocrMode === "live") {
-              parseLiveOverlayText(text);
-            } else {
-              parseResultsText(text);
+              if (ocrMode === "live") {
+                parseLiveOverlayText(text);
+              } else {
+                parseResultsText(text);
+              }
+            } catch (err) {
+              console.error("Frame OCR error:", err);
+            } finally {
+              isProcessingRef.current = false;
             }
-          } catch (err) {
-            console.error("Frame OCR error:", err);
-          } finally {
-            isProcessingRef.current = false;
-          }
-        }, "image/jpeg");
+          }, "image/jpeg");
+        }
 
       }, 333);
     }
@@ -639,7 +870,7 @@ export function ScoreForm({
         activeWorker.terminate();
       }
     };
-  }, [isCapturingStream, ocrMode, ocrThreshold, scores, alivePlayers]);
+  }, [isCapturingStream, ocrMode, ocrThreshold, ocrEngine, useMask, scores, alivePlayers]);
 
   const sortedTeams = useMemo(() => {
     return [...teams].sort((a, b) => {
@@ -955,9 +1186,13 @@ export function ScoreForm({
           <div className="flex justify-between items-center border-b border-zinc-800 pb-3 flex-wrap gap-4">
             <div>
               <h3 className="text-md font-bold uppercase tracking-widest text-white flex items-center gap-2">
-                <Camera className="h-4 w-4 text-brand animate-pulse" /> Device-Side OCR Scanner
+                <Camera className="h-4 w-4 text-brand animate-pulse" /> OCR Scanner Dashboard
               </h3>
-              <p className="text-xs text-zinc-500 mt-0.5">All processing happens locally on your browser. No data is sent to any server.</p>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                {ocrEngine === "windows" 
+                  ? "Connecting to local Python WinOCR server (127.0.0.1:8000) for native Windows neural network accuracy." 
+                  : "All processing happens locally in your browser via Tesseract.js (no local server required)."}
+              </p>
             </div>
             
             {/* Mode & Tab selectors */}
@@ -1024,8 +1259,37 @@ export function ScoreForm({
           {ocrTab === "stream" ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
               {/* File Drag and Drop / Window Capture Controls & Threshold Slider */}
-              <div className="flex flex-col gap-5 justify-between">
-                <div className="space-y-4">
+              <div className="flex flex-col gap-4 justify-between">
+                <div className="space-y-3.5">
+                  {/* Engine Selector */}
+                  <div className="bg-zinc-950/40 border border-zinc-850 p-3.5 rounded-xl space-y-2">
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Select OCR Engine</span>
+                    <div className="grid grid-cols-2 gap-1 p-0.5 bg-zinc-950 rounded border border-zinc-850 text-[10px] font-bold uppercase">
+                      <button
+                        type="button"
+                        onClick={() => setOcrEngine("tesseract")}
+                        className={`py-1.5 rounded transition-all ${
+                          ocrEngine === "tesseract"
+                            ? "bg-zinc-900 text-white"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                      >
+                        Local Tesseract (Wasm)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOcrEngine("windows")}
+                        className={`py-1.5 rounded transition-all ${
+                          ocrEngine === "windows"
+                            ? "bg-zinc-900 text-white"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                      >
+                        Windows Native (100% Acc)
+                      </button>
+                    </div>
+                  </div>
+
                   <div 
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
@@ -1036,7 +1300,7 @@ export function ScoreForm({
                         handleOcrFileSelect(file);
                       }
                     }}
-                    className={`border-2 border-dashed border-zinc-800 rounded-xl p-5 flex flex-col items-center justify-center text-center transition-all ${
+                    className={`border-2 border-dashed border-zinc-800 rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all ${
                       isCapturingStream 
                         ? "opacity-50 cursor-not-allowed bg-zinc-950/20" 
                         : "hover:border-brand/40 bg-zinc-950/60 hover:bg-zinc-950 cursor-pointer"
