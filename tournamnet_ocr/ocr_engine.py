@@ -423,6 +423,9 @@ async def process_match_screenshot(img_path, players_list=None):
                         row = 2
                         
                     if col is not None and row is not None:
+                        # Since tournament slots start at 5, single digits 1-4 must be misreads of 11-14
+                        if val in [1, 2, 3, 4]:
+                            val = val + 10
                         detected_slots_global.append((row, col, val, oline))
             except ValueError:
                 pass
@@ -596,6 +599,9 @@ async def process_match_screenshot(img_path, players_list=None):
             if votes:
                 # Use the slot number with the most votes
                 slot_num = max(votes, key=votes.get)
+                # Since tournament slots start at 5, single digits 1-4 must be corrected to 11-14
+                if slot_num in [1, 2, 3, 4]:
+                    slot_num = slot_num + 10
             else:
                 # Fallback default grid slot mapping (5 to 13) if no slots detected on screen
                 slot_num = (5 + col) + 3 * row

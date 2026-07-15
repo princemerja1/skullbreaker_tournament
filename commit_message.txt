@@ -5,6 +5,7 @@ feat: migrate OCR engine to high-accuracy PaddleOCR with dynamic card slot ancho
 - Computes a global median grid alignment shift (dx, dy) based on all visible slot coordinates to anchor the 3x3 grid perfectly, even for scrolled or slightly shifted screenshots.
 - Implemented dynamic slot sequence reconciliation using a self-healing voting system. Projects missing or blurry slots from any other visible slot numbers without hardcoding start slot assumptions.
 - Added a single-digit slot number correction rule: if a slot is read as a single digit (like 1, 2) but other visible 2-digit slots project it to be a 2-digit number (like 11, 12) ending in that digit, it is automatically corrected.
+- Enforced a minimum slot constraint: since tournament slots start at 5, any detected or reconciled slot numbers from 1 to 4 are automatically corrected to 11 to 14.
 - Implemented Python-side fuzzy player name matching using `difflib.SequenceMatcher` against registered tournament player rosters.
 - Normalized comparison strings by stripping special/decorative gaming symbols (e.g. 亗, ±) and spaces to guarantee 100% matching.
 - Added `/api/players` POST endpoint to cache the registered player list on the Python local server.
