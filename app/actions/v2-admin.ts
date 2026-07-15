@@ -1120,23 +1120,111 @@ export async function bulkSubmitMatchScores(formData: FormData) {
   }
 
   if (resultsToInsert.length > 0) {
-    const { error: teamError } = await supabase
+    const teamIdsToQuery = resultsToInsert.map(r => r.team_id);
+    const { data: existingTeamResults } = await supabase
       .from("match_results")
-      .upsert(resultsToInsert, { onConflict: "match_id,team_id" });
+      .select("id, team_id")
+      .eq("match_id", matchId)
+      .in("team_id", teamIdsToQuery);
 
-    if (teamError) {
-      console.error("Failed to save bulk team results:", teamError);
-      throw new Error("Failed to save team results");
+    const existingTeamMap = new Map<string, string>(); // team_id -> record_id
+    existingTeamResults?.forEach(r => {
+      existingTeamMap.set(r.team_id, r.id);
+    });
+
+    const teamUpdates = [];
+    const teamInserts = [];
+
+    for (const r of resultsToInsert) {
+      const recordId = existingTeamMap.get(r.team_id);
+      if (recordId) {
+        teamUpdates.push({
+          id: recordId,
+          match_id: matchId,
+          team_id: r.team_id,
+          kills: r.kills,
+          placement: r.placement,
+          points: r.points
+        });
+      } else {
+        teamInserts.push({
+          match_id: matchId,
+          team_id: r.team_id,
+          kills: r.kills,
+          placement: r.placement,
+          points: r.points
+        });
+      }
+    }
+
+    if (teamInserts.length > 0) {
+      const { error: teamInsertError } = await supabase.from("match_results").insert(teamInserts);
+      if (teamInsertError) {
+        console.error("Failed to insert bulk team results:", teamInsertError);
+        throw new Error("Failed to save team results");
+      }
+    }
+
+    if (teamUpdates.length > 0) {
+      const { error: teamUpdateError } = await supabase.from("match_results").upsert(teamUpdates);
+      if (teamUpdateError) {
+        console.error("Failed to update bulk team results:", teamUpdateError);
+        throw new Error("Failed to save team results");
+      }
     }
   }
 
   if (playerKillsToInsert.length > 0) {
-    const { error: playerError } = await supabase
+    const playerIds = playerKillsToInsert.map(p => p.player_id);
+    const { data: existingPlayerResults } = await supabase
       .from("match_player_results")
-      .upsert(playerKillsToInsert, { onConflict: "match_id,player_id" });
+      .select("id, player_id, kills")
+      .eq("match_id", matchId)
+      .in("player_id", playerIds);
 
-    if (playerError) {
-      console.error("Failed to save bulk player results:", playerError);
+    const existingPlayerMap = new Map<string, { id: string; kills: number }>(); // player_id -> { id, kills }
+    existingPlayerResults?.forEach(r => {
+      existingPlayerMap.set(r.player_id, { id: r.id, kills: r.kills || 0 });
+    });
+
+    const playerUpdates = [];
+    const playerInserts = [];
+
+    for (const p of playerKillsToInsert) {
+      const existing = existingPlayerMap.get(p.player_id);
+      if (existing) {
+        // Only update if the new kills value is higher or different
+        if (p.kills !== existing.kills) {
+          playerUpdates.push({
+            id: existing.id,
+            match_id: matchId,
+            team_id: p.team_id,
+            player_id: p.player_id,
+            kills: p.kills
+          });
+        }
+      } else {
+        playerInserts.push({
+          match_id: matchId,
+          team_id: p.team_id,
+          player_id: p.player_id,
+          kills: p.kills
+        });
+      }
+    }
+
+    if (playerInserts.length > 0) {
+      const { error: playerInsertError } = await supabase.from("match_player_results").insert(playerInserts);
+      if (playerInsertError) {
+        console.error("Failed to insert bulk player results:", playerInsertError);
+      }
+    }
+
+    if (playerUpdates.length > 0) {
+      const { error: playerUpdateError } = await supabase.from("match_player_results").upsert(playerUpdates);
+      if (playerUpdateError) {
+        console.error("Failed to update bulk player results:", playerUpdateError);
+      }
     }
   }
 
