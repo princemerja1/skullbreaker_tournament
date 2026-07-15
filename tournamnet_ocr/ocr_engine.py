@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 # Initialize PaddleOCR once (reused across all calls)
 # use_angle_cls=True handles rotated text, lang='en' for English
-_paddle_ocr = PaddleOCR(use_angle_cls=True, lang='en', show_log=False)
+_paddle_ocr = PaddleOCR(use_angle_cls=True, lang='en')
 
 # Global configuration constants for standard 2772x1240 resolution
 STD_WIDTH = 2772
@@ -236,7 +236,7 @@ def run_paddle_ocr(img, width, height):
     img_np = np.array(img)
     
     # Run OCR (synchronous)
-    result = _paddle_ocr.ocr(img_np, cls=True)
+    result = _paddle_ocr.predict(img_np)
     
     words = []
     if not result or not result[0]:
@@ -303,7 +303,7 @@ def get_full_text_from_paddle(img):
     Returns lowercase full text string.
     """
     img_np = np.array(img)
-    result = _paddle_ocr.ocr(img_np, cls=True)
+    result = _paddle_ocr.predict(img_np)
     
     if not result or not result[0]:
         return ""

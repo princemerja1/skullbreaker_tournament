@@ -1,0 +1,343 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createServiceClient } from "@/lib/supabase/server";
+import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
+import { revalidatePath } from "next/cache";
+
+function normalizeName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    // 1. Authenticate Request
+    const authHeader = request.headers.get("authorization") || request.headers.get("x-api-key");
+    const apiKey = process.env.OCR_API_KEY || "secret_key_123";
+    let providedKey = "";
+    
+    if (authHeader) {
+      providedKey = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : authHeader;
+    }
+    
+    if (providedKey !== apiKey) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // 2. Parse Match ID from query params
+    const { searchParams } = new URL(request.url);
+    const matchId = searchParams.get("match_id");
+    
+    if (!matchId) {
+      return NextResponse.json({ error: "Missing match_id parameter" }, { status: 400 });
+    }
+
+    const body = await request.json();
+    const screenType = body.screen_type;
+
+    if (!screenType) {
+      return NextResponse.json({ error: "Missing screen_type in payload" }, { status: 400 });
+    }
+
+    // 3. Initialize Supabase
+    const supabase = createServiceClient();
+
+    // 4. Retrieve Match and Tournament info
+    const { data: match, error: matchError } = await supabase
+      .from("tournament_matches")
+      .select("id, tournament_id, tournaments(id, slug, point_system)")
+      .eq("id", matchId)
+      .single();
+
+    if (matchError || !match) {
+      console.error("Match not found or error:", matchError);
+      return NextResponse.json({ error: "Match not found" }, { status: 404 });
+    }
+
+    const tournament = match.tournaments as any;
+    if (!tournament) {
+      return NextResponse.json({ error: "Associated tournament not found" }, { status: 404 });
+    }
+
+    // 5. Fetch verified teams and their players
+    const { data: teams, error: teamsError } = await supabase
+      .from("tournament_teams")
+      .select("id, team_name, room_slot")
+      .eq("tournament_id", match.tournament_id)
+      .eq("payment_status", "verified");
+
+    if (teamsError || !teams) {
+      console.error("Failed to fetch tournament teams:", teamsError);
+      return NextResponse.json({ error: "Database error fetching teams" }, { status: 500 });
+    }
+
+    const teamIds = teams.map(t => t.id);
+    if (teamIds.length === 0) {
+      return NextResponse.json({ status: "success", message: "No registered/verified teams in this tournament" });
+    }
+
+    const { data: players, error: playersError } = await supabase
+      .from("tournament_players")
+      .select("id, player_name, tournament_team_id")
+      .in("tournament_team_id", teamIds);
+
+    if (playersError || !players) {
+      console.error("Failed to fetch tournament players:", playersError);
+      return NextResponse.json({ error: "Database error fetching players" }, { status: 500 });
+    }
+
+    // 6. Extract players and kills from OCR payload
+    const ocrPlayers: { name: string; kills: number; alive?: boolean }[] = [];
+
+    if (screenType === "in_game_overlay") {
+      for (const slotKey in body.slots || {}) {
+        const slot = body.slots[slotKey];
+        for (const p of slot.players || []) {
+          if (p.name) {
+            ocrPlayers.push({
+              name: p.name,
+              kills: p.eliminations || 0,
+              alive: p.alive
+            });
+          }
+        }
+      }
+    } else if (screenType === "match_results") {
+      for (const rankKey in body.ranks || {}) {
+        const rank = body.ranks[rankKey];
+        for (const p of rank.players || []) {
+          if (p.name) {
+            ocrPlayers.push({
+              name: p.name,
+              kills: p.finishes || 0
+            });
+          }
+        }
+      }
+    } else {
+      return NextResponse.json({ error: "Unsupported screen_type" }, { status: 400 });
+    }
+
+    if (ocrPlayers.length === 0) {
+      return NextResponse.json({ status: "success", message: "No player names detected in payload" });
+    }
+
+    // 7. Match OCR names to DB players and prepare data
+    const playerKillsToInsert: { team_id: string; player_id: string; kills: number }[] = [];
+    const affectedTeamIds = new Set<string>();
+
+    for (const ocrP of ocrPlayers) {
+      const normalizedOcrName = normalizeName(ocrP.name);
+      
+      const matchedDbPlayer = players.find(
+        dbP => normalizeName(dbP.player_name) === normalizedOcrName
+      );
+      
+      if (matchedDbPlayer) {
+        playerKillsToInsert.push({
+          team_id: matchedDbPlayer.tournament_team_id,
+          player_id: matchedDbPlayer.id,
+          kills: ocrP.kills
+        });
+        affectedTeamIds.add(matchedDbPlayer.tournament_team_id);
+      }
+    }
+
+    // 8. Update database player kills using manual upsert logic (compatible with schemas missing UNIQUE constraints)
+    if (playerKillsToInsert.length > 0) {
+      const playerIds = playerKillsToInsert.map(p => p.player_id);
+      
+      // Query existing rows to find if we should insert or update
+      const { data: existingPlayerResults } = await supabase
+        .from("match_player_results")
+        .select("id, player_id")
+        .eq("match_id", matchId)
+        .in("player_id", playerIds);
+
+      const existingPlayerMap = new Map<string, string>(); // player_id -> record_id
+      existingPlayerResults?.forEach(r => {
+        existingPlayerMap.set(r.player_id, r.id);
+      });
+
+      const playerUpdates = [];
+      const playerInserts = [];
+
+      for (const p of playerKillsToInsert) {
+        const recordId = existingPlayerMap.get(p.player_id);
+        if (recordId) {
+          playerUpdates.push({
+            id: recordId,
+            match_id: matchId,
+            team_id: p.team_id,
+            player_id: p.player_id,
+            kills: p.kills
+          });
+        } else {
+          playerInserts.push({
+            match_id: matchId,
+            team_id: p.team_id,
+            player_id: p.player_id,
+            kills: p.kills
+          });
+        }
+      }
+
+      if (playerInserts.length > 0) {
+        const { error } = await supabase.from("match_player_results").insert(playerInserts);
+        if (error) {
+          console.error("Failed to insert player kills:", error);
+          return NextResponse.json({ error: "Database error inserting player kills" }, { status: 500 });
+        }
+      }
+
+      if (playerUpdates.length > 0) {
+        const { error } = await supabase.from("match_player_results").upsert(playerUpdates);
+        if (error) {
+          console.error("Failed to update player kills:", error);
+          return NextResponse.json({ error: "Database error updating player kills" }, { status: 500 });
+        }
+      }
+    }
+
+    // 9. Update team-level kills and points in match_results using manual upsert logic
+    if (affectedTeamIds.size > 0) {
+      // Get all current player kills for these teams in this match to aggregate
+      const { data: currentDbPlayerKills } = await supabase
+        .from("match_player_results")
+        .select("team_id, kills")
+        .eq("match_id", matchId)
+        .in("team_id", Array.from(affectedTeamIds));
+
+      // Get existing placements and record IDs to preserve them
+      const { data: currentTeamResults } = await supabase
+        .from("match_results")
+        .select("id, team_id, placement")
+        .eq("match_id", matchId)
+        .in("team_id", Array.from(affectedTeamIds));
+
+      const placementMap = new Map<string, number>();
+      const existingTeamRecordMap = new Map<string, string>(); // team_id -> record_id
+      
+      currentTeamResults?.forEach(tr => {
+        placementMap.set(tr.team_id, tr.placement || 0);
+        existingTeamRecordMap.set(tr.team_id, tr.id);
+      });
+
+      const teamKillsMap = new Map<string, number>();
+      currentDbPlayerKills?.forEach(pr => {
+        const current = teamKillsMap.get(pr.team_id) || 0;
+        teamKillsMap.set(pr.team_id, current + (pr.kills || 0));
+      });
+
+      const pointSystem = tournament.point_system || {};
+      const killPointsMult = pointSystem.kill_points || 1;
+      const placementPointsConfig = pointSystem.placement || {};
+
+      const teamInserts = [];
+      const teamUpdates = [];
+
+      for (const teamId of Array.from(affectedTeamIds)) {
+        const teamKills = teamKillsMap.get(teamId) || 0;
+        const placement = placementMap.get(teamId) || 0;
+        const placePoints = placement > 0 ? (placementPointsConfig[String(placement)] || 0) : 0;
+        const points = placePoints + (teamKills * killPointsMult);
+
+        const recordId = existingTeamRecordMap.get(teamId);
+        if (recordId) {
+          teamUpdates.push({
+            id: recordId,
+            match_id: matchId,
+            team_id: teamId,
+            kills: teamKills,
+            placement,
+            points
+          });
+        } else {
+          teamInserts.push({
+            match_id: matchId,
+            team_id: teamId,
+            kills: teamKills,
+            placement,
+            points
+          });
+        }
+      }
+
+      if (teamInserts.length > 0) {
+        const { error } = await supabase.from("match_results").insert(teamInserts);
+        if (error) {
+          console.error("Failed to insert team results:", error);
+          return NextResponse.json({ error: "Database error inserting team results" }, { status: 500 });
+        }
+      }
+
+      if (teamUpdates.length > 0) {
+        const { error } = await supabase.from("match_results").upsert(teamUpdates);
+        if (error) {
+          console.error("Failed to update team results:", error);
+          return NextResponse.json({ error: "Database error updating team results" }, { status: 500 });
+        }
+      }
+    }
+
+    // 10. Update alive players status in point system if it's a live overlay screen
+    if (screenType === "in_game_overlay") {
+      const currentPointSystem = tournament.point_system || {};
+      const alivePlayers = { ...(currentPointSystem.alive_players || {}) };
+
+      let aliveChanged = false;
+      for (const ocrP of ocrPlayers) {
+        const normalizedOcrName = normalizeName(ocrP.name);
+        const matchedDbPlayer = players.find(
+          dbP => normalizeName(dbP.player_name) === normalizedOcrName
+        );
+        if (matchedDbPlayer && ocrP.alive !== undefined) {
+          alivePlayers[matchedDbPlayer.id] = ocrP.alive;
+          aliveChanged = true;
+        }
+      }
+
+      if (aliveChanged) {
+        const updatedPointSystem = { ...currentPointSystem, alive_players: alivePlayers };
+        await supabase
+          .from("tournaments")
+          .update({ point_system: updatedPointSystem })
+          .eq("id", tournament.id);
+      }
+    }
+
+    // 11. Broadcast realtime update event to OBS overlays
+    try {
+      const channel = supabase.channel('overlay-updates');
+      await channel.subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await channel.send({
+            type: 'broadcast',
+            event: 'update_data',
+            payload: { slug: tournament.slug }
+          });
+        }
+      });
+    } catch (broadcastError) {
+      console.error("Failed to broadcast real-time updates:", broadcastError);
+    }
+
+    // 12. Purge caches to refresh website
+    revalidateTag(`tournament_matches_${match.tournament_id}`);
+    revalidateTag(`tournament_results_${match.tournament_id}`);
+    revalidatePath(`/admin/tournaments/${match.tournament_id}`);
+    
+    if (tournament.slug) {
+      revalidatePath(`/tournaments/${tournament.slug}/matches`);
+      revalidatePath(`/tournaments/${tournament.slug}/leaderboard`);
+    }
+
+    return NextResponse.json({
+      status: "success",
+      matched_players_count: playerKillsToInsert.length,
+      affected_teams_count: affectedTeamIds.size
+    });
+
+  } catch (error) {
+    console.error("Webhook endpoint exception:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
