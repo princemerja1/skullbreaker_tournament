@@ -50,7 +50,7 @@ export function ScoreForm({
   const [ocrThreshold, setOcrThreshold] = useState(90);
   const [useMask, setUseMask] = useState(true);
   const [ocrDebugText, setOcrDebugText] = useState("");
-  const [ocrEngine, setOcrEngine] = useState<"tesseract" | "windows">("tesseract");
+  const [ocrEngine, setOcrEngine] = useState<"tesseract" | "windows">("windows");
   const lastUploadedFileRef = useRef<File | null>(null);
 
   // Screen/Window stream capture states
@@ -637,6 +637,11 @@ export function ScoreForm({
         try {
           const formData = new FormData();
           formData.append("file", blob, "screenshot.jpg");
+          formData.append("players", JSON.stringify(players.map(p => ({
+            id: p.id,
+            player_name: p.player_name,
+            tournament_team_id: p.tournament_team_id
+          }))));
 
           const res = await fetch("http://127.0.0.1:8000/api/upload", {
             method: "POST",
@@ -1103,6 +1108,25 @@ export function ScoreForm({
     };
   }, []);
 
+  // Sync registered players to the local PaddleOCR server whenever the panel is open
+  useEffect(() => {
+    if (showOcrPanel && ocrEngine === "windows") {
+      fetch("http://127.0.0.1:8000/api/players", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          players: players.map(p => ({
+            id: p.id,
+            player_name: p.player_name,
+            tournament_team_id: p.tournament_team_id
+          }))
+        })
+      }).catch(err => console.warn("Failed to sync players to local OCR server:", err));
+    }
+  }, [showOcrPanel, ocrEngine, players]);
+
   const onSubmitAction = async (formData: FormData) => {
     setIsSaving(true);
     try {
@@ -1165,6 +1189,14 @@ export function ScoreForm({
             <Camera className="h-4 w-4 mr-2" /> {showOcrPanel ? "Close OCR Scanner" : "Launch OCR Scanner"}
           </Button>
 
+          <Button
+            type="button"
+            onClick={() => window.open("http://127.0.0.1:8000/dashboard/", "_blank")}
+            className="bg-zinc-850 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 font-bold uppercase tracking-widest text-xs h-9"
+          >
+            <Camera className="h-4 w-4 mr-2 text-brand" /> OCR Dashboard (Local)
+          </Button>
+
           {matchStatus === 'pending' && (
             <form action={updateMatchStatus}>
               <input type="hidden" name="id" value={matchId} />
@@ -1196,7 +1228,7 @@ export function ScoreForm({
               </h3>
               <p className="text-xs text-zinc-500 mt-0.5">
                 {ocrEngine === "windows" 
-                  ? "Connecting to local Python WinOCR server (127.0.0.1:8000) for native Windows neural network accuracy." 
+                  ? "Connecting to local Python PaddleOCR server (127.0.0.1:8000) for deep-learning accuracy with registered rosters matching." 
                   : "All processing happens locally in your browser via Tesseract.js (no local server required)."}
               </p>
             </div>
@@ -1291,7 +1323,7 @@ export function ScoreForm({
                             : "text-zinc-400 hover:text-white"
                         }`}
                       >
-                        Windows Native (100% Acc)
+                        PaddleOCR (High Accuracy)
                       </button>
                     </div>
                   </div>

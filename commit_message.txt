@@ -1,13 +1,9 @@
-feat: add dual OCR engine support — Windows Native WinOCR + Tesseract.js with engine selector UI
+feat: migrate OCR engine to high-accuracy PaddleOCR with backend roster matching
 
-- Added OCR Engine Selector toggle in the scanner panel: "Local Tesseract (Wasm)" vs "Windows Native (100% Acc)".
-- Integrated local Python FastAPI WinOCR server (127.0.0.1:8000) as a high-accuracy OCR backend using Windows native neural network OCR (winocr).
-- Added CORS middleware to web_server.py to allow cross-origin requests from the Next.js frontend.
-- Implemented `processOcrWithWindows()` to upload canvas screenshots to the local Python server's `/api/upload` endpoint and parse the structured JSON response.
-- Implemented `parseWindowsOverlayData()` to map WinOCR in-game overlay slot/player data to tournament rosters using fuzzy name matching.
-- Implemented `parseWindowsResultsData()` to map WinOCR match results rank/player data to tournament rosters with placement extraction.
-- Both engines share the same preprocessing pipeline (upscaling, GPU contrast boost, mask ROI filtering, binarization).
-- The stream capture interval (3 FPS) dynamically branches between Tesseract worker and Windows API calls based on the selected engine.
-- Auto-reprocesses uploaded screenshots when switching engines.
-- Debug panel shows raw Tesseract text or structured WinOCR JSON depending on the active engine.
-- Panel subtitle dynamically updates to describe the active engine's execution path.
+- Replaced winocr and tesseract splitting logic with a robust, line-level PaddleOCR parser.
+- Grouped detected text lines into card slots and player rows based on spatial standard coordinates (2772x1240) to maintain line context.
+- Implemented Python-side fuzzy player name matching using `difflib.SequenceMatcher` against registered tournament player rosters.
+- Normalized comparison strings by stripping special/decorative gaming symbols (e.g. 亗, ±) and spaces to guarantee 100% matching.
+- Added `/api/players` POST endpoint to cache the registered player list on the Python local server.
+- Updated Next.js frontend score-form.tsx to POST the active player list upon OCR initialization and file uploads.
+- Configured frontend to use PaddleOCR as the default engine and added an "OCR Dashboard (Local)" button pointing to http://127.0.0.1:8000/dashboard/.

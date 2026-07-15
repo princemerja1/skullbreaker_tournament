@@ -50,7 +50,8 @@ state = {
     "last_processed_source": None,
     "last_result": None,
     "watcher_seen_files": {},         # filename -> mtime
-    "logs": []
+    "logs": [],
+    "players": []                     # Cached list of registered player dicts
 }
 
 def log_event(message, level="INFO"):
@@ -354,7 +355,7 @@ async def background_runner():
                                 await asyncio.sleep(0.3)
                                 
                                 # Process OCR
-                                ocr_data = await ocr_engine.process_image(full_path)
+                                ocr_data = await ocr_engine.process_image(full_path, state.get("players"))
                                 state["last_processed_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
                                 state["last_processed_source"] = f"File: {f}"
                                 state["last_result"] = ocr_data
@@ -435,7 +436,7 @@ def api_get_logs():
     return {"logs": state["logs"]}
 
 @app.post("/api/upload")
-async def api_upload_image(file: UploadFile = File(...)):
+async def api_upload_image(file: UploadFile = File(...), players: str = Form(None)):
     try:
         # Save uploaded file as latest_frame.jpg
         contents = await file.read()
@@ -445,8 +446,18 @@ async def api_upload_image(file: UploadFile = File(...)):
             
         log_event(f"Manual screenshot uploaded: {file.filename}")
         
+        # Parse players if provided
+        players_list = state.get("players", [])
+        if players:
+            try:
+                players_list = json.loads(players)
+                state["players"] = players_list
+                log_event(f"Received and cached {len(players_list)} player names from frontend request.")
+            except Exception as pe:
+                log_event(f"Error parsing players list from form data: {pe}", "WARNING")
+        
         # Process OCR
-        ocr_data = await ocr_engine.process_image(temp_path)
+        ocr_data = await ocr_engine.process_image(temp_path, players_list)
         state["last_processed_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
         state["last_processed_source"] = f"Manual Upload: {file.filename}"
         state["last_result"] = ocr_data
@@ -461,6 +472,15 @@ async def api_upload_image(file: UploadFile = File(...)):
     except Exception as e:
         log_event(f"Error processing manual upload: {e}", "ERROR")
         raise HTTPException(status_code=500, detail=str(e))
+
+class PlayersModel(BaseModel):
+    players: list
+
+@app.post("/api/players")
+def api_set_players(payload: PlayersModel):
+    state["players"] = payload.players
+    log_event(f"Cached {len(payload.players)} players via direct API sync.")
+    return {"status": "ok", "count": len(payload.players)}
 
 @app.get("/latest_frame.jpg")
 def get_latest_frame():

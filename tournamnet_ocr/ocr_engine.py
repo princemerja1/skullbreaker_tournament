@@ -1,13 +1,19 @@
 import re
 import os
 import asyncio
+
+# Workaround for PaddlePaddle protobuf compatibility error
+os.environ['PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION'] = 'python'
+# Prevent MKLDNN (oneDNN) runtime crashes on Windows
+os.environ['FLAGS_use_mkldnn'] = '0'
+
 import numpy as np
 from paddleocr import PaddleOCR
 from PIL import Image, ImageDraw, ImageFont
 
 # Initialize PaddleOCR once (reused across all calls)
-# use_angle_cls=True handles rotated text, lang='en' for English
-_paddle_ocr = PaddleOCR(use_angle_cls=True, lang='en')
+# use_angle_cls=True handles rotated text, lang='en' for English, show_log=False reduces console spam
+_paddle_ocr = PaddleOCR(use_angle_cls=True, lang='en', show_log=False)
 
 # Global configuration constants for standard 2772x1240 resolution
 STD_WIDTH = 2772
@@ -224,97 +230,106 @@ def check_player_alive(img, card_x, card_y, player_idx):
         print(f"Error checking alive status for player {player_idx}: {e}")
         return True
 
-def run_paddle_ocr(img, width, height):
-    """
-    Run PaddleOCR on a PIL Image and return words in the standardized format:
-    [{text, x, y, w, h, raw_x, raw_y, raw_w, raw_h}, ...]
-    
-    PaddleOCR returns: result[page][line] = [[[x1,y1],[x2,y2],[x3,y3],[x4,y4]], (text, confidence)]
-    We convert polygon bboxes to (x, y, w, h) format and split multi-word lines into individual words.
-    """
-    # Convert PIL to numpy array for PaddleOCR
-    img_np = np.array(img)
-    
-    # Run OCR (synchronous)
-    result = _paddle_ocr.predict(img_np)
-    
-    words = []
-    if not result or not result[0]:
-        return words
-    
-    for line in result[0]:
-        bbox = line[0]  # [[x1,y1],[x2,y2],[x3,y3],[x4,y4]]
-        text = line[1][0]  # text string
-        confidence = line[1][1]  # confidence score
+class OCRLine:
+    def __init__(self, text, bbox, confidence, screen_width, screen_height):
+        self.text = text
+        self.raw_bbox = bbox
+        self.confidence = confidence
         
-        # Convert polygon to (x, y, w, h) - use bounding rectangle of the polygon
         all_x = [pt[0] for pt in bbox]
         all_y = [pt[1] for pt in bbox]
-        raw_x = min(all_x)
-        raw_y = min(all_y)
-        raw_w = max(all_x) - raw_x
-        raw_h = max(all_y) - raw_y
+        self.raw_x = min(all_x)
+        self.raw_y = min(all_y)
+        self.raw_w = max(all_x) - self.raw_x
+        self.raw_h = max(all_y) - self.raw_y
         
-        # Split multi-word text into individual words with proportional bboxes
-        text_parts = text.split()
-        if len(text_parts) <= 1:
-            # Single word — use the full bbox
-            x_std, y_std, w_std, h_std = map_to_standard_coords(raw_x, raw_y, raw_w, raw_h, width, height)
-            words.append({
-                "text": text.strip(),
-                "x": x_std,
-                "y": y_std,
-                "w": w_std,
-                "h": h_std,
-                "raw_x": raw_x,
-                "raw_y": raw_y,
-                "raw_w": raw_w,
-                "raw_h": raw_h,
-                "confidence": confidence
-            })
-        else:
-            # Multi-word — split bbox proportionally by character count
-            total_chars = sum(len(p) for p in text_parts)
-            current_x = raw_x
-            for part in text_parts:
-                part_ratio = len(part) / total_chars if total_chars > 0 else 1.0 / len(text_parts)
-                part_w = raw_w * part_ratio
-                
-                x_std, y_std, w_std, h_std = map_to_standard_coords(current_x, raw_y, part_w, raw_h, width, height)
-                words.append({
-                    "text": part,
-                    "x": x_std,
-                    "y": y_std,
-                    "w": w_std,
-                    "h": h_std,
-                    "raw_x": current_x,
-                    "raw_y": raw_y,
-                    "raw_w": part_w,
-                    "raw_h": raw_h,
-                    "confidence": confidence
-                })
-                current_x += part_w
+        self.x, self.y, self.w, self.h = map_to_standard_coords(
+            self.raw_x, self.raw_y, self.raw_w, self.raw_h, screen_width, screen_height
+        )
+        self.cx = self.x + self.w / 2
+        self.cy = self.y + self.h / 2
+
+import difflib
+
+def normalize_name(name):
+    if not name:
+        return ""
+    # Strip spaces and symbols to leave only lowercase alphanumeric chars
+    return re.sub(r'[^a-zA-Z0-9]', '', name).lower()
+
+def match_player_name(ocr_text, players_list, threshold=0.75):
+    if not players_list:
+        return None, 0.0
+        
+    best_match = None
+    best_score = 0.0
     
-    return words
+    # Strip trailing numbers representing kills
+    cleaned_ocr = ocr_text.strip()
+    kills_match = re.search(r'\s+\d+$', cleaned_ocr)
+    if kills_match:
+        cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
+        
+    normalized_ocr = normalize_name(cleaned_ocr)
+    if not normalized_ocr:
+        return None, 0.0
+        
+    for p in players_list:
+        p_name = p.get("player_name", "") or p.get("name", "")
+        normalized_p = normalize_name(p_name)
+        if not normalized_p:
+            continue
+            
+        # 1. Exact match
+        if normalized_p == normalized_ocr:
+            return p, 1.0
+            
+        # 2. Substring match
+        if len(normalized_p) >= 3 and len(normalized_ocr) >= 3:
+            if normalized_p in normalized_ocr or normalized_ocr in normalized_p:
+                score = 0.90
+                if score > best_score:
+                    best_score = score
+                    best_match = p
+                    continue
+                    
+        # 3. Fuzzy similarity
+        score = difflib.SequenceMatcher(None, normalized_p, normalized_ocr).ratio()
+        if score > best_score:
+            best_score = score
+            best_match = p
+            
+    if best_score >= threshold:
+        return best_match, best_score
+    return None, 0.0
+
+def extract_kills(ocr_text):
+    ocr_text = ocr_text.strip()
+    if not ocr_text:
+        return 0
+        
+    # Check for trailing digits
+    digits_match = re.search(r'\b\d+\b\s*$', ocr_text)
+    if digits_match:
+        return int(digits_match.group())
+        
+    # Standard parse fallback
+    last_word = ocr_text.split()[-1] if ocr_text.split() else ""
+    if last_word:
+        return parse_kills(last_word)
+    return 0
 
 def get_full_text_from_paddle(img):
-    """
-    Quick OCR scan to get full text for screen type detection.
-    Returns lowercase full text string.
-    """
     img_np = np.array(img)
-    result = _paddle_ocr.predict(img_np)
-    
+    result = _paddle_ocr.ocr(img_np, cls=True)
     if not result or not result[0]:
         return ""
-    
     texts = []
     for line in result[0]:
         texts.append(line[1][0])
-    
     return " ".join(texts).lower()
 
-async def process_match_screenshot(img_path):
+async def process_match_screenshot(img_path, players_list=None):
     """
     Parses an active game overlay screenshot.
     """
@@ -328,48 +343,57 @@ async def process_match_screenshot(img_path):
     debug_img = img.copy()
     debug_draw = ImageDraw.Draw(debug_img)
     
-    # Run PaddleOCR and get standardized word list
-    words = run_paddle_ocr(img, width, height)
+    # Run PaddleOCR
+    img_np = np.array(img)
+    result = _paddle_ocr.ocr(img_np, cls=True)
     
-    # Draw all detected OCR word bounding boxes in dim white
-    for w in words:
-        x1 = int(w["raw_x"])
-        y1 = int(w["raw_y"])
-        x2 = int(w["raw_x"] + w["raw_w"])
-        y2 = int(w["raw_y"] + w["raw_h"])
+    ocr_lines = []
+    if result and result[0]:
+        for line in result[0]:
+            bbox = line[0]
+            text = line[1][0]
+            confidence = line[1][1]
+            ocr_lines.append(OCRLine(text, bbox, confidence, width, height))
+    
+    # Draw all detected OCR bounding boxes in dim white
+    for oline in ocr_lines:
+        x1 = int(oline.raw_x)
+        y1 = int(oline.raw_y)
+        x2 = int(oline.raw_x + oline.raw_w)
+        y2 = int(oline.raw_y + oline.raw_h)
         debug_draw.rectangle([x1, y1, x2, y2], outline=(255, 255, 255, 80), width=1)
             
     # Extract match metadata
     remaining_players = None
     remaining_teams = None
     
-    for i, w in enumerate(words):
-        txt = w["text"].lower()
+    for oline in ocr_lines:
+        txt = oline.text.lower()
         if "remain" in txt:
             best_num = None
             min_dist = float("inf")
-            for other in words:
-                if other != w and other["text"].isdigit():
-                    dx = other["x"] - (w["x"] + w["w"])
-                    dy = abs(other["y"] - w["y"])
+            for other in ocr_lines:
+                if other != oline and other.text.isdigit():
+                    dx = other.x - (oline.x + oline.w)
+                    dy = abs(other.y - oline.y)
                     if 0 <= dx < 250 and dy < 30:
                         if dx < min_dist:
                             min_dist = dx
-                            best_num = int(other["text"])
+                            best_num = int(other.text)
             if best_num is not None:
                 remaining_players = best_num
                 
-        if txt == "team":
+        if txt == "team" or "teams" in txt:
             best_num = None
             min_dist = float("inf")
-            for other in words:
-                if other != w and other["text"].isdigit():
-                    dx = other["x"] - (w["x"] + w["w"])
-                    dy = abs(other["y"] - w["y"])
+            for other in ocr_lines:
+                if other != oline and other.text.isdigit():
+                    dx = other.x - (oline.x + oline.w)
+                    dy = abs(other.y - oline.y)
                     if 0 <= dx < 250 and dy < 30:
                         if dx < min_dist:
                             min_dist = dx
-                            best_num = int(other["text"])
+                            best_num = int(other.text)
             if best_num is not None:
                 remaining_teams = best_num
 
@@ -402,19 +426,17 @@ async def process_match_screenshot(img_path):
                 [int(slot_x1), int(slot_y1), int(slot_x1 + slot_w), int(slot_y1 + slot_h)],
                 outline=(50, 100, 255), width=2)
             
-            card_words = []
-            for w in words:
-                cx = w["x"] + w["w"]/2
-                cy = w["y"] + w["h"]/2
-                if (card_x - 15 <= cx <= card_x + 600) and (card_y - 15 <= cy <= card_y + 360):
-                    card_words.append(w)
+            # Get card specific lines
+            card_lines = []
+            for oline in ocr_lines:
+                if (card_x - 15 <= oline.cx <= card_x + 600) and (card_y - 15 <= oline.cy <= card_y + 360):
+                    card_lines.append(oline)
                     
+            # Detect slot header (top-left)
             slot_header = None
-            for w in card_words:
-                cx = w["x"] + w["w"]/2
-                cy = w["y"] + w["h"]/2
-                if (card_x - 10 <= cx <= card_x + 65) and (card_y - 10 <= cy <= card_y + 65):
-                    clean_text = re.sub(r'[^0-9]', '', w["text"])
+            for oline in card_lines:
+                if (card_x - 10 <= oline.cx <= card_x + 65) and (card_y - 10 <= oline.cy <= card_y + 65):
+                    clean_text = re.sub(r'[^0-9]', '', oline.text)
                     if clean_text:
                         slot_header = int(clean_text)
                         detected_slots.append((row, col, slot_header))
@@ -438,26 +460,32 @@ async def process_match_screenshot(img_path):
                     [int(kill_x1), int(kill_y1), int(kill_x1 + kill_w), int(kill_y1 + kill_h)],
                     outline=(255, 255, 0), width=1)
                 
-                name_words = []
-                elim_words = []
+                # Collect lines in this row range
+                row_lines = []
+                for oline in card_lines:
+                    if p_y_target - 25 <= oline.cy <= p_y_target + 35:
+                        if card_x + 50 <= oline.cx <= card_x + 595:
+                            row_lines.append(oline)
+                            
+                # Sort row lines from left to right (horizontal sequence)
+                row_lines.sort(key=lambda item: item.x)
+                row_text = " ".join([oline.text for oline in row_lines]).strip()
                 
-                for w in card_words:
-                    cx = w["x"] + w["w"]/2
-                    cy = w["y"] + w["h"]/2
+                if row_text:
+                    # Match using fuzzy database lookup
+                    matched_player, match_score = match_player_name(row_text, players_list)
                     
-                    if (card_x + 50 <= cx <= card_x + 410) and (p_y_target - 25 <= cy <= p_y_target + 35):
-                        name_words.append(w)
-                    if (card_x + 410 <= cx <= card_x + 595) and (p_y_target - 25 <= cy <= p_y_target + 35):
-                        elim_words.append(w)
-                
-                name_words.sort(key=lambda item: item["x"])
-                player_name = " ".join([w["text"] for w in name_words]).strip()
-                
-                elim_words.sort(key=lambda item: item["x"])
-                elim_text = " ".join([w["text"] for w in elim_words]).strip()
-                kills = parse_kills(elim_text) if elim_text else 0
-                
-                if player_name:
+                    if matched_player:
+                        player_name = matched_player.get("player_name", "") or matched_player.get("name", "")
+                    else:
+                        # Raw OCR fallback, strip trailing kills digits if present
+                        player_name = row_text
+                        kills_match = re.search(r'\s+\d+$', player_name)
+                        if kills_match:
+                            player_name = player_name[:kills_match.start()].strip()
+                    
+                    # Extract kills
+                    kills = extract_kills(row_text)
                     alive = check_player_alive(img, card_x, card_y, p_idx)
                     
                     # --- DEBUG: Draw alive check zone (GREEN=alive, RED=dead) ---
@@ -481,7 +509,8 @@ async def process_match_screenshot(img_path):
                         "index": p_idx,
                         "name": player_name,
                         "eliminations": kills,
-                        "alive": alive
+                        "alive": alive,
+                        "matched": matched_player is not None
                     })
                     
             grid[(row, col)] = {
@@ -530,7 +559,7 @@ async def process_match_screenshot(img_path):
         "slots": active_slots
     }
 
-async def process_results_screenshot(img_path):
+async def process_results_screenshot(img_path, players_list=None):
     """
     Parses the end-of-match results scoreboard.
     """
@@ -544,15 +573,24 @@ async def process_results_screenshot(img_path):
     debug_img = img.copy()
     debug_draw = ImageDraw.Draw(debug_img)
     
-    # Run PaddleOCR and get standardized word list
-    words = run_paddle_ocr(img, width, height)
+    # Run PaddleOCR
+    img_np = np.array(img)
+    result = _paddle_ocr.ocr(img_np, cls=True)
     
-    # Draw all detected OCR word bounding boxes in dim white
-    for w in words:
-        x1 = int(w["raw_x"])
-        y1 = int(w["raw_y"])
-        x2 = int(w["raw_x"] + w["raw_w"])
-        y2 = int(w["raw_y"] + w["raw_h"])
+    ocr_lines = []
+    if result and result[0]:
+        for line in result[0]:
+            bbox = line[0]
+            text = line[1][0]
+            confidence = line[1][1]
+            ocr_lines.append(OCRLine(text, bbox, confidence, width, height))
+    
+    # Draw all detected OCR bounding boxes in dim white
+    for oline in ocr_lines:
+        x1 = int(oline.raw_x)
+        y1 = int(oline.raw_y)
+        x2 = int(oline.raw_x + oline.raw_w)
+        y2 = int(oline.raw_y + oline.raw_h)
         debug_draw.rectangle([x1, y1, x2, y2], outline=(255, 255, 255, 80), width=1)
             
     rank_colors = {
@@ -576,7 +614,7 @@ async def process_results_screenshot(img_path):
     for rank, bounds in rank_bounds.items():
         color = rank_colors.get(rank, (0, 255, 0))
         
-        # --- DEBUG: Draw rank card full Y-band (GREEN outline) ---
+        # --- DEBUG: Draw rank card Y-band ---
         full_x_min = min(bounds["x_name"][0], bounds["x_elim"][0])
         full_x_max = max(bounds["x_name"][1], bounds["x_elim"][1])
         band_x1, band_y1, band_w, band_h = map_from_standard_coords(
@@ -589,7 +627,7 @@ async def process_results_screenshot(img_path):
         except Exception:
             pass
         
-        # --- DEBUG: Draw name zone (CYAN) ---
+        # --- DEBUG: Draw name zone ---
         name_zx1, name_zy1, name_zw, name_zh = map_from_standard_coords(
             bounds["x_name"][0], bounds["y"][0], 
             bounds["x_name"][1] - bounds["x_name"][0], bounds["y"][1] - bounds["y"][0], width, height)
@@ -597,7 +635,7 @@ async def process_results_screenshot(img_path):
             [int(name_zx1), int(name_zy1), int(name_zx1 + name_zw), int(name_zy1 + name_zh)],
             outline=(0, 255, 255), width=1)
         
-        # --- DEBUG: Draw elimination zone (YELLOW) ---
+        # --- DEBUG: Draw elimination zone ---
         elim_zx1, elim_zy1, elim_zw, elim_zh = map_from_standard_coords(
             bounds["x_elim"][0], bounds["y"][0],
             bounds["x_elim"][1] - bounds["x_elim"][0], bounds["y"][1] - bounds["y"][0], width, height)
@@ -605,62 +643,67 @@ async def process_results_screenshot(img_path):
             [int(elim_zx1), int(elim_zy1), int(elim_zx1 + elim_zw), int(elim_zy1 + elim_zh)],
             outline=(255, 255, 0), width=1)
         
-        card_words = []
-        for w in words:
-            cx = w["x"] + w["w"]/2
-            cy = w["y"] + w["h"]/2
-            if bounds["y"][0] <= cy <= bounds["y"][1]:
-                card_words.append(w)
+        # Filter lines inside this card
+        card_lines = []
+        for oline in ocr_lines:
+            if bounds["y"][0] - 15 <= oline.cy <= bounds["y"][1] + 15:
+                card_lines.append(oline)
                 
-        name_words_in_card = [w for w in card_words if bounds["x_name"][0] <= (w["x"] + w["w"]/2) <= bounds["x_name"][1]]
-        elim_words_in_card = [w for w in card_words if bounds["x_elim"][0] <= (w["x"] + w["w"]/2) <= bounds["x_elim"][1]]
-        
-        lines = []
-        for nw in name_words_in_card:
-            placed = False
-            for line in lines:
-                avg_y = sum(item["y"] for item in line) / len(line)
-                if abs(nw["y"] - avg_y) < 20:
-                    line.append(nw)
-                    placed = True
-                    break
-            if not placed:
-                lines.append([nw])
-                
-        for line in lines:
-            line.sort(key=lambda w: w["x"])
-        lines.sort(key=lambda line: sum(w["y"] for w in line) / len(line))
+        # Group lines vertically by player lines (usually up to 4 lines)
+        lines_grouped = []
+        for oline in card_lines:
+            if (bounds["x_name"][0] <= oline.cx <= bounds["x_name"][1]) or (bounds["x_elim"][0] <= oline.cx <= bounds["x_elim"][1]):
+                placed = False
+                for group in lines_grouped:
+                    avg_y = sum(item.cy for item in group) / len(group)
+                    if abs(oline.cy - avg_y) < 25:
+                        group.append(oline)
+                        placed = True
+                        break
+                if not placed:
+                    lines_grouped.append([oline])
+                    
+        # Sort rows vertically
+        lines_grouped.sort(key=lambda group: sum(item.cy for item in group) / len(group))
         
         players = []
-        for idx, line in enumerate(lines[:4]):
-            name = " ".join([w["text"] for w in line]).strip()
-            avg_name_y = sum(w["y"] for w in line) / len(line)
+        for idx, group in enumerate(lines_grouped[:4]):
+            # Sort row horizontally
+            group.sort(key=lambda item: item.x)
+            row_text = " ".join([item.text for item in group]).strip()
             
-            line_elim_words = []
-            for ew in elim_words_in_card:
-                if abs(ew["y"] - avg_name_y) < 25:
-                    line_elim_words.append(ew)
-            
-            line_elim_words.sort(key=lambda w: w["x"])
-            elim_text = " ".join([w["text"] for w in line_elim_words]).strip()
-            finishes = parse_kills(elim_text) if elim_text else 0
-            
-            # --- DEBUG: Label detected player ---
-            try:
-                first_word = line[0]
-                lx, ly, lw, lh = map_from_standard_coords(
-                    first_word["x"], first_word["y"] - 15, 300, 12, width, height)
-                debug_draw.text((int(lx), int(ly)), 
-                    f"{name} | F:{finishes}", fill=(0, 255, 255))
-            except Exception:
-                pass
-            
-            players.append({
-                "index": idx,
-                "name": name,
-                "finishes": finishes
-            })
-            
+            if row_text:
+                # Match database players
+                matched_player, match_score = match_player_name(row_text, players_list)
+                
+                if matched_player:
+                    player_name = matched_player.get("player_name", "") or matched_player.get("name", "")
+                else:
+                    player_name = row_text
+                    kills_match = re.search(r'\s+\d+$', player_name)
+                    if kills_match:
+                        player_name = player_name[:kills_match.start()].strip()
+                        
+                # Extract finishes
+                finishes = extract_kills(row_text)
+                
+                # --- DEBUG: Label detected player ---
+                try:
+                    first_item = group[0]
+                    lx, ly, lw, lh = map_from_standard_coords(
+                        first_item.x, first_item.y - 15, 300, 12, width, height)
+                    debug_draw.text((int(lx), int(ly)), 
+                        f"{player_name} | F:{finishes}", fill=(0, 255, 255))
+                except Exception:
+                    pass
+                
+                players.append({
+                    "index": idx,
+                    "name": player_name,
+                    "finishes": finishes,
+                    "matched": matched_player is not None
+                })
+                
         if players:
             results[f"rank_{rank}"] = {
                 "rank": rank,
@@ -678,7 +721,7 @@ async def process_results_screenshot(img_path):
         "ranks": results
     }
 
-async def process_image(img_path):
+async def process_image(img_path, players_list=None):
     """
     Main entry point. Automatically detects the screen type and processes it.
     """
@@ -690,8 +733,8 @@ async def process_image(img_path):
     full_text = get_full_text_from_paddle(img)
     
     if "remaining" in full_text or "team" in full_text:
-        return await process_match_screenshot(img_path)
+        return await process_match_screenshot(img_path, players_list)
     elif "finish" in full_text or "continue" in full_text:
-        return await process_results_screenshot(img_path)
+        return await process_results_screenshot(img_path, players_list)
     else:
-        return await process_match_screenshot(img_path)
+        return await process_match_screenshot(img_path, players_list)
