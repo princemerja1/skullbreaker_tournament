@@ -89,6 +89,10 @@ export function ScoreForm({
     return maxLen === 0 ? 1.0 : 1.0 - dist / maxLen;
   };
 
+  // Strip all non-alphanumeric characters for matching names with decorative symbols
+  // e.g. "2Ghost亗Rider" -> "2ghostrider", "2Ghost±Rider" -> "2ghostrider"
+  const stripSymbols = (s: string): string => s.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+
   const checkPlayerNameMatch = (line: string, playerName: string): boolean => {
     const normalizedPlayer = playerName.toLowerCase().replace(/[^a-z0-9]/g, "");
     if (normalizedPlayer.length < 3) return false;
@@ -470,7 +474,7 @@ export function ScoreForm({
             let bestScore = 0;
 
             players.forEach(p => {
-              const score = getSimilarity(p.player_name.toLowerCase(), ocrPlayer.name.toLowerCase());
+              const score = getSimilarity(stripSymbols(p.player_name), stripSymbols(ocrPlayer.name));
               if (score > bestScore) {
                 bestScore = score;
                 bestMatch = p;
@@ -554,7 +558,7 @@ export function ScoreForm({
             let bestScore = 0;
 
             players.forEach(p => {
-              const score = getSimilarity(p.player_name.toLowerCase(), ocrPlayer.name.toLowerCase());
+              const score = getSimilarity(stripSymbols(p.player_name), stripSymbols(ocrPlayer.name));
               if (score > bestScore) {
                 bestScore = score;
                 bestMatch = p;
