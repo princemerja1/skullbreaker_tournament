@@ -57,30 +57,30 @@ export function ScoreForm({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isProcessingRef = useRef(false);
 
-  const getSimilarity = (a: string, b: string): number => {
-    const getLevenshteinDistance = (s1: string, s2: string): number => {
-      const len1 = s1.length;
-      const len2 = s2.length;
-      const matrix = Array.from({ length: len1 + 1 }, () => Array(len2 + 1).fill(0));
-      for (let i = 0; i <= len1; i++) matrix[i][0] = i;
-      for (let j = 0; j <= len2; j++) matrix[0][j] = j;
+  const getLevenshteinDistance = (s1: string, s2: string): number => {
+    const len1 = s1.length;
+    const len2 = s2.length;
+    const matrix = Array.from({ length: len1 + 1 }, () => Array(len2 + 1).fill(0));
+    for (let i = 0; i <= len1; i++) matrix[i][0] = i;
+    for (let j = 0; j <= len2; j++) matrix[0][j] = j;
 
-      for (let i = 1; i <= len1; i++) {
-        for (let j = 1; j <= len2; j++) {
-          if (s1[i - 1] === s2[j - 1]) {
-            matrix[i][j] = matrix[i - 1][j - 1];
-          } else {
-            matrix[i][j] = Math.min(
-              matrix[i - 1][j] + 1,
-              matrix[i][j - 1] + 1,
-              matrix[i - 1][j - 1] + 1
-            );
-          }
+    for (let i = 1; i <= len1; i++) {
+      for (let j = 1; j <= len2; j++) {
+        if (s1[i - 1] === s2[j - 1]) {
+          matrix[i][j] = matrix[i - 1][j - 1];
+        } else {
+          matrix[i][j] = Math.min(
+            matrix[i - 1][j] + 1,
+            matrix[i][j - 1] + 1,
+            matrix[i - 1][j - 1] + 1
+          );
         }
       }
-      return matrix[len1][len2];
-    };
+    }
+    return matrix[len1][len2];
+  };
 
+  const getSimilarity = (a: string, b: string): number => {
     const dist = getLevenshteinDistance(a, b);
     const maxLen = Math.max(a.length, b.length);
     return maxLen === 0 ? 1.0 : 1.0 - dist / maxLen;
@@ -97,16 +97,34 @@ export function ScoreForm({
       return true;
     }
 
-    // 2. Segment-based check: split by non-alphanumeric and check if all segments of length >= 2 are present
+    // 2. Sliding window fuzzy substring check on the whole normalized line
+    const len = normalizedPlayer.length;
+    const maxDist = Math.min(2, Math.floor(len * 0.25)); 
+    for (let i = 0; i <= normalizedLine.length - len + maxDist; i++) {
+      for (let w = len - maxDist; w <= len + maxDist; w++) {
+        if (i + w <= normalizedLine.length) {
+          const windowStr = normalizedLine.substring(i, i + w);
+          if (getSimilarity(windowStr, normalizedPlayer) > 0.75) {
+            return true;
+          }
+        }
+      }
+    }
+
+    // 3. Segment-based check: split by non-alphanumeric and check if all segments of length >= 2 are present
     const segments = playerName.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
     if (segments.length > 1) {
-      const allSegmentsFound = segments.every(seg => normalizedLine.includes(seg));
+      const allSegmentsFound = segments.every(seg => {
+        if (normalizedLine.includes(seg)) return true;
+        const words = line.toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, ""));
+        return words.some(w => getSimilarity(w, seg) > 0.7);
+      });
       if (allSegmentsFound) {
         return true;
       }
     }
 
-    // 3. Fallback: Word-by-word fuzzy similarity comparison
+    // 4. Fallback: Word-by-word fuzzy similarity comparison
     const words = line.toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, ""));
     for (const word of words) {
       if (word.length >= 3 && getSimilarity(word, normalizedPlayer) > 0.7) {
