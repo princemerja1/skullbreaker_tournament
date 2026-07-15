@@ -324,13 +324,55 @@ export function ScoreForm({
     });
   };
 
+  const preprocessCanvasForOcr = (canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+
+    // Convert pixels to binary high-contrast (black text on white background)
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      
+      const v = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      
+      // Threshold: bright white text (v > 140) becomes black (0), dark backgrounds become white (255)
+      const color = v > 140 ? 0 : 255;
+      
+      data[i] = color;
+      data[i + 1] = color;
+      data[i + 2] = color;
+    }
+    
+    ctx.putImageData(imageData, 0, 0);
+  };
+
   const processOcrImage = async (file: File) => {
     setOcrProgress("Initializing OCR Engine...");
     try {
       const worker = await createWorker("eng");
       
-      setOcrProgress("Analyzing screenshot text...");
-      const { data: { text } } = await worker.recognize(file);
+      setOcrProgress("Preprocessing screenshot...");
+      const imgElement = document.createElement("img");
+      imgElement.src = URL.createObjectURL(file);
+      await new Promise((resolve) => {
+        imgElement.onload = resolve;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = imgElement.width;
+      canvas.height = imgElement.height;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(imgElement, 0, 0);
+        preprocessCanvasForOcr(canvas);
+      }
+
+      setOcrProgress("Analyzing text...");
+      const { data: { text } } = await worker.recognize(canvas);
       await worker.terminate();
 
       setOcrProgress("Fuzzy matching rosters...");
@@ -429,22 +471,24 @@ export function ScoreForm({
         canvas.height = video.videoHeight;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         
+        // Binarize the stream capture canvas
+        preprocessCanvasForOcr(canvas);
+
         canvas.toBlob(async (blob) => {
           if (!blob || !activeWorker) return;
           
           isProcessingRef.current = true;
           try {
-            const file = new File([blob], "frame.jpg", { type: "image/jpeg" });
+            // Recognize text directly from preprocessed canvas
+            const { data: { text } } = await activeWorker.recognize(canvas);
             
             // Set local preview
             const reader = new FileReader();
             reader.onload = () => {
               setOcrImage(reader.result as string);
             };
-            reader.readAsDataURL(file);
+            reader.readAsDataURL(blob);
 
-            const { data: { text } } = await activeWorker.recognize(file);
-            
             if (ocrMode === "live") {
               parseLiveOverlayText(text);
             } else {
