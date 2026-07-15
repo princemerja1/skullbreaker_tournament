@@ -46,6 +46,7 @@ export function ScoreForm({
   const [realtimeEnabled, setRealtimeEnabled] = useState(true);
   const [ocrTab, setOcrTab] = useState<"stream" | "detected">("stream");
   const [detectedTeams, setDetectedTeams] = useState<Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }>>({});
+  const maskImageRef = useRef<HTMLImageElement | null>(null);
   const [ocrThreshold, setOcrThreshold] = useState(90);
   const lastUploadedFileRef = useRef<File | null>(null);
 
@@ -330,23 +331,52 @@ export function ScoreForm({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const width = canvas.width;
+    const height = canvas.height;
+
+    let maskData: Uint8ClampedArray | null = null;
+    if (maskImageRef.current) {
+      const maskCanvas = document.createElement("canvas");
+      maskCanvas.width = width;
+      maskCanvas.height = height;
+      const maskCtx = maskCanvas.getContext("2d");
+      if (maskCtx) {
+        maskCtx.drawImage(maskImageRef.current, 0, 0, width, height);
+        maskData = maskCtx.getImageData(0, 0, width, height).data;
+      }
+    }
+
+    const imageData = ctx.getImageData(0, 0, width, height);
     const data = imageData.data;
 
     // Convert pixels to binary high-contrast (black text on white background)
     for (let i = 0; i < data.length; i += 4) {
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-      
-      const v = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      
-      // Threshold: bright white text (v > threshold) becomes black (0), dark backgrounds become white (255)
-      const color = v > threshold ? 0 : 255;
-      
-      data[i] = color;
-      data[i + 1] = color;
-      data[i + 2] = color;
+      let isMaskedOut = false;
+      if (maskData) {
+        const maskR = maskData[i];
+        const maskG = maskData[i + 1];
+        const maskB = maskData[i + 2];
+        const maskV = 0.2126 * maskR + 0.7152 * maskG + 0.0722 * maskB;
+        if (maskV < 100) {
+          isMaskedOut = true;
+        }
+      }
+
+      if (isMaskedOut) {
+        data[i] = 255;
+        data[i + 1] = 255;
+        data[i + 2] = 255;
+      } else {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const v = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const color = v > threshold ? 0 : 255;
+        
+        data[i] = color;
+        data[i + 1] = color;
+        data[i + 2] = color;
+      }
     }
     
     ctx.putImageData(imageData, 0, 0);
@@ -741,6 +771,13 @@ export function ScoreForm({
     const channel = supabase.channel('overlay-updates');
     channel.subscribe();
     setBroadcastChannel(channel);
+
+    // Preload mask image
+    const img = new window.Image();
+    img.src = "/mask.jpg";
+    img.onload = () => {
+      maskImageRef.current = img;
+    };
 
     return () => {
       supabase.removeChannel(channel);
