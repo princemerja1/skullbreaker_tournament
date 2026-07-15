@@ -257,22 +257,24 @@ def normalize_name(name):
     # Strip spaces and symbols to leave only lowercase alphanumeric chars
     return re.sub(r'[^a-zA-Z0-9]', '', name).lower()
 
-def match_player_name(ocr_text, players_list, threshold=0.75):
+def match_player_name(ocr_text, players_list, threshold=0.65):
+    """
+    Highly robust player name matching system designed for complex competitive gaming names.
+    Handles:
+    - Team/Clan tags (e.g. Sb_B2k, WHATxMANO matching B2k or MANO)
+    - Decorative gaming symbols and symbols misread as noise (e.g. 亗, ±, 〆)
+    - Typos, characters substitution (l vs I, 0 vs O)
+    - Substring and segment overlaps
+    """
     if not players_list:
         return None, 0.0
         
-    best_match = None
-    best_score = 0.0
-    
-    # Strip trailing kills suffix (e.g. "/2 Eliminations", "/2Elimin", "💀2", "l0", "|1")
-    # Find the last match of a skull/slash character followed by digits, and strip from there
+    # 1. Clean the OCR text by stripping trailing kills suffix
     kills_suffix_match = list(re.finditer(r'(?:\s+|^)(?:/|\\|l|I|i|t|f|j|\||💀)\s*\d+', ocr_text))
     if kills_suffix_match:
-        # Take the last match to avoid cutting inside names that might contain these characters
         last_match = kills_suffix_match[-1]
         cleaned_ocr = ocr_text[:last_match.start()].strip()
     else:
-        # Fallback: check for standard trailing digits followed by optional keyword
         cleaned_ocr = ocr_text.strip()
         kills_match = re.search(r'\s+\d+\s*(?:Elimin|finish|fin|kill|kl|ations|s)*$', cleaned_ocr, re.IGNORECASE)
         if kills_match:
@@ -281,37 +283,65 @@ def match_player_name(ocr_text, players_list, threshold=0.75):
             kills_match = re.search(r'\s+\d+$', cleaned_ocr)
             if kills_match:
                 cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
-        
+                
     normalized_ocr = normalize_name(cleaned_ocr)
     if not normalized_ocr:
         return None, 0.0
         
+    best_match = None
+    best_score = 0.0
+    
+    # Pre-parse OCR name segments
+    # Split by common gaming name delimiters: space, underscore, dash, 'x' (when used as Sb_x_Name)
+    ocr_segments = [s.strip().lower() for s in re.split(r'[\s_\-\.xX]', cleaned_ocr) if len(s.strip()) >= 2]
+    
     for p in players_list:
         p_name = p.get("player_name", "") or p.get("name", "")
         normalized_p = normalize_name(p_name)
         if not normalized_p:
             continue
             
-        # 1. Exact match
+        # Strategy 1: Exact Match (Normalized)
         if normalized_p == normalized_ocr:
             return p, 1.0
             
-        # 2. Substring match
+        # Strategy 2: Core Substring Match (e.g., "Sb_B2k" contains "B2k" or vice versa)
         if len(normalized_p) >= 3 and len(normalized_ocr) >= 3:
             if normalized_p in normalized_ocr or normalized_ocr in normalized_p:
-                score = 0.90
+                ratio = difflib.SequenceMatcher(None, normalized_p, normalized_ocr).ratio()
+                score = 0.8 + (ratio * 0.2)
                 if score > best_score:
                     best_score = score
                     best_match = p
                     continue
-                    
-        # 3. Fuzzy similarity
-        score = difflib.SequenceMatcher(None, normalized_p, normalized_ocr).ratio()
-        if score > best_score:
-            best_score = score
+
+        # Strategy 3: Segment-Based Match (Handles clan tags Sb_, WHATx, etc.)
+        p_segments = [s.strip().lower() for s in re.split(r'[\s_\-\.xX]', p_name) if len(s.strip()) >= 2]
+        for p_seg in p_segments:
+            if len(p_seg) >= 3:
+                # Exact segment containment
+                if p_seg in normalized_ocr:
+                    score = 0.75 + (len(p_seg) / len(p_name)) * 0.15
+                    if score > best_score:
+                        best_score = score
+                        best_match = p
+                # Fuzzy segment match
+                for ocr_seg in ocr_segments:
+                    if len(ocr_seg) >= 3:
+                        seg_ratio = difflib.SequenceMatcher(None, p_seg, ocr_seg).ratio()
+                        if seg_ratio >= 0.8:
+                            score = 0.7 + (seg_ratio * 0.2)
+                            if score > best_score:
+                                best_score = score
+                                best_match = p
+                                
+        # Strategy 4: Standard Fuzzy String Distance (Fallback)
+        ratio = difflib.SequenceMatcher(None, normalized_p, normalized_ocr).ratio()
+        if ratio > best_score:
+            best_score = ratio
             best_match = p
             
-    if best_score >= threshold:
+    if best_match and best_score >= threshold:
         return best_match, best_score
     return None, 0.0
 
