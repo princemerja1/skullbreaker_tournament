@@ -289,6 +289,60 @@ def sync_to_website(data):
         log_event(f"Webhook Sync EXCEPTION: {e}", "ERROR")
         return False
 
+def fetch_and_cache_players():
+    """
+    Fetches the registered players and teams list from the Next.js API and caches them.
+    This ensures that folder watcher and local dashboard uploads can resolve players
+    correctly even after a Python server restart.
+    """
+    if not config.get("webhook_url"):
+        return False
+        
+    try:
+        import urllib.parse
+        parsed = urllib.parse.urlparse(config["webhook_url"])
+        params = urllib.parse.parse_qs(parsed.query)
+        match_id = params.get("match_id", [None])[0]
+        
+        if not match_id:
+            return False
+            
+        base_url = f"{parsed.scheme}://{parsed.netloc}"
+        details_url = f"{base_url}/api/ocr/match-details?match_id={match_id}"
+        
+        headers = {}
+        if config.get("api_key"):
+            headers["X-API-Key"] = config["api_key"]
+            headers["Authorization"] = f"Bearer {config['api_key']}"
+            
+        log_event(f"Automatically fetching match players from website: {details_url}")
+        
+        response = requests.get(details_url, headers=headers, timeout=5)
+        if response.status_code == 200:
+            res_data = response.json()
+            teams_map = {t["id"]: t.get("room_slot") for t in res_data.get("teams", [])}
+            
+            players_list = []
+            for p in res_data.get("players", []):
+                p_team_id = p.get("tournament_team_id")
+                players_list.append({
+                    "id": p.get("id"),
+                    "player_name": p.get("player_name"),
+                    "tournament_team_id": p_team_id,
+                    "room_slot": teams_map.get(p_team_id)
+                })
+                
+            state["players"] = players_list
+            log_event(f"Successfully fetched and cached {len(players_list)} player rosters from website API.")
+            return True
+        else:
+            log_event(f"Failed to fetch match players from website (status {response.status_code}): {response.text}", "WARNING")
+            return False
+            
+    except Exception as e:
+        log_event(f"Error fetching match details from website: {e}", "WARNING")
+        return False
+
 # Background Runner Loop
 async def background_runner():
     state["is_running"] = True
@@ -355,7 +409,13 @@ async def background_runner():
                                 await asyncio.sleep(0.3)
                                 
                                 # Process OCR
-                                ocr_data = await ocr_engine.process_image(full_path, state.get("players"))
+                                # Load players list if empty
+                                players_list = state.get("players", [])
+                                if not players_list:
+                                    fetch_and_cache_players()
+                                    players_list = state.get("players", [])
+                                    
+                                ocr_data = await ocr_engine.process_image(full_path, players_list)
                                 state["last_processed_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
                                 state["last_processed_source"] = f"File: {f}"
                                 state["last_result"] = ocr_data
@@ -455,6 +515,11 @@ async def api_upload_image(file: UploadFile = File(...), players: str = Form(Non
                 log_event(f"Received and cached {len(players_list)} player names from frontend request.")
             except Exception as pe:
                 log_event(f"Error parsing players list from form data: {pe}", "WARNING")
+                
+        # Fallback: if players_list is still empty, try to fetch from Next.js details API
+        if not players_list:
+            fetch_and_cache_players()
+            players_list = state.get("players", [])
         
         # Process OCR
         ocr_data = await ocr_engine.process_image(temp_path, players_list)
@@ -525,6 +590,8 @@ def redirect_to_dashboard():
 # Lifecycle events
 @app.on_event("startup")
 def startup_event():
+    # Fetch active match details from website on startup to populate players cache
+    fetch_and_cache_players()
     # Start the background task in the running loop
     asyncio.create_task(background_runner())
 
