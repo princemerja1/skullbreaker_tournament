@@ -1,4 +1,4 @@
-feat: integrate client-side OCR scanner with window capture, /0 correction, realtime toggle, detected cards feed, PSM 6, upscaling, debug slider, mask filtering, sliding window segment name matching, GPU contrast booster, and noise-resilient kills parser
+feat: integrate client-side OCR scanner with window capture, /0 correction, realtime toggle, detected cards feed, PSM 6, upscaling, debug slider, mask filtering, sliding window segment name matching, GPU contrast booster, noise-resilient kills parser, and high-accuracy best LSTM model
 
 - Installed `tesseract.js` for pure local, device-side image text recognition.
 - Embedded a custom drag-and-drop OCR panel inside `ScoreForm` in `app/admin/matches/[id]/score/score-form.tsx`.
@@ -7,6 +7,7 @@ feat: integrate client-side OCR scanner with window capture, /0 correction, real
 - Added a "Realtime ON/OFF" toggle button to enable/disable instant Supabase broadcast updates.
 - Added a "Detected Cards" tab showing real-time scanned team cards, player listings, status, and kills.
 - Configured Tesseract Page Segmentation Mode 6 (PSM 6) to read text line-by-line, left-to-right, preventing columns from splitting names and kills.
+- Configured `tesseract.js` to download and execute the high-accuracy `4.0.0_best` LSTM neural network trained English models, maximizing character recognition accuracy.
 - Integrated `mask.jpg` region-of-interest (ROI) filtering inside `preprocessCanvasForOcr` to black out all non-essential areas of the screenshot, keeping only player roster overlays.
 - Implemented sliding window fuzzy substring matching and segment-based player name matching (`checkPlayerNameMatch`) to split player names by decorative special symbols (e.g. `亗` in `2Ghost亗Rider` -> `2Ghost` and `Rider`) and verify their occurrences in the text line to handle custom gaming symbols robustly.
 - Implemented GPU-accelerated canvas filter (`grayscale(1) contrast(3.5) brightness(1.1)`) before drawing to normalize antialiasing gradients for varying text sizes (large names vs small kills).

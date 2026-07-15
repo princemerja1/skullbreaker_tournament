@@ -48,6 +48,8 @@ export function ScoreForm({
   const [detectedTeams, setDetectedTeams] = useState<Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }>>({});
   const maskImageRef = useRef<HTMLImageElement | null>(null);
   const [ocrThreshold, setOcrThreshold] = useState(90);
+  const [useMask, setUseMask] = useState(true);
+  const [ocrDebugText, setOcrDebugText] = useState("");
   const lastUploadedFileRef = useRef<File | null>(null);
 
   // Screen/Window stream capture states
@@ -393,7 +395,7 @@ export function ScoreForm({
     });
   };
 
-  const preprocessCanvasForOcr = (canvas: HTMLCanvasElement, threshold: number) => {
+  const preprocessCanvasForOcr = (canvas: HTMLCanvasElement, threshold: number, applyMask: boolean) => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -401,7 +403,7 @@ export function ScoreForm({
     const height = canvas.height;
 
     let maskData: Uint8ClampedArray | null = null;
-    if (maskImageRef.current) {
+    if (applyMask && maskImageRef.current) {
       const maskCanvas = document.createElement("canvas");
       maskCanvas.width = width;
       maskCanvas.height = height;
@@ -450,8 +452,11 @@ export function ScoreForm({
 
   const processOcrImage = async (file: File) => {
     setOcrProgress("Initializing OCR Engine...");
+    setOcrDebugText("");
     try {
-      const worker = await createWorker("eng");
+      const worker = await createWorker("eng", 1, {
+        langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
+      });
       await worker.setParameters({
         tessedit_pageseg_mode: "6" as any
       });
@@ -477,13 +482,14 @@ export function ScoreForm({
         ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
         ctx.filter = "none";
         
-        preprocessCanvasForOcr(canvas, ocrThreshold);
+        preprocessCanvasForOcr(canvas, ocrThreshold, ocrMode === "live" && useMask);
         // Set the binarized canvas as the preview image
         setOcrImage(canvas.toDataURL("image/jpeg"));
       }
 
       setOcrProgress("Analyzing text...");
       const { data: { text } } = await worker.recognize(canvas);
+      setOcrDebugText(text);
       await worker.terminate();
 
       setOcrProgress("Fuzzy matching rosters...");
@@ -506,12 +512,12 @@ export function ScoreForm({
     processOcrImage(file);
   };
 
-  // Re-run OCR on last uploaded file when threshold changes (for manual uploads)
+  // Re-run OCR on last uploaded file when threshold or mask setting changes
   useEffect(() => {
     if (lastUploadedFileRef.current && !isCapturingStream) {
       processOcrImage(lastUploadedFileRef.current);
     }
-  }, [ocrThreshold]);
+  }, [ocrThreshold, useMask]);
 
   // Screen Media Capture Stream handlers
   const startStreamCapture = async () => {
@@ -563,7 +569,9 @@ export function ScoreForm({
     if (isCapturingStream) {
       const initWorker = async () => {
         try {
-          activeWorker = await createWorker("eng");
+          activeWorker = await createWorker("eng", 1, {
+            langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
+          });
           await activeWorker.setParameters({
             tessedit_pageseg_mode: "6" as any
           });
@@ -596,7 +604,7 @@ export function ScoreForm({
         ctx.filter = "none";
         
         // Binarize the stream capture canvas
-        preprocessCanvasForOcr(canvas, ocrThreshold);
+        preprocessCanvasForOcr(canvas, ocrThreshold, ocrMode === "live" && useMask);
 
         canvas.toBlob(async (blob) => {
           if (!blob || !activeWorker) return;
@@ -605,6 +613,7 @@ export function ScoreForm({
           try {
             // Recognize text directly from preprocessed canvas
             const { data: { text } } = await activeWorker.recognize(canvas);
+            setOcrDebugText(text);
             
             // Set local preview to binarized canvas data URL for instant debug feedback
             setOcrImage(canvas.toDataURL("image/jpeg"));
@@ -1069,8 +1078,8 @@ export function ScoreForm({
                   </Button>
                 </div>
 
-                {/* Threshold Adjustment Slider */}
-                <div className="bg-zinc-950/40 border border-zinc-850 p-4 rounded-xl space-y-2.5">
+                {/* Threshold & Mask Adjustment */}
+                <div className="bg-zinc-950/40 border border-zinc-850 p-4 rounded-xl space-y-3.5">
                   <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider">
                     <span className="text-zinc-400">OCR Threshold</span>
                     <span className="text-brand font-sans">{ocrThreshold}</span>
@@ -1088,48 +1097,75 @@ export function ScoreForm({
                     <span>Standard (90)</span>
                     <span>Bright Text (180)</span>
                   </div>
+                  
+                  {/* Live Layout Mask Checkbox Toggle */}
+                  <div className="flex items-center gap-2 border-t border-zinc-900/60 pt-2.5">
+                    <input
+                      type="checkbox"
+                      id="ocr-use-mask"
+                      checked={useMask}
+                      onChange={(e) => setUseMask(e.target.checked)}
+                      className="accent-brand rounded bg-zinc-900 border-zinc-800 focus:ring-0 focus:ring-offset-0"
+                    />
+                    <label htmlFor="ocr-use-mask" className="text-[10px] font-bold text-zinc-400 uppercase cursor-pointer select-none">
+                      Apply Live Layout Mask (mask.jpg)
+                    </label>
+                  </div>
                 </div>
               </div>
 
               {/* Preview and Progress */}
               <div className="border border-zinc-800 bg-zinc-950/40 rounded-xl p-5 flex flex-col justify-between min-h-[220px]">
                 {ocrImage ? (
-                  <div className="flex-1 flex flex-col items-center justify-between gap-3">
-                    <div className="relative max-h-[110px] max-w-[200px] overflow-hidden rounded border border-zinc-850">
-                      <img src={ocrImage} alt="OCR Preview" className="object-contain max-h-[110px]" />
-                    </div>
-                    {ocrProgress ? (
-                      <div className="text-center space-y-1.5 w-full">
-                        <span className="text-xs text-brand font-bold uppercase tracking-wider animate-pulse flex items-center justify-center gap-1.5">
-                          <RefreshCw className="h-3 w-3 animate-spin" /> {ocrProgress}
-                        </span>
-                        <div className="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden">
-                          <div className="bg-brand h-full rounded-full animate-pulse w-2/3"></div>
+                  <div className="flex-1 flex flex-col justify-between gap-3">
+                    <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                      <div className="relative max-h-[110px] max-w-[200px] overflow-hidden rounded border border-zinc-850">
+                        <img src={ocrImage} alt="OCR Preview" className="object-contain max-h-[110px]" />
+                      </div>
+                      {ocrProgress ? (
+                        <div className="text-center space-y-1.5 w-full">
+                          <span className="text-xs text-brand font-bold uppercase tracking-wider animate-pulse flex items-center justify-center gap-1.5">
+                            <RefreshCw className="h-3 w-3 animate-spin" /> {ocrProgress}
+                          </span>
+                          <div className="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-brand h-full rounded-full animate-pulse w-2/3"></div>
+                          </div>
                         </div>
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 w-full">
+                          <span className="text-[10px] text-zinc-500 font-sans text-center">
+                            {isCapturingStream 
+                              ? "Streaming active. Leave window open and visible." 
+                              : "Scan Complete. Adjust threshold slider if characters are misread."}
+                          </span>
+                          {/* Download debug image button */}
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              if (!ocrImage) return;
+                              const link = document.createElement("a");
+                              link.download = `sb_ocr_debug_${ocrMode}_t${ocrThreshold}.jpg`;
+                              link.href = ocrImage;
+                              link.click();
+                            }}
+                            className="bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[9px] uppercase font-bold tracking-widest h-7 px-3 rounded"
+                          >
+                            Export Debug Image
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Collapsible raw text output debug panel */}
+                    <details className="group border border-zinc-850 rounded-lg bg-zinc-950/20 overflow-hidden shrink-0">
+                      <summary className="list-none flex justify-between items-center p-2 text-[9px] font-bold text-zinc-400 uppercase cursor-pointer select-none hover:bg-zinc-900/40">
+                        <span>Show Scanned Raw Text (Debug)</span>
+                        <span className="transition-transform group-open:rotate-180">▼</span>
+                      </summary>
+                      <div className="p-2 border-t border-zinc-850 bg-zinc-950 text-[9px] font-mono text-zinc-300 max-h-[100px] overflow-y-auto whitespace-pre-wrap">
+                        {ocrDebugText || "No raw text detected yet."}
                       </div>
-                    ) : (
-                      <div className="flex flex-col items-center gap-2 w-full">
-                        <span className="text-[10px] text-zinc-500 font-sans text-center">
-                          {isCapturingStream 
-                            ? "Streaming active. Leave window open and visible." 
-                            : "Scan Complete. Adjust threshold slider if characters are misread."}
-                        </span>
-                        {/* Download debug image button */}
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            if (!ocrImage) return;
-                            const link = document.createElement("a");
-                            link.download = `sb_ocr_debug_${ocrMode}_t${ocrThreshold}.jpg`;
-                            link.href = ocrImage;
-                            link.click();
-                          }}
-                          className="bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[9px] uppercase font-bold tracking-widest h-7 px-3 rounded"
-                        >
-                          Export Debug Image
-                        </Button>
-                      </div>
-                    )}
+                    </details>
                   </div>
                 ) : (
                   <div className="flex-1 flex flex-col items-center justify-center text-zinc-700">
