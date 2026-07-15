@@ -1,8 +1,13 @@
 import re
 import os
 import asyncio
-import winocr
+import numpy as np
+from paddleocr import PaddleOCR
 from PIL import Image, ImageDraw, ImageFont
+
+# Initialize PaddleOCR once (reused across all calls)
+# use_angle_cls=True handles rotated text, lang='en' for English
+_paddle_ocr = PaddleOCR(use_angle_cls=True, lang='en', show_log=False)
 
 # Global configuration constants for standard 2772x1240 resolution
 STD_WIDTH = 2772
@@ -219,6 +224,96 @@ def check_player_alive(img, card_x, card_y, player_idx):
         print(f"Error checking alive status for player {player_idx}: {e}")
         return True
 
+def run_paddle_ocr(img, width, height):
+    """
+    Run PaddleOCR on a PIL Image and return words in the standardized format:
+    [{text, x, y, w, h, raw_x, raw_y, raw_w, raw_h}, ...]
+    
+    PaddleOCR returns: result[page][line] = [[[x1,y1],[x2,y2],[x3,y3],[x4,y4]], (text, confidence)]
+    We convert polygon bboxes to (x, y, w, h) format and split multi-word lines into individual words.
+    """
+    # Convert PIL to numpy array for PaddleOCR
+    img_np = np.array(img)
+    
+    # Run OCR (synchronous)
+    result = _paddle_ocr.ocr(img_np, cls=True)
+    
+    words = []
+    if not result or not result[0]:
+        return words
+    
+    for line in result[0]:
+        bbox = line[0]  # [[x1,y1],[x2,y2],[x3,y3],[x4,y4]]
+        text = line[1][0]  # text string
+        confidence = line[1][1]  # confidence score
+        
+        # Convert polygon to (x, y, w, h) - use bounding rectangle of the polygon
+        all_x = [pt[0] for pt in bbox]
+        all_y = [pt[1] for pt in bbox]
+        raw_x = min(all_x)
+        raw_y = min(all_y)
+        raw_w = max(all_x) - raw_x
+        raw_h = max(all_y) - raw_y
+        
+        # Split multi-word text into individual words with proportional bboxes
+        text_parts = text.split()
+        if len(text_parts) <= 1:
+            # Single word — use the full bbox
+            x_std, y_std, w_std, h_std = map_to_standard_coords(raw_x, raw_y, raw_w, raw_h, width, height)
+            words.append({
+                "text": text.strip(),
+                "x": x_std,
+                "y": y_std,
+                "w": w_std,
+                "h": h_std,
+                "raw_x": raw_x,
+                "raw_y": raw_y,
+                "raw_w": raw_w,
+                "raw_h": raw_h,
+                "confidence": confidence
+            })
+        else:
+            # Multi-word — split bbox proportionally by character count
+            total_chars = sum(len(p) for p in text_parts)
+            current_x = raw_x
+            for part in text_parts:
+                part_ratio = len(part) / total_chars if total_chars > 0 else 1.0 / len(text_parts)
+                part_w = raw_w * part_ratio
+                
+                x_std, y_std, w_std, h_std = map_to_standard_coords(current_x, raw_y, part_w, raw_h, width, height)
+                words.append({
+                    "text": part,
+                    "x": x_std,
+                    "y": y_std,
+                    "w": w_std,
+                    "h": h_std,
+                    "raw_x": current_x,
+                    "raw_y": raw_y,
+                    "raw_w": part_w,
+                    "raw_h": raw_h,
+                    "confidence": confidence
+                })
+                current_x += part_w
+    
+    return words
+
+def get_full_text_from_paddle(img):
+    """
+    Quick OCR scan to get full text for screen type detection.
+    Returns lowercase full text string.
+    """
+    img_np = np.array(img)
+    result = _paddle_ocr.ocr(img_np, cls=True)
+    
+    if not result or not result[0]:
+        return ""
+    
+    texts = []
+    for line in result[0]:
+        texts.append(line[1][0])
+    
+    return " ".join(texts).lower()
+
 async def process_match_screenshot(img_path):
     """
     Parses an active game overlay screenshot.
@@ -233,26 +328,8 @@ async def process_match_screenshot(img_path):
     debug_img = img.copy()
     debug_draw = ImageDraw.Draw(debug_img)
     
-    ocr_result = await winocr.recognize_pil(img, lang="en")
-    
-    # Collect all words and normalize coordinates back to standard 2772x1240
-    words = []
-    for line in ocr_result.lines:
-        for word in line.words:
-            rect = word.bounding_rect
-            # Map coordinate using aspect-ratio awareness
-            x_std, y_std, w_std, h_std = map_to_standard_coords(rect.x, rect.y, rect.width, rect.height, width, height)
-            words.append({
-                "text": word.text,
-                "x": x_std,
-                "y": y_std,
-                "w": w_std,
-                "h": h_std,
-                "raw_x": rect.x,
-                "raw_y": rect.y,
-                "raw_w": rect.width,
-                "raw_h": rect.height
-            })
+    # Run PaddleOCR and get standardized word list
+    words = run_paddle_ocr(img, width, height)
     
     # Draw all detected OCR word bounding boxes in dim white
     for w in words:
@@ -467,24 +544,8 @@ async def process_results_screenshot(img_path):
     debug_img = img.copy()
     debug_draw = ImageDraw.Draw(debug_img)
     
-    ocr_result = await winocr.recognize_pil(img, lang="en")
-    
-    words = []
-    for line in ocr_result.lines:
-        for word in line.words:
-            rect = word.bounding_rect
-            x_std, y_std, w_std, h_std = map_to_standard_coords(rect.x, rect.y, rect.width, rect.height, width, height)
-            words.append({
-                "text": word.text,
-                "x": x_std,
-                "y": y_std,
-                "w": w_std,
-                "h": h_std,
-                "raw_x": rect.x,
-                "raw_y": rect.y,
-                "raw_w": rect.width,
-                "raw_h": rect.height
-            })
+    # Run PaddleOCR and get standardized word list
+    words = run_paddle_ocr(img, width, height)
     
     # Draw all detected OCR word bounding boxes in dim white
     for w in words:
@@ -626,8 +687,7 @@ async def process_image(img_path):
         
     img = Image.open(img_path)
     
-    ocr_result = await winocr.recognize_pil(img, lang="en")
-    full_text = " ".join([line.text for line in ocr_result.lines]).lower()
+    full_text = get_full_text_from_paddle(img)
     
     if "remaining" in full_text or "team" in full_text:
         return await process_match_screenshot(img_path)
