@@ -1,4 +1,10 @@
-perf: optimize admin portal queries and fix override registration profile visibility
+feat: integrate client-side OCR scanner with window capture, /0 correction, realtime toggle, and detected cards feed
 
-- Admin Query Parallelization: Parallelized sequential database query waterfalls on Overview, CMS, Settings, and Tournament detail pages, significantly reducing admin operations center load times.
-- Admin Override Email Resolver: Enhanced the Admin Override Mode to accept either a Supabase UUID or a user's registered email. When an email is supplied, the API resolves it to the correct user ID from the `auth.users` table. This ensures overridden registrations always map perfectly to the target user's career stats and profile dashboard.
+- Installed `tesseract.js` for pure local, device-side image text recognition.
+- Embedded a custom drag-and-drop OCR panel inside `ScoreForm` in `app/admin/matches/[id]/score/score-form.tsx`.
+- Added support for browser-native screen/window capture stream (`getDisplayMedia`) running locally at 3 FPS.
+- Implemented `/0`, `/o`, `lo`, `I0`, etc. normalization mapping to automatically correct them to `0` kills instead of `10`.
+- Added a "Realtime ON/OFF" toggle button to enable/disable instant OBS Supabase broadcast updates on form edits.
+- Added a tabbed preview layout in the OCR scanner with a "Detected Cards" tab showing real-time scanned team cards, player listings, status, and kills.
+- Implemented client-side fuzzy name-matching logic (Levenshtein distance similarity) to match scanned names against players.
+- Added live overlay scanning and match results scoreboard scanning to auto-populate scores directly on the browser form.

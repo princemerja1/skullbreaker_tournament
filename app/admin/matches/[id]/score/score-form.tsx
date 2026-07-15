@@ -3,10 +3,11 @@
 import { useState, useMemo, useEffect, useTransition, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Save, User, Play, CheckCircle, Search, X } from "lucide-react";
+import { Save, User, Play, CheckCircle, Search, X, Camera, RefreshCw } from "lucide-react";
 import { bulkSubmitMatchScores, updateMatchStatus } from "@/app/actions/v2-admin";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
+import { createWorker } from "tesseract.js";
 
 type Team = { id: string; team_name: string; room_slot?: number };
 type Player = { id: string; player_name: string; tournament_team_id: string };
@@ -37,6 +38,435 @@ export function ScoreForm({
   );
   const [isPending, startTransition] = useTransition();
   const [searchQuery, setSearchQuery] = useState("");
+
+  const [showOcrPanel, setShowOcrPanel] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState("");
+  const [ocrMode, setOcrMode] = useState<"live" | "results">("live");
+  const [ocrImage, setOcrImage] = useState<string | null>(null);
+  const [realtimeEnabled, setRealtimeEnabled] = useState(true);
+  const [ocrTab, setOcrTab] = useState<"stream" | "detected">("stream");
+  const [detectedTeams, setDetectedTeams] = useState<Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }>>({});
+
+  // Screen/Window stream capture states
+  const [isCapturingStream, setIsCapturingStream] = useState(false);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isProcessingRef = useRef(false);
+
+  const getSimilarity = (a: string, b: string): number => {
+    const getLevenshteinDistance = (s1: string, s2: string): number => {
+      const len1 = s1.length;
+      const len2 = s2.length;
+      const matrix = Array.from({ length: len1 + 1 }, () => Array(len2 + 1).fill(0));
+      for (let i = 0; i <= len1; i++) matrix[i][0] = i;
+      for (let j = 0; j <= len2; j++) matrix[0][j] = j;
+
+      for (let i = 1; i <= len1; i++) {
+        for (let j = 1; j <= len2; j++) {
+          if (s1[i - 1] === s2[j - 1]) {
+            matrix[i][j] = matrix[i - 1][j - 1];
+          } else {
+            matrix[i][j] = Math.min(
+              matrix[i - 1][j] + 1,
+              matrix[i][j - 1] + 1,
+              matrix[i - 1][j - 1] + 1
+            );
+          }
+        }
+      }
+      return matrix[len1][len2];
+    };
+
+    const dist = getLevenshteinDistance(a, b);
+    const maxLen = Math.max(a.length, b.length);
+    return maxLen === 0 ? 1.0 : 1.0 - dist / maxLen;
+  };
+
+  const parseKills = (text: string): number => {
+    const trimmed = text.trim();
+    let match = trimmed.match(/\/([^ ]+)/);
+    if (!match) {
+      match = trimmed.match(/([^\s]+)\s*(?:Elimin|finish|fin)/i);
+    }
+    const val = (match ? match[1] : trimmed).toLowerCase().replace(/\s+/g, "");
+    const cleanVal = val.replace(/[^a-z0-9]/g, "");
+    if (!cleanVal) return 0;
+    
+    // Normalize characters (o/q/d -> 0, litjf| -> 1, etc.)
+    const normalized = cleanVal
+      .replace(/[oqd]/g, "0")
+      .replace(/[litjf|]/g, "1")
+      .replace(/[zs]/g, "2")
+      .replace(/b/g, "8")
+      .replace(/a/g, "4")
+      .replace(/g/g, "9");
+
+    if (/^\d+$/.test(normalized)) {
+      return parseInt(normalized, 10);
+    }
+
+    const digits = val.match(/\d+/);
+    if (digits) {
+      return parseInt(digits[0]);
+    }
+
+    return 0;
+  };
+
+  const parseLiveOverlayText = (text: string) => {
+    const lines = text.split("\n");
+    const updatedScores = { ...scores };
+    const updatedAlive = { ...alivePlayers };
+    let matchedCount = 0;
+
+    const playerToTeamMap = new Map<string, string>();
+    players.forEach(p => {
+      playerToTeamMap.set(p.id, p.tournament_team_id);
+    });
+
+    const currentFrameDetected: Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }> = {};
+
+    lines.forEach(line => {
+      const words = line.split(/\s+/);
+      
+      players.forEach(p => {
+        const normalizedPlayerName = p.player_name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (normalizedPlayerName.length < 3) return;
+
+        let isMatched = false;
+
+        const cleanLine = line.toLowerCase().replace(/[^a-z0-9\s]/g, "");
+        if (cleanLine.includes(normalizedPlayerName)) {
+          isMatched = true;
+        } else {
+          for (const word of words) {
+            const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (getSimilarity(cleanWord, normalizedPlayerName) > 0.7) {
+              isMatched = true;
+              break;
+            }
+          }
+        }
+
+        if (isMatched) {
+          matchedCount++;
+          updatedAlive[p.id] = true;
+
+          // Find text following the player's name
+          const lowerLine = line.toLowerCase();
+          const nameIndex = lowerLine.indexOf(p.player_name.toLowerCase());
+          
+          let killsPart = "";
+          if (nameIndex !== -1) {
+            killsPart = line.substring(nameIndex + p.player_name.length);
+          } else {
+            killsPart = words[words.length - 1];
+          }
+
+          const lineKills = parseKills(killsPart);
+
+          const teamId = playerToTeamMap.get(p.id);
+          if (teamId) {
+            const teamObj = sortedTeams.find(t => t.id === teamId);
+            const teamName = teamObj ? teamObj.team_name : "Unknown Team";
+
+            if (!currentFrameDetected[teamId]) {
+              currentFrameDetected[teamId] = { teamName, players: [] };
+            }
+
+            if (!currentFrameDetected[teamId].players.some(pl => pl.id === p.id)) {
+              currentFrameDetected[teamId].players.push({
+                id: p.id,
+                playerName: p.player_name,
+                kills: lineKills,
+                alive: true
+              });
+            }
+
+            if (!updatedScores[teamId]) {
+              updatedScores[teamId] = { placement: "", playerKills: {} };
+            }
+            const currentKills = updatedScores[teamId].playerKills[p.id] || 0;
+            updatedScores[teamId].playerKills[p.id] = Math.max(currentKills, lineKills);
+          }
+        }
+      });
+    });
+
+    setScores(updatedScores);
+    setAlivePlayers(updatedAlive);
+    setDetectedTeams(currentFrameDetected);
+    
+    if (realtimeEnabled && broadcastChannel) {
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'update_data',
+        payload: { timestamp: Date.now() }
+      });
+    }
+
+    startTransition(async () => {
+      const updatedPointSystem = { 
+        ...(pointSystem || {}), 
+        alive_players: updatedAlive 
+      };
+      await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
+    });
+  };
+
+  const parseResultsText = (text: string) => {
+    const lines = text.split("\n");
+    const updatedScores = { ...scores };
+    const updatedAlive = { ...alivePlayers };
+    let matchedCount = 0;
+
+    const playerToTeamMap = new Map<string, string>();
+    players.forEach(p => {
+      playerToTeamMap.set(p.id, p.tournament_team_id);
+    });
+
+    const currentFrameDetected: Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }> = {};
+    let currentRank = 0;
+
+    lines.forEach(line => {
+      const cleanLine = line.toLowerCase().trim();
+      const rankMatch = cleanLine.match(/^(?:rank\s*)?(\d+)(?:st|nd|rd|th)?\b/);
+      if (rankMatch) {
+        const potentialRank = parseInt(rankMatch[1]);
+        if (potentialRank > 0 && potentialRank <= 25) {
+          currentRank = potentialRank;
+        }
+      }
+
+      players.forEach(p => {
+        const normalizedPlayerName = p.player_name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (normalizedPlayerName.length < 3) return;
+
+        const cleanWords = cleanLine.split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, ""));
+        let isMatched = false;
+
+        if (cleanWords.some(w => w.includes(normalizedPlayerName) || getSimilarity(w, normalizedPlayerName) > 0.7)) {
+          isMatched = true;
+        }
+
+        if (isMatched) {
+          matchedCount++;
+          const teamId = playerToTeamMap.get(p.id);
+          if (teamId) {
+            const teamObj = sortedTeams.find(t => t.id === teamId);
+            const teamName = teamObj ? teamObj.team_name : "Unknown Team";
+
+            if (!currentFrameDetected[teamId]) {
+              currentFrameDetected[teamId] = { teamName, players: [] };
+            }
+
+            if (!currentFrameDetected[teamId].players.some(pl => pl.id === p.id)) {
+              currentFrameDetected[teamId].players.push({
+                id: p.id,
+                playerName: p.player_name,
+                kills: 0,
+                alive: false
+              });
+            }
+
+            if (!updatedScores[teamId]) {
+              updatedScores[teamId] = { placement: "", playerKills: {} };
+            }
+            
+            if (currentRank > 0) {
+              updatedScores[teamId].placement = currentRank;
+            }
+
+            updatedAlive[p.id] = false;
+
+            const lowerLine = line.toLowerCase();
+            const nameIndex = lowerLine.indexOf(p.player_name.toLowerCase());
+            
+            let killsPart = "";
+            if (nameIndex !== -1) {
+              killsPart = line.substring(nameIndex + p.player_name.length);
+            } else {
+              killsPart = cleanWords[cleanWords.length - 1];
+            }
+
+            const lineKills = parseKills(killsPart);
+            updatedScores[teamId].playerKills[p.id] = lineKills;
+
+            // Update the kills value in currentFrameDetected
+            const pObj = currentFrameDetected[teamId].players.find(pl => pl.id === p.id);
+            if (pObj) {
+              pObj.kills = lineKills;
+            }
+          }
+        }
+      });
+    });
+
+    setScores(updatedScores);
+    setAlivePlayers(updatedAlive);
+    setDetectedTeams(currentFrameDetected);
+    
+    if (realtimeEnabled && broadcastChannel) {
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'update_data',
+        payload: { timestamp: Date.now() }
+      });
+    }
+
+    startTransition(async () => {
+      const updatedPointSystem = { 
+        ...(pointSystem || {}), 
+        alive_players: updatedAlive 
+      };
+      await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
+    });
+  };
+
+  const processOcrImage = async (file: File) => {
+    setOcrProgress("Initializing OCR Engine...");
+    try {
+      const worker = await createWorker("eng");
+      
+      setOcrProgress("Analyzing screenshot text...");
+      const { data: { text } } = await worker.recognize(file);
+      await worker.terminate();
+
+      setOcrProgress("Fuzzy matching rosters...");
+      if (ocrMode === "live") {
+        parseLiveOverlayText(text);
+      } else {
+        parseResultsText(text);
+      }
+      setOcrProgress("");
+      setToastMsg("✅ Screenshot scanned successfully!");
+    } catch (err) {
+      console.error("OCR process error:", err);
+      setOcrProgress("");
+      setToastMsg("❌ OCR scan failed!");
+    }
+  };
+
+  const handleOcrFileSelect = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setOcrImage(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+    processOcrImage(file);
+  };
+
+  // Screen Media Capture Stream handlers
+  const startStreamCapture = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { ideal: 3 }
+        },
+        audio: false
+      });
+      
+      mediaStreamRef.current = stream;
+      setIsCapturingStream(true);
+      setOcrProgress("Stream capture active. Capturing at 3 FPS...");
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+      }
+
+      stream.getVideoTracks()[0].onended = () => {
+        stopStreamCapture();
+      };
+    } catch (err) {
+      console.error("Failed to start screen capture:", err);
+      setToastMsg("❌ Screen capture failed or denied!");
+    }
+  };
+
+  const stopStreamCapture = () => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsCapturingStream(false);
+    setOcrProgress("");
+  };
+
+  // Stream Frame Capture Interval Effect (at 3 FPS)
+  useEffect(() => {
+    let intervalId: any = null;
+    let activeWorker: any = null;
+
+    if (isCapturingStream) {
+      const initWorker = async () => {
+        try {
+          activeWorker = await createWorker("eng");
+        } catch (err) {
+          console.error("Failed to initialize Tesseract worker for stream:", err);
+        }
+      };
+      initWorker();
+
+      // Trigger every 333ms (~3 FPS)
+      intervalId = setInterval(async () => {
+        if (!activeWorker || isProcessingRef.current) return;
+        
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        if (!video || !canvas || video.paused || video.ended) return;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        canvas.toBlob(async (blob) => {
+          if (!blob || !activeWorker) return;
+          
+          isProcessingRef.current = true;
+          try {
+            const file = new File([blob], "frame.jpg", { type: "image/jpeg" });
+            
+            // Set local preview
+            const reader = new FileReader();
+            reader.onload = () => {
+              setOcrImage(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+
+            const { data: { text } } = await activeWorker.recognize(file);
+            
+            if (ocrMode === "live") {
+              parseLiveOverlayText(text);
+            } else {
+              parseResultsText(text);
+            }
+          } catch (err) {
+            console.error("Frame OCR error:", err);
+          } finally {
+            isProcessingRef.current = false;
+          }
+        }, "image/jpeg");
+
+      }, 333);
+    }
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+      if (activeWorker) {
+        activeWorker.terminate();
+      }
+    };
+  }, [isCapturingStream, ocrMode, scores, alivePlayers]);
 
   const sortedTeams = useMemo(() => {
     return [...teams].sort((a, b) => {
@@ -113,7 +543,7 @@ export function ScoreForm({
       await bulkSubmitMatchScores(formData);
 
       // Trigger overlay update instantly without waiting for postgres replication
-      if (broadcastChannel) {
+      if (realtimeEnabled && broadcastChannel) {
         broadcastChannel.send({
           type: 'broadcast',
           event: 'update_data',
@@ -152,7 +582,7 @@ export function ScoreForm({
     setAlivePlayers(updatedAlive);
 
     // Broadcast update_data instantly to OBS overlays
-    if (broadcastChannel) {
+    if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
         type: 'broadcast',
         event: 'update_data',
@@ -180,7 +610,7 @@ export function ScoreForm({
     setAlivePlayers(updatedAlive);
 
     // Broadcast update_data instantly to OBS overlays
-    if (broadcastChannel) {
+    if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
         type: 'broadcast',
         event: 'update_data',
@@ -262,7 +692,7 @@ export function ScoreForm({
       await bulkSubmitMatchScores(formData);
       
       // Trigger overlay update instantly without waiting for postgres replication
-      if (broadcastChannel) {
+      if (realtimeEnabled && broadcastChannel) {
         broadcastChannel.send({
           type: 'broadcast',
           event: 'update_data',
@@ -301,6 +731,23 @@ export function ScoreForm({
           </span>
         </div>
         <div className="flex items-center gap-2">
+          {/* Toggle Realtime Update */}
+          <Button
+            type="button"
+            onClick={() => setRealtimeEnabled(prev => !prev)}
+            className={`${realtimeEnabled ? 'bg-green-500/10 text-green-500 border-green-500/30 hover:bg-green-500/20' : 'bg-zinc-850 hover:bg-zinc-800 text-zinc-400 border-zinc-700'} font-bold uppercase tracking-widest text-xs h-9 border`}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 mr-2 ${realtimeEnabled ? 'animate-spin' : ''}`} /> {realtimeEnabled ? "Realtime ON" : "Realtime OFF"}
+          </Button>
+
+          <Button
+            type="button"
+            onClick={() => setShowOcrPanel(prev => !prev)}
+            className={`${showOcrPanel ? 'bg-brand text-white border-brand hover:bg-brand-hover' : 'bg-zinc-850 hover:bg-zinc-800 text-zinc-300 border-zinc-700'} font-bold uppercase tracking-widest text-xs h-9 border`}
+          >
+            <Camera className="h-4 w-4 mr-2" /> {showOcrPanel ? "Close OCR Scanner" : "Launch OCR Scanner"}
+          </Button>
+
           {matchStatus === 'pending' && (
             <form action={updateMatchStatus}>
               <input type="hidden" name="id" value={matchId} />
@@ -321,6 +768,214 @@ export function ScoreForm({
           )}
         </div>
       </div>
+
+      {/* OCR Scanner Panel */}
+      {showOcrPanel && (
+        <div className="glass-card p-6 border border-brand/30 bg-zinc-900/30 rounded-xl space-y-5 animate-in fade-in slide-in-from-top-4 duration-200">
+          <div className="flex justify-between items-center border-b border-zinc-800 pb-3 flex-wrap gap-4">
+            <div>
+              <h3 className="text-md font-bold uppercase tracking-widest text-white flex items-center gap-2">
+                <Camera className="h-4 w-4 text-brand animate-pulse" /> Device-Side OCR Scanner
+              </h3>
+              <p className="text-xs text-zinc-500 mt-0.5">All processing happens locally on your browser. No data is sent to any server.</p>
+            </div>
+            
+            {/* Mode & Tab selectors */}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Scan Mode Toggle */}
+              <div className="bg-zinc-950 border border-zinc-850 p-0.5 rounded flex items-center gap-0.5 text-xs font-bold uppercase shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOcrMode("live")}
+                  className={`px-3 py-1 rounded transition-all ${
+                    ocrMode === "live"
+                      ? "bg-brand text-white"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Live Overlay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOcrMode("results")}
+                  className={`px-3 py-1 rounded transition-all ${
+                    ocrMode === "results"
+                      ? "bg-brand text-white"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Match Results
+                </button>
+              </div>
+
+              {/* View Tab Selector */}
+              <div className="bg-zinc-950 border border-zinc-850 p-0.5 rounded flex items-center gap-0.5 text-xs font-bold uppercase shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOcrTab("stream")}
+                  className={`px-3 py-1 rounded transition-all ${
+                    ocrTab === "stream"
+                      ? "bg-zinc-900 text-white"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Stream View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOcrTab("detected")}
+                  className={`px-3 py-1 rounded transition-all relative ${
+                    ocrTab === "detected"
+                      ? "bg-zinc-900 text-white"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Detected Cards
+                  {Object.keys(detectedTeams).length > 0 && (
+                    <span className="absolute -top-1 -right-1.5 w-4 h-4 bg-green-500 rounded-full flex items-center justify-center text-[9px] text-black font-extrabold shadow-[0_0_8px_rgba(34,197,94,0.4)]">
+                      {Object.keys(detectedTeams).length}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {ocrTab === "stream" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+              {/* File Drag and Drop / Window Capture Controls */}
+              <div className="flex flex-col gap-4">
+                <div 
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    if (isCapturingStream) return;
+                    e.preventDefault();
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith("image/")) {
+                      handleOcrFileSelect(file);
+                    }
+                  }}
+                  className={`border-2 border-dashed border-zinc-800 rounded-xl p-6 flex flex-col items-center justify-center text-center transition-all flex-1 ${
+                    isCapturingStream 
+                      ? "opacity-50 cursor-not-allowed bg-zinc-950/20" 
+                      : "hover:border-brand/40 bg-zinc-950/60 hover:bg-zinc-950 cursor-pointer"
+                  }`}
+                  onClick={() => {
+                    if (!isCapturingStream) {
+                      document.getElementById("ocr-file-input")?.click();
+                    }
+                  }}
+                >
+                  <input
+                    type="file"
+                    id="ocr-file-input"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleOcrFileSelect(file);
+                    }}
+                    disabled={isCapturingStream}
+                  />
+                  <Camera className="h-10 w-10 text-zinc-600 mb-3" />
+                  <span className="font-bold text-sm text-zinc-300 uppercase tracking-wider">Upload Screenshot</span>
+                  <span className="text-xs text-zinc-500 mt-1">drag & drop or click to browse</span>
+                </div>
+
+                {/* Screen Stream Capture Button */}
+                <Button
+                  type="button"
+                  onClick={isCapturingStream ? stopStreamCapture : startStreamCapture}
+                  className={`w-full font-bold uppercase tracking-wider text-xs h-12 flex items-center justify-center gap-2 rounded-xl border ${
+                    isCapturingStream
+                      ? "bg-red-500/10 border-red-500/30 text-red-500 hover:bg-red-500/20"
+                      : "bg-brand text-white border-brand hover:bg-brand-hover"
+                  }`}
+                >
+                  <RefreshCw className={`h-4 w-4 ${isCapturingStream ? 'animate-spin' : ''}`} />
+                  {isCapturingStream ? "Stop Window Capture" : "Capture Window (3 FPS)"}
+                </Button>
+              </div>
+
+              {/* Preview and Progress */}
+              <div className="border border-zinc-800 bg-zinc-950/40 rounded-xl p-5 flex flex-col justify-between min-h-[200px]">
+                {ocrImage ? (
+                  <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                    <div className="relative max-h-[110px] max-w-[200px] overflow-hidden rounded border border-zinc-850">
+                      <img src={ocrImage} alt="OCR Preview" className="object-contain max-h-[110px]" />
+                    </div>
+                    {ocrProgress ? (
+                      <div className="text-center space-y-1.5 w-full">
+                        <span className="text-xs text-brand font-bold uppercase tracking-wider animate-pulse flex items-center justify-center gap-1.5">
+                          <RefreshCw className="h-3 w-3 animate-spin" /> {ocrProgress}
+                        </span>
+                        <div className="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden">
+                          <div className="bg-brand h-full rounded-full animate-pulse w-2/3"></div>
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-zinc-500 font-sans">
+                        {isCapturingStream 
+                          ? "Streaming active. Leave window open and visible." 
+                          : "Scan Complete. You can upload another screenshot to continue."}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-zinc-700">
+                    <Camera className="h-7 w-7 mb-2" />
+                    <span className="text-xs uppercase font-bold tracking-wider">No Screenshot Loaded</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* Detected Cards Feed Tab */
+            <div className="border border-zinc-800 bg-zinc-950/60 rounded-xl p-5 min-h-[220px] flex flex-col gap-4 max-h-[400px] overflow-y-auto">
+              <div className="flex justify-between items-center border-b border-zinc-900 pb-2">
+                <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Realtime OCR Detected Roster Feed</span>
+                <span className="text-xs text-zinc-500">{Object.keys(detectedTeams).length} teams detected</span>
+              </div>
+              {Object.keys(detectedTeams).length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-zinc-700 italic text-sm py-12">
+                  <Camera className="h-8 w-8 mb-2 animate-bounce text-zinc-800" />
+                  No teams or players detected in the current capture yet. Start scanning to view live cards.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Object.entries(detectedTeams).map(([teamId, team]) => (
+                    <div key={teamId} className="bg-zinc-900/80 border border-zinc-850 p-4 rounded-xl flex flex-col gap-3 transition-all hover:border-brand/40 shadow-sm">
+                      <div className="flex justify-between items-center border-b border-zinc-800/60 pb-2">
+                        <span className="font-bold text-white text-xs uppercase tracking-wider truncate max-w-[160px]" title={team.teamName}>
+                          {team.teamName}
+                        </span>
+                        <span className="bg-brand/10 border border-brand/20 text-brand text-[9px] px-2 py-0.5 rounded font-extrabold uppercase tracking-wide">
+                          Slot Roster
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        {team.players.map((player, pIdx) => (
+                          <div key={pIdx} className="flex justify-between items-center text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className={`w-2 h-2 rounded-full ${player.alive ? 'bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.6)]' : 'bg-zinc-600 animate-pulse'}`} />
+                              <span className="text-zinc-300 font-sans truncate font-medium" title={player.playerName}>
+                                {player.playerName}
+                              </span>
+                            </div>
+                            <span className="font-bold text-zinc-400 font-sans bg-zinc-950 px-2 py-0.5 border border-zinc-850 rounded text-[10px]">
+                              {player.kills} Kills
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Search Input */}
       <div className="glass-card p-4 border border-zinc-800 rounded-xl flex items-center gap-3">
@@ -524,6 +1179,9 @@ export function ScoreForm({
           )}
         </div>
       </form>
+      {/* Hidden elements for browser screen capture stream processing */}
+      <video ref={videoRef} className="hidden" muted playsInline />
+      <canvas ref={canvasRef} className="hidden" />
     </div>
   );
 }
