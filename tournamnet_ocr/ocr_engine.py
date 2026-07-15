@@ -397,36 +397,66 @@ async def process_match_screenshot(img_path, players_list=None):
             if best_num is not None:
                 remaining_teams = best_num
 
+    # 1. Global slot number detection and card anchoring
+    detected_slots_global = [] # list of tuple (row, col, slot_num, oline)
+    
+    for oline in ocr_lines:
+        clean_text = re.sub(r'[^0-9]', '', oline.text)
+        if clean_text and len(clean_text) <= 2:
+            try:
+                val = int(clean_text)
+                if 1 <= val <= 25:
+                    col = None
+                    if 320 <= oline.cx <= 440:
+                        col = 0
+                    elif 990 <= oline.cx <= 1110:
+                        col = 1
+                    elif 1660 <= oline.cx <= 1780:
+                        col = 2
+                        
+                    row = None
+                    if 0 <= oline.cy < 388:
+                        row = 0
+                    elif 388 <= oline.cy < 742:
+                        row = 1
+                    elif 742 <= oline.cy <= 1150:
+                        row = 2
+                        
+                    if col is not None and row is not None:
+                        detected_slots_global.append((row, col, val, oline))
+            except ValueError:
+                pass
+
+    # Compute median alignment offset for the entire grid based on detected slot positions
+    dx_list = []
+    dy_list = []
+    for r, c, val, oline in detected_slots_global:
+        nominal_cx = CARD_X_START + c * COL_WIDTH + 37
+        nominal_cy = CARD_Y_START + r * ROW_HEIGHT + 37
+        dx_list.append(oline.cx - nominal_cx)
+        dy_list.append(oline.cy - nominal_cy)
+        
+    grid_dx = np.median(dx_list) if dx_list else 0.0
+    grid_dy = np.median(dy_list) if dy_list else 0.0
+
     # Grid mapping
     grid = {}
     detected_slots = []
+    for r, c, val, oline in detected_slots_global:
+        detected_slots.append((r, c, val))
     
     for row in range(3):
         for col in range(3):
-            nominal_x = CARD_X_START + col * COL_WIDTH
-            nominal_y = CARD_Y_START + row * ROW_HEIGHT
+            # Compute card coordinates aligned dynamically to the screen layout
+            card_x = CARD_X_START + col * COL_WIDTH + grid_dx
+            card_y = CARD_Y_START + row * ROW_HEIGHT + grid_dy
             
-            # 1. Look for the slot number (1-25) close to the expected slot region to anchor the card
+            # Identify slot number from global scan
             slot_header = None
-            card_x = nominal_x
-            card_y = nominal_y
-            
-            for oline in ocr_lines:
-                # Nominal slot area region: top-left corner of the card
-                if (nominal_x - 20 <= oline.cx <= nominal_x + 75) and (nominal_y - 20 <= oline.cy <= nominal_y + 75):
-                    clean_text = re.sub(r'[^0-9]', '', oline.text)
-                    if clean_text:
-                        try:
-                            val = int(clean_text)
-                            if 1 <= val <= 25:
-                                slot_header = val
-                                # Align card grid coordinates dynamically to the slot text box center!
-                                card_x = oline.cx - 37
-                                card_y = oline.cy - 37
-                                detected_slots.append((row, col, slot_header))
-                                break
-                        except ValueError:
-                            pass
+            for r, c, val, oline in detected_slots_global:
+                if r == row and c == col:
+                    slot_header = val
+                    break
             
             # --- DEBUG: Draw card boundary (GREEN) ---
             card_x1, card_y1, card_w, card_h = map_from_standard_coords(
@@ -453,16 +483,6 @@ async def process_match_screenshot(img_path, players_list=None):
             for oline in ocr_lines:
                 if (card_x - 15 <= oline.cx <= card_x + 600) and (card_y - 15 <= oline.cy <= card_y + 360):
                     card_lines.append(oline)
-                    
-            # Fallback slot number search if not anchored in step 1
-            if slot_header is None:
-                for oline in card_lines:
-                    if (card_x - 10 <= oline.cx <= card_x + 65) and (card_y - 10 <= oline.cy <= card_y + 65):
-                        clean_text = re.sub(r'[^0-9]', '', oline.text)
-                        if clean_text:
-                            slot_header = int(clean_text)
-                            detected_slots.append((row, col, slot_header))
-                            break
                         
             players_data = []
             for p_idx in range(4):
