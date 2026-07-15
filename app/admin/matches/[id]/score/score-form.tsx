@@ -186,16 +186,14 @@ export function ScoreForm({
 
   const parseLiveOverlayText = (text: string) => {
     const lines = text.split("\n");
-    const updatedScores = { ...scores };
-    const updatedAlive = { ...alivePlayers };
-    let matchedCount = 0;
-
     const playerToTeamMap = new Map<string, string>();
     players.forEach(p => {
       playerToTeamMap.set(p.id, p.tournament_team_id);
     });
 
-    const currentFrameDetected: Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }> = {};
+    const scoresUpdates: Record<string, Record<string, number>> = {};
+    const aliveUpdates: Record<string, boolean> = {};
+    const frameDetectedChanges: Array<{ teamId: string, teamName: string, player: { id: string, playerName: string, kills: number, alive: boolean } }> = [];
 
     lines.forEach(line => {
       const words = line.split(/\s+/);
@@ -204,8 +202,7 @@ export function ScoreForm({
         const isMatched = checkPlayerNameMatch(line, p.player_name);
 
         if (isMatched) {
-          matchedCount++;
-          updatedAlive[p.id] = true;
+          aliveUpdates[p.id] = true;
 
           // Find text following the player's name
           const lowerLine = line.toLowerCase();
@@ -240,32 +237,73 @@ export function ScoreForm({
             const teamObj = sortedTeams.find(t => t.id === teamId);
             const teamName = teamObj ? teamObj.team_name : "Unknown Team";
 
-            if (!currentFrameDetected[teamId]) {
-              currentFrameDetected[teamId] = { teamName, players: [] };
-            }
-
-            if (!currentFrameDetected[teamId].players.some(pl => pl.id === p.id)) {
-              currentFrameDetected[teamId].players.push({
+            frameDetectedChanges.push({
+              teamId,
+              teamName,
+              player: {
                 id: p.id,
                 playerName: p.player_name,
                 kills: lineKills,
                 alive: true
-              });
-            }
+              }
+            });
 
-            if (!updatedScores[teamId]) {
-              updatedScores[teamId] = { placement: "", playerKills: {} };
+            if (!scoresUpdates[teamId]) {
+              scoresUpdates[teamId] = {};
             }
-            const currentKills = updatedScores[teamId].playerKills[p.id] || 0;
-            updatedScores[teamId].playerKills[p.id] = Math.max(currentKills, lineKills);
+            scoresUpdates[teamId][p.id] = lineKills;
           }
         }
       });
     });
 
-    setScores(updatedScores);
-    setAlivePlayers(updatedAlive);
-    setDetectedTeams(currentFrameDetected);
+    setScores(prev => {
+      const next = { ...prev };
+      Object.entries(scoresUpdates).forEach(([teamId, playerKills]) => {
+        if (!next[teamId]) {
+          next[teamId] = { placement: "", playerKills: {} };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            playerKills: { ...next[teamId].playerKills }
+          };
+        }
+        Object.entries(playerKills).forEach(([playerId, kills]) => {
+          const currentKills = next[teamId].playerKills[playerId] || 0;
+          next[teamId].playerKills[playerId] = Math.max(currentKills, kills);
+        });
+      });
+      return next;
+    });
+
+    let nextAliveGlobal: Record<string, boolean> = {};
+    setAlivePlayers(prev => {
+      const next = { ...prev, ...aliveUpdates };
+      nextAliveGlobal = next;
+      return next;
+    });
+
+    setDetectedTeams(prev => {
+      const next = { ...prev };
+      frameDetectedChanges.forEach(({ teamId, teamName, player }) => {
+        if (!next[teamId]) {
+          next[teamId] = { teamName, players: [] };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            players: [...next[teamId].players]
+          };
+        }
+
+        const existingPlayerIdx = next[teamId].players.findIndex(pl => pl.id === player.id);
+        if (existingPlayerIdx === -1) {
+          next[teamId].players.push(player);
+        } else {
+          next[teamId].players[existingPlayerIdx] = player;
+        }
+      });
+      return next;
+    });
     
     if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
@@ -278,7 +316,7 @@ export function ScoreForm({
     startTransition(async () => {
       const updatedPointSystem = { 
         ...(pointSystem || {}), 
-        alive_players: updatedAlive 
+        alive_players: nextAliveGlobal 
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -286,16 +324,15 @@ export function ScoreForm({
 
   const parseResultsText = (text: string) => {
     const lines = text.split("\n");
-    const updatedScores = { ...scores };
-    const updatedAlive = { ...alivePlayers };
-    let matchedCount = 0;
-
     const playerToTeamMap = new Map<string, string>();
     players.forEach(p => {
       playerToTeamMap.set(p.id, p.tournament_team_id);
     });
 
-    const currentFrameDetected: Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }> = {};
+    const placementUpdates: Record<string, number> = {};
+    const scoresUpdates: Record<string, Record<string, number>> = {};
+    const aliveUpdates: Record<string, boolean> = {};
+    const frameDetectedChanges: Array<{ teamId: string, teamName: string, player: { id: string, playerName: string, kills: number, alive: boolean } }> = [];
     let currentRank = 0;
 
     lines.forEach(line => {
@@ -312,34 +349,10 @@ export function ScoreForm({
         const isMatched = checkPlayerNameMatch(line, p.player_name);
 
         if (isMatched) {
-          matchedCount++;
           const teamId = playerToTeamMap.get(p.id);
           if (teamId) {
             const teamObj = sortedTeams.find(t => t.id === teamId);
             const teamName = teamObj ? teamObj.team_name : "Unknown Team";
-
-            if (!currentFrameDetected[teamId]) {
-              currentFrameDetected[teamId] = { teamName, players: [] };
-            }
-
-            if (!currentFrameDetected[teamId].players.some(pl => pl.id === p.id)) {
-              currentFrameDetected[teamId].players.push({
-                id: p.id,
-                playerName: p.player_name,
-                kills: 0,
-                alive: false
-              });
-            }
-
-            if (!updatedScores[teamId]) {
-              updatedScores[teamId] = { placement: "", playerKills: {} };
-            }
-            
-            if (currentRank > 0) {
-              updatedScores[teamId].placement = currentRank;
-            }
-
-            updatedAlive[p.id] = false;
 
             const lowerLine = line.toLowerCase();
             
@@ -367,21 +380,84 @@ export function ScoreForm({
             }
 
             const lineKills = parseKills(killsPart);
-            updatedScores[teamId].playerKills[p.id] = lineKills;
 
-            // Update the kills value in currentFrameDetected
-            const pObj = currentFrameDetected[teamId].players.find(pl => pl.id === p.id);
-            if (pObj) {
-              pObj.kills = lineKills;
+            frameDetectedChanges.push({
+              teamId,
+              teamName,
+              player: {
+                id: p.id,
+                playerName: p.player_name,
+                kills: lineKills,
+                alive: false
+              }
+            });
+
+            if (!scoresUpdates[teamId]) {
+              scoresUpdates[teamId] = {};
             }
+            scoresUpdates[teamId][p.id] = lineKills;
+
+            if (currentRank > 0) {
+              placementUpdates[teamId] = currentRank;
+            }
+
+            aliveUpdates[p.id] = false;
           }
         }
       });
     });
 
-    setScores(updatedScores);
-    setAlivePlayers(updatedAlive);
-    setDetectedTeams(currentFrameDetected);
+    setScores(prev => {
+      const next = { ...prev };
+      Object.entries(scoresUpdates).forEach(([teamId, playerKills]) => {
+        if (!next[teamId]) {
+          next[teamId] = { placement: "", playerKills: {} };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            playerKills: { ...next[teamId].playerKills }
+          };
+        }
+        Object.entries(playerKills).forEach(([playerId, kills]) => {
+          next[teamId].playerKills[playerId] = kills;
+        });
+      });
+      Object.entries(placementUpdates).forEach(([teamId, placement]) => {
+        if (next[teamId]) {
+          next[teamId].placement = placement;
+        }
+      });
+      return next;
+    });
+
+    let nextAliveGlobal: Record<string, boolean> = {};
+    setAlivePlayers(prev => {
+      const next = { ...prev, ...aliveUpdates };
+      nextAliveGlobal = next;
+      return next;
+    });
+
+    setDetectedTeams(prev => {
+      const next = { ...prev };
+      frameDetectedChanges.forEach(({ teamId, teamName, player }) => {
+        if (!next[teamId]) {
+          next[teamId] = { teamName, players: [] };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            players: [...next[teamId].players]
+          };
+        }
+
+        const existingPlayerIdx = next[teamId].players.findIndex(pl => pl.id === player.id);
+        if (existingPlayerIdx === -1) {
+          next[teamId].players.push(player);
+        } else {
+          next[teamId].players[existingPlayerIdx] = player;
+        }
+      });
+      return next;
+    });
     
     if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
@@ -394,7 +470,7 @@ export function ScoreForm({
     startTransition(async () => {
       const updatedPointSystem = { 
         ...(pointSystem || {}), 
-        alive_players: updatedAlive 
+        alive_players: nextAliveGlobal 
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -456,14 +532,14 @@ export function ScoreForm({
   };
 
   const parseWindowsOverlayData = (data: any) => {
-    const updatedScores = { ...scores };
-    const updatedAlive = { ...alivePlayers };
-    const currentFrameDetected = { ...detectedTeams };
-
     const playerToTeamMap = new Map<string, string>();
     players.forEach(p => {
       playerToTeamMap.set(p.id, p.tournament_team_id);
     });
+
+    const scoresUpdates: Record<string, Record<string, number>> = {};
+    const aliveUpdates: Record<string, boolean> = {};
+    const frameDetectedChanges: Array<{ teamId: string, teamName: string, player: { id: string, playerName: string, kills: number, alive: boolean } }> = [];
 
     if (data.slots) {
       Object.entries(data.slots).forEach(([slotName, _slotInfo]) => {
@@ -487,29 +563,23 @@ export function ScoreForm({
                 const teamObj = sortedTeams.find(t => t.id === teamId);
                 const teamName = teamObj ? teamObj.team_name : "Unknown Team";
 
-                if (!currentFrameDetected[teamId]) {
-                  currentFrameDetected[teamId] = { teamName, players: [] };
-                }
-
-                const existingPlayerIdx = currentFrameDetected[teamId].players.findIndex(pl => pl.id === bestMatch.id);
-                if (existingPlayerIdx === -1) {
-                  currentFrameDetected[teamId].players.push({
+                frameDetectedChanges.push({
+                  teamId,
+                  teamName,
+                  player: {
                     id: bestMatch.id,
                     playerName: bestMatch.player_name,
                     kills: ocrPlayer.eliminations,
                     alive: ocrPlayer.alive
-                  });
-                } else {
-                  currentFrameDetected[teamId].players[existingPlayerIdx].kills = ocrPlayer.eliminations;
-                  currentFrameDetected[teamId].players[existingPlayerIdx].alive = ocrPlayer.alive;
-                }
+                  }
+                });
 
-                if (!updatedScores[teamId]) {
-                  updatedScores[teamId] = { placement: "", playerKills: {} };
+                if (!scoresUpdates[teamId]) {
+                  scoresUpdates[teamId] = {};
                 }
-                const currentKills = updatedScores[teamId].playerKills[bestMatch.id] || 0;
-                updatedScores[teamId].playerKills[bestMatch.id] = Math.max(currentKills, ocrPlayer.eliminations);
-                updatedAlive[bestMatch.id] = ocrPlayer.alive;
+                scoresUpdates[teamId][bestMatch.id] = ocrPlayer.eliminations;
+
+                aliveUpdates[bestMatch.id] = ocrPlayer.alive;
               }
             }
           });
@@ -517,9 +587,53 @@ export function ScoreForm({
       });
     }
 
-    setScores(updatedScores);
-    setAlivePlayers(updatedAlive);
-    setDetectedTeams(currentFrameDetected);
+    setScores(prev => {
+      const next = { ...prev };
+      Object.entries(scoresUpdates).forEach(([teamId, playerKills]) => {
+        if (!next[teamId]) {
+          next[teamId] = { placement: "", playerKills: {} };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            playerKills: { ...next[teamId].playerKills }
+          };
+        }
+        Object.entries(playerKills).forEach(([playerId, kills]) => {
+          const currentKills = next[teamId].playerKills[playerId] || 0;
+          next[teamId].playerKills[playerId] = Math.max(currentKills, kills);
+        });
+      });
+      return next;
+    });
+
+    let nextAliveGlobal: Record<string, boolean> = {};
+    setAlivePlayers(prev => {
+      const next = { ...prev, ...aliveUpdates };
+      nextAliveGlobal = next;
+      return next;
+    });
+
+    setDetectedTeams(prev => {
+      const next = { ...prev };
+      frameDetectedChanges.forEach(({ teamId, teamName, player }) => {
+        if (!next[teamId]) {
+          next[teamId] = { teamName, players: [] };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            players: [...next[teamId].players]
+          };
+        }
+
+        const existingPlayerIdx = next[teamId].players.findIndex(pl => pl.id === player.id);
+        if (existingPlayerIdx === -1) {
+          next[teamId].players.push(player);
+        } else {
+          next[teamId].players[existingPlayerIdx] = player;
+        }
+      });
+      return next;
+    });
 
     if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
@@ -532,21 +646,22 @@ export function ScoreForm({
     startTransition(async () => {
       const updatedPointSystem = { 
         ...(pointSystem || {}), 
-        alive_players: updatedAlive 
+        alive_players: nextAliveGlobal 
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
   };
 
   const parseWindowsResultsData = (data: any) => {
-    const updatedScores = { ...scores };
-    const updatedAlive = { ...alivePlayers };
-    const currentFrameDetected = { ...detectedTeams };
-
     const playerToTeamMap = new Map<string, string>();
     players.forEach(p => {
       playerToTeamMap.set(p.id, p.tournament_team_id);
     });
+
+    const placementUpdates: Record<string, number> = {};
+    const scoresUpdates: Record<string, Record<string, number>> = {};
+    const aliveUpdates: Record<string, boolean> = {};
+    const frameDetectedChanges: Array<{ teamId: string, teamName: string, player: { id: string, playerName: string, kills: number, alive: boolean } }> = [];
 
     if (data.ranks) {
       Object.entries(data.ranks).forEach(([rankKey, _rankInfo]) => {
@@ -571,33 +686,27 @@ export function ScoreForm({
                 const teamObj = sortedTeams.find(t => t.id === teamId);
                 const teamName = teamObj ? teamObj.team_name : "Unknown Team";
 
-                if (!currentFrameDetected[teamId]) {
-                  currentFrameDetected[teamId] = { teamName, players: [] };
-                }
-
-                const existingPlayerIdx = currentFrameDetected[teamId].players.findIndex(pl => pl.id === bestMatch.id);
-                if (existingPlayerIdx === -1) {
-                  currentFrameDetected[teamId].players.push({
+                frameDetectedChanges.push({
+                  teamId,
+                  teamName,
+                  player: {
                     id: bestMatch.id,
                     playerName: bestMatch.player_name,
                     kills: ocrPlayer.finishes || 0,
                     alive: false
-                  });
-                } else {
-                  currentFrameDetected[teamId].players[existingPlayerIdx].kills = ocrPlayer.finishes || 0;
-                  currentFrameDetected[teamId].players[existingPlayerIdx].alive = false;
-                }
+                  }
+                });
 
-                if (!updatedScores[teamId]) {
-                  updatedScores[teamId] = { placement: "", playerKills: {} };
+                if (!scoresUpdates[teamId]) {
+                  scoresUpdates[teamId] = {};
                 }
+                scoresUpdates[teamId][bestMatch.id] = ocrPlayer.finishes || 0;
 
                 if (rank > 0) {
-                  updatedScores[teamId].placement = rank;
+                  placementUpdates[teamId] = rank;
                 }
 
-                updatedScores[teamId].playerKills[bestMatch.id] = ocrPlayer.finishes || 0;
-                updatedAlive[bestMatch.id] = false;
+                aliveUpdates[bestMatch.id] = false;
               }
             }
           });
@@ -605,9 +714,57 @@ export function ScoreForm({
       });
     }
 
-    setScores(updatedScores);
-    setAlivePlayers(updatedAlive);
-    setDetectedTeams(currentFrameDetected);
+    setScores(prev => {
+      const next = { ...prev };
+      Object.entries(scoresUpdates).forEach(([teamId, playerKills]) => {
+        if (!next[teamId]) {
+          next[teamId] = { placement: "", playerKills: {} };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            playerKills: { ...next[teamId].playerKills }
+          };
+        }
+        Object.entries(playerKills).forEach(([playerId, kills]) => {
+          next[teamId].playerKills[playerId] = kills;
+        });
+      });
+      Object.entries(placementUpdates).forEach(([teamId, placement]) => {
+        if (next[teamId]) {
+          next[teamId].placement = placement;
+        }
+      });
+      return next;
+    });
+
+    let nextAliveGlobal: Record<string, boolean> = {};
+    setAlivePlayers(prev => {
+      const next = { ...prev, ...aliveUpdates };
+      nextAliveGlobal = next;
+      return next;
+    });
+
+    setDetectedTeams(prev => {
+      const next = { ...prev };
+      frameDetectedChanges.forEach(({ teamId, teamName, player }) => {
+        if (!next[teamId]) {
+          next[teamId] = { teamName, players: [] };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            players: [...next[teamId].players]
+          };
+        }
+
+        const existingPlayerIdx = next[teamId].players.findIndex(pl => pl.id === player.id);
+        if (existingPlayerIdx === -1) {
+          next[teamId].players.push(player);
+        } else {
+          next[teamId].players[existingPlayerIdx] = player;
+        }
+      });
+      return next;
+    });
 
     if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
@@ -620,7 +777,7 @@ export function ScoreForm({
     startTransition(async () => {
       const updatedPointSystem = { 
         ...(pointSystem || {}), 
-        alive_players: updatedAlive 
+        alive_players: nextAliveGlobal 
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -637,11 +794,16 @@ export function ScoreForm({
         try {
           const formData = new FormData();
           formData.append("file", blob, "screenshot.jpg");
-          formData.append("players", JSON.stringify(players.map(p => ({
-            id: p.id,
-            player_name: p.player_name,
-            tournament_team_id: p.tournament_team_id
-          }))));
+          const playerListWithSlots = players.map(p => {
+            const team = teams.find(t => t.id === p.tournament_team_id);
+            return {
+              id: p.id,
+              player_name: p.player_name,
+              tournament_team_id: p.tournament_team_id,
+              room_slot: team?.room_slot
+            };
+          });
+          formData.append("players", JSON.stringify(playerListWithSlots));
 
           const res = await fetch("http://127.0.0.1:8000/api/upload", {
             method: "POST",
@@ -1111,21 +1273,27 @@ export function ScoreForm({
   // Sync registered players to the local PaddleOCR server whenever the panel is open
   useEffect(() => {
     if (showOcrPanel && ocrEngine === "windows") {
+      const playerListWithSlots = players.map(p => {
+        const team = teams.find(t => t.id === p.tournament_team_id);
+        return {
+          id: p.id,
+          player_name: p.player_name,
+          tournament_team_id: p.tournament_team_id,
+          room_slot: team?.room_slot
+        };
+      });
+
       fetch("http://127.0.0.1:8000/api/players", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          players: players.map(p => ({
-            id: p.id,
-            player_name: p.player_name,
-            tournament_team_id: p.tournament_team_id
-          }))
+          players: playerListWithSlots
         })
       }).catch(err => console.warn("Failed to sync players to local OCR server:", err));
     }
-  }, [showOcrPanel, ocrEngine, players]);
+  }, [showOcrPanel, ocrEngine, players, teams]);
 
   const onSubmitAction = async (formData: FormData) => {
     setIsSaving(true);

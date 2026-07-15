@@ -543,19 +543,7 @@ async def process_match_screenshot(img_path, players_list=None):
                 row_text = " ".join([oline.text for oline in row_lines]).strip()
                 
                 if row_text:
-                    # Match using fuzzy database lookup
-                    matched_player, match_score = match_player_name(row_text, players_list)
-                    
-                    if matched_player:
-                        player_name = matched_player.get("player_name", "") or matched_player.get("name", "")
-                    else:
-                        # Raw OCR fallback, strip trailing kills digits if present
-                        player_name = row_text
-                        kills_match = re.search(r'\s+\d+$', player_name)
-                        if kills_match:
-                            player_name = player_name[:kills_match.start()].strip()
-                    
-                    # Extract kills
+                    # Extract kills and check alive status (deferred name matching to Phase 2)
                     kills = extract_kills(row_text)
                     alive = check_player_alive(img, card_x, card_y, p_idx)
                     
@@ -568,32 +556,19 @@ async def process_match_screenshot(img_path, players_list=None):
                         [int(alive_x1), int(alive_y1), int(alive_x1 + alive_w), int(alive_y1 + alive_h)],
                         outline=alive_color, width=2)
                     
-                    # --- DEBUG: Label detected name + kills ---
-                    try:
-                        label = f"{player_name} | K:{kills} | {'ALIVE' if alive else 'DEAD'}"
-                        debug_draw.text((int(name_x1), int(name_y1) - 12), 
-                            label, fill=alive_color)
-                    except Exception:
-                        pass
-                    
                     players_data.append({
                         "index": p_idx,
-                        "name": player_name,
+                        "row_text": row_text,
                         "eliminations": kills,
                         "alive": alive,
-                        "matched": matched_player is not None
+                        "name_x1": name_x1,
+                        "name_y1": name_y1
                     })
                     
             grid[(row, col)] = {
                 "detected_slot": slot_header,
                 "players": players_data
             }
-
-    # Save debug image
-    try:
-        debug_img.save("debug_overlay.jpg", "JPEG", quality=95)
-    except Exception as e:
-        print(f"Failed to save debug image: {e}")
 
     # Dynamic Slot Reconciliation using Voting System
     reconciled_slots = {}
@@ -621,10 +596,67 @@ async def process_match_screenshot(img_path, players_list=None):
             card_info = grid[(row, col)]
             slot_name = f"{slot_num:02d}"
             
+            # --- PHASE 2: Slot-level Player Matching ---
+            # Filter the player list by slot_num. Try both "room_slot" and "slot" keys.
+            slot_players = []
+            if players_list:
+                for p in players_list:
+                    p_slot = p.get("room_slot")
+                    if p_slot is None:
+                        p_slot = p.get("slot")
+                    if p_slot is not None:
+                        try:
+                            if int(p_slot) == int(slot_num):
+                                slot_players.append(p)
+                        except Exception:
+                            pass
+            
+            players_data_final = []
+            for p_info in card_info["players"]:
+                row_text = p_info["row_text"]
+                # Match using slot-filtered list first
+                matched_player, match_score = match_player_name(row_text, slot_players)
+                
+                # Fallback to full players list if not matched in slot
+                if not matched_player and players_list:
+                    matched_player, match_score = match_player_name(row_text, players_list)
+                    
+                if matched_player:
+                    player_name = matched_player.get("player_name", "") or matched_player.get("name", "")
+                else:
+                    # Raw OCR fallback, strip trailing kills digits if present
+                    player_name = row_text
+                    kills_match = re.search(r'\s+\d+$', player_name)
+                    if kills_match:
+                        player_name = player_name[:kills_match.start()].strip()
+                        
+                # Draw debug name label on overlay
+                try:
+                    alive_color = (0, 255, 100) if p_info["alive"] else (255, 50, 50)
+                    label = f"{player_name} | K:{p_info['eliminations']} | {'ALIVE' if p_info['alive'] else 'DEAD'}"
+                    debug_draw.text((int(p_info["name_x1"]), int(p_info["name_y1"]) - 12), 
+                        label, fill=alive_color)
+                except Exception:
+                    pass
+                    
+                players_data_final.append({
+                    "index": p_info["index"],
+                    "name": player_name,
+                    "eliminations": p_info["eliminations"],
+                    "alive": p_info["alive"],
+                    "matched": matched_player is not None
+                })
+                
             reconciled_slots[slot_name] = {
                 "grid_position": {"row": row, "col": col},
-                "players": card_info["players"]
+                "players": players_data_final
             }
+
+    # Save debug overlay image
+    try:
+        debug_img.save("debug_overlay.jpg", "JPEG", quality=95)
+    except Exception as e:
+        print(f"Failed to save debug image: {e}")
             
     active_slots = {}
     for slot_name, info in reconciled_slots.items():

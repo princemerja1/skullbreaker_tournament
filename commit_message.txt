@@ -13,3 +13,7 @@ feat: migrate OCR engine to high-accuracy PaddleOCR with dynamic card slot ancho
 - Added `/api/players` POST endpoint to cache the registered player list on the Python local server.
 - Updated Next.js frontend score-form.tsx to POST the active player list upon OCR initialization and file uploads.
 - Configured frontend to use PaddleOCR as the default engine and added an "OCR Dashboard (Local)" button pointing to http://127.0.0.1:8000/dashboard/.
+- Migrated state updates in score-form.tsx to use functional updates (`prev => ...`) to prevent stale closures from overwriting/reverting slot data (e.g., slot 5-13 and slot 14-20) during multi-frame uploads and real-time streams.
+- Improved database webhook upserts in `route.ts` to preserve maximum player kills, preventing OCR noise from downgrading existing records.
+- Implemented slot-aware roster matching: deferred fuzzy player name matching to after card slot numbers have been reconciled. Players are now matched selectively against the team registered to that specific slot number, eliminating false matches across teams.
+- Updated frontend to map each player to their team's `room_slot` and pass it in the players payload during OCR uploads and synchronization.

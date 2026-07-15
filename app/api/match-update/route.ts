@@ -145,31 +145,34 @@ export async function POST(request: NextRequest) {
     if (playerKillsToInsert.length > 0) {
       const playerIds = playerKillsToInsert.map(p => p.player_id);
       
-      // Query existing rows to find if we should insert or update
+      // Query existing rows to find if we should insert or update, and fetch current kills
       const { data: existingPlayerResults } = await supabase
         .from("match_player_results")
-        .select("id, player_id")
+        .select("id, player_id, kills")
         .eq("match_id", matchId)
         .in("player_id", playerIds);
 
-      const existingPlayerMap = new Map<string, string>(); // player_id -> record_id
+      const existingPlayerMap = new Map<string, { id: string; kills: number }>(); // player_id -> { id, kills }
       existingPlayerResults?.forEach(r => {
-        existingPlayerMap.set(r.player_id, r.id);
+        existingPlayerMap.set(r.player_id, { id: r.id, kills: r.kills || 0 });
       });
 
       const playerUpdates = [];
       const playerInserts = [];
 
       for (const p of playerKillsToInsert) {
-        const recordId = existingPlayerMap.get(p.player_id);
-        if (recordId) {
-          playerUpdates.push({
-            id: recordId,
-            match_id: matchId,
-            team_id: p.team_id,
-            player_id: p.player_id,
-            kills: p.kills
-          });
+        const existing = existingPlayerMap.get(p.player_id);
+        if (existing) {
+          // Only update if the new kills value is higher than what is already stored
+          if (p.kills > existing.kills) {
+            playerUpdates.push({
+              id: existing.id,
+              match_id: matchId,
+              team_id: p.team_id,
+              player_id: p.player_id,
+              kills: p.kills
+            });
+          }
         } else {
           playerInserts.push({
             match_id: matchId,
