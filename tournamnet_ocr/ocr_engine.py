@@ -308,11 +308,12 @@ def extract_kills(ocr_text):
     if not ocr_text:
         return 0
         
-    # Strategy 1: Look for skull icon / slash patterns followed by digits anywhere in the line
+    # Strategy 1: Look for skull icon / slash patterns followed by digits anywhere in the line.
+    # Take the last match in the string to avoid matching character patterns in player names (e.g. "l0" in "TSx1pl0s").
     # Common characters that the skull icon gets misread as: /, \, l, I, i, t, f, j, |, 💀
-    skull_pattern = re.search(r'(?:/|\\|l|I|i|t|f|j|\||💀)\s*(\d+)', ocr_text)
-    if skull_pattern:
-        return int(skull_pattern.group(1))
+    skull_matches = list(re.finditer(r'(?:/|\\|l|I|i|t|f|j|\||💀)\s*(\d+)', ocr_text))
+    if skull_matches:
+        return int(skull_matches[-1].group(1))
         
     # Strategy 2: Look for digits followed by keyword (e.g. "2 Eliminations", "2 finish")
     keyword_pattern = re.search(r'\b(\d+)\s*(?:Elimin|finish|fin|kill|kl)\b', ocr_text, re.IGNORECASE)
