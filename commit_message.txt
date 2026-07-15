@@ -1,4 +1,4 @@
-feat: integrate client-side OCR scanner with window capture, /0 correction, realtime toggle, detected cards feed, PSM 6, and upscaling
+feat: integrate client-side OCR scanner with window capture, /0 correction, realtime toggle, detected cards feed, PSM 6, upscaling, and interactive debug slider
 
 - Installed `tesseract.js` for pure local, device-side image text recognition.
 - Embedded a custom drag-and-drop OCR panel inside `ScoreForm` in `app/admin/matches/[id]/score/score-form.tsx`.
@@ -7,6 +7,10 @@ feat: integrate client-side OCR scanner with window capture, /0 correction, real
 - Added a "Realtime ON/OFF" toggle button to enable/disable instant Supabase broadcast updates.
 - Added a "Detected Cards" tab showing real-time scanned team cards, player listings, status, and kills.
 - Configured Tesseract Page Segmentation Mode 6 (PSM 6) to read text line-by-line, left-to-right, preventing columns from splitting names and kills.
-- Implemented client-side canvas upscaling to 2500px wide to enlarge characters and binarization preprocessing to convert text into high-contrast black-on-white.
+- Added interactive OCR Threshold slider (range 40-180, default 90) to tune binarization contrast for dimmed/colored text.
+- Enabled auto-reprocessing of manual uploads whenever the threshold slider is moved.
+- Displayed the preprocessed binarized debug image directly in the preview card for instant visual feedback.
+- Added an "Export Debug Image" button to save/download the preprocessed high-contrast image.
+- Implemented client-side canvas upscaling to 2500px wide to enlarge characters.
 - Implemented client-side fuzzy name-matching logic (Levenshtein distance similarity) to match scanned names against players.
 - Added live overlay scanning and match results scoreboard scanning to auto-populate scores directly on the browser form.

@@ -46,6 +46,8 @@ export function ScoreForm({
   const [realtimeEnabled, setRealtimeEnabled] = useState(true);
   const [ocrTab, setOcrTab] = useState<"stream" | "detected">("stream");
   const [detectedTeams, setDetectedTeams] = useState<Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }>>({});
+  const [ocrThreshold, setOcrThreshold] = useState(90);
+  const lastUploadedFileRef = useRef<File | null>(null);
 
   // Screen/Window stream capture states
   const [isCapturingStream, setIsCapturingStream] = useState(false);
@@ -324,7 +326,7 @@ export function ScoreForm({
     });
   };
 
-  const preprocessCanvasForOcr = (canvas: HTMLCanvasElement) => {
+  const preprocessCanvasForOcr = (canvas: HTMLCanvasElement, threshold: number) => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -339,8 +341,8 @@ export function ScoreForm({
       
       const v = 0.2126 * r + 0.7152 * g + 0.0722 * b;
       
-      // Threshold: bright white text (v > 140) becomes black (0), dark backgrounds become white (255)
-      const color = v > 140 ? 0 : 255;
+      // Threshold: bright white text (v > threshold) becomes black (0), dark backgrounds become white (255)
+      const color = v > threshold ? 0 : 255;
       
       data[i] = color;
       data[i + 1] = color;
@@ -375,7 +377,9 @@ export function ScoreForm({
       const ctx = canvas.getContext("2d");
       if (ctx) {
         ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
-        preprocessCanvasForOcr(canvas);
+        preprocessCanvasForOcr(canvas, ocrThreshold);
+        // Set the binarized canvas as the preview image
+        setOcrImage(canvas.toDataURL("image/jpeg"));
       }
 
       setOcrProgress("Analyzing text...");
@@ -398,13 +402,16 @@ export function ScoreForm({
   };
 
   const handleOcrFileSelect = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      setOcrImage(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    lastUploadedFileRef.current = file;
     processOcrImage(file);
   };
+
+  // Re-run OCR on last uploaded file when threshold changes (for manual uploads)
+  useEffect(() => {
+    if (lastUploadedFileRef.current && !isCapturingStream) {
+      processOcrImage(lastUploadedFileRef.current);
+    }
+  }, [ocrThreshold]);
 
   // Screen Media Capture Stream handlers
   const startStreamCapture = async () => {
@@ -486,7 +493,7 @@ export function ScoreForm({
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         
         // Binarize the stream capture canvas
-        preprocessCanvasForOcr(canvas);
+        preprocessCanvasForOcr(canvas, ocrThreshold);
 
         canvas.toBlob(async (blob) => {
           if (!blob || !activeWorker) return;
@@ -496,12 +503,8 @@ export function ScoreForm({
             // Recognize text directly from preprocessed canvas
             const { data: { text } } = await activeWorker.recognize(canvas);
             
-            // Set local preview
-            const reader = new FileReader();
-            reader.onload = () => {
-              setOcrImage(reader.result as string);
-            };
-            reader.readAsDataURL(blob);
+            // Set local preview to binarized canvas data URL for instant debug feedback
+            setOcrImage(canvas.toDataURL("image/jpeg"));
 
             if (ocrMode === "live") {
               parseLiveOverlayText(text);
@@ -524,7 +527,7 @@ export function ScoreForm({
         activeWorker.terminate();
       }
     };
-  }, [isCapturingStream, ocrMode, scores, alivePlayers]);
+  }, [isCapturingStream, ocrMode, ocrThreshold, scores, alivePlayers]);
 
   const sortedTeams = useMemo(() => {
     return [...teams].sort((a, b) => {
@@ -901,64 +904,87 @@ export function ScoreForm({
 
           {ocrTab === "stream" ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-              {/* File Drag and Drop / Window Capture Controls */}
-              <div className="flex flex-col gap-4">
-                <div 
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    if (isCapturingStream) return;
-                    e.preventDefault();
-                    const file = e.dataTransfer.files[0];
-                    if (file && file.type.startsWith("image/")) {
-                      handleOcrFileSelect(file);
-                    }
-                  }}
-                  className={`border-2 border-dashed border-zinc-800 rounded-xl p-6 flex flex-col items-center justify-center text-center transition-all flex-1 ${
-                    isCapturingStream 
-                      ? "opacity-50 cursor-not-allowed bg-zinc-950/20" 
-                      : "hover:border-brand/40 bg-zinc-950/60 hover:bg-zinc-950 cursor-pointer"
-                  }`}
-                  onClick={() => {
-                    if (!isCapturingStream) {
-                      document.getElementById("ocr-file-input")?.click();
-                    }
-                  }}
-                >
-                  <input
-                    type="file"
-                    id="ocr-file-input"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleOcrFileSelect(file);
+              {/* File Drag and Drop / Window Capture Controls & Threshold Slider */}
+              <div className="flex flex-col gap-5 justify-between">
+                <div className="space-y-4">
+                  <div 
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      if (isCapturingStream) return;
+                      e.preventDefault();
+                      const file = e.dataTransfer.files[0];
+                      if (file && file.type.startsWith("image/")) {
+                        handleOcrFileSelect(file);
+                      }
                     }}
-                    disabled={isCapturingStream}
-                  />
-                  <Camera className="h-10 w-10 text-zinc-600 mb-3" />
-                  <span className="font-bold text-sm text-zinc-300 uppercase tracking-wider">Upload Screenshot</span>
-                  <span className="text-xs text-zinc-500 mt-1">drag & drop or click to browse</span>
+                    className={`border-2 border-dashed border-zinc-800 rounded-xl p-5 flex flex-col items-center justify-center text-center transition-all ${
+                      isCapturingStream 
+                        ? "opacity-50 cursor-not-allowed bg-zinc-950/20" 
+                        : "hover:border-brand/40 bg-zinc-950/60 hover:bg-zinc-950 cursor-pointer"
+                    }`}
+                    onClick={() => {
+                      if (!isCapturingStream) {
+                        document.getElementById("ocr-file-input")?.click();
+                      }
+                    }}
+                  >
+                    <input
+                      type="file"
+                      id="ocr-file-input"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleOcrFileSelect(file);
+                      }}
+                      disabled={isCapturingStream}
+                    />
+                    <Camera className="h-8 w-8 text-zinc-600 mb-2" />
+                    <span className="font-bold text-xs text-zinc-300 uppercase tracking-wider">Upload Screenshot</span>
+                    <span className="text-[10px] text-zinc-500 mt-0.5">drag & drop or click to browse</span>
+                  </div>
+
+                  {/* Screen Stream Capture Button */}
+                  <Button
+                    type="button"
+                    onClick={isCapturingStream ? stopStreamCapture : startStreamCapture}
+                    className={`w-full font-bold uppercase tracking-wider text-xs h-11 flex items-center justify-center gap-2 rounded-xl border ${
+                      isCapturingStream
+                        ? "bg-red-500/10 border-red-500/30 text-red-500 hover:bg-red-500/20"
+                        : "bg-brand text-white border-brand hover:bg-brand-hover"
+                    }`}
+                  >
+                    <RefreshCw className={`h-4 w-4 ${isCapturingStream ? 'animate-spin' : ''}`} />
+                    {isCapturingStream ? "Stop Window Capture" : "Capture Window (3 FPS)"}
+                  </Button>
                 </div>
 
-                {/* Screen Stream Capture Button */}
-                <Button
-                  type="button"
-                  onClick={isCapturingStream ? stopStreamCapture : startStreamCapture}
-                  className={`w-full font-bold uppercase tracking-wider text-xs h-12 flex items-center justify-center gap-2 rounded-xl border ${
-                    isCapturingStream
-                      ? "bg-red-500/10 border-red-500/30 text-red-500 hover:bg-red-500/20"
-                      : "bg-brand text-white border-brand hover:bg-brand-hover"
-                  }`}
-                >
-                  <RefreshCw className={`h-4 w-4 ${isCapturingStream ? 'animate-spin' : ''}`} />
-                  {isCapturingStream ? "Stop Window Capture" : "Capture Window (3 FPS)"}
-                </Button>
+                {/* Threshold Adjustment Slider */}
+                <div className="bg-zinc-950/40 border border-zinc-850 p-4 rounded-xl space-y-2.5">
+                  <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider">
+                    <span className="text-zinc-400">OCR Threshold</span>
+                    <span className="text-brand font-sans">{ocrThreshold}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="40"
+                    max="180"
+                    value={ocrThreshold}
+                    onChange={(e) => setOcrThreshold(parseInt(e.target.value))}
+                    className="w-full accent-brand bg-zinc-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[9px] text-zinc-500 font-sans">
+                    <span>Dim Text (40)</span>
+                    <span>Standard (90)</span>
+                    <span>Bright Text (180)</span>
+                  </div>
+                </div>
               </div>
 
               {/* Preview and Progress */}
-              <div className="border border-zinc-800 bg-zinc-950/40 rounded-xl p-5 flex flex-col justify-between min-h-[200px]">
+              <div className="border border-zinc-800 bg-zinc-950/40 rounded-xl p-5 flex flex-col justify-between min-h-[220px]">
                 {ocrImage ? (
-                  <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                  <div className="flex-1 flex flex-col items-center justify-between gap-3">
                     <div className="relative max-h-[110px] max-w-[200px] overflow-hidden rounded border border-zinc-850">
                       <img src={ocrImage} alt="OCR Preview" className="object-contain max-h-[110px]" />
                     </div>
@@ -972,11 +998,27 @@ export function ScoreForm({
                         </div>
                       </div>
                     ) : (
-                      <span className="text-xs text-zinc-500 font-sans">
-                        {isCapturingStream 
-                          ? "Streaming active. Leave window open and visible." 
-                          : "Scan Complete. You can upload another screenshot to continue."}
-                      </span>
+                      <div className="flex flex-col items-center gap-2 w-full">
+                        <span className="text-[10px] text-zinc-500 font-sans text-center">
+                          {isCapturingStream 
+                            ? "Streaming active. Leave window open and visible." 
+                            : "Scan Complete. Adjust threshold slider if characters are misread."}
+                        </span>
+                        {/* Download debug image button */}
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            if (!ocrImage) return;
+                            const link = document.createElement("a");
+                            link.download = `sb_ocr_debug_${ocrMode}_t${ocrThreshold}.jpg`;
+                            link.href = ocrImage;
+                            link.click();
+                          }}
+                          className="bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[9px] uppercase font-bold tracking-widest h-7 px-3 rounded"
+                        >
+                          Export Debug Image
+                        </Button>
+                      </div>
                     )}
                   </div>
                 ) : (
