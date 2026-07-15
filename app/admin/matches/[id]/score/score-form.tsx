@@ -136,33 +136,44 @@ export function ScoreForm({
   };
 
   const parseKills = (text: string): number => {
-    const trimmed = text.trim();
-    let match = trimmed.match(/\/([^ ]+)/);
-    if (!match) {
-      match = trimmed.match(/([^\s]+)\s*(?:Elimin|finish|fin)/i);
-    }
-    const val = (match ? match[1] : trimmed).toLowerCase().replace(/\s+/g, "");
-    const cleanVal = val.replace(/[^a-z0-9]/g, "");
-    if (!cleanVal) return 0;
+    const words = text.trim().split(/\s+/);
     
-    // Normalize characters (o/q/d -> 0, litjf| -> 1, etc.)
-    const normalized = cleanVal
-      .replace(/[oqd]/g, "0")
-      .replace(/[litjf|]/g, "1")
-      .replace(/[zs]/g, "2")
-      .replace(/b/g, "8")
-      .replace(/a/g, "4")
-      .replace(/g/g, "9");
+    for (let idx = 0; idx < words.length; idx++) {
+      const word = words[idx];
+      const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (!cleanWord) continue;
 
-    if (/^\d+$/.test(normalized)) {
-      return parseInt(normalized, 10);
+      // Skip standalone single character noise (like l, i, |) if followed by a number
+      if (cleanWord.length === 1 && idx + 1 < words.length) {
+        const nextWord = words[idx + 1].toLowerCase().replace(/[^a-z0-9]/g, "");
+        const nextNormalized = nextWord
+          .replace(/[oqd]/g, "0")
+          .replace(/[litjf|]/g, "1")
+          .replace(/[zs]/g, "2")
+          .replace(/b/g, "8")
+          .replace(/a/g, "4")
+          .replace(/g/g, "9");
+        if (/^\d+$/.test(nextNormalized)) {
+          continue;
+        }
+      }
+
+      const normalized = cleanWord
+        .replace(/[oqd]/g, "0")
+        .replace(/[litjf|]/g, "1")
+        .replace(/[zs]/g, "2")
+        .replace(/b/g, "8")
+        .replace(/a/g, "4")
+        .replace(/g/g, "9");
+
+      if (/^\d+$/.test(normalized)) {
+        const firstDigits = normalized.match(/^\d+/);
+        if (firstDigits) {
+          return parseInt(firstDigits[0], 10);
+        }
+      }
     }
-
-    const digits = val.match(/\d+/);
-    if (digits) {
-      return parseInt(digits[0]);
-    }
-
+    
     return 0;
   };
 
@@ -461,7 +472,11 @@ export function ScoreForm({
       
       const ctx = canvas.getContext("2d");
       if (ctx) {
+        // Boost local contrast on GPU before binarization to handle varying text sizes
+        ctx.filter = "grayscale(1) contrast(3.5) brightness(1.1)";
         ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+        ctx.filter = "none";
+        
         preprocessCanvasForOcr(canvas, ocrThreshold);
         // Set the binarized canvas as the preview image
         setOcrImage(canvas.toDataURL("image/jpeg"));
@@ -575,7 +590,10 @@ export function ScoreForm({
         canvas.width = video.videoWidth * scale;
         canvas.height = video.videoHeight * scale;
         
+        // Boost local contrast on GPU before binarization to handle varying text sizes
+        ctx.filter = "grayscale(1) contrast(3.5) brightness(1.1)";
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        ctx.filter = "none";
         
         // Binarize the stream capture canvas
         preprocessCanvasForOcr(canvas, ocrThreshold);
