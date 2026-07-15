@@ -86,6 +86,37 @@ export function ScoreForm({
     return maxLen === 0 ? 1.0 : 1.0 - dist / maxLen;
   };
 
+  const checkPlayerNameMatch = (line: string, playerName: string): boolean => {
+    const normalizedPlayer = playerName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (normalizedPlayer.length < 3) return false;
+    
+    const normalizedLine = line.toLowerCase().replace(/[^a-z0-9]/g, "");
+    
+    // 1. Direct substring check on normalized strings (without spaces)
+    if (normalizedLine.includes(normalizedPlayer)) {
+      return true;
+    }
+
+    // 2. Segment-based check: split by non-alphanumeric and check if all segments of length >= 2 are present
+    const segments = playerName.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
+    if (segments.length > 1) {
+      const allSegmentsFound = segments.every(seg => normalizedLine.includes(seg));
+      if (allSegmentsFound) {
+        return true;
+      }
+    }
+
+    // 3. Fallback: Word-by-word fuzzy similarity comparison
+    const words = line.toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, ""));
+    for (const word of words) {
+      if (word.length >= 3 && getSimilarity(word, normalizedPlayer) > 0.7) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
   const parseKills = (text: string): number => {
     const trimmed = text.trim();
     let match = trimmed.match(/\/([^ ]+)/);
@@ -134,23 +165,7 @@ export function ScoreForm({
       const words = line.split(/\s+/);
       
       players.forEach(p => {
-        const normalizedPlayerName = p.player_name.toLowerCase().replace(/[^a-z0-9]/g, "");
-        if (normalizedPlayerName.length < 3) return;
-
-        let isMatched = false;
-
-        const cleanLine = line.toLowerCase().replace(/[^a-z0-9\s]/g, "");
-        if (cleanLine.includes(normalizedPlayerName)) {
-          isMatched = true;
-        } else {
-          for (const word of words) {
-            const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, "");
-            if (getSimilarity(cleanWord, normalizedPlayerName) > 0.7) {
-              isMatched = true;
-              break;
-            }
-          }
-        }
+        const isMatched = checkPlayerNameMatch(line, p.player_name);
 
         if (isMatched) {
           matchedCount++;
@@ -158,13 +173,28 @@ export function ScoreForm({
 
           // Find text following the player's name
           const lowerLine = line.toLowerCase();
-          const nameIndex = lowerLine.indexOf(p.player_name.toLowerCase());
+          
+          // Split player's name to find the segments
+          const segments = p.player_name.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
+          let lastIndex = -1;
+          let segmentLength = 0;
+          
+          if (segments.length > 0) {
+            const lastSeg = segments[segments.length - 1];
+            lastIndex = lowerLine.lastIndexOf(lastSeg);
+            segmentLength = lastSeg.length;
+          }
           
           let killsPart = "";
-          if (nameIndex !== -1) {
-            killsPart = line.substring(nameIndex + p.player_name.length);
+          if (lastIndex !== -1) {
+            killsPart = line.substring(lastIndex + segmentLength);
           } else {
-            killsPart = words[words.length - 1];
+            const nameIndex = lowerLine.indexOf(p.player_name.toLowerCase());
+            if (nameIndex !== -1) {
+              killsPart = line.substring(nameIndex + p.player_name.length);
+            } else {
+              killsPart = words[words.length - 1];
+            }
           }
 
           const lineKills = parseKills(killsPart);
@@ -243,15 +273,7 @@ export function ScoreForm({
       }
 
       players.forEach(p => {
-        const normalizedPlayerName = p.player_name.toLowerCase().replace(/[^a-z0-9]/g, "");
-        if (normalizedPlayerName.length < 3) return;
-
-        const cleanWords = cleanLine.split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, ""));
-        let isMatched = false;
-
-        if (cleanWords.some(w => w.includes(normalizedPlayerName) || getSimilarity(w, normalizedPlayerName) > 0.7)) {
-          isMatched = true;
-        }
+        const isMatched = checkPlayerNameMatch(line, p.player_name);
 
         if (isMatched) {
           matchedCount++;
@@ -284,13 +306,28 @@ export function ScoreForm({
             updatedAlive[p.id] = false;
 
             const lowerLine = line.toLowerCase();
-            const nameIndex = lowerLine.indexOf(p.player_name.toLowerCase());
+            
+            const segments = p.player_name.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
+            let lastIndex = -1;
+            let segmentLength = 0;
+            
+            if (segments.length > 0) {
+              const lastSeg = segments[segments.length - 1];
+              lastIndex = lowerLine.lastIndexOf(lastSeg);
+              segmentLength = lastSeg.length;
+            }
             
             let killsPart = "";
-            if (nameIndex !== -1) {
-              killsPart = line.substring(nameIndex + p.player_name.length);
+            if (lastIndex !== -1) {
+              killsPart = line.substring(lastIndex + segmentLength);
             } else {
-              killsPart = cleanWords[cleanWords.length - 1];
+              const nameIndex = lowerLine.indexOf(p.player_name.toLowerCase());
+              if (nameIndex !== -1) {
+                killsPart = line.substring(nameIndex + p.player_name.length);
+              } else {
+                const words = line.split(/\s+/);
+                killsPart = words[words.length - 1];
+              }
             }
 
             const lineKills = parseKills(killsPart);
