@@ -1,7 +1,8 @@
-feat: migrate OCR engine to high-accuracy PaddleOCR with backend roster matching
+feat: migrate OCR engine to high-accuracy PaddleOCR with dynamic card slot anchoring
 
 - Replaced winocr and tesseract splitting logic with a robust, line-level PaddleOCR parser.
-- Grouped detected text lines into card slots and player rows based on spatial standard coordinates (2772x1240) to maintain line context.
+- Implemented dynamic slot card anchoring: detects slot numbers (1-25) on the screen first, then positions the team card and player rows relative to the detected slot number box center.
+- Falls back to nominal grid coordinates (CARD_X_START, CARD_Y_START) if a slot number is not detected for a particular card.
 - Implemented Python-side fuzzy player name matching using `difflib.SequenceMatcher` against registered tournament player rosters.
 - Normalized comparison strings by stripping special/decorative gaming symbols (e.g. 亗, ±) and spaces to guarantee 100% matching.
 - Added `/api/players` POST endpoint to cache the registered player list on the Python local server.

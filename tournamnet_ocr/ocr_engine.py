@@ -403,8 +403,30 @@ async def process_match_screenshot(img_path, players_list=None):
     
     for row in range(3):
         for col in range(3):
-            card_x = CARD_X_START + col * COL_WIDTH
-            card_y = CARD_Y_START + row * ROW_HEIGHT
+            nominal_x = CARD_X_START + col * COL_WIDTH
+            nominal_y = CARD_Y_START + row * ROW_HEIGHT
+            
+            # 1. Look for the slot number (1-25) close to the expected slot region to anchor the card
+            slot_header = None
+            card_x = nominal_x
+            card_y = nominal_y
+            
+            for oline in ocr_lines:
+                # Nominal slot area region: top-left corner of the card
+                if (nominal_x - 20 <= oline.cx <= nominal_x + 75) and (nominal_y - 20 <= oline.cy <= nominal_y + 75):
+                    clean_text = re.sub(r'[^0-9]', '', oline.text)
+                    if clean_text:
+                        try:
+                            val = int(clean_text)
+                            if 1 <= val <= 25:
+                                slot_header = val
+                                # Align card grid coordinates dynamically to the slot text box center!
+                                card_x = oline.cx - 37
+                                card_y = oline.cy - 37
+                                detected_slots.append((row, col, slot_header))
+                                break
+                        except ValueError:
+                            pass
             
             # --- DEBUG: Draw card boundary (GREEN) ---
             card_x1, card_y1, card_w, card_h = map_from_standard_coords(
@@ -415,7 +437,7 @@ async def process_match_screenshot(img_path, players_list=None):
             # Label
             try:
                 debug_draw.text((int(card_x1) + 4, int(card_y1) + 2), 
-                    f"R{row}C{col}", fill=(0, 255, 0))
+                    f"R{row}C{col} (Slot {slot_header if slot_header is not None else 'NA'})", fill=(0, 255, 0))
             except Exception:
                 pass
             
@@ -426,21 +448,21 @@ async def process_match_screenshot(img_path, players_list=None):
                 [int(slot_x1), int(slot_y1), int(slot_x1 + slot_w), int(slot_y1 + slot_h)],
                 outline=(50, 100, 255), width=2)
             
-            # Get card specific lines
+            # Get card specific lines relative to derived card boundaries
             card_lines = []
             for oline in ocr_lines:
                 if (card_x - 15 <= oline.cx <= card_x + 600) and (card_y - 15 <= oline.cy <= card_y + 360):
                     card_lines.append(oline)
                     
-            # Detect slot header (top-left)
-            slot_header = None
-            for oline in card_lines:
-                if (card_x - 10 <= oline.cx <= card_x + 65) and (card_y - 10 <= oline.cy <= card_y + 65):
-                    clean_text = re.sub(r'[^0-9]', '', oline.text)
-                    if clean_text:
-                        slot_header = int(clean_text)
-                        detected_slots.append((row, col, slot_header))
-                        break
+            # Fallback slot number search if not anchored in step 1
+            if slot_header is None:
+                for oline in card_lines:
+                    if (card_x - 10 <= oline.cx <= card_x + 65) and (card_y - 10 <= oline.cy <= card_y + 65):
+                        clean_text = re.sub(r'[^0-9]', '', oline.text)
+                        if clean_text:
+                            slot_header = int(clean_text)
+                            detected_slots.append((row, col, slot_header))
+                            break
                         
             players_data = []
             for p_idx in range(4):
