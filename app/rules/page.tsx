@@ -137,6 +137,35 @@ export default function RulesPage() {
               </Card>
             </div>
           </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+              <FileText className="h-5 w-5 text-brand" />
+              <h2 className="text-lg font-bold text-white uppercase tracking-wider">Reports & Disputes (All Games)</h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Mandatory Proof Requirement</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    If you wish to report any player or team for rules violation, cheats, or hacking, you <strong className="text-white">MUST</strong> provide clear and concrete proof (video recording, screenshot, or official stream clip). Any player/team wishing to appeal or tackle that report must also present their own proof. Reports/appeals without proof will be immediately dismissed.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Disqualification & Point Penalty</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    If a report is found to be true upon admin review, the offending player/team will face immediate penalties. The team may either be <strong className="text-brand">banned/disqualified from the tournament</strong> or have their <strong className="text-brand">points for that match set to 0</strong>.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </TabsContent>
 
         {/* BGMI RULES */}
