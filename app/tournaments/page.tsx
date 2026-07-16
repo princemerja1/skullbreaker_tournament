@@ -5,6 +5,7 @@ import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Calendar, Users, Trophy, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCachedTournaments } from "@/lib/cached-queries";
+import { isCurrentUserAdmin } from "@/lib/admin-tournament-guard";
 
 export const metadata: Metadata = {
   title: "Esports Tournaments & Registrations | SkullBreaker Esports",
@@ -18,7 +19,15 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function TournamentsPage() {
-  const tournaments = await getCachedTournaments();
+  const [allTournaments, isAdmin] = await Promise.all([
+    getCachedTournaments(),
+    isCurrentUserAdmin()
+  ]);
+
+  // Hide tournaments with slugs ending in "-admin" from non-admin users
+  const tournaments = isAdmin
+    ? allTournaments
+    : allTournaments.filter(t => !t.slug?.endsWith("-admin"));
 
   return (
     <div className="min-h-screen pt-24 pb-24 px-4">

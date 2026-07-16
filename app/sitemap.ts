@@ -40,7 +40,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .select('slug, updated_at')
 
     if (tournaments) {
-      tournaments.forEach((t) => {
+      // Exclude admin-only tournaments (slugs ending with "-admin") from public sitemap
+      tournaments.filter(t => !t.slug?.endsWith("-admin")).forEach((t) => {
         const lastMod = t.updated_at ? new Date(t.updated_at) : new Date()
         
         // Base tournament page

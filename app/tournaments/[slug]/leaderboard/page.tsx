@@ -3,10 +3,16 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { LeaderboardView } from "./leaderboard-view";
+import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  if (!(await isAdminTournamentAccessAllowed(slug))) {
+    return { title: "Leaderboard Not Found | SkullBreaker Esports" };
+  }
+
   const supabase = await createClient();
   const { data: tournament } = await supabase
     .from("tournaments")
@@ -78,6 +84,11 @@ export const dynamic = "force-dynamic";
 export default async function TournamentLeaderboardPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  if (!(await isAdminTournamentAccessAllowed(slug))) {
+    notFound();
+  }
+
   const supabase = await createClient();
 
   const { data: tournament, error: tournamentError } = await supabase

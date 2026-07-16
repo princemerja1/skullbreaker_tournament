@@ -3,10 +3,16 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, Calendar, Map, Clock } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
+import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  if (!(await isAdminTournamentAccessAllowed(slug))) {
+    return { title: "Matches Not Found | SkullBreaker Esports" };
+  }
+
   const supabase = await createClient();
   const { data: tournament } = await supabase
     .from("tournaments")
@@ -78,6 +84,11 @@ export const dynamic = "force-dynamic";
 export default async function TournamentMatchesPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  if (!(await isAdminTournamentAccessAllowed(slug))) {
+    notFound();
+  }
+
   const supabase = await createClient();
 
   const { data: tournament, error: tournamentError } = await supabase

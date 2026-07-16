@@ -2,10 +2,16 @@ import { notFound } from "next/navigation";
 import { RegisterWrapper } from "@/components/register/register-wrapper";
 import { createClient } from "@/lib/supabase/server";
 import { getCachedTournamentBySlug, getCachedVerifiedTeams } from "@/lib/cached-queries";
+import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  if (!(await isAdminTournamentAccessAllowed(slug))) {
+    return { title: "Register - Tournament Not Found | SkullBreaker Esports" };
+  }
+
   const supabase = await createClient();
   const { data: tournament } = await supabase
     .from("tournaments")
@@ -77,6 +83,11 @@ export const dynamic = "force-dynamic";
 export default async function TournamentRegistrationPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  if (!(await isAdminTournamentAccessAllowed(slug))) {
+    notFound();
+  }
+
   const supabase = await createClient();
 
   // Stage 1 (Parallel): Fetch tournament (cached) and user session in parallel

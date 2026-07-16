@@ -12,6 +12,7 @@ import {
   getCachedTournamentPlayers,
   getCachedTournamentResults
 } from "@/lib/cached-queries";
+import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
 
 function getYoutubeVideoId(url: string) {
   if (!url) return null;
@@ -23,6 +24,12 @@ function getYoutubeVideoId(url: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  // Block metadata generation for admin-only tournaments if user is not admin
+  if (!(await isAdminTournamentAccessAllowed(slug))) {
+    return { title: "Tournament Not Found | SkullBreaker Esports" };
+  }
+
   const supabase = await createClient();
   const { data: tournament } = await supabase
     .from("tournaments")
@@ -103,6 +110,12 @@ export const dynamic = "force-dynamic";
 export default async function TournamentDetailsPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  // Block access to admin-only tournaments for non-admin users
+  if (!(await isAdminTournamentAccessAllowed(slug))) {
+    notFound();
+  }
+
   const supabase = await createClient();
 
   // Stage 1 (Parallel): Fetch tournament details (cached) and auth session in parallel
