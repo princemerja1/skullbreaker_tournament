@@ -1,6 +1,7 @@
 import re
 import os
 import asyncio
+import cv2
 
 # Workaround for PaddlePaddle protobuf compatibility error
 os.environ['PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION'] = 'python'
@@ -14,6 +15,74 @@ from PIL import Image, ImageDraw, ImageFont
 # Initialize PaddleOCR once (reused across all calls)
 # use_angle_cls=True handles rotated text, lang='en' for English, show_log=False reduces console spam
 _paddle_ocr = PaddleOCR(use_angle_cls=True, lang='en', show_log=False)
+
+def preprocess_image_for_ocr(img_np):
+    """
+    Applies Grayscale conversion, CLAHE (Adaptive Histogram Equalization), and Unsharp Masking
+    to enhance text contrast and edge sharpness, significantly boosting OCR recognition accuracy.
+    """
+    # 1. Convert to grayscale
+    if len(img_np.shape) == 3:
+        gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY)
+    else:
+        gray = img_np
+
+    # 2. Apply CLAHE (Contrast Limited Adaptive Histogram Equalization)
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    enhanced = clahe.apply(gray)
+
+    # 3. Apply Unsharp Masking / Sharpening using a high-pass kernel
+    kernel = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]])
+    sharpened = cv2.filter2D(enhanced, -1, kernel)
+
+    # 4. Convert back to RGB for PaddleOCR
+    return cv2.cvtColor(sharpened, cv2.COLOR_GRAY2RGB)
+
+def levenshtein_distance(s1, s2):
+    """
+    Computes the Levenshtein distance between two strings with custom edit costs
+    prioritizing common OCR character substitutions in competitive gaming names.
+    """
+    if len(s1) < len(s2):
+        return levenshtein_distance(s2, s1)
+    if len(s2) == 0:
+        return len(s1)
+
+    previous_row = range(len(s2) + 1)
+    for i, c1 in enumerate(s1):
+        current_row = [i + 1]
+        for j, c2 in enumerate(s2):
+            insertions = previous_row[j + 1] + 1
+            deletions = current_row[j] + 1
+
+            # Custom cost substitution for common gaming OCR confusion pairs
+            if c1 == c2:
+                substitution_cost = 0
+            elif (c1 in 'il1|I' and c2 in 'il1|I') or \
+                 (c1 in '0oOqQdD' and c2 in '0oOqQdD') or \
+                 (c1 in 'sS5' and c2 in 'sS5') or \
+                 (c1 in 'bB8' and c2 in 'bB8') or \
+                 (c1 in 'uUvV' and c2 in 'uUvV') or \
+                 (c1 in 'zZ2' and c2 in 'zZ2'):
+                substitution_cost = 0.3 # Low penalty substitution
+            else:
+                substitution_cost = 1.0
+
+            current_row.append(min(insertions, deletions, previous_row[j] + substitution_cost))
+        previous_row = current_row
+
+    return previous_row[-1]
+
+def levenshtein_similarity(s1, s2):
+    """
+    Normalizes the custom Levenshtein distance to a similarity score between 0.0 and 1.0.
+    """
+    if not s1 and not s2:
+        return 1.0
+    if not s1 or not s2:
+        return 0.0
+    dist = levenshtein_distance(s1, s2)
+    return 1.0 - (dist / max(len(s1), len(s2)))
 
 # Global configuration constants for standard 2772x1240 resolution
 STD_WIDTH = 2772
@@ -260,6 +329,7 @@ def normalize_name(name):
 def match_player_name(ocr_text, players_list, threshold=0.65):
     """
     Highly robust player name matching system designed for complex competitive gaming names.
+    Uses custom weighted Levenshtein distance matching.
     Handles:
     - Team/Clan tags (e.g. Sb_B2k, WHATxMANO matching B2k or MANO)
     - Decorative gaming symbols and symbols misread as noise (e.g. 亗, ±, 〆)
@@ -305,10 +375,10 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
         if normalized_p == normalized_ocr:
             return p, 1.0
             
-        # Strategy 2: Core Substring Match (e.g., "Sb_B2k" contains "B2k" or vice versa)
+        # Strategy 2: Core Substring Match (e.g., Sb_B2k contains B2k)
         if len(normalized_p) >= 3 and len(normalized_ocr) >= 3:
             if normalized_p in normalized_ocr or normalized_ocr in normalized_p:
-                ratio = difflib.SequenceMatcher(None, normalized_p, normalized_ocr).ratio()
+                ratio = levenshtein_similarity(normalized_p, normalized_ocr)
                 score = 0.8 + (ratio * 0.2)
                 if score > best_score:
                     best_score = score
@@ -328,7 +398,7 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
                 # Fuzzy segment match
                 for ocr_seg in ocr_segments:
                     if len(ocr_seg) >= 3:
-                        seg_ratio = difflib.SequenceMatcher(None, p_seg, ocr_seg).ratio()
+                        seg_ratio = levenshtein_similarity(p_seg, ocr_seg)
                         if seg_ratio >= 0.8:
                             score = 0.7 + (seg_ratio * 0.2)
                             if score > best_score:
@@ -336,7 +406,7 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
                                 best_match = p
                                 
         # Strategy 4: Standard Fuzzy String Distance (Fallback)
-        ratio = difflib.SequenceMatcher(None, normalized_p, normalized_ocr).ratio()
+        ratio = levenshtein_similarity(normalized_p, normalized_ocr)
         if ratio > best_score:
             best_score = ratio
             best_match = p
@@ -375,7 +445,8 @@ def extract_kills(ocr_text):
 
 def get_full_text_from_paddle(img):
     img_np = np.array(img)
-    result = _paddle_ocr.ocr(img_np, cls=True)
+    preprocessed_np = preprocess_image_for_ocr(img_np)
+    result = _paddle_ocr.ocr(preprocessed_np, cls=True)
     if not result or not result[0]:
         return ""
     texts = []
@@ -397,9 +468,10 @@ async def process_match_screenshot(img_path, players_list=None):
     debug_img = img.copy()
     debug_draw = ImageDraw.Draw(debug_img)
     
-    # Run PaddleOCR
+    # Run PaddleOCR on preprocessed image
     img_np = np.array(img)
-    result = _paddle_ocr.ocr(img_np, cls=True)
+    preprocessed_np = preprocess_image_for_ocr(img_np)
+    result = _paddle_ocr.ocr(preprocessed_np, cls=True)
     
     ocr_lines = []
     if result and result[0]:
@@ -732,9 +804,10 @@ async def process_results_screenshot(img_path, players_list=None):
     debug_img = img.copy()
     debug_draw = ImageDraw.Draw(debug_img)
     
-    # Run PaddleOCR
+    # Run PaddleOCR on preprocessed image
     img_np = np.array(img)
-    result = _paddle_ocr.ocr(img_np, cls=True)
+    preprocessed_np = preprocess_image_for_ocr(img_np)
+    result = _paddle_ocr.ocr(preprocessed_np, cls=True)
     
     ocr_lines = []
     if result and result[0]:

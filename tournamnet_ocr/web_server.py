@@ -5,6 +5,7 @@ import asyncio
 import logging
 import requests
 import uvicorn
+import copy
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
@@ -13,6 +14,99 @@ from PIL import Image, ImageGrab
 import win32gui
 import win32con
 import ocr_engine
+
+TEMPORAL_BUFFER = []
+MAX_BUFFER_SIZE = 10
+
+def apply_temporal_voting(new_ocr_data):
+    """
+    Applies sliding window frame voting (5-10 frames) to stabilize OCR predictions.
+    Computes majority vote for player names and elimination counts within each slot.
+    """
+    if not new_ocr_data or new_ocr_data.get("screen_type") != "in_game_overlay":
+        return new_ocr_data
+
+    # Add new frame to buffer
+    TEMPORAL_BUFFER.append(new_ocr_data)
+    if len(TEMPORAL_BUFFER) > MAX_BUFFER_SIZE:
+        TEMPORAL_BUFFER.pop(0)
+
+    # If we only have 1 frame, no voting needed
+    if len(TEMPORAL_BUFFER) <= 1:
+        return new_ocr_data
+
+    # We will construct a voted ocr_data based on the latest frame's structure
+    voted_data = copy.deepcopy(new_ocr_data)
+    
+    # We want to vote for each slot present in the latest frame
+    for slot_name, slot_info in voted_data.get("slots", {}).items():
+        players = slot_info.get("players", [])
+        for p in players:
+            p_idx = p.get("index")
+            if p_idx is None:
+                continue
+
+            # Collect names and eliminations for this (slot, player_index) across all buffered frames
+            name_votes = {}
+            elim_votes = {}
+            alive_votes = {True: 0, False: 0}
+            
+            for frame in TEMPORAL_BUFFER:
+                frame_slots = frame.get("slots", {})
+                if slot_name in frame_slots:
+                    frame_players = frame_slots[slot_name].get("players", [])
+                    for fp in frame_players:
+                        if fp.get("index") == p_idx:
+                            name_val = fp.get("name")
+                            elim_val = fp.get("eliminations")
+                            alive_val = fp.get("alive")
+                            
+                            if name_val:
+                                name_votes[name_val] = name_votes.get(name_val, 0) + 1
+                            if elim_val is not None:
+                                elim_votes[elim_val] = elim_votes.get(elim_val, 0) + 1
+                            if alive_val is not None:
+                                alive_votes[alive_val] += 1
+
+            # Select majority vote
+            if name_votes:
+                best_name = max(name_votes, key=name_votes.get)
+                p["name"] = best_name
+                # If matched status was true in at least one frame that voted for this name, mark matched=True
+                p["matched"] = any(
+                    fp.get("matched", False)
+                    for frame in TEMPORAL_BUFFER
+                    if slot_name in frame.get("slots", {})
+                    for fp in frame["slots"][slot_name].get("players", [])
+                    if fp.get("index") == p_idx and fp.get("name") == best_name
+                )
+            if elim_votes:
+                best_elim = max(elim_votes, key=elim_votes.get)
+                p["eliminations"] = best_elim
+            
+            # For alive status: dead (False) is an absorbing state in a match.
+            # However, OCR can misread alive as dead due to temporary UI overlays or dark backgrounds.
+            # If 3 or more frames in the last 10 say they are alive, they are probably alive.
+            if sum(alive_votes.values()) > 0:
+                p["alive"] = alive_votes[True] >= 3
+
+    # Also vote for global metadata (remaining_players, remaining_teams)
+    rem_players_votes = {}
+    rem_teams_votes = {}
+    for frame in TEMPORAL_BUFFER:
+        rp = frame.get("remaining_players")
+        rt = frame.get("remaining_teams")
+        if rp is not None:
+            rem_players_votes[rp] = rem_players_votes.get(rp, 0) + 1
+        if rt is not None:
+            rem_teams_votes[rt] = rem_teams_votes.get(rt, 0) + 1
+
+    if rem_players_votes:
+        voted_data["remaining_players"] = max(rem_players_votes, key=rem_players_votes.get)
+    if rem_teams_votes:
+        voted_data["remaining_teams"] = max(rem_teams_votes, key=rem_teams_votes.get)
+
+    return voted_data
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -51,8 +145,43 @@ state = {
     "last_result": None,
     "watcher_seen_files": {},         # filename -> mtime
     "logs": [],
-    "players": []                     # Cached list of registered player dicts
+    "players": [],                    # Cached list of registered player dicts
+    "persistent_slots": {}            # Persistent slot_name -> slot_data across frames
 }
+
+def update_state_with_ocr_data(ocr_data, source_desc):
+    """
+    Updates the server's state with the new OCR result, implementing sliding temporal voting
+    and cross-frame persistence for active match slots.
+    """
+    if not ocr_data or "error" in ocr_data:
+        state["last_processed_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        state["last_processed_source"] = source_desc
+        state["last_result"] = ocr_data
+        return ocr_data
+
+    # 1. Apply temporal voting
+    ocr_data = apply_temporal_voting(ocr_data)
+
+    # 2. Apply cross-frame persistence for slots
+    if ocr_data.get("screen_type") == "in_game_overlay":
+        new_slots = ocr_data.get("slots", {})
+        for slot_name, slot_info in new_slots.items():
+            # Override with the latest update for this slot
+            state["persistent_slots"][slot_name] = slot_info
+        
+        # Override the slots in the returned object with all persistent slots collected so far
+        ocr_data["slots"] = copy.deepcopy(state["persistent_slots"])
+    
+    elif ocr_data.get("screen_type") == "match_results":
+        # Clear persistent slots since the match results screen indicates the game has ended
+        state["persistent_slots"] = {}
+
+    state["last_processed_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    state["last_processed_source"] = source_desc
+    state["last_result"] = ocr_data
+
+    return ocr_data
 
 def log_event(message, level="INFO"):
     timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -373,9 +502,7 @@ async def background_runner():
                         
                         # Process OCR
                         ocr_data = await ocr_engine.process_image(temp_path)
-                        state["last_processed_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
-                        state["last_processed_source"] = f"Window: {title}"
-                        state["last_result"] = ocr_data
+                        ocr_data = update_state_with_ocr_data(ocr_data, f"Window: {title}")
                         
                         log_event(f"OCR processed window capture. Screen type: {ocr_data.get('screen_type')}")
                         
@@ -416,9 +543,7 @@ async def background_runner():
                                     players_list = state.get("players", [])
                                     
                                 ocr_data = await ocr_engine.process_image(full_path, players_list)
-                                state["last_processed_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
-                                state["last_processed_source"] = f"File: {f}"
-                                state["last_result"] = ocr_data
+                                ocr_data = update_state_with_ocr_data(ocr_data, f"File: {f}")
                                 
                                 # Save as latest frame
                                 try:
@@ -523,9 +648,7 @@ async def api_upload_image(file: UploadFile = File(...), players: str = Form(Non
         
         # Process OCR
         ocr_data = await ocr_engine.process_image(temp_path, players_list)
-        state["last_processed_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
-        state["last_processed_source"] = f"Manual Upload: {file.filename}"
-        state["last_result"] = ocr_data
+        ocr_data = update_state_with_ocr_data(ocr_data, f"Manual Upload: {file.filename}")
         
         log_event(f"OCR processed manual upload. Screen type: {ocr_data.get('screen_type')}")
         
@@ -544,8 +667,15 @@ class PlayersModel(BaseModel):
 @app.post("/api/players")
 def api_set_players(payload: PlayersModel):
     state["players"] = payload.players
-    log_event(f"Cached {len(payload.players)} players via direct API sync.")
+    state["persistent_slots"] = {}
+    log_event(f"Cached {len(payload.players)} players via direct API sync. Reset persistent slots.")
     return {"status": "ok", "count": len(payload.players)}
+
+@app.post("/api/reset_slots")
+def api_reset_slots():
+    state["persistent_slots"] = {}
+    log_event("Persistent slot data reset manually.")
+    return {"status": "ok"}
 
 @app.get("/latest_frame.jpg")
 def get_latest_frame():
