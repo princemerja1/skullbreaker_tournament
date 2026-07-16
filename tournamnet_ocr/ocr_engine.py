@@ -7,9 +7,61 @@ os.environ['PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION'] = 'python'
 # Prevent MKLDNN (oneDNN) runtime crashes on Windows
 os.environ['FLAGS_use_mkldnn'] = '0'
 
+import cv2
 import numpy as np
 from paddleocr import PaddleOCR
 from PIL import Image, ImageDraw, ImageFont
+
+def preprocess_image_for_ocr(img_np):
+    """
+    Applies advanced computer vision preprocessing to improve OCR accuracy:
+    - Converts to grayscale
+    - Applies a bilateral filter to smooth textures while preserving text edges
+    - Applies binarization to separate white text from transparent backgrounds
+    """
+    if len(img_np.shape) == 3 and img_np.shape[2] == 4:
+        gray = cv2.cvtColor(img_np, cv2.COLOR_RGBA2GRAY)
+    elif len(img_np.shape) == 3 and img_np.shape[2] == 3:
+        gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY)
+    else:
+        gray = img_np
+        
+    smoothed = cv2.bilateralFilter(gray, 9, 75, 75)
+    _, thresh = cv2.threshold(smoothed, 165, 255, cv2.THRESH_BINARY)
+    return cv2.cvtColor(thresh, cv2.COLOR_GRAY2RGB)
+
+def align_coordinates_homography(detected_slots_global, ocr_lines):
+    """
+    Computes perspective homography matrix using detected slots,
+    and projects the center coordinates of all OCR lines to standard 2772x1240 space.
+    """
+    if len(detected_slots_global) < 4:
+        return False, None
+        
+    src_pts = []
+    dst_pts = []
+    for r, c, val, oline in detected_slots_global:
+        src_pts.append([oline.cx, oline.cy])
+        nominal_cx = CARD_X_START + c * COL_WIDTH + 37
+        nominal_cy = CARD_Y_START + r * ROW_HEIGHT + 37
+        dst_pts.append([nominal_cx, nominal_cy])
+        
+    src_pts = np.array([src_pts], dtype=np.float32)
+    dst_pts = np.array([dst_pts], dtype=np.float32)
+    
+    H, _ = cv2.findHomography(src_pts[0], dst_pts[0], cv2.RANSAC, 5.0)
+    if H is None:
+        return False, None
+        
+    pts = np.array([[ [oline.cx, oline.cy] for oline in ocr_lines ]], dtype=np.float32)
+    warped_pts = cv2.perspectiveTransform(pts, H)
+    
+    for i, oline in enumerate(ocr_lines):
+        oline.cx = warped_pts[0][i][0]
+        oline.cy = warped_pts[0][i][1]
+        oline.x = oline.cx - oline.w / 2
+        
+    return True, H
 
 # Initialize PaddleOCR once (reused across all calls)
 # use_angle_cls=True handles rotated text, lang='en' for English, show_log=False reduces console spam
@@ -382,7 +434,8 @@ def extract_kills(ocr_text):
 
 def get_full_text_from_paddle(img):
     img_np = np.array(img)
-    result = _paddle_ocr.ocr(img_np, cls=True)
+    preprocessed_np = preprocess_image_for_ocr(img_np)
+    result = _paddle_ocr.ocr(preprocessed_np, cls=True)
     if not result or not result[0]:
         return ""
     texts = []
@@ -406,7 +459,8 @@ async def process_match_screenshot(img_path, players_list=None):
     
     # Run PaddleOCR
     img_np = np.array(img)
-    result = _paddle_ocr.ocr(img_np, cls=True)
+    preprocessed_np = preprocess_image_for_ocr(img_np)
+    result = _paddle_ocr.ocr(preprocessed_np, cls=True)
     
     ocr_lines = []
     if result and result[0]:
@@ -505,17 +559,24 @@ async def process_match_screenshot(img_path, players_list=None):
         corrected_slots_global.append((r, c, corrected_val, oline))
     detected_slots_global = corrected_slots_global
 
-    # Compute median alignment offset for the entire grid based on detected slot positions
-    dx_list = []
-    dy_list = []
-    for r, c, val, oline in detected_slots_global:
-        nominal_cx = CARD_X_START + c * COL_WIDTH + 37
-        nominal_cy = CARD_Y_START + r * ROW_HEIGHT + 37
-        dx_list.append(oline.cx - nominal_cx)
-        dy_list.append(oline.cy - nominal_cy)
-        
-    grid_dx = np.median(dx_list) if dx_list else 0.0
-    grid_dy = np.median(dy_list) if dy_list else 0.0
+    # Try perspective homography alignment if we have at least 4 anchors
+    aligned_via_homography, H = align_coordinates_homography(detected_slots_global, ocr_lines)
+    
+    if aligned_via_homography:
+        grid_dx = 0.0
+        grid_dy = 0.0
+    else:
+        # Compute median alignment offset for the entire grid based on detected slot positions
+        dx_list = []
+        dy_list = []
+        for r, c, val, oline in detected_slots_global:
+            nominal_cx = CARD_X_START + c * COL_WIDTH + 37
+            nominal_cy = CARD_Y_START + r * ROW_HEIGHT + 37
+            dx_list.append(oline.cx - nominal_cx)
+            dy_list.append(oline.cy - nominal_cy)
+            
+        grid_dx = np.median(dx_list) if dx_list else 0.0
+        grid_dy = np.median(dy_list) if dy_list else 0.0
 
     # Grid mapping
     grid = {}
@@ -744,7 +805,8 @@ async def process_results_screenshot(img_path, players_list=None):
     
     # Run PaddleOCR
     img_np = np.array(img)
-    result = _paddle_ocr.ocr(img_np, cls=True)
+    preprocessed_np = preprocess_image_for_ocr(img_np)
+    result = _paddle_ocr.ocr(preprocessed_np, cls=True)
     
     ocr_lines = []
     if result and result[0]:
