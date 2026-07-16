@@ -84,6 +84,42 @@ def levenshtein_similarity(s1, s2):
     dist = levenshtein_distance(s1, s2)
     return 1.0 - (dist / max(len(s1), len(s2)))
 
+def split_into_segments(name):
+    """
+    Splits gaming names into segments based on camelCase transitions and punctuation boundaries.
+    e.g., "GodLJonathan" -> ["godl", "jonathan"], "Sb_B2k" -> ["sb", "b2k"]
+    """
+    if not name:
+        return []
+    # 1. Split camelCase transitions (e.g., lowercase followed by uppercase, or letter followed by uppercase+lowercase)
+    s = re.sub(r'([a-zA-Z0-9])([A-Z][a-z])', r'\1 \2', name)
+    s = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', s)
+    
+    # 2. Split by common gaming name delimiters
+    parts = re.split(r'[\s_\-\.xX]', s)
+    return [p.strip().lower() for p in parts if len(p.strip()) >= 2]
+
+def partial_levenshtein_similarity(p_name, ocr_name):
+    """
+    Computes partial similarity by aligning the shorter player name against the best-matching
+    sliding window of the OCR name. Excludes tags and resolves typos within the core name.
+    """
+    if not p_name or not ocr_name:
+        return 0.0
+    if len(p_name) > len(ocr_name):
+        return levenshtein_similarity(p_name, ocr_name)
+
+    best_sim = 0.0
+    p_len = len(p_name)
+    # Check sliding windows around the same size as the player name (range p_len-1 to p_len+1)
+    for w_len in range(max(1, p_len - 1), min(len(ocr_name) + 1, p_len + 2)):
+        for i in range(len(ocr_name) - w_len + 1):
+            window = ocr_name[i:i+w_len]
+            sim = levenshtein_similarity(p_name, window)
+            if sim > best_sim:
+                best_sim = sim
+    return best_sim
+
 # Global configuration constants for standard 2772x1240 resolution
 STD_WIDTH = 2772
 STD_HEIGHT = 1240
@@ -361,9 +397,8 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
     best_match = None
     best_score = 0.0
     
-    # Pre-parse OCR name segments
-    # Split by common gaming name delimiters: space, underscore, dash, 'x' (when used as Sb_x_Name)
-    ocr_segments = [s.strip().lower() for s in re.split(r'[\s_\-\.xX]', cleaned_ocr) if len(s.strip()) >= 2]
+    # Pre-parse OCR name segments using delimiters and camelCase splitting
+    ocr_segments = split_into_segments(cleaned_ocr)
     
     for p in players_list:
         p_name = p.get("player_name", "") or p.get("name", "")
@@ -375,37 +410,36 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
         if normalized_p == normalized_ocr:
             return p, 1.0
             
-        # Strategy 2: Core Substring Match (e.g., Sb_B2k contains B2k)
-        if len(normalized_p) >= 3 and len(normalized_ocr) >= 3:
-            if normalized_p in normalized_ocr or normalized_ocr in normalized_p:
-                ratio = levenshtein_similarity(normalized_p, normalized_ocr)
-                score = 0.8 + (ratio * 0.2)
-                if score > best_score:
-                    best_score = score
-                    best_match = p
-                    continue
-
-        # Strategy 3: Segment-Based Match (Handles clan tags Sb_, WHATx, etc.)
-        p_segments = [s.strip().lower() for s in re.split(r'[\s_\-\.xX]', p_name) if len(s.strip()) >= 2]
+        # Strategy 2: Segment-Based Match (Handles clan tags Sb_, WHATx, camelCase tags like GodL)
+        p_segments = split_into_segments(p_name)
         for p_seg in p_segments:
             if len(p_seg) >= 3:
                 # Exact segment containment
                 if p_seg in normalized_ocr:
-                    score = 0.75 + (len(p_seg) / len(p_name)) * 0.15
+                    score = 0.8 + (len(p_seg) / len(p_name)) * 0.15
                     if score > best_score:
                         best_score = score
                         best_match = p
-                # Fuzzy segment match
+                # Fuzzy segment match against OCR segments
                 for ocr_seg in ocr_segments:
                     if len(ocr_seg) >= 3:
                         seg_ratio = levenshtein_similarity(p_seg, ocr_seg)
                         if seg_ratio >= 0.8:
-                            score = 0.7 + (seg_ratio * 0.2)
+                            score = 0.75 + (seg_ratio * 0.15)
                             if score > best_score:
                                 best_score = score
                                 best_match = p
+
+        # Strategy 3: Partial Levenshtein Similarity (Handles prefixes + typos)
+        partial_sim = partial_levenshtein_similarity(normalized_p, normalized_ocr)
+        if partial_sim >= 0.75:
+            # We scale the score slightly for partial matches
+            score = 0.7 + (partial_sim * 0.2)
+            if score > best_score:
+                best_score = score
+                best_match = p
                                 
-        # Strategy 4: Standard Fuzzy String Distance (Fallback)
+        # Strategy 4: Standard Fuzzy Full String Distance (Fallback)
         ratio = levenshtein_similarity(normalized_p, normalized_ocr)
         if ratio > best_score:
             best_score = ratio
