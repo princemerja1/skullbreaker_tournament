@@ -412,25 +412,33 @@ def extract_kills(ocr_text):
     # Strategy 1: Look for skull icon / slash patterns followed by digits anywhere in the line.
     # Take the last match in the string to avoid matching character patterns in player names (e.g. "l0" in "TSx1pl0s").
     # Common characters that the skull icon gets misread as: /, \, l, I, i, t, f, j, |, 💀
+    kills = 0
     skull_matches = list(re.finditer(r'(?:/|\\|l|I|i|t|f|j|\||💀)\s*(\d+)', ocr_text))
     if skull_matches:
-        return int(skull_matches[-1].group(1))
+        kills = int(skull_matches[-1].group(1))
+    else:
+        # Strategy 2: Look for digits followed by keyword (e.g. "2 Eliminations", "2 finish")
+        keyword_pattern = re.search(r'\b(\d+)\s*(?:Elimin|finish|fin|kill|kl)', ocr_text, re.IGNORECASE)
+        if keyword_pattern:
+            kills = int(keyword_pattern.group(1))
+        else:
+            # Strategy 3: Check for trailing digits
+            digits_match = re.search(r'\b\d+\b\s*$', ocr_text)
+            if digits_match:
+                kills = int(digits_match.group())
+            else:
+                # Strategy 4: Standard parse fallback on the last word
+                last_word = ocr_text.split()[-1] if ocr_text.split() else ""
+                if last_word:
+                    kills = parse_kills(last_word)
+                else:
+                    kills = 0
+                    
+    # Correct common OCR misread where a slash "/" + digit is read as "7" + digit (e.g., "/0" -> "70")
+    if 70 <= kills <= 79:
+        kills = kills - 70
         
-    # Strategy 2: Look for digits followed by keyword (e.g. "2 Eliminations", "2 finish")
-    keyword_pattern = re.search(r'\b(\d+)\s*(?:Elimin|finish|fin|kill|kl)\b', ocr_text, re.IGNORECASE)
-    if keyword_pattern:
-        return int(keyword_pattern.group(1))
-        
-    # Strategy 3: Check for trailing digits
-    digits_match = re.search(r'\b\d+\b\s*$', ocr_text)
-    if digits_match:
-        return int(digits_match.group())
-        
-    # Strategy 4: Standard parse fallback on the last word
-    last_word = ocr_text.split()[-1] if ocr_text.split() else ""
-    if last_word:
-        return parse_kills(last_word)
-    return 0
+    return kills
 
 def get_full_text_from_paddle(img):
     img_np = np.array(img)
