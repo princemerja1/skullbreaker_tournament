@@ -137,7 +137,7 @@ export async function uploadTeamLogo(
 
     const { error } = await supabase.storage
       .from("team-logos")
-      .upload(path, optimizedBuffer, {
+      .upload(path, new Uint8Array(optimizedBuffer), {
         contentType: "image/webp",
         upsert: false,
       });
@@ -155,7 +155,7 @@ export async function uploadTeamLogo(
 
     const { error } = await supabase.storage
       .from("team-logos")
-      .upload(path, buffer, {
+      .upload(path, new Uint8Array(buffer), {
         contentType: file.type,
         upsert: false,
       });
@@ -193,7 +193,7 @@ export async function createInitialsLogoAndUpload(
   const path = `${prefix}/${crypto.randomUUID()}.svg`;
   const buffer = Buffer.from(svg, "utf8");
 
-  const { error } = await supabase.storage.from("team-logos").upload(path, buffer, {
+  const { error } = await supabase.storage.from("team-logos").upload(path, new Uint8Array(buffer), {
     contentType: "image/svg+xml",
     upsert: false,
   });
@@ -233,7 +233,7 @@ export async function uploadPaymentScreenshot(
 
     const { error } = await supabase.storage
       .from("team-logos")
-      .upload(path, optimizedBuffer, {
+      .upload(path, new Uint8Array(optimizedBuffer), {
         contentType: "image/webp",
         upsert: false,
       });
@@ -250,7 +250,7 @@ export async function uploadPaymentScreenshot(
 
     const { error } = await supabase.storage
       .from("team-logos")
-      .upload(path, buffer, {
+      .upload(path, new Uint8Array(buffer), {
         contentType: file.type,
         upsert: false,
       });
