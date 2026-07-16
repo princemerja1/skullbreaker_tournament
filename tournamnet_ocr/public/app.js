@@ -2,6 +2,7 @@
 let currentConfig = {};
 let lastProcessedTime = null;
 let logCount = 0;
+let activeViewMode = "raw"; // "raw" or "debug"
 
 // DOM Elements
 const elSource = document.getElementById("stat-source");
@@ -10,6 +11,8 @@ const elEngine = document.getElementById("stat-engine");
 const elSync = document.getElementById("stat-sync");
 const elImgFrame = document.getElementById("img-frame");
 const elConsole = document.getElementById("log-console");
+const btnViewRaw = document.getElementById("btn-view-raw");
+const btnViewDebug = document.getElementById("btn-view-debug");
 
 const sectionInGame = document.getElementById("section-in-game");
 const sectionResults = document.getElementById("section-results");
@@ -325,6 +328,21 @@ function renderResultsStandings(ranks) {
     });
 }
 
+// Toggle View Modes
+btnViewRaw.addEventListener("click", () => {
+    activeViewMode = "raw";
+    btnViewRaw.classList.add("active");
+    btnViewDebug.classList.remove("active");
+    elImgFrame.src = `/latest_frame.jpg?t=${Date.now()}`;
+});
+
+btnViewDebug.addEventListener("click", () => {
+    activeViewMode = "debug";
+    btnViewRaw.classList.remove("active");
+    btnViewDebug.classList.add("active");
+    elImgFrame.src = `/api/debug_overlay?t=${Date.now()}`;
+});
+
 // Refresh Status Endpoint
 async function refreshStatus() {
     try {
@@ -340,7 +358,11 @@ async function refreshStatus() {
             lastProcessedTime = status.last_processed_time;
             if (status.has_latest_frame) {
                 // Add timestamp query parameter to bust browser cache
-                elImgFrame.src = `/latest_frame.jpg?t=${Date.now()}`;
+                if (activeViewMode === "raw") {
+                    elImgFrame.src = `/latest_frame.jpg?t=${Date.now()}`;
+                } else {
+                    elImgFrame.src = `/api/debug_overlay?t=${Date.now()}`;
+                }
             }
         }
         
