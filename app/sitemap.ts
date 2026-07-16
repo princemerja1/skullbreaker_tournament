@@ -38,10 +38,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { data: tournaments } = await supabase
       .from('tournaments')
       .select('slug, updated_at')
+      .not('slug', 'like', '%-admin')
 
     if (tournaments) {
-      // Exclude admin-only tournaments (slugs ending with "-admin") from public sitemap
-      tournaments.filter(t => !t.slug?.endsWith("-admin")).forEach((t) => {
+      // Admin-only tournaments (slugs ending with "-admin") are excluded at the query level
+      tournaments.forEach((t) => {
         const lastMod = t.updated_at ? new Date(t.updated_at) : new Date()
         
         // Base tournament page

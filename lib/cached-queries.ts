@@ -11,6 +11,7 @@ export const getCachedTournaments = unstable_cache(
     const { data, error } = await supabase
       .from("tournaments")
       .select("id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format")
+      .not("slug", "like", "%-admin")
       .order("created_at", { ascending: false });
     if (error) throw error;
     return data || [];
