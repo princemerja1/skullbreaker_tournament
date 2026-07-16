@@ -4,6 +4,14 @@ import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { ArrowLeft, Users, Calendar, Trophy, IndianRupee, Map as MapIcon, Crosshair, FileText, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  getCachedTournamentBySlug,
+  getCachedVerifiedTeams,
+  getCachedMatches,
+  getCachedContentBySlug,
+  getCachedTournamentPlayers,
+  getCachedTournamentResults
+} from "@/lib/cached-queries";
 
 function getYoutubeVideoId(url: string) {
   if (!url) return null;
@@ -97,43 +105,47 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
   const slug = resolvedParams.slug;
   const supabase = await createClient();
 
-  const { data: tournament, error } = await supabase
-    .from("tournaments")
-    .select("*")
-    .eq("slug", slug)
-    .single();
+  // Stage 1 (Parallel): Fetch tournament details (cached) and auth session in parallel
+  const [tournament, authResult] = await Promise.all([
+    getCachedTournamentBySlug(slug),
+    supabase.auth.getUser()
+  ]);
 
-  if (error || !tournament) {
+  if (!tournament) {
     notFound();
   }
 
-  // Fetch parallelly
+  const user = authResult.data.user;
+
+  // Stage 2 (Parallel): Fetch all tournament data and user registration in parallel
   const [
-    { data: verifiedTeams },
-    { data: matchesData },
-    { data: liveStreamContent },
-    { data: liveStreamActiveContent }
+    verifiedTeams,
+    matchesData,
+    liveStreamContent,
+    liveStreamActiveContent,
+    userRegistrationData,
+    playersData,
+    resultsData
   ] = await Promise.all([
-    supabase
-      .from("tournament_teams")
-      .select("id, team_name, logo_url, room_slot")
-      .eq("tournament_id", tournament.id)
-      .eq("payment_status", "verified")
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("tournament_matches")
-      .select("map_name")
-      .eq("tournament_id", tournament.id),
-    supabase
-      .from("content")
-      .select("content")
-      .eq("slug", `tournament-${tournament.id}-live-stream`)
-      .single(),
-    supabase
-      .from("content")
-      .select("content")
-      .eq("slug", `tournament-${tournament.id}-live-stream-active`)
-      .single()
+    getCachedVerifiedTeams(tournament.id),
+    getCachedMatches(tournament.id),
+    getCachedContentBySlug(`tournament-${tournament.id}-live-stream`),
+    getCachedContentBySlug(`tournament-${tournament.id}-live-stream-active`),
+    user
+      ? supabase
+          .from("tournament_teams")
+          .select("payment_status")
+          .eq("tournament_id", tournament.id)
+          .eq("user_id", user.id)
+          .not("payment_status", "eq", "rejected")
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    tournament.status === "completed"
+      ? getCachedTournamentPlayers(tournament.id)
+      : Promise.resolve([]),
+    tournament.status === "completed"
+      ? getCachedTournamentResults(tournament.id)
+      : Promise.resolve({ teamResults: [], playerResults: [] })
   ]);
   
   const liveStreamUrl = liveStreamContent?.content || "";
@@ -146,60 +158,16 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
   const slotsLeft = Math.max(0, tournament.max_teams - registered);
   const isOpen = tournament.status === 'registration' && registered < tournament.max_teams;
 
-  // Check if current user is already registered
-  const { data: { user } } = await supabase.auth.getUser();
-  let userRegistration = null;
-  
-  if (user) {
-    const { data } = await supabase
-      .from("tournament_teams")
-      .select("payment_status")
-      .eq("tournament_id", tournament.id)
-      .eq("user_id", user.id)
-      .not("payment_status", "eq", "rejected")
-      .maybeSingle();
-      
-    if (data) {
-      userRegistration = data;
-    }
-  }
+  const userRegistration = userRegistrationData?.data || null;
 
   // Calculate Winners & MVP if Completed
   let winners: any[] = [];
   let overallMvp: any = null;
   
   if (tournament.status === 'completed') {
-    const { data: matches } = await supabase
-      .from("tournament_matches")
-      .select("id")
-      .eq("tournament_id", tournament.id)
-      .in("status", ["completed", "active"]);
-
-    const matchIds = matches?.map(m => m.id) || [];
-    
-    if (matchIds.length > 0) {
-      const [
-        resultsResponse,
-        playerKillsResponse,
-        playersResponse
-      ] = await Promise.all([
-        supabase
-          .from("match_results")
-          .select("team_id, kills, points")
-          .in("match_id", matchIds),
-        supabase
-          .from("match_player_results")
-          .select("player_id, kills, team_id")
-          .in("match_id", matchIds),
-        supabase
-          .from("tournament_players")
-          .select("id, player_name, tournament_team_id")
-          .in("tournament_team_id", verifiedTeams?.map(t => t.id) || [])
-      ]);
-        
-      const results = resultsResponse.data;
-      const playerKillsData = playerKillsResponse.data;
-      const players = playersResponse.data;
+    const results = resultsData.teamResults;
+    const playerKillsData = resultsData.playerResults;
+    const players = playersData;
 
       const teamStats = new Map();
       verifiedTeams?.forEach(team => {
@@ -247,7 +215,6 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
           .sort((a, b) => b.total_kills - a.total_kills)[0] || null;
       }
     }
-  }
 
   const prizesRaw = tournament.prize_distribution || {};
   const prizes: Record<string, { amount: number; free_slot?: boolean }> = {};

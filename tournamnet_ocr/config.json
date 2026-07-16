@@ -1,0 +1,9 @@
+{
+    "capture_source": "folder",
+    "watcher_path": "E:\\Projects\\CodeLab\\System_tools\\tournamnet_ocr\\public\\wtach",
+    "window_title": "Screenshot_2026-07-11-17-48-36-19_db2300be643d553259cbc11cd691d2a5.jpg.jpeg",
+    "capture_interval": 3.0,
+    "webhook_url": "http://localhost:3000/api/match-update?match_id=f79098a8-f618-424d-8a60-e7c10d8c7d3f",
+    "api_key": "secret_key_123",
+    "auto_sync": true
+}

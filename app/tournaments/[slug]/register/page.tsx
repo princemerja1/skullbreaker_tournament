@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { RegisterWrapper } from "@/components/register/register-wrapper";
 import { createClient } from "@/lib/supabase/server";
+import { getCachedTournamentBySlug, getCachedVerifiedTeams } from "@/lib/cached-queries";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
@@ -78,36 +79,28 @@ export default async function TournamentRegistrationPage({ params }: { params: P
   const slug = resolvedParams.slug;
   const supabase = await createClient();
 
-  const { data: tournament, error } = await supabase
-    .from("tournaments")
-    .select("id, name, status, entry_fee, max_teams")
-    .eq("slug", slug)
-    .single();
+  // Stage 1 (Parallel): Fetch tournament (cached) and user session in parallel
+  const [tournament, authResult] = await Promise.all([
+    getCachedTournamentBySlug(slug),
+    supabase.auth.getUser()
+  ]);
 
-  if (error || !tournament) {
+  if (!tournament) {
     notFound();
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
-  let isAdmin = false;
-  if (user) {
-    const { data: adminRole } = await supabase
-      .from("admin_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (adminRole) {
-      isAdmin = true;
-    }
-  }
+  const user = authResult.data.user;
 
-  const { count: registeredCount } = await supabase
-    .from("tournament_teams")
-    .select("id", { count: "exact", head: true })
-    .eq("tournament_id", tournament.id)
-    .eq("payment_status", "verified");
+  // Stage 2 (Parallel): Fetch admin role (non-cached) and verified teams (cached) in parallel
+  const [adminRoleResult, verifiedTeams] = await Promise.all([
+    user
+      ? supabase.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    getCachedVerifiedTeams(tournament.id)
+  ]);
 
-  const registered = registeredCount || 0;
+  const isAdmin = !!adminRoleResult?.data;
+  const registered = verifiedTeams.length;
   const slotsAvailable = registered < tournament.max_teams && tournament.status === "registration";
 
   return (

@@ -3,8 +3,7 @@ import Image from "next/image";
 import nextDynamic from "next/dynamic";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { getNews } from "@/lib/content";
-import { createStaticClient } from "@/lib/supabase/server";
+import { getCachedNews, getCachedContentBySlug } from "@/lib/cached-queries";
 
 export const revalidate = 60;
 
@@ -32,20 +31,17 @@ const NewsSection = nextDynamic(() => import("@/components/home/news-section").t
 });
 
 export default async function BrandHomePage() {
-  const supabase = createStaticClient();
-
-  const [contentResult, newsItems] = await Promise.all([
-    supabase
-      .from("content")
-      .select("slug, content")
-      .in("slug", ["home-live-stream", "home-live-stream-active", "home-hero-video"]),
-    getNews(),
+  const [
+    liveStreamContent,
+    liveStreamActiveContent,
+    heroVideoContent,
+    newsItems
+  ] = await Promise.all([
+    getCachedContentBySlug("home-live-stream"),
+    getCachedContentBySlug("home-live-stream-active"),
+    getCachedContentBySlug("home-hero-video"),
+    getCachedNews()
   ]);
-
-  const contentItems = contentResult.data || [];
-  const liveStreamContent = contentItems.find(item => item.slug === "home-live-stream");
-  const liveStreamActiveContent = contentItems.find(item => item.slug === "home-live-stream-active");
-  const heroVideoContent = contentItems.find(item => item.slug === "home-hero-video");
 
   const liveVideoId = getYoutubeVideoId(liveStreamContent?.content || "");
   const isLiveActive = liveStreamActiveContent?.content === "true";

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
+import { purgeCacheTag } from "@/lib/cached-queries";
 import { registrationFormSchema } from "@/lib/validators";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
@@ -27,10 +28,10 @@ export async function POST(request: Request) {
     const logo = formData.get("logo");
     const existingLogoUrl = formData.get("existing_logo_url");
     const dataRaw = formData.get("data");
-    const userId = formData.get("user_id");
+    const rawUserId = formData.get("user_id");
     const tournamentId = formData.get("tournament_id");
 
-    if (typeof dataRaw !== "string" || typeof userId !== "string" || typeof tournamentId !== "string") {
+    if (typeof dataRaw !== "string" || typeof rawUserId !== "string" || typeof tournamentId !== "string") {
       return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
     }
 
@@ -44,6 +45,26 @@ export async function POST(request: Request) {
 
     const data = parsed.data;
     const supabase = createServiceClient();
+
+    let userId = rawUserId;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (emailRegex.test(rawUserId)) {
+      // Resolve email to user ID from auth.users table
+      const { data: userData, error: userError } = await supabase
+        .schema('auth')
+        .from('users')
+        .select('id')
+        .eq('email', rawUserId.toLowerCase())
+        .maybeSingle();
+
+      if (userError || !userData) {
+        return NextResponse.json(
+          { error: `User with email "${rawUserId}" not found in auth system.` },
+          { status: 404 }
+        );
+      }
+      userId = userData.id;
+    }
 
     // Fetch tournament details
     const { data: tournament, error: tournamentError } = await supabase
@@ -365,6 +386,9 @@ export async function POST(request: Request) {
         console.error("Failed to broadcast registration notifications:", notifErr);
       }
     }
+
+    purgeCacheTag(`tournament_teams_${tournamentId}`);
+    purgeCacheTag(`tournament_players_${tournamentId}`);
 
     return NextResponse.json({
       success: true,

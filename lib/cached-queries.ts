@@ -1,0 +1,174 @@
+import { unstable_cache, revalidateTag } from "next/cache";
+import { createStaticClient } from "@/lib/supabase/server";
+
+export function purgeCacheTag(tag: string) {
+  revalidateTag(tag, { expire: 0 });
+}
+
+export const getCachedTournaments = unstable_cache(
+  async () => {
+    const supabase = createStaticClient();
+    const { data, error } = await supabase
+      .from("tournaments")
+      .select("id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  },
+  ["tournaments-list"],
+  { tags: ["tournaments"] }
+);
+
+export const getCachedTournamentBySlug = (slug: string) => {
+  return unstable_cache(
+    async () => {
+      const supabase = createStaticClient();
+      const { data, error } = await supabase
+        .from("tournaments")
+        .select("*")
+        .eq("slug", slug)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    [`tournament-details-${slug}`],
+    { tags: ["tournaments", `tournament_${slug}`] }
+  )();
+};
+
+export const getCachedVerifiedTeams = (tournamentId: string) => {
+  return unstable_cache(
+    async () => {
+      const supabase = createStaticClient();
+      const { data, error } = await supabase
+        .from("tournament_teams")
+        .select("id, team_name, logo_url, room_slot")
+        .eq("tournament_id", tournamentId)
+        .eq("payment_status", "verified")
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    [`tournament-teams-${tournamentId}`],
+    { tags: [`tournament_teams_${tournamentId}`] }
+  )();
+};
+
+export const getCachedMatches = (tournamentId: string) => {
+  return unstable_cache(
+    async () => {
+      const supabase = createStaticClient();
+      const { data, error } = await supabase
+        .from("tournament_matches")
+        .select("id, map_name, round_name, status, scheduled_time, match_day")
+        .eq("tournament_id", tournamentId)
+        .order("match_day", { ascending: true })
+        .order("scheduled_time", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    [`tournament-matches-${tournamentId}`],
+    { tags: [`tournament_matches_${tournamentId}`] }
+  )();
+};
+
+export const getCachedTournamentPlayers = (tournamentId: string) => {
+  return unstable_cache(
+    async () => {
+      const supabase = createStaticClient();
+      // First, get verified teams
+      const { data: verifiedTeams, error: teamsError } = await supabase
+        .from("tournament_teams")
+        .select("id")
+        .eq("tournament_id", tournamentId)
+        .eq("payment_status", "verified");
+        
+      if (teamsError) throw teamsError;
+      const teamIds = verifiedTeams?.map(t => t.id) || [];
+      if (teamIds.length === 0) return [];
+
+      const { data, error } = await supabase
+        .from("tournament_players")
+        .select("id, player_name, tournament_team_id")
+        .in("tournament_team_id", teamIds);
+      if (error) throw error;
+      return data || [];
+    },
+    [`tournament-players-${tournamentId}`],
+    { tags: [`tournament_players_${tournamentId}`] }
+  )();
+};
+
+export const getCachedTournamentResults = (tournamentId: string) => {
+  return unstable_cache(
+    async () => {
+      const supabase = createStaticClient();
+      // 1. Get completed or active match IDs
+      const { data: matches, error: matchesError } = await supabase
+        .from("tournament_matches")
+        .select("id")
+        .eq("tournament_id", tournamentId)
+        .in("status", ["completed", "active"]);
+
+      if (matchesError) throw matchesError;
+      const matchIds = matches?.map(m => m.id) || [];
+      if (matchIds.length === 0) return { teamResults: [], playerResults: [] };
+
+      // 2. Fetch results in parallel
+      const [resultsResponse, playerKillsResponse] = await Promise.all([
+        supabase
+          .from("match_results")
+          .select("team_id, kills, points")
+          .in("match_id", matchIds),
+        supabase
+          .from("match_player_results")
+          .select("player_id, kills, team_id")
+          .in("match_id", matchIds)
+      ]);
+
+      if (resultsResponse.error) throw resultsResponse.error;
+      if (playerKillsResponse.error) throw playerKillsResponse.error;
+
+      return {
+        teamResults: resultsResponse.data || [],
+        playerResults: playerKillsResponse.data || []
+      };
+    },
+    [`tournament-results-${tournamentId}`],
+    { tags: [`tournament_results_${tournamentId}`] }
+  )();
+};
+
+export const getCachedNews = unstable_cache(
+  async () => {
+    const supabase = createStaticClient();
+    const { data, error } = await supabase
+      .from("content")
+      .select("*")
+      .eq("type", "news")
+      .order("published_at", { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  },
+  ["news-list"],
+  { tags: ["news"] }
+);
+
+export const getCachedContentBySlug = (slug: string) => {
+  return unstable_cache(
+    async () => {
+      const supabase = createStaticClient();
+      const { data, error } = await supabase
+        .from("content")
+        .select("*")
+        .eq("slug", slug)
+        .single();
+
+      if (error && error.code !== "PGRST116") throw error; // Allow single not found
+      return data || null;
+    },
+    [`content-${slug}`],
+    { tags: [`content_${slug}`] }
+  )();
+};

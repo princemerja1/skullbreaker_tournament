@@ -3,10 +3,11 @@
 import { useState, useMemo, useEffect, useTransition, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Save, User, Play, CheckCircle, Search, X } from "lucide-react";
+import { Save, User, Play, CheckCircle, Search, X, Camera, RefreshCw } from "lucide-react";
 import { bulkSubmitMatchScores, updateMatchStatus } from "@/app/actions/v2-admin";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
+import { createWorker } from "tesseract.js";
 
 type Team = { id: string; team_name: string; room_slot?: number };
 type Player = { id: string; player_name: string; tournament_team_id: string };
@@ -37,6 +38,1010 @@ export function ScoreForm({
   );
   const [isPending, startTransition] = useTransition();
   const [searchQuery, setSearchQuery] = useState("");
+
+  const [showOcrPanel, setShowOcrPanel] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState("");
+  const [ocrMode, setOcrMode] = useState<"live" | "results">("live");
+  const [ocrImage, setOcrImage] = useState<string | null>(null);
+  const [realtimeEnabled, setRealtimeEnabled] = useState(true);
+  const [ocrTab, setOcrTab] = useState<"stream" | "detected">("stream");
+  const [detectedTeams, setDetectedTeams] = useState<Record<string, { teamName: string; players: Array<{ id: string; playerName: string; kills: number; alive: boolean }> }>>({});
+  const maskImageRef = useRef<HTMLImageElement | null>(null);
+  const [ocrThreshold, setOcrThreshold] = useState(90);
+  const [useMask, setUseMask] = useState(true);
+  const [ocrDebugText, setOcrDebugText] = useState("");
+  const [ocrEngine, setOcrEngine] = useState<"tesseract" | "windows">("windows");
+  const lastUploadedFileRef = useRef<File | null>(null);
+
+  // Screen/Window stream capture states
+  const [isCapturingStream, setIsCapturingStream] = useState(false);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isProcessingRef = useRef(false);
+
+  const getLevenshteinDistance = (s1: string, s2: string): number => {
+    const len1 = s1.length;
+    const len2 = s2.length;
+    const matrix = Array.from({ length: len1 + 1 }, () => Array(len2 + 1).fill(0));
+    for (let i = 0; i <= len1; i++) matrix[i][0] = i;
+    for (let j = 0; j <= len2; j++) matrix[0][j] = j;
+
+    for (let i = 1; i <= len1; i++) {
+      for (let j = 1; j <= len2; j++) {
+        if (s1[i - 1] === s2[j - 1]) {
+          matrix[i][j] = matrix[i - 1][j - 1];
+        } else {
+          matrix[i][j] = Math.min(
+            matrix[i - 1][j] + 1,
+            matrix[i][j - 1] + 1,
+            matrix[i - 1][j - 1] + 1
+          );
+        }
+      }
+    }
+    return matrix[len1][len2];
+  };
+
+  const getSimilarity = (a: string, b: string): number => {
+    const dist = getLevenshteinDistance(a, b);
+    const maxLen = Math.max(a.length, b.length);
+    return maxLen === 0 ? 1.0 : 1.0 - dist / maxLen;
+  };
+
+  // Strip all non-alphanumeric characters for matching names with decorative symbols
+  // e.g. "2Ghost亗Rider" -> "2ghostrider", "2Ghost±Rider" -> "2ghostrider"
+  const stripSymbols = (s: string): string => s.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+
+  const checkPlayerNameMatch = (line: string, playerName: string): boolean => {
+    const normalizedPlayer = playerName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (normalizedPlayer.length < 3) return false;
+    
+    const normalizedLine = line.toLowerCase().replace(/[^a-z0-9]/g, "");
+    
+    // 1. Direct substring check on normalized strings (without spaces)
+    if (normalizedLine.includes(normalizedPlayer)) {
+      return true;
+    }
+
+    // 2. Sliding window fuzzy substring check on the whole normalized line
+    const len = normalizedPlayer.length;
+    const maxDist = Math.min(2, Math.floor(len * 0.25)); 
+    for (let i = 0; i <= normalizedLine.length - len + maxDist; i++) {
+      for (let w = len - maxDist; w <= len + maxDist; w++) {
+        if (i + w <= normalizedLine.length) {
+          const windowStr = normalizedLine.substring(i, i + w);
+          if (getSimilarity(windowStr, normalizedPlayer) > 0.75) {
+            return true;
+          }
+        }
+      }
+    }
+
+    // 3. Segment-based check: split by non-alphanumeric and check if all segments of length >= 2 are present
+    const segments = playerName.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
+    if (segments.length > 1) {
+      const allSegmentsFound = segments.every(seg => {
+        if (normalizedLine.includes(seg)) return true;
+        const words = line.toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, ""));
+        return words.some(w => getSimilarity(w, seg) > 0.7);
+      });
+      if (allSegmentsFound) {
+        return true;
+      }
+    }
+
+    // 4. Fallback: Word-by-word fuzzy similarity comparison
+    const words = line.toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, ""));
+    for (const word of words) {
+      if (word.length >= 3 && getSimilarity(word, normalizedPlayer) > 0.7) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  const parseKills = (text: string): number => {
+    const words = text.trim().split(/\s+/);
+    
+    for (let idx = 0; idx < words.length; idx++) {
+      const word = words[idx];
+      const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (!cleanWord) continue;
+
+      // Skip standalone single character noise (like l, i, |) if followed by a number
+      if (cleanWord.length === 1 && idx + 1 < words.length) {
+        const nextWord = words[idx + 1].toLowerCase().replace(/[^a-z0-9]/g, "");
+        const nextNormalized = nextWord
+          .replace(/[oqd]/g, "0")
+          .replace(/[litjf|]/g, "1")
+          .replace(/[zs]/g, "2")
+          .replace(/b/g, "8")
+          .replace(/a/g, "4")
+          .replace(/g/g, "9");
+        if (/^\d+$/.test(nextNormalized)) {
+          continue;
+        }
+      }
+
+      const normalized = cleanWord
+        .replace(/[oqd]/g, "0")
+        .replace(/[litjf|]/g, "1")
+        .replace(/[zs]/g, "2")
+        .replace(/b/g, "8")
+        .replace(/a/g, "4")
+        .replace(/g/g, "9");
+
+      if (/^\d+$/.test(normalized)) {
+        const firstDigits = normalized.match(/^\d+/);
+        if (firstDigits) {
+          return parseInt(firstDigits[0], 10);
+        }
+      }
+    }
+    
+    return 0;
+  };
+
+  const parseLiveOverlayText = (text: string) => {
+    const lines = text.split("\n");
+    const playerToTeamMap = new Map<string, string>();
+    players.forEach(p => {
+      playerToTeamMap.set(p.id, p.tournament_team_id);
+    });
+
+    const scoresUpdates: Record<string, Record<string, number>> = {};
+    const aliveUpdates: Record<string, boolean> = {};
+    const frameDetectedChanges: Array<{ teamId: string, teamName: string, player: { id: string, playerName: string, kills: number, alive: boolean } }> = [];
+
+    lines.forEach(line => {
+      const words = line.split(/\s+/);
+      
+      players.forEach(p => {
+        const isMatched = checkPlayerNameMatch(line, p.player_name);
+
+        if (isMatched) {
+          aliveUpdates[p.id] = true;
+
+          // Find text following the player's name
+          const lowerLine = line.toLowerCase();
+          
+          // Split player's name to find the segments
+          const segments = p.player_name.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
+          let lastIndex = -1;
+          let segmentLength = 0;
+          
+          if (segments.length > 0) {
+            const lastSeg = segments[segments.length - 1];
+            lastIndex = lowerLine.lastIndexOf(lastSeg);
+            segmentLength = lastSeg.length;
+          }
+          
+          let killsPart = "";
+          if (lastIndex !== -1) {
+            killsPart = line.substring(lastIndex + segmentLength);
+          } else {
+            const nameIndex = lowerLine.indexOf(p.player_name.toLowerCase());
+            if (nameIndex !== -1) {
+              killsPart = line.substring(nameIndex + p.player_name.length);
+            } else {
+              killsPart = words[words.length - 1];
+            }
+          }
+
+          const lineKills = parseKills(killsPart);
+
+          const teamId = playerToTeamMap.get(p.id);
+          if (teamId) {
+            const teamObj = sortedTeams.find(t => t.id === teamId);
+            const teamName = teamObj ? teamObj.team_name : "Unknown Team";
+
+            frameDetectedChanges.push({
+              teamId,
+              teamName,
+              player: {
+                id: p.id,
+                playerName: p.player_name,
+                kills: lineKills,
+                alive: true
+              }
+            });
+
+            if (!scoresUpdates[teamId]) {
+              scoresUpdates[teamId] = {};
+            }
+            scoresUpdates[teamId][p.id] = lineKills;
+          }
+        }
+      });
+    });
+
+    setScores(prev => {
+      const next = { ...prev };
+      Object.entries(scoresUpdates).forEach(([teamId, playerKills]) => {
+        if (!next[teamId]) {
+          next[teamId] = { placement: "", playerKills: {} };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            playerKills: { ...next[teamId].playerKills }
+          };
+        }
+        Object.entries(playerKills).forEach(([playerId, kills]) => {
+          next[teamId].playerKills[playerId] = kills;
+        });
+      });
+      return next;
+    });
+
+    let nextAliveGlobal: Record<string, boolean> = {};
+    setAlivePlayers(prev => {
+      const next = { ...prev, ...aliveUpdates };
+      nextAliveGlobal = next;
+      return next;
+    });
+
+    setDetectedTeams(prev => {
+      const next = { ...prev };
+      frameDetectedChanges.forEach(({ teamId, teamName, player }) => {
+        if (!next[teamId]) {
+          next[teamId] = { teamName, players: [] };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            players: [...next[teamId].players]
+          };
+        }
+
+        const existingPlayerIdx = next[teamId].players.findIndex(pl => pl.id === player.id);
+        if (existingPlayerIdx === -1) {
+          next[teamId].players.push(player);
+        } else {
+          next[teamId].players[existingPlayerIdx] = player;
+        }
+      });
+      return next;
+    });
+    
+    if (realtimeEnabled && broadcastChannel) {
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'update_data',
+        payload: { timestamp: Date.now() }
+      });
+    }
+
+    startTransition(async () => {
+      const updatedPointSystem = { 
+        ...(pointSystem || {}), 
+        alive_players: nextAliveGlobal 
+      };
+      await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
+    });
+  };
+
+  const parseResultsText = (text: string) => {
+    const lines = text.split("\n");
+    const playerToTeamMap = new Map<string, string>();
+    players.forEach(p => {
+      playerToTeamMap.set(p.id, p.tournament_team_id);
+    });
+
+    const placementUpdates: Record<string, number> = {};
+    const scoresUpdates: Record<string, Record<string, number>> = {};
+    const aliveUpdates: Record<string, boolean> = {};
+    const frameDetectedChanges: Array<{ teamId: string, teamName: string, player: { id: string, playerName: string, kills: number, alive: boolean } }> = [];
+    let currentRank = 0;
+
+    lines.forEach(line => {
+      const cleanLine = line.toLowerCase().trim();
+      const rankMatch = cleanLine.match(/^(?:rank\s*)?(\d+)(?:st|nd|rd|th)?\b/);
+      if (rankMatch) {
+        const potentialRank = parseInt(rankMatch[1]);
+        if (potentialRank > 0 && potentialRank <= 25) {
+          currentRank = potentialRank;
+        }
+      }
+
+      players.forEach(p => {
+        const isMatched = checkPlayerNameMatch(line, p.player_name);
+
+        if (isMatched) {
+          const teamId = playerToTeamMap.get(p.id);
+          if (teamId) {
+            const teamObj = sortedTeams.find(t => t.id === teamId);
+            const teamName = teamObj ? teamObj.team_name : "Unknown Team";
+
+            const lowerLine = line.toLowerCase();
+            
+            const segments = p.player_name.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
+            let lastIndex = -1;
+            let segmentLength = 0;
+            
+            if (segments.length > 0) {
+              const lastSeg = segments[segments.length - 1];
+              lastIndex = lowerLine.lastIndexOf(lastSeg);
+              segmentLength = lastSeg.length;
+            }
+            
+            let killsPart = "";
+            if (lastIndex !== -1) {
+              killsPart = line.substring(lastIndex + segmentLength);
+            } else {
+              const nameIndex = lowerLine.indexOf(p.player_name.toLowerCase());
+              if (nameIndex !== -1) {
+                killsPart = line.substring(nameIndex + p.player_name.length);
+              } else {
+                const words = line.split(/\s+/);
+                killsPart = words[words.length - 1];
+              }
+            }
+
+            const lineKills = parseKills(killsPart);
+
+            frameDetectedChanges.push({
+              teamId,
+              teamName,
+              player: {
+                id: p.id,
+                playerName: p.player_name,
+                kills: lineKills,
+                alive: false
+              }
+            });
+
+            if (!scoresUpdates[teamId]) {
+              scoresUpdates[teamId] = {};
+            }
+            scoresUpdates[teamId][p.id] = lineKills;
+
+            if (currentRank > 0) {
+              placementUpdates[teamId] = currentRank;
+            }
+
+            aliveUpdates[p.id] = false;
+          }
+        }
+      });
+    });
+
+    setScores(prev => {
+      const next = { ...prev };
+      Object.entries(scoresUpdates).forEach(([teamId, playerKills]) => {
+        if (!next[teamId]) {
+          next[teamId] = { placement: "", playerKills: {} };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            playerKills: { ...next[teamId].playerKills }
+          };
+        }
+        Object.entries(playerKills).forEach(([playerId, kills]) => {
+          next[teamId].playerKills[playerId] = kills;
+        });
+      });
+      Object.entries(placementUpdates).forEach(([teamId, placement]) => {
+        if (next[teamId]) {
+          next[teamId].placement = placement;
+        }
+      });
+      return next;
+    });
+
+    let nextAliveGlobal: Record<string, boolean> = {};
+    setAlivePlayers(prev => {
+      const next = { ...prev, ...aliveUpdates };
+      nextAliveGlobal = next;
+      return next;
+    });
+
+    setDetectedTeams(prev => {
+      const next = { ...prev };
+      frameDetectedChanges.forEach(({ teamId, teamName, player }) => {
+        if (!next[teamId]) {
+          next[teamId] = { teamName, players: [] };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            players: [...next[teamId].players]
+          };
+        }
+
+        const existingPlayerIdx = next[teamId].players.findIndex(pl => pl.id === player.id);
+        if (existingPlayerIdx === -1) {
+          next[teamId].players.push(player);
+        } else {
+          next[teamId].players[existingPlayerIdx] = player;
+        }
+      });
+      return next;
+    });
+    
+    if (realtimeEnabled && broadcastChannel) {
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'update_data',
+        payload: { timestamp: Date.now() }
+      });
+    }
+
+    startTransition(async () => {
+      const updatedPointSystem = { 
+        ...(pointSystem || {}), 
+        alive_players: nextAliveGlobal 
+      };
+      await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
+    });
+  };
+
+  const preprocessCanvasForOcr = (canvas: HTMLCanvasElement, threshold: number, applyMask: boolean) => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const width = canvas.width;
+    const height = canvas.height;
+
+    let maskData: Uint8ClampedArray | null = null;
+    if (applyMask && maskImageRef.current) {
+      const maskCanvas = document.createElement("canvas");
+      maskCanvas.width = width;
+      maskCanvas.height = height;
+      const maskCtx = maskCanvas.getContext("2d");
+      if (maskCtx) {
+        maskCtx.drawImage(maskImageRef.current, 0, 0, width, height);
+        maskData = maskCtx.getImageData(0, 0, width, height).data;
+      }
+    }
+
+    const imageData = ctx.getImageData(0, 0, width, height);
+    const data = imageData.data;
+
+    // Convert pixels to binary high-contrast (black text on white background)
+    for (let i = 0; i < data.length; i += 4) {
+      let isMaskedOut = false;
+      if (maskData) {
+        const maskR = maskData[i];
+        const maskG = maskData[i + 1];
+        const maskB = maskData[i + 2];
+        const maskV = 0.2126 * maskR + 0.7152 * maskG + 0.0722 * maskB;
+        if (maskV < 100) {
+          isMaskedOut = true;
+        }
+      }
+
+      if (isMaskedOut) {
+        data[i] = 255;
+        data[i + 1] = 255;
+        data[i + 2] = 255;
+      } else {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const v = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const color = v > threshold ? 0 : 255;
+        
+        data[i] = color;
+        data[i + 1] = color;
+        data[i + 2] = color;
+      }
+    }
+    
+    ctx.putImageData(imageData, 0, 0);
+  };
+
+  const parseWindowsOverlayData = (data: any) => {
+    const playerToTeamMap = new Map<string, string>();
+    players.forEach(p => {
+      playerToTeamMap.set(p.id, p.tournament_team_id);
+    });
+
+    const scoresUpdates: Record<string, Record<string, number>> = {};
+    const aliveUpdates: Record<string, boolean> = {};
+    const frameDetectedChanges: Array<{ teamId: string, teamName: string, player: { id: string, playerName: string, kills: number, alive: boolean } }> = [];
+
+    if (data.slots) {
+      Object.entries(data.slots).forEach(([slotName, _slotInfo]) => {
+        const slotInfo = _slotInfo as any;
+        if (slotInfo.players) {
+          (slotInfo.players as any[]).forEach((ocrPlayer) => {
+            let bestMatch: any = null;
+            let bestScore = 0;
+
+            players.forEach(p => {
+              const score = getSimilarity(stripSymbols(p.player_name), stripSymbols(ocrPlayer.name));
+              if (score > bestScore) {
+                bestScore = score;
+                bestMatch = p;
+              }
+            });
+
+            if (bestMatch && bestScore > 0.75) {
+              const teamId = playerToTeamMap.get(bestMatch.id);
+              if (teamId) {
+                const teamObj = sortedTeams.find(t => t.id === teamId);
+                const teamName = teamObj ? teamObj.team_name : "Unknown Team";
+
+                frameDetectedChanges.push({
+                  teamId,
+                  teamName,
+                  player: {
+                    id: bestMatch.id,
+                    playerName: bestMatch.player_name,
+                    kills: ocrPlayer.eliminations,
+                    alive: ocrPlayer.alive
+                  }
+                });
+
+                if (!scoresUpdates[teamId]) {
+                  scoresUpdates[teamId] = {};
+                }
+                scoresUpdates[teamId][bestMatch.id] = ocrPlayer.eliminations;
+
+                aliveUpdates[bestMatch.id] = ocrPlayer.alive;
+              }
+            }
+          });
+        }
+      });
+    }
+
+    setScores(prev => {
+      const next = { ...prev };
+      Object.entries(scoresUpdates).forEach(([teamId, playerKills]) => {
+        if (!next[teamId]) {
+          next[teamId] = { placement: "", playerKills: {} };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            playerKills: { ...next[teamId].playerKills }
+          };
+        }
+        Object.entries(playerKills).forEach(([playerId, kills]) => {
+          next[teamId].playerKills[playerId] = kills;
+        });
+      });
+      return next;
+    });
+
+    let nextAliveGlobal: Record<string, boolean> = {};
+    setAlivePlayers(prev => {
+      const next = { ...prev, ...aliveUpdates };
+      nextAliveGlobal = next;
+      return next;
+    });
+
+    setDetectedTeams(prev => {
+      const next = { ...prev };
+      frameDetectedChanges.forEach(({ teamId, teamName, player }) => {
+        if (!next[teamId]) {
+          next[teamId] = { teamName, players: [] };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            players: [...next[teamId].players]
+          };
+        }
+
+        const existingPlayerIdx = next[teamId].players.findIndex(pl => pl.id === player.id);
+        if (existingPlayerIdx === -1) {
+          next[teamId].players.push(player);
+        } else {
+          next[teamId].players[existingPlayerIdx] = player;
+        }
+      });
+      return next;
+    });
+
+    if (realtimeEnabled && broadcastChannel) {
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'update_data',
+        payload: { timestamp: Date.now() }
+      });
+    }
+
+    startTransition(async () => {
+      const updatedPointSystem = { 
+        ...(pointSystem || {}), 
+        alive_players: nextAliveGlobal 
+      };
+      await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
+    });
+  };
+
+  const parseWindowsResultsData = (data: any) => {
+    const playerToTeamMap = new Map<string, string>();
+    players.forEach(p => {
+      playerToTeamMap.set(p.id, p.tournament_team_id);
+    });
+
+    const placementUpdates: Record<string, number> = {};
+    const scoresUpdates: Record<string, Record<string, number>> = {};
+    const aliveUpdates: Record<string, boolean> = {};
+    const frameDetectedChanges: Array<{ teamId: string, teamName: string, player: { id: string, playerName: string, kills: number, alive: boolean } }> = [];
+
+    if (data.ranks) {
+      Object.entries(data.ranks).forEach(([rankKey, _rankInfo]) => {
+        const rankInfo = _rankInfo as any;
+        const rank = rankInfo.rank;
+        if (rankInfo.players) {
+          (rankInfo.players as any[]).forEach((ocrPlayer) => {
+            let bestMatch: any = null;
+            let bestScore = 0;
+
+            players.forEach(p => {
+              const score = getSimilarity(stripSymbols(p.player_name), stripSymbols(ocrPlayer.name));
+              if (score > bestScore) {
+                bestScore = score;
+                bestMatch = p;
+              }
+            });
+
+            if (bestMatch && bestScore > 0.75) {
+              const teamId = playerToTeamMap.get(bestMatch.id);
+              if (teamId) {
+                const teamObj = sortedTeams.find(t => t.id === teamId);
+                const teamName = teamObj ? teamObj.team_name : "Unknown Team";
+
+                frameDetectedChanges.push({
+                  teamId,
+                  teamName,
+                  player: {
+                    id: bestMatch.id,
+                    playerName: bestMatch.player_name,
+                    kills: ocrPlayer.finishes || 0,
+                    alive: false
+                  }
+                });
+
+                if (!scoresUpdates[teamId]) {
+                  scoresUpdates[teamId] = {};
+                }
+                scoresUpdates[teamId][bestMatch.id] = ocrPlayer.finishes || 0;
+
+                if (rank > 0) {
+                  placementUpdates[teamId] = rank;
+                }
+
+                aliveUpdates[bestMatch.id] = false;
+              }
+            }
+          });
+        }
+      });
+    }
+
+    setScores(prev => {
+      const next = { ...prev };
+      Object.entries(scoresUpdates).forEach(([teamId, playerKills]) => {
+        if (!next[teamId]) {
+          next[teamId] = { placement: "", playerKills: {} };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            playerKills: { ...next[teamId].playerKills }
+          };
+        }
+        Object.entries(playerKills).forEach(([playerId, kills]) => {
+          next[teamId].playerKills[playerId] = kills;
+        });
+      });
+      Object.entries(placementUpdates).forEach(([teamId, placement]) => {
+        if (next[teamId]) {
+          next[teamId].placement = placement;
+        }
+      });
+      return next;
+    });
+
+    let nextAliveGlobal: Record<string, boolean> = {};
+    setAlivePlayers(prev => {
+      const next = { ...prev, ...aliveUpdates };
+      nextAliveGlobal = next;
+      return next;
+    });
+
+    setDetectedTeams(prev => {
+      const next = { ...prev };
+      frameDetectedChanges.forEach(({ teamId, teamName, player }) => {
+        if (!next[teamId]) {
+          next[teamId] = { teamName, players: [] };
+        } else {
+          next[teamId] = {
+            ...next[teamId],
+            players: [...next[teamId].players]
+          };
+        }
+
+        const existingPlayerIdx = next[teamId].players.findIndex(pl => pl.id === player.id);
+        if (existingPlayerIdx === -1) {
+          next[teamId].players.push(player);
+        } else {
+          next[teamId].players[existingPlayerIdx] = player;
+        }
+      });
+      return next;
+    });
+
+    if (realtimeEnabled && broadcastChannel) {
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'update_data',
+        payload: { timestamp: Date.now() }
+      });
+    }
+
+    startTransition(async () => {
+      const updatedPointSystem = { 
+        ...(pointSystem || {}), 
+        alive_players: nextAliveGlobal 
+      };
+      await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
+    });
+  };
+
+  const processOcrWithWindows = async (canvas: HTMLCanvasElement) => {
+    setOcrProgress("Uploading to Windows Native OCR...");
+    return new Promise<void>((resolve, reject) => {
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          reject(new Error("Empty blob"));
+          return;
+        }
+        try {
+          const formData = new FormData();
+          formData.append("file", blob, "screenshot.jpg");
+          const playerListWithSlots = players.map(p => {
+            const team = teams.find(t => t.id === p.tournament_team_id);
+            return {
+              id: p.id,
+              player_name: p.player_name,
+              tournament_team_id: p.tournament_team_id,
+              room_slot: team?.room_slot
+            };
+          });
+          formData.append("players", JSON.stringify(playerListWithSlots));
+
+          const res = await fetch("http://127.0.0.1:8000/api/upload", {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!res.ok) {
+            throw new Error(`Local OCR server returned ${res.status}`);
+          }
+
+          const data = await res.json();
+          setOcrDebugText(JSON.stringify(data, null, 2));
+
+          setOcrProgress("Syncing Windows OCR data...");
+          if (data.screen_type === "in_game_overlay") {
+            parseWindowsOverlayData(data);
+          } else if (data.screen_type === "match_results") {
+            parseWindowsResultsData(data);
+          }
+          resolve();
+        } catch (err) {
+          console.error("Windows OCR failed:", err);
+          reject(err);
+        }
+      }, "image/jpeg");
+    });
+  };
+
+  const processOcrImage = async (file: File) => {
+    setOcrProgress("Initializing OCR Engine...");
+    setOcrDebugText("");
+    try {
+      setOcrProgress("Preprocessing screenshot...");
+      const imgElement = document.createElement("img");
+      imgElement.src = URL.createObjectURL(file);
+      await new Promise((resolve) => {
+        imgElement.onload = resolve;
+      });
+
+      const canvas = document.createElement("canvas");
+      // Upscale image: aim for width of 2500px for high-definition text size
+      const targetWidth = 2500;
+      const scale = Math.max(1, targetWidth / imgElement.width);
+      canvas.width = imgElement.width * scale;
+      canvas.height = imgElement.height * scale;
+      
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        // Boost local contrast on GPU before binarization to handle varying text sizes
+        ctx.filter = "grayscale(1) contrast(3.5) brightness(1.1)";
+        ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+        ctx.filter = "none";
+        
+        preprocessCanvasForOcr(canvas, ocrThreshold, ocrMode === "live" && useMask);
+        // Set the binarized canvas as the preview image
+        setOcrImage(canvas.toDataURL("image/jpeg"));
+      }
+
+      if (ocrEngine === "windows") {
+        await processOcrWithWindows(canvas);
+      } else {
+        const worker = await createWorker("eng", 1, {
+          langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
+        });
+        await worker.setParameters({
+          tessedit_pageseg_mode: "6" as any
+        });
+
+        setOcrProgress("Analyzing text...");
+        const { data: { text } } = await worker.recognize(canvas);
+        setOcrDebugText(text);
+        await worker.terminate();
+
+        setOcrProgress("Fuzzy matching rosters...");
+        if (ocrMode === "live") {
+          parseLiveOverlayText(text);
+        } else {
+          parseResultsText(text);
+        }
+      }
+
+      setOcrProgress("");
+      setToastMsg("✅ Screenshot scanned successfully!");
+    } catch (err) {
+      console.error("OCR process error:", err);
+      setOcrProgress("");
+      setToastMsg("❌ OCR scan failed!");
+    }
+  };
+
+  const handleOcrFileSelect = (file: File) => {
+    lastUploadedFileRef.current = file;
+    processOcrImage(file);
+  };
+
+  // Re-run OCR on last uploaded file when threshold or mask setting changes
+  useEffect(() => {
+    if (lastUploadedFileRef.current && !isCapturingStream) {
+      processOcrImage(lastUploadedFileRef.current);
+    }
+  }, [ocrThreshold, useMask, ocrEngine]);
+
+  // Screen Media Capture Stream handlers
+  const startStreamCapture = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { ideal: 3 }
+        },
+        audio: false
+      });
+      
+      mediaStreamRef.current = stream;
+      setIsCapturingStream(true);
+      setOcrProgress("Stream capture active. Capturing at 3 FPS...");
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+      }
+
+      stream.getVideoTracks()[0].onended = () => {
+        stopStreamCapture();
+      };
+    } catch (err) {
+      console.error("Failed to start screen capture:", err);
+      setToastMsg("❌ Screen capture failed or denied!");
+    }
+  };
+
+  const stopStreamCapture = () => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsCapturingStream(false);
+    setOcrProgress("");
+  };
+
+  // Stream Frame Capture Interval Effect (at 3 FPS)
+  useEffect(() => {
+    let intervalId: any = null;
+    let activeWorker: any = null;
+
+    if (isCapturingStream) {
+      if (ocrEngine === "tesseract") {
+        const initWorker = async () => {
+          try {
+            activeWorker = await createWorker("eng", 1, {
+              langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
+            });
+            await activeWorker.setParameters({
+              tessedit_pageseg_mode: "6" as any
+            });
+          } catch (err) {
+            console.error("Failed to initialize Tesseract worker for stream:", err);
+          }
+        };
+        initWorker();
+      }
+
+      // Trigger every 333ms (~3 FPS)
+      intervalId = setInterval(async () => {
+        if (isProcessingRef.current) return;
+        if (ocrEngine === "tesseract" && !activeWorker) return;
+        
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        if (!video || !canvas || video.paused || video.ended) return;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        // Upscale captured frame: aim for width of 2500px
+        const targetWidth = 2500;
+        const scale = Math.max(1, targetWidth / video.videoWidth);
+        canvas.width = video.videoWidth * scale;
+        canvas.height = video.videoHeight * scale;
+        
+        // Boost local contrast on GPU before binarization to handle varying text sizes
+        ctx.filter = "grayscale(1) contrast(3.5) brightness(1.1)";
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        ctx.filter = "none";
+        
+        // Binarize the stream capture canvas
+        preprocessCanvasForOcr(canvas, ocrThreshold, ocrMode === "live" && useMask);
+
+        if (ocrEngine === "windows") {
+          isProcessingRef.current = true;
+          processOcrWithWindows(canvas)
+            .then(() => {
+              setOcrImage(canvas.toDataURL("image/jpeg"));
+            })
+            .catch((err) => {
+              console.error("Stream Windows OCR error:", err);
+            })
+            .finally(() => {
+              isProcessingRef.current = false;
+            });
+        } else {
+          canvas.toBlob(async (blob) => {
+            if (!blob || !activeWorker) return;
+            
+            isProcessingRef.current = true;
+            try {
+              // Recognize text directly from preprocessed canvas
+              const { data: { text } } = await activeWorker.recognize(canvas);
+              setOcrDebugText(text);
+              
+              // Set local preview to binarized canvas data URL for instant debug feedback
+              setOcrImage(canvas.toDataURL("image/jpeg"));
+
+              if (ocrMode === "live") {
+                parseLiveOverlayText(text);
+              } else {
+                parseResultsText(text);
+              }
+            } catch (err) {
+              console.error("Frame OCR error:", err);
+            } finally {
+              isProcessingRef.current = false;
+            }
+          }, "image/jpeg");
+        }
+
+      }, 333);
+    }
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+      if (activeWorker) {
+        activeWorker.terminate();
+      }
+    };
+  }, [isCapturingStream, ocrMode, ocrThreshold, ocrEngine, useMask, scores, alivePlayers]);
 
   const sortedTeams = useMemo(() => {
     return [...teams].sort((a, b) => {
@@ -113,7 +1118,7 @@ export function ScoreForm({
       await bulkSubmitMatchScores(formData);
 
       // Trigger overlay update instantly without waiting for postgres replication
-      if (broadcastChannel) {
+      if (realtimeEnabled && broadcastChannel) {
         broadcastChannel.send({
           type: 'broadcast',
           event: 'update_data',
@@ -152,7 +1157,7 @@ export function ScoreForm({
     setAlivePlayers(updatedAlive);
 
     // Broadcast update_data instantly to OBS overlays
-    if (broadcastChannel) {
+    if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
         type: 'broadcast',
         event: 'update_data',
@@ -180,7 +1185,7 @@ export function ScoreForm({
     setAlivePlayers(updatedAlive);
 
     // Broadcast update_data instantly to OBS overlays
-    if (broadcastChannel) {
+    if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
         type: 'broadcast',
         event: 'update_data',
@@ -251,10 +1256,67 @@ export function ScoreForm({
     channel.subscribe();
     setBroadcastChannel(channel);
 
+    // Preload mask image
+    const img = new window.Image();
+    img.src = "/mask.jpg";
+    img.onload = () => {
+      maskImageRef.current = img;
+    };
+
     return () => {
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Sync registered players and match configuration to the local PaddleOCR server whenever the panel is open
+  useEffect(() => {
+    if (showOcrPanel && ocrEngine === "windows") {
+      const playerListWithSlots = players.map(p => {
+        const team = teams.find(t => t.id === p.tournament_team_id);
+        return {
+          id: p.id,
+          player_name: p.player_name,
+          tournament_team_id: p.tournament_team_id,
+          room_slot: team?.room_slot
+        };
+      });
+
+      // 1. Sync players list
+      fetch("http://127.0.0.1:8000/api/players", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          players: playerListWithSlots
+        })
+      }).catch(err => console.warn("Failed to sync players to local OCR server:", err));
+
+      // 2. Sync active match config (webhook URL pointing to this match)
+      fetch("http://127.0.0.1:8000/api/config")
+        .then(res => res.json())
+        .then(currentConfig => {
+          const expectedWebhook = `http://localhost:3000/api/match-update?match_id=${matchId}`;
+          const expectedApiKey = "secret_key_123";
+          
+          if (currentConfig.webhook_url !== expectedWebhook || currentConfig.api_key !== expectedApiKey) {
+            fetch("http://127.0.0.1:8000/api/config", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                ...currentConfig,
+                webhook_url: expectedWebhook,
+                api_key: expectedApiKey,
+                auto_sync: true
+              })
+            }).catch(err => console.warn("Failed to sync config to local OCR server:", err));
+          }
+        })
+        .catch(err => console.warn("Failed to fetch config from local OCR server:", err));
+    }
+  }, [showOcrPanel, ocrEngine, players, teams, matchId]);
 
   const onSubmitAction = async (formData: FormData) => {
     setIsSaving(true);
@@ -262,7 +1324,7 @@ export function ScoreForm({
       await bulkSubmitMatchScores(formData);
       
       // Trigger overlay update instantly without waiting for postgres replication
-      if (broadcastChannel) {
+      if (realtimeEnabled && broadcastChannel) {
         broadcastChannel.send({
           type: 'broadcast',
           event: 'update_data',
@@ -301,6 +1363,31 @@ export function ScoreForm({
           </span>
         </div>
         <div className="flex items-center gap-2">
+          {/* Toggle Realtime Update */}
+          <Button
+            type="button"
+            onClick={() => setRealtimeEnabled(prev => !prev)}
+            className={`${realtimeEnabled ? 'bg-green-500/10 text-green-500 border-green-500/30 hover:bg-green-500/20' : 'bg-zinc-850 hover:bg-zinc-800 text-zinc-400 border-zinc-700'} font-bold uppercase tracking-widest text-xs h-9 border`}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 mr-2 ${realtimeEnabled ? 'animate-spin' : ''}`} /> {realtimeEnabled ? "Realtime ON" : "Realtime OFF"}
+          </Button>
+
+          <Button
+            type="button"
+            onClick={() => setShowOcrPanel(prev => !prev)}
+            className={`${showOcrPanel ? 'bg-brand text-white border-brand hover:bg-brand-hover' : 'bg-zinc-850 hover:bg-zinc-800 text-zinc-300 border-zinc-700'} font-bold uppercase tracking-widest text-xs h-9 border`}
+          >
+            <Camera className="h-4 w-4 mr-2" /> {showOcrPanel ? "Close OCR Scanner" : "Launch OCR Scanner"}
+          </Button>
+
+          <Button
+            type="button"
+            onClick={() => window.open("http://127.0.0.1:8000/dashboard/", "_blank")}
+            className="bg-zinc-850 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 font-bold uppercase tracking-widest text-xs h-9"
+          >
+            <Camera className="h-4 w-4 mr-2 text-brand" /> OCR Dashboard (Local)
+          </Button>
+
           {matchStatus === 'pending' && (
             <form action={updateMatchStatus}>
               <input type="hidden" name="id" value={matchId} />
@@ -321,6 +1408,313 @@ export function ScoreForm({
           )}
         </div>
       </div>
+
+      {/* OCR Scanner Panel */}
+      {showOcrPanel && (
+        <div className="glass-card p-6 border border-brand/30 bg-zinc-900/30 rounded-xl space-y-5 animate-in fade-in slide-in-from-top-4 duration-200">
+          <div className="flex justify-between items-center border-b border-zinc-800 pb-3 flex-wrap gap-4">
+            <div>
+              <h3 className="text-md font-bold uppercase tracking-widest text-white flex items-center gap-2">
+                <Camera className="h-4 w-4 text-brand animate-pulse" /> OCR Scanner Dashboard
+              </h3>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                {ocrEngine === "windows" 
+                  ? "Connecting to local Python PaddleOCR server (127.0.0.1:8000) for deep-learning accuracy with registered rosters matching." 
+                  : "All processing happens locally in your browser via Tesseract.js (no local server required)."}
+              </p>
+            </div>
+            
+            {/* Mode & Tab selectors */}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Scan Mode Toggle */}
+              <div className="bg-zinc-950 border border-zinc-850 p-0.5 rounded flex items-center gap-0.5 text-xs font-bold uppercase shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOcrMode("live")}
+                  className={`px-3 py-1 rounded transition-all ${
+                    ocrMode === "live"
+                      ? "bg-brand text-white"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Live Overlay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOcrMode("results")}
+                  className={`px-3 py-1 rounded transition-all ${
+                    ocrMode === "results"
+                      ? "bg-brand text-white"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Match Results
+                </button>
+              </div>
+
+              {/* View Tab Selector */}
+              <div className="bg-zinc-950 border border-zinc-850 p-0.5 rounded flex items-center gap-0.5 text-xs font-bold uppercase shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOcrTab("stream")}
+                  className={`px-3 py-1 rounded transition-all ${
+                    ocrTab === "stream"
+                      ? "bg-zinc-900 text-white"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Stream View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOcrTab("detected")}
+                  className={`px-3 py-1 rounded transition-all relative ${
+                    ocrTab === "detected"
+                      ? "bg-zinc-900 text-white"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Detected Cards
+                  {Object.keys(detectedTeams).length > 0 && (
+                    <span className="absolute -top-1 -right-1.5 w-4 h-4 bg-green-500 rounded-full flex items-center justify-center text-[9px] text-black font-extrabold shadow-[0_0_8px_rgba(34,197,94,0.4)]">
+                      {Object.keys(detectedTeams).length}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {ocrTab === "stream" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+              {/* File Drag and Drop / Window Capture Controls & Threshold Slider */}
+              <div className="flex flex-col gap-4 justify-between">
+                <div className="space-y-3.5">
+                  {/* Engine Selector */}
+                  <div className="bg-zinc-950/40 border border-zinc-850 p-3.5 rounded-xl space-y-2">
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Select OCR Engine</span>
+                    <div className="grid grid-cols-2 gap-1 p-0.5 bg-zinc-950 rounded border border-zinc-850 text-[10px] font-bold uppercase">
+                      <button
+                        type="button"
+                        onClick={() => setOcrEngine("tesseract")}
+                        className={`py-1.5 rounded transition-all ${
+                          ocrEngine === "tesseract"
+                            ? "bg-zinc-900 text-white"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                      >
+                        Local Tesseract (Wasm)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOcrEngine("windows")}
+                        className={`py-1.5 rounded transition-all ${
+                          ocrEngine === "windows"
+                            ? "bg-zinc-900 text-white"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                      >
+                        PaddleOCR (High Accuracy)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div 
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      if (isCapturingStream) return;
+                      e.preventDefault();
+                      const file = e.dataTransfer.files[0];
+                      if (file && file.type.startsWith("image/")) {
+                        handleOcrFileSelect(file);
+                      }
+                    }}
+                    className={`border-2 border-dashed border-zinc-800 rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all ${
+                      isCapturingStream 
+                        ? "opacity-50 cursor-not-allowed bg-zinc-950/20" 
+                        : "hover:border-brand/40 bg-zinc-950/60 hover:bg-zinc-950 cursor-pointer"
+                    }`}
+                    onClick={() => {
+                      if (!isCapturingStream) {
+                        document.getElementById("ocr-file-input")?.click();
+                      }
+                    }}
+                  >
+                    <input
+                      type="file"
+                      id="ocr-file-input"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleOcrFileSelect(file);
+                      }}
+                      disabled={isCapturingStream}
+                    />
+                    <Camera className="h-8 w-8 text-zinc-600 mb-2" />
+                    <span className="font-bold text-xs text-zinc-300 uppercase tracking-wider">Upload Screenshot</span>
+                    <span className="text-[10px] text-zinc-500 mt-0.5">drag & drop or click to browse</span>
+                  </div>
+
+                  {/* Screen Stream Capture Button */}
+                  <Button
+                    type="button"
+                    onClick={isCapturingStream ? stopStreamCapture : startStreamCapture}
+                    className={`w-full font-bold uppercase tracking-wider text-xs h-11 flex items-center justify-center gap-2 rounded-xl border ${
+                      isCapturingStream
+                        ? "bg-red-500/10 border-red-500/30 text-red-500 hover:bg-red-500/20"
+                        : "bg-brand text-white border-brand hover:bg-brand-hover"
+                    }`}
+                  >
+                    <RefreshCw className={`h-4 w-4 ${isCapturingStream ? 'animate-spin' : ''}`} />
+                    {isCapturingStream ? "Stop Window Capture" : "Capture Window (3 FPS)"}
+                  </Button>
+                </div>
+
+                {/* Threshold & Mask Adjustment */}
+                <div className="bg-zinc-950/40 border border-zinc-850 p-4 rounded-xl space-y-3.5">
+                  <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider">
+                    <span className="text-zinc-400">OCR Threshold</span>
+                    <span className="text-brand font-sans">{ocrThreshold}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="40"
+                    max="180"
+                    value={ocrThreshold}
+                    onChange={(e) => setOcrThreshold(parseInt(e.target.value))}
+                    className="w-full accent-brand bg-zinc-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[9px] text-zinc-500 font-sans">
+                    <span>Dim Text (40)</span>
+                    <span>Standard (90)</span>
+                    <span>Bright Text (180)</span>
+                  </div>
+                  
+                  {/* Live Layout Mask Checkbox Toggle */}
+                  <div className="flex items-center gap-2 border-t border-zinc-900/60 pt-2.5">
+                    <input
+                      type="checkbox"
+                      id="ocr-use-mask"
+                      checked={useMask}
+                      onChange={(e) => setUseMask(e.target.checked)}
+                      className="accent-brand rounded bg-zinc-900 border-zinc-800 focus:ring-0 focus:ring-offset-0"
+                    />
+                    <label htmlFor="ocr-use-mask" className="text-[10px] font-bold text-zinc-400 uppercase cursor-pointer select-none">
+                      Apply Live Layout Mask (mask.jpg)
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Preview and Progress */}
+              <div className="border border-zinc-800 bg-zinc-950/40 rounded-xl p-5 flex flex-col justify-between min-h-[220px]">
+                {ocrImage ? (
+                  <div className="flex-1 flex flex-col justify-between gap-3">
+                    <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                      <div className="relative max-h-[110px] max-w-[200px] overflow-hidden rounded border border-zinc-850">
+                        <img src={ocrImage} alt="OCR Preview" className="object-contain max-h-[110px]" />
+                      </div>
+                      {ocrProgress ? (
+                        <div className="text-center space-y-1.5 w-full">
+                          <span className="text-xs text-brand font-bold uppercase tracking-wider animate-pulse flex items-center justify-center gap-1.5">
+                            <RefreshCw className="h-3 w-3 animate-spin" /> {ocrProgress}
+                          </span>
+                          <div className="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-brand h-full rounded-full animate-pulse w-2/3"></div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 w-full">
+                          <span className="text-[10px] text-zinc-500 font-sans text-center">
+                            {isCapturingStream 
+                              ? "Streaming active. Leave window open and visible." 
+                              : "Scan Complete. Adjust threshold slider if characters are misread."}
+                          </span>
+                          {/* Download debug image button */}
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              if (!ocrImage) return;
+                              const link = document.createElement("a");
+                              link.download = `sb_ocr_debug_${ocrMode}_t${ocrThreshold}.jpg`;
+                              link.href = ocrImage;
+                              link.click();
+                            }}
+                            className="bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[9px] uppercase font-bold tracking-widest h-7 px-3 rounded"
+                          >
+                            Export Debug Image
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Collapsible raw text output debug panel */}
+                    <details className="group border border-zinc-850 rounded-lg bg-zinc-950/20 overflow-hidden shrink-0">
+                      <summary className="list-none flex justify-between items-center p-2 text-[9px] font-bold text-zinc-400 uppercase cursor-pointer select-none hover:bg-zinc-900/40">
+                        <span>Show Scanned Raw Text (Debug)</span>
+                        <span className="transition-transform group-open:rotate-180">▼</span>
+                      </summary>
+                      <div className="p-2 border-t border-zinc-850 bg-zinc-950 text-[9px] font-mono text-zinc-300 max-h-[100px] overflow-y-auto whitespace-pre-wrap">
+                        {ocrDebugText || "No raw text detected yet."}
+                      </div>
+                    </details>
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-zinc-700">
+                    <Camera className="h-7 w-7 mb-2" />
+                    <span className="text-xs uppercase font-bold tracking-wider">No Screenshot Loaded</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* Detected Cards Feed Tab */
+            <div className="border border-zinc-800 bg-zinc-950/60 rounded-xl p-5 min-h-[220px] flex flex-col gap-4 max-h-[400px] overflow-y-auto">
+              <div className="flex justify-between items-center border-b border-zinc-900 pb-2">
+                <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Realtime OCR Detected Roster Feed</span>
+                <span className="text-xs text-zinc-500">{Object.keys(detectedTeams).length} teams detected</span>
+              </div>
+              {Object.keys(detectedTeams).length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-zinc-700 italic text-sm py-12">
+                  <Camera className="h-8 w-8 mb-2 animate-bounce text-zinc-800" />
+                  No teams or players detected in the current capture yet. Start scanning to view live cards.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Object.entries(detectedTeams).map(([teamId, team]) => (
+                    <div key={teamId} className="bg-zinc-900/80 border border-zinc-850 p-4 rounded-xl flex flex-col gap-3 transition-all hover:border-brand/40 shadow-sm">
+                      <div className="flex justify-between items-center border-b border-zinc-800/60 pb-2">
+                        <span className="font-bold text-white text-xs uppercase tracking-wider truncate max-w-[160px]" title={team.teamName}>
+                          {team.teamName}
+                        </span>
+                        <span className="bg-brand/10 border border-brand/20 text-brand text-[9px] px-2 py-0.5 rounded font-extrabold uppercase tracking-wide">
+                          Slot Roster
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        {team.players.map((player, pIdx) => (
+                          <div key={pIdx} className="flex justify-between items-center text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className={`w-2 h-2 rounded-full ${player.alive ? 'bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.6)]' : 'bg-zinc-600 animate-pulse'}`} />
+                              <span className="text-zinc-300 font-sans truncate font-medium" title={player.playerName}>
+                                {player.playerName}
+                              </span>
+                            </div>
+                            <span className="font-bold text-zinc-400 font-sans bg-zinc-950 px-2 py-0.5 border border-zinc-850 rounded text-[10px]">
+                              {player.kills} Kills
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Search Input */}
       <div className="glass-card p-4 border border-zinc-800 rounded-xl flex items-center gap-3">
@@ -524,6 +1918,9 @@ export function ScoreForm({
           )}
         </div>
       </form>
+      {/* Hidden elements for browser screen capture stream processing */}
+      <video ref={videoRef} className="hidden" muted playsInline />
+      <canvas ref={canvasRef} className="hidden" />
     </div>
   );
 }
