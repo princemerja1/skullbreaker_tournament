@@ -347,7 +347,7 @@ export default function RulesPage() {
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs text-zinc-400 font-sans leading-relaxed">
                   <div className="flex flex-wrap gap-1.5">
-                    {["Bermuda", "Purgatory", "Kalahari", "Alpine", "NexTerra"].map(map => (
+                    {["Bermuda", "Purgatory", "Kalahari", "Alpine", "NexTerra", "Solara"].map(map => (
                       <span key={map} className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-medium font-mono text-[10px]">{map}</span>
                     ))}
                   </div>

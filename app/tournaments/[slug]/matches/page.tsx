@@ -206,6 +206,8 @@ export default async function TournamentMatchesPage({ params }: { params: Promis
                             bgStyle = { backgroundImage: 'url(/logos/map/Alpine.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
                           } else if (lowerMap === 'nexterra') {
                             bgStyle = { backgroundImage: 'url(/logos/map/Nextera.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                          } else if (lowerMap === 'solara') {
+                            bgStyle = { backgroundImage: 'url(/logos/map/solara.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
                           }
                         }
                         return (
@@ -264,6 +266,8 @@ export default async function TournamentMatchesPage({ params }: { params: Promis
                   bgStyle = { backgroundImage: 'url(/logos/map/Alpine.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
                 } else if (lowerMap === 'nexterra') {
                   bgStyle = { backgroundImage: 'url(/logos/map/Nextera.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
+                } else if (lowerMap === 'solara') {
+                  bgStyle = { backgroundImage: 'url(/logos/map/solara.webp)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' };
                 }
               }
               

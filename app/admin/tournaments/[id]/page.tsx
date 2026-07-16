@@ -285,6 +285,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                       <option value="Kalahari">Kalahari</option>
                       <option value="Alpine">Alpine</option>
                       <option value="NexTerra">NexTerra</option>
+                      <option value="Solara">Solara</option>
                     </select>
                   ) : (
                     <Input name="map_name" placeholder="e.g. Erangel, Ascent" required />
