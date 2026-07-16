@@ -257,6 +257,27 @@ def normalize_name(name):
     # Strip spaces and symbols to leave only lowercase alphanumeric chars
     return re.sub(r'[^a-zA-Z0-9]', '', name).lower()
 
+def clean_ocr_player_name(ocr_text):
+    if not ocr_text:
+        return ""
+    # Clean the OCR text by stripping trailing kills suffix
+    kills_suffix_match = list(re.finditer(r'(?:\s+|^)(?:/|\\|l|I|i|t|f|j|\||💀)\s*\d+', ocr_text))
+    if kills_suffix_match:
+        last_match = kills_suffix_match[-1]
+        cleaned_ocr = ocr_text[:last_match.start()].strip()
+    else:
+        cleaned_ocr = ocr_text.strip()
+        
+    kills_match = re.search(r'\s+\d+\s*(?:Elimin|finish|fin|kill|kl|ations|s)*$', cleaned_ocr, re.IGNORECASE)
+    if kills_match:
+        cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
+    else:
+        kills_match = re.search(r'\s+\d+$', cleaned_ocr)
+        if kills_match:
+            cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
+            
+    return cleaned_ocr
+
 def match_player_name(ocr_text, players_list, threshold=0.65):
     """
     Highly robust player name matching system designed for complex competitive gaming names.
@@ -269,21 +290,7 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
     if not players_list:
         return None, 0.0
         
-    # 1. Clean the OCR text by stripping trailing kills suffix
-    kills_suffix_match = list(re.finditer(r'(?:\s+|^)(?:/|\\|l|I|i|t|f|j|\||💀)\s*\d+', ocr_text))
-    if kills_suffix_match:
-        last_match = kills_suffix_match[-1]
-        cleaned_ocr = ocr_text[:last_match.start()].strip()
-    else:
-        cleaned_ocr = ocr_text.strip()
-        kills_match = re.search(r'\s+\d+\s*(?:Elimin|finish|fin|kill|kl|ations|s)*$', cleaned_ocr, re.IGNORECASE)
-        if kills_match:
-            cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
-        else:
-            kills_match = re.search(r'\s+\d+$', cleaned_ocr)
-            if kills_match:
-                cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
-                
+    cleaned_ocr = clean_ocr_player_name(ocr_text)
     normalized_ocr = normalize_name(cleaned_ocr)
     if not normalized_ocr:
         return None, 0.0
@@ -666,11 +673,14 @@ async def process_match_screenshot(img_path, players_list=None):
                 if matched_player:
                     player_name = matched_player.get("player_name", "") or matched_player.get("name", "")
                 else:
-                    # Raw OCR fallback, strip trailing kills digits if present
-                    player_name = row_text
-                    kills_match = re.search(r'\s+\d+$', player_name)
-                    if kills_match:
-                        player_name = player_name[:kills_match.start()].strip()
+                    # Raw OCR fallback, clean kills suffix and verify it's not noise
+                    cleaned_fallback = clean_ocr_player_name(row_text)
+                    normalized_cleaned = re.sub(r'[^a-zA-Z0-9]', '', cleaned_fallback).lower()
+                    is_noise = normalized_cleaned in ["", "eliminations", "elimination", "finish", "finishes", "kill", "kills", "elimin", "ations", "death", "dead"]
+                    if is_noise:
+                        player_name = "Dead" if not p_info["alive"] else "Unknown"
+                    else:
+                        player_name = cleaned_fallback
                         
                 # Draw debug name label on overlay
                 try:
