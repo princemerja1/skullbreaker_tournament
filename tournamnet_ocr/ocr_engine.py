@@ -26,7 +26,7 @@ COL_WIDTH = 672
 ROW_HEIGHT = 354
 
 # Player name offsets relative to card top-left
-PLAYER_Y_OFFSETS = [13, 87, 159, 234]
+PLAYER_Y_OFFSETS = [30, 104, 176, 251]
 PLAYER_HEIGHT = 30
 
 def map_to_standard_coords(x, y, w, h, screen_width, screen_height):
