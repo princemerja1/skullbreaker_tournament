@@ -1,19 +1,7 @@
-feat: migrate OCR engine to high-accuracy PaddleOCR with dynamic card slot anchoring and sequence voting
+feat: optimize payment verification email matching and OCR accuracy
 
-- Replaced winocr and tesseract splitting logic with a robust, line-level PaddleOCR parser.
-- Implemented global slot detection: scans the entire playing area vertically for slot numbers (1-25) in Col 0, 1, 2, and maps them to row indexes.
-- Computes a global median grid alignment shift (dx, dy) based on all visible slot coordinates to anchor the 3x3 grid perfectly, even for scrolled or slightly shifted screenshots.
-- Implemented dynamic slot sequence reconciliation using a self-healing voting system. Projects missing or blurry slots from any other visible slot numbers without hardcoding start slot assumptions.
-- Added a single-digit slot number correction rule: if a slot is read as a single digit (like 1, 2) but other visible 2-digit slots project it to be a 2-digit number (like 11, 12) ending in that digit, it is automatically corrected.
-- Enforced a minimum slot constraint: since tournament slots start at 5, any detected or reconciled slot numbers from 1 to 4 are automatically corrected to 11 to 14.
-- Re-architected `extract_kills` to support a multi-strategy parser that robustly extracts numbers preceded by skull/slash characters or followed by keywords (e.g., "Eliminations") anywhere in the row text, solving misreads for player rows like "2 Whitecamando /2 Eliminations".
-- Fixed a false-positive in `extract_kills` where character combinations in player names (such as "l0" in "TSx1pl0s") would be matched as kills instead of the actual kill count on the right. Now searches for the last match of the skull icon pattern in the row text.
-- Implemented Python-side fuzzy player name matching using `difflib.SequenceMatcher` against registered tournament player rosters.
-- Normalized comparison strings by stripping special/decorative gaming symbols (e.g. 亗, ±) and spaces to guarantee 100% matching.
-- Added `/api/players` POST endpoint to cache the registered player list on the Python local server.
-- Updated Next.js frontend score-form.tsx to POST the active player list upon OCR initialization and file uploads.
-- Configured frontend to use PaddleOCR as the default engine and added an "OCR Dashboard (Local)" button pointing to http://127.0.0.1:8000/dashboard/.
-- Migrated state updates in score-form.tsx to use functional updates (`prev => ...`) to prevent stale closures from overwriting/reverting slot data (e.g., slot 5-13 and slot 14-20) during multi-frame uploads and real-time streams.
-- Improved database webhook upserts in `route.ts` to preserve maximum player kills, preventing OCR noise from downgrading existing records.
-- Implemented slot-aware roster matching: deferred fuzzy player name matching to after card slot numbers have been reconciled. Players are now matched selectively against the team registered to that specific slot number, eliminating false matches across teams.
-- Updated frontend to map each player to their team's `room_slot` and pass it in the players payload during OCR uploads and synchronization.
+- Refactored payment verification API to restrict email search to the 5 most recent emails from no-reply@famapp.in.
+- Bypassed full Gmail index searching for transaction IDs, avoiding indexing latency and lookup failures.
+- Implemented robust transaction ID character normalization (normalizing lookalike characters like O/0, I/L/1, S/5, Z/2, B/8, G/6) to handle OCR misreads.
+- Extracted both primary transaction ID (starts with FMPIB/FPX) and UPI UTR number from screenshot and verified against email body/subject.
+- Improved payment amount parsing logic with a regex parser to match exact numbers and avoid digits inside transaction IDs.

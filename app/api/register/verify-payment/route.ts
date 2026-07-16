@@ -7,6 +7,7 @@ export const maxDuration = 60; // Allow Vercel function to run up to 60s for IMA
 
 interface OCRResult {
   transactionId: string;
+  upiRefNo?: string;
   amount: number;
   confidence: "high" | "low";
   reasoning: string;
@@ -36,13 +37,15 @@ async function runOcrOnScreenshot(screenshotUrl: string): Promise<OCRResult | nu
     
     const prompt = `Analyze this payment receipt or payment screenshot from UPI / FamPay / Paytm / PhonePe / Google Pay. 
 Extract:
-1. The UPI Ref No / UPI Transaction ID / UTR number (typically 12-digit number for UPI transactions) or FamPay Transaction ID (starts with FPX or similar).
-2. The exact amount paid in Rupees (INR).
+1. The primary Transaction ID, typically starting with FMPIB, FPX, or similar (for FamPay/FamApp) or the transaction ID for Paytm/PhonePe/GPay.
+2. The UPI Ref No / UTR number (typically 12-digit number starting with 3, 4, 5, or 6) if visible.
+3. The exact amount paid in Rupees (INR).
 
 Return ONLY a JSON object with these exact keys:
-- 'transactionId' (string, containing only the digits/characters of the ID, e.g. "314567890123" or "FPX12345", clean of spaces or special formatting)
+- 'transactionId' (string, containing only the alphanumeric characters of the primary transaction ID, e.g. "FMPIB6186817940" or "FPX12345", clean of spaces, dashes, or special formatting)
+- 'upiRefNo' (string, optional, the 12-digit UPI UTR / Ref number if separately visible, e.g. "619785313148")
 - 'amount' (number, the exact amount paid, e.g. 100)
-- 'confidence' (string, either 'high' or 'low'. Set to 'high' ONLY if the screenshot is clearly readable, the transaction ID and amount are explicitly visible, and it is a successful payment receipt. Set to 'low' if it is a pending screen, failed screen, or details are illegible)
+- 'confidence' (string, either 'high' or 'low'. Set to 'high' ONLY if the screenshot is clearly readable, the transaction ID and amount are explicitly visible, and it is a successful/completed payment. Set to 'low' if it is a pending screen, failed screen, or details are illegible)
 - 'reasoning' (string, brief explanation of what details you found and their readability)
 
 Do not wrap the response in markdown blocks. Output raw JSON.`;
@@ -92,8 +95,32 @@ Do not wrap the response in markdown blocks. Output raw JSON.`;
   }
 }
 
+function normalizeTransactionId(id: string): string {
+  return id
+    .toUpperCase()
+    .replace(/[\s-]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1")
+    .replace(/S/g, "5")
+    .replace(/Z/g, "2")
+    .replace(/B/g, "8")
+    .replace(/G/g, "6");
+}
+
+function matchAmountInText(text: string, targetAmount: number): boolean {
+  const regex = /(?:rs\.?|₹|inr)?\s*(\d+(?:\.\d+)?)/gi;
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    const val = parseFloat(match[1]);
+    if (Math.abs(val - targetAmount) < 0.05) {
+      return true;
+    }
+  }
+  return text.includes(targetAmount.toString());
+}
+
 // Helper to look up confirmation email from FamPay in Gmail inbox
-async function checkEmailConfirmation(transactionId: string, amount: number): Promise<boolean> {
+async function checkEmailConfirmation(transactionId: string, amount: number, upiRefNo?: string): Promise<boolean> {
   const emailUser = process.env.EMAIL_USER;
   const emailPass = process.env.EMAIL_PASS;
 
@@ -118,50 +145,39 @@ async function checkEmailConfirmation(transactionId: string, amount: number): Pr
     const lock = await client.getMailboxLock("INBOX");
     
     try {
-      const cleanTxId = transactionId.trim().toLowerCase();
-      console.log(`Searching IMAP for transactionId: "${cleanTxId}" with amount: ${amount}`);
+      console.log(`Fetching last 5 emails from no-reply@famapp.in to match: TxID="${transactionId}", UTR="${upiRefNo || ''}", Amount=${amount}`);
 
-      // 1. First, search for the transaction ID directly
-      let searchResults = (await client.search({ text: cleanTxId })) || [];
-      if (searchResults.length === 0) {
-        searchResults = (await client.search({ body: cleanTxId })) || [];
-      }
+      // 1. Search for emails from no-reply@famapp.in
+      const searchResults = (await client.search({
+        from: "no-reply@famapp.in"
+      })) || [];
 
-      // 2. If nothing is found, fall back to searching for FamPay or payment emails from the last 12 hours
-      if (searchResults.length === 0) {
-        const sinceDate = new Date();
-        sinceDate.setHours(sinceDate.getHours() - 12);
-        searchResults = (await client.search({ 
-          since: sinceDate,
-          or: [
-            { text: "fampay" },
-            { text: "received" }
-          ]
-        })) || [];
-      }
+      console.log(`Found ${searchResults.length} emails from no-reply@famapp.in.`);
 
-      console.log(`Found ${searchResults.length} candidate emails. Parsing and matching...`);
+      // 2. Take the last 5 emails (newest first)
+      const latest5 = searchResults.slice(-5).reverse();
+
+      const normalizedTxId = normalizeTransactionId(transactionId);
+      const normalizedUpiRef = upiRefNo ? normalizeTransactionId(upiRefNo) : "";
 
       // 3. Inspect the search results
-      for (const uid of searchResults) {
+      for (const uid of latest5) {
         const msg = await client.fetchOne(uid, { source: true });
         if (msg && msg.source) {
           const parsed = await simpleParser(msg.source);
           const bodyText = (parsed.text || parsed.html || "").toLowerCase();
           const subject = (parsed.subject || "").toLowerCase();
+          const combinedText = `${subject}\n${bodyText}`;
 
-          // Strip spaces and special chars to match transaction ID robustly
-          const cleanBody = bodyText.replace(/[\s-]/g, "");
-          const cleanSubject = subject.replace(/[\s-]/g, "");
-          const cleanSearchId = cleanTxId.replace(/[\s-]/g, "");
-
-          const matchesTxId = cleanBody.includes(cleanSearchId) || cleanSubject.includes(cleanSearchId);
+          const normalizedEmailText = normalizeTransactionId(combinedText);
+          const matchesTxId = normalizedEmailText.includes(normalizedTxId);
+          const matchesUpiRef = normalizedUpiRef ? normalizedEmailText.includes(normalizedUpiRef) : false;
           
-          // Match the amount (look for numbers like "100" or "100.00" or "Rs. 100")
-          const hasAmount = bodyText.includes(amount.toString()) || subject.includes(amount.toString());
+          // Match the amount (look for numeric values close to the target)
+          const matchesAmount = matchAmountInText(combinedText, amount);
 
-          if (matchesTxId && hasAmount) {
-            console.log(`Email MATCHED! Subject: "${parsed.subject}"`);
+          if ((matchesTxId || matchesUpiRef) && matchesAmount) {
+            console.log(`Email MATCHED! Subject: "${parsed.subject}", UID: ${uid}`);
             return true;
           }
         }
@@ -248,7 +264,7 @@ export async function POST(request: Request) {
 
     console.log("OCR Result:", ocrResult);
 
-    const { transactionId, amount, confidence } = ocrResult;
+    const { transactionId, upiRefNo, amount, confidence } = ocrResult;
     
     // Save extracted transaction ID to database so admins can see it even if email check fails
     if (transactionId) {
@@ -274,12 +290,12 @@ export async function POST(request: Request) {
         success: true,
         status: "pending",
         reason: failReason,
-        extractedDetails: { transactionId, amount },
+        extractedDetails: { transactionId, amount, upiRefNo },
       });
     }
 
     // 4. Step 2: Query IMAP for FamPay payment email confirmation
-    const emailMatched = await checkEmailConfirmation(transactionId, amount);
+    const emailMatched = await checkEmailConfirmation(transactionId, amount, upiRefNo);
 
     if (!emailMatched) {
       await handlePaymentNotification(teamId, "pending", { reason: "Email confirmation not found in inbox" });
