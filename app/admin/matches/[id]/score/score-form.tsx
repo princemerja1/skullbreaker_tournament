@@ -1296,7 +1296,7 @@ export function ScoreForm({
       fetch("http://127.0.0.1:8000/api/config")
         .then(res => res.json())
         .then(currentConfig => {
-          const expectedWebhook = `http://localhost:3000/api/match-update?match_id=${matchId}`;
+          const expectedWebhook = `${window.location.origin}/api/match-update?match_id=${matchId}`;
           const expectedApiKey = "secret_key_123";
           
           if (currentConfig.webhook_url !== expectedWebhook || currentConfig.api_key !== expectedApiKey) {
