@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { revalidateTag } from "next/cache";
+import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 
 export const dynamic = "force-dynamic";
 
