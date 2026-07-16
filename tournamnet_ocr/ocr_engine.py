@@ -362,15 +362,25 @@ def normalize_name(name):
     # Strip spaces and symbols to leave only lowercase alphanumeric chars
     return re.sub(r'[^a-zA-Z0-9]', '', name).lower()
 
+def normalize_name_for_matching(name):
+    if not name:
+        return ""
+    # Strip spaces and symbols to leave only lowercase alphanumeric chars
+    name = re.sub(r'[^a-zA-Z0-9]', '', name).lower()
+    # Map confusing characters to standard representative characters
+    name = re.sub(r'[il1|I]', 'i', name)
+    name = re.sub(r'[o0qdOQ]', 'o', name)
+    name = re.sub(r'[s5S]', 's', name)
+    name = re.sub(r'[b8B]', 'b', name)
+    name = re.sub(r'[uvUV]', 'u', name)
+    name = re.sub(r'[z2Z]', 'z', name)
+    return name
+
 def match_player_name(ocr_text, players_list, threshold=0.65):
     """
     Highly robust player name matching system designed for complex competitive gaming names.
-    Uses custom weighted Levenshtein distance matching.
-    Handles:
-    - Team/Clan tags (e.g. Sb_B2k, WHATxMANO matching B2k or MANO)
-    - Decorative gaming symbols and symbols misread as noise (e.g. 亗, ±, 〆)
-    - Typos, characters substitution (l vs I, 0 vs O)
-    - Substring and segment overlaps
+    Uses character normalization to resolve common OCR misreadings, combined with difflib sequence matching
+    for robust tag/substring handling.
     """
     if not players_list:
         return None, 0.0
@@ -390,7 +400,7 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
             if kills_match:
                 cleaned_ocr = cleaned_ocr[:kills_match.start()].strip()
                 
-    normalized_ocr = normalize_name(cleaned_ocr)
+    normalized_ocr = normalize_name_for_matching(cleaned_ocr)
     if not normalized_ocr:
         return None, 0.0
         
@@ -398,11 +408,11 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
     best_score = 0.0
     
     # Pre-parse OCR name segments using delimiters and camelCase splitting
-    ocr_segments = split_into_segments(cleaned_ocr)
+    ocr_segments = [normalize_name_for_matching(s) for s in split_into_segments(cleaned_ocr)]
     
     for p in players_list:
         p_name = p.get("player_name", "") or p.get("name", "")
-        normalized_p = normalize_name(p_name)
+        normalized_p = normalize_name_for_matching(p_name)
         if not normalized_p:
             continue
             
@@ -410,37 +420,38 @@ def match_player_name(ocr_text, players_list, threshold=0.65):
         if normalized_p == normalized_ocr:
             return p, 1.0
             
-        # Strategy 2: Segment-Based Match (Handles clan tags Sb_, WHATx, camelCase tags like GodL)
-        p_segments = split_into_segments(p_name)
+        # Strategy 2: Core Substring Match (e.g., Sb_B2k contains B2k)
+        if len(normalized_p) >= 3 and len(normalized_ocr) >= 3:
+            if normalized_p in normalized_ocr or normalized_ocr in normalized_p:
+                ratio = difflib.SequenceMatcher(None, normalized_p, normalized_ocr).ratio()
+                score = 0.8 + (ratio * 0.2)
+                if score > best_score:
+                    best_score = score
+                    best_match = p
+                    continue
+ 
+        # Strategy 3: Segment-Based Match (Handles clan tags Sb_, WHATx, camelCase tags like GodL)
+        p_segments = [normalize_name_for_matching(s) for s in split_into_segments(p_name)]
         for p_seg in p_segments:
             if len(p_seg) >= 3:
                 # Exact segment containment
                 if p_seg in normalized_ocr:
-                    score = 0.8 + (len(p_seg) / len(p_name)) * 0.15
+                    score = 0.75 + (len(p_seg) / len(p_name)) * 0.15
                     if score > best_score:
                         best_score = score
                         best_match = p
                 # Fuzzy segment match against OCR segments
                 for ocr_seg in ocr_segments:
                     if len(ocr_seg) >= 3:
-                        seg_ratio = levenshtein_similarity(p_seg, ocr_seg)
+                        seg_ratio = difflib.SequenceMatcher(None, p_seg, ocr_seg).ratio()
                         if seg_ratio >= 0.8:
                             score = 0.75 + (seg_ratio * 0.15)
                             if score > best_score:
                                 best_score = score
                                 best_match = p
-
-        # Strategy 3: Partial Levenshtein Similarity (Handles prefixes + typos)
-        partial_sim = partial_levenshtein_similarity(normalized_p, normalized_ocr)
-        if partial_sim >= 0.75:
-            # We scale the score slightly for partial matches
-            score = 0.7 + (partial_sim * 0.2)
-            if score > best_score:
-                best_score = score
-                best_match = p
                                 
         # Strategy 4: Standard Fuzzy Full String Distance (Fallback)
-        ratio = levenshtein_similarity(normalized_p, normalized_ocr)
+        ratio = difflib.SequenceMatcher(None, normalized_p, normalized_ocr).ratio()
         if ratio > best_score:
             best_score = ratio
             best_match = p
