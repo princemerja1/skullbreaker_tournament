@@ -287,6 +287,7 @@ export default async function RootLayout({
         <SiteLayoutWrapper>
           <main className="flex-1">{children}</main>
         </SiteLayoutWrapper>
+        <SpeedInsights />
       </body>
     </html>
   );
