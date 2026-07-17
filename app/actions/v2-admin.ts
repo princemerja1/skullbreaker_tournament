@@ -1077,6 +1077,13 @@ export async function updateMatchStatus(formData: FormData) {
   }
 }
 
+export async function getOcrSyncConfig(matchId: string) {
+  return {
+    webhook_url: `${process.env.NEXT_PUBLIC_SITE_URL}/api/match-update?match_id=${matchId}`,
+    api_key: process.env.OCR_API_KEY,
+  };
+}
+
 export async function bulkSubmitMatchScores(formData: FormData) {
   const supabase = createServiceClient();
   

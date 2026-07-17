@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useTransition, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Save, User, Play, CheckCircle, Search, X, Camera, RefreshCw } from "lucide-react";
-import { bulkSubmitMatchScores, updateMatchStatus } from "@/app/actions/v2-admin";
+import { bulkSubmitMatchScores, updateMatchStatus, getOcrSyncConfig } from "@/app/actions/v2-admin";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
 import { createWorker } from "tesseract.js";
@@ -96,9 +96,9 @@ export function ScoreForm({
   const checkPlayerNameMatch = (line: string, playerName: string): boolean => {
     const normalizedPlayer = playerName.toLowerCase().replace(/[^a-z0-9]/g, "");
     if (normalizedPlayer.length < 3) return false;
-    
+
     const normalizedLine = line.toLowerCase().replace(/[^a-z0-9]/g, "");
-    
+
     // 1. Direct substring check on normalized strings (without spaces)
     if (normalizedLine.includes(normalizedPlayer)) {
       return true;
@@ -106,7 +106,7 @@ export function ScoreForm({
 
     // 2. Sliding window fuzzy substring check on the whole normalized line
     const len = normalizedPlayer.length;
-    const maxDist = Math.min(2, Math.floor(len * 0.25)); 
+    const maxDist = Math.min(2, Math.floor(len * 0.25));
     for (let i = 0; i <= normalizedLine.length - len + maxDist; i++) {
       for (let w = len - maxDist; w <= len + maxDist; w++) {
         if (i + w <= normalizedLine.length) {
@@ -144,7 +144,7 @@ export function ScoreForm({
 
   const parseKills = (text: string): number => {
     const words = text.trim().split(/\s+/);
-    
+
     for (let idx = 0; idx < words.length; idx++) {
       const word = words[idx];
       const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -180,7 +180,7 @@ export function ScoreForm({
         }
       }
     }
-    
+
     return 0;
   };
 
@@ -197,7 +197,7 @@ export function ScoreForm({
 
     lines.forEach(line => {
       const words = line.split(/\s+/);
-      
+
       players.forEach(p => {
         const isMatched = checkPlayerNameMatch(line, p.player_name);
 
@@ -206,18 +206,18 @@ export function ScoreForm({
 
           // Find text following the player's name
           const lowerLine = line.toLowerCase();
-          
+
           // Split player's name to find the segments
           const segments = p.player_name.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
           let lastIndex = -1;
           let segmentLength = 0;
-          
+
           if (segments.length > 0) {
             const lastSeg = segments[segments.length - 1];
             lastIndex = lowerLine.lastIndexOf(lastSeg);
             segmentLength = lastSeg.length;
           }
-          
+
           let killsPart = "";
           if (lastIndex !== -1) {
             killsPart = line.substring(lastIndex + segmentLength);
@@ -303,7 +303,7 @@ export function ScoreForm({
       });
       return next;
     });
-    
+
     if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
         type: 'broadcast',
@@ -313,9 +313,9 @@ export function ScoreForm({
     }
 
     startTransition(async () => {
-      const updatedPointSystem = { 
-        ...(pointSystem || {}), 
-        alive_players: nextAliveGlobal 
+      const updatedPointSystem = {
+        ...(pointSystem || {}),
+        alive_players: nextAliveGlobal
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -354,17 +354,17 @@ export function ScoreForm({
             const teamName = teamObj ? teamObj.team_name : "Unknown Team";
 
             const lowerLine = line.toLowerCase();
-            
+
             const segments = p.player_name.toLowerCase().split(/[^a-z0-9]+/).filter(s => s.length >= 2);
             let lastIndex = -1;
             let segmentLength = 0;
-            
+
             if (segments.length > 0) {
               const lastSeg = segments[segments.length - 1];
               lastIndex = lowerLine.lastIndexOf(lastSeg);
               segmentLength = lastSeg.length;
             }
-            
+
             let killsPart = "";
             if (lastIndex !== -1) {
               killsPart = line.substring(lastIndex + segmentLength);
@@ -457,7 +457,7 @@ export function ScoreForm({
       });
       return next;
     });
-    
+
     if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
         type: 'broadcast',
@@ -467,9 +467,9 @@ export function ScoreForm({
     }
 
     startTransition(async () => {
-      const updatedPointSystem = { 
-        ...(pointSystem || {}), 
-        alive_players: nextAliveGlobal 
+      const updatedPointSystem = {
+        ...(pointSystem || {}),
+        alive_players: nextAliveGlobal
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -520,13 +520,13 @@ export function ScoreForm({
         const b = data[i + 2];
         const v = 0.2126 * r + 0.7152 * g + 0.0722 * b;
         const color = v > threshold ? 0 : 255;
-        
+
         data[i] = color;
         data[i + 1] = color;
         data[i + 2] = color;
       }
     }
-    
+
     ctx.putImageData(imageData, 0, 0);
   };
 
@@ -642,9 +642,9 @@ export function ScoreForm({
     }
 
     startTransition(async () => {
-      const updatedPointSystem = { 
-        ...(pointSystem || {}), 
-        alive_players: nextAliveGlobal 
+      const updatedPointSystem = {
+        ...(pointSystem || {}),
+        alive_players: nextAliveGlobal
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -773,9 +773,9 @@ export function ScoreForm({
     }
 
     startTransition(async () => {
-      const updatedPointSystem = { 
-        ...(pointSystem || {}), 
-        alive_players: nextAliveGlobal 
+      const updatedPointSystem = {
+        ...(pointSystem || {}),
+        alive_players: nextAliveGlobal
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -847,14 +847,14 @@ export function ScoreForm({
       const scale = Math.max(1, targetWidth / imgElement.width);
       canvas.width = imgElement.width * scale;
       canvas.height = imgElement.height * scale;
-      
+
       const ctx = canvas.getContext("2d");
       if (ctx) {
         // Boost local contrast on GPU before binarization to handle varying text sizes
         ctx.filter = "grayscale(1) contrast(3.5) brightness(1.1)";
         ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
         ctx.filter = "none";
-        
+
         preprocessCanvasForOcr(canvas, ocrThreshold, ocrMode === "live" && useMask);
         // Set the binarized canvas as the preview image
         setOcrImage(canvas.toDataURL("image/jpeg"));
@@ -915,7 +915,7 @@ export function ScoreForm({
         },
         audio: false
       });
-      
+
       mediaStreamRef.current = stream;
       setIsCapturingStream(true);
       setOcrProgress("Stream capture active. Capturing at 3 FPS...");
@@ -972,7 +972,7 @@ export function ScoreForm({
       intervalId = setInterval(async () => {
         if (isProcessingRef.current) return;
         if (ocrEngine === "tesseract" && !activeWorker) return;
-        
+
         const video = videoRef.current;
         const canvas = canvasRef.current;
         if (!video || !canvas || video.paused || video.ended) return;
@@ -985,12 +985,12 @@ export function ScoreForm({
         const scale = Math.max(1, targetWidth / video.videoWidth);
         canvas.width = video.videoWidth * scale;
         canvas.height = video.videoHeight * scale;
-        
+
         // Boost local contrast on GPU before binarization to handle varying text sizes
         ctx.filter = "grayscale(1) contrast(3.5) brightness(1.1)";
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         ctx.filter = "none";
-        
+
         // Binarize the stream capture canvas
         preprocessCanvasForOcr(canvas, ocrThreshold, ocrMode === "live" && useMask);
 
@@ -1009,13 +1009,13 @@ export function ScoreForm({
         } else {
           canvas.toBlob(async (blob) => {
             if (!blob || !activeWorker) return;
-            
+
             isProcessingRef.current = true;
             try {
               // Recognize text directly from preprocessed canvas
               const { data: { text } } = await activeWorker.recognize(canvas);
               setOcrDebugText(text);
-              
+
               // Set local preview to binarized canvas data URL for instant debug feedback
               setOcrImage(canvas.toDataURL("image/jpeg"));
 
@@ -1066,7 +1066,7 @@ export function ScoreForm({
     if (hasLoadedInitial.current) return;
 
     const initialState: Record<string, { placement: number | "", playerKills: Record<string, number> }> = {};
-    
+
     initialTeamResults.forEach(tr => {
       initialState[tr.team_id] = {
         placement: tr.placement || "",
@@ -1082,7 +1082,7 @@ export function ScoreForm({
     });
 
     setScores(initialState);
-    
+
     // Set hasLoadedInitial to true after state has settled
     const timer = setTimeout(() => {
       hasLoadedInitial.current = true;
@@ -1104,7 +1104,7 @@ export function ScoreForm({
         const teamData = scores[team.id];
         if (teamData) {
           formData.append(`placement_${team.id}`, (teamData.placement || "").toString());
-          
+
           const stats = calculateTeamStats(team.id);
           formData.append(`kills_${team.id}`, stats.totalKills.toString());
           formData.append(`points_${team.id}`, stats.points.toString());
@@ -1166,9 +1166,9 @@ export function ScoreForm({
     }
 
     startTransition(async () => {
-      const updatedPointSystem = { 
-        ...(pointSystem || {}), 
-        alive_players: updatedAlive 
+      const updatedPointSystem = {
+        ...(pointSystem || {}),
+        alive_players: updatedAlive
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -1194,9 +1194,9 @@ export function ScoreForm({
     }
 
     startTransition(async () => {
-      const updatedPointSystem = { 
-        ...(pointSystem || {}), 
-        alive_players: updatedAlive 
+      const updatedPointSystem = {
+        ...(pointSystem || {}),
+        alive_players: updatedAlive
       };
       await updateTournamentPointSystem(tournamentSlug, updatedPointSystem);
     });
@@ -1236,7 +1236,7 @@ export function ScoreForm({
 
     const totalKills = Object.values(teamData.playerKills || {}).reduce((sum, kills) => sum + (kills || 0), 0);
     let points = 0;
-    
+
     if (pointSystem) {
       const killPoints = (pointSystem.kill_points || 1) * totalKills;
       const placePoints = teamData.placement ? (pointSystem.placement?.[teamData.placement.toString()] || 0) : 0;
@@ -1284,37 +1284,25 @@ export function ScoreForm({
       // 1. Sync players list
       fetch("http://127.0.0.1:8000/api/players", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          players: playerListWithSlots
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ players: playerListWithSlots })
       }).catch(err => console.warn("Failed to sync players to local OCR server:", err));
 
-      // 2. Sync active match config (webhook URL pointing to this match)
-      fetch("http://127.0.0.1:8000/api/config")
-        .then(res => res.json())
-        .then(currentConfig => {
-          const expectedWebhook = `${window.location.origin}/api/match-update?match_id=${matchId}`;
-          const expectedApiKey = "secret_key_123";
-          
-          if (currentConfig.webhook_url !== expectedWebhook || currentConfig.api_key !== expectedApiKey) {
-            fetch("http://127.0.0.1:8000/api/config", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
-                ...currentConfig,
-                webhook_url: expectedWebhook,
-                api_key: expectedApiKey,
-                auto_sync: true
-              })
-            }).catch(err => console.warn("Failed to sync config to local OCR server:", err));
-          }
-        })
-        .catch(err => console.warn("Failed to fetch config from local OCR server:", err));
+      // 2. Sync active match config - key comes from the server, never hardcoded here
+      getOcrSyncConfig(matchId).then((expected) => {
+        fetch("http://127.0.0.1:8000/api/config")
+          .then(res => res.json())
+          .then(currentConfig => {
+            if (currentConfig.webhook_url !== expected.webhook_url || currentConfig.api_key !== expected.api_key) {
+              fetch("http://127.0.0.1:8000/api/config", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...currentConfig, ...expected, auto_sync: true })
+              }).catch(err => console.warn("Failed to sync config to local OCR server:", err));
+            }
+          })
+          .catch(err => console.warn("Failed to fetch config from local OCR server:", err));
+      });
     }
   }, [showOcrPanel, ocrEngine, players, teams, matchId]);
 
@@ -1322,7 +1310,7 @@ export function ScoreForm({
     setIsSaving(true);
     try {
       await bulkSubmitMatchScores(formData);
-      
+
       // Trigger overlay update instantly without waiting for postgres replication
       if (realtimeEnabled && broadcastChannel) {
         broadcastChannel.send({
@@ -1352,15 +1340,22 @@ export function ScoreForm({
 
       {/* Match Status Controls */}
       <div className="glass-card p-6 border border-zinc-800 rounded-xl flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="text-sm font-bold uppercase tracking-widest text-zinc-500 mb-1">Match Status</h3>
-          <span className={`px-3 py-1 text-xs font-bold uppercase tracking-widest rounded border ${
-            matchStatus === 'completed' ? 'bg-zinc-800 text-zinc-400 border-zinc-700' :
-            matchStatus === 'active' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30' :
-            'bg-brand/10 text-brand border-brand/30'
-          }`}>
-            {matchStatus}
-          </span>
+        <div className="flex items-center gap-6">
+          <div>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-zinc-500 mb-1">Match Status</h3>
+            <span className={`px-3 py-1 text-xs font-bold uppercase tracking-widest rounded border ${matchStatus === 'completed' ? 'bg-zinc-800 text-zinc-400 border-zinc-700' :
+                matchStatus === 'active' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30' :
+                  'bg-brand/10 text-brand border-brand/30'
+              }`}>
+              {matchStatus}
+            </span>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-zinc-500 mb-1">Match UID</h3>
+            <code className="px-3 py-1 text-xs font-mono text-zinc-300 bg-zinc-950/60 border border-zinc-850 rounded block select-all">
+              {matchId}
+            </code>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {/* Toggle Realtime Update */}
@@ -1418,12 +1413,12 @@ export function ScoreForm({
                 <Camera className="h-4 w-4 text-brand animate-pulse" /> OCR Scanner Dashboard
               </h3>
               <p className="text-xs text-zinc-500 mt-0.5">
-                {ocrEngine === "windows" 
-                  ? "Connecting to local Python PaddleOCR server (127.0.0.1:8000) for deep-learning accuracy with registered rosters matching." 
+                {ocrEngine === "windows"
+                  ? "Connecting to local Python PaddleOCR server (127.0.0.1:8000) for deep-learning accuracy with registered rosters matching."
                   : "All processing happens locally in your browser via Tesseract.js (no local server required)."}
               </p>
             </div>
-            
+
             {/* Mode & Tab selectors */}
             <div className="flex flex-wrap items-center gap-3">
               {/* Scan Mode Toggle */}
@@ -1431,22 +1426,20 @@ export function ScoreForm({
                 <button
                   type="button"
                   onClick={() => setOcrMode("live")}
-                  className={`px-3 py-1 rounded transition-all ${
-                    ocrMode === "live"
+                  className={`px-3 py-1 rounded transition-all ${ocrMode === "live"
                       ? "bg-brand text-white"
                       : "text-zinc-400 hover:text-white"
-                  }`}
+                    }`}
                 >
                   Live Overlay
                 </button>
                 <button
                   type="button"
                   onClick={() => setOcrMode("results")}
-                  className={`px-3 py-1 rounded transition-all ${
-                    ocrMode === "results"
+                  className={`px-3 py-1 rounded transition-all ${ocrMode === "results"
                       ? "bg-brand text-white"
                       : "text-zinc-400 hover:text-white"
-                  }`}
+                    }`}
                 >
                   Match Results
                 </button>
@@ -1457,22 +1450,20 @@ export function ScoreForm({
                 <button
                   type="button"
                   onClick={() => setOcrTab("stream")}
-                  className={`px-3 py-1 rounded transition-all ${
-                    ocrTab === "stream"
+                  className={`px-3 py-1 rounded transition-all ${ocrTab === "stream"
                       ? "bg-zinc-900 text-white"
                       : "text-zinc-400 hover:text-white"
-                  }`}
+                    }`}
                 >
                   Stream View
                 </button>
                 <button
                   type="button"
                   onClick={() => setOcrTab("detected")}
-                  className={`px-3 py-1 rounded transition-all relative ${
-                    ocrTab === "detected"
+                  className={`px-3 py-1 rounded transition-all relative ${ocrTab === "detected"
                       ? "bg-zinc-900 text-white"
                       : "text-zinc-400 hover:text-white"
-                  }`}
+                    }`}
                 >
                   Detected Cards
                   {Object.keys(detectedTeams).length > 0 && (
@@ -1497,29 +1488,27 @@ export function ScoreForm({
                       <button
                         type="button"
                         onClick={() => setOcrEngine("tesseract")}
-                        className={`py-1.5 rounded transition-all ${
-                          ocrEngine === "tesseract"
+                        className={`py-1.5 rounded transition-all ${ocrEngine === "tesseract"
                             ? "bg-zinc-900 text-white"
                             : "text-zinc-400 hover:text-white"
-                        }`}
+                          }`}
                       >
                         Local Tesseract (Wasm)
                       </button>
                       <button
                         type="button"
                         onClick={() => setOcrEngine("windows")}
-                        className={`py-1.5 rounded transition-all ${
-                          ocrEngine === "windows"
+                        className={`py-1.5 rounded transition-all ${ocrEngine === "windows"
                             ? "bg-zinc-900 text-white"
                             : "text-zinc-400 hover:text-white"
-                        }`}
+                          }`}
                       >
                         PaddleOCR (High Accuracy)
                       </button>
                     </div>
                   </div>
 
-                  <div 
+                  <div
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
                       if (isCapturingStream) return;
@@ -1529,11 +1518,10 @@ export function ScoreForm({
                         handleOcrFileSelect(file);
                       }
                     }}
-                    className={`border-2 border-dashed border-zinc-800 rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all ${
-                      isCapturingStream 
-                        ? "opacity-50 cursor-not-allowed bg-zinc-950/20" 
+                    className={`border-2 border-dashed border-zinc-800 rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all ${isCapturingStream
+                        ? "opacity-50 cursor-not-allowed bg-zinc-950/20"
                         : "hover:border-brand/40 bg-zinc-950/60 hover:bg-zinc-950 cursor-pointer"
-                    }`}
+                      }`}
                     onClick={() => {
                       if (!isCapturingStream) {
                         document.getElementById("ocr-file-input")?.click();
@@ -1560,11 +1548,10 @@ export function ScoreForm({
                   <Button
                     type="button"
                     onClick={isCapturingStream ? stopStreamCapture : startStreamCapture}
-                    className={`w-full font-bold uppercase tracking-wider text-xs h-11 flex items-center justify-center gap-2 rounded-xl border ${
-                      isCapturingStream
+                    className={`w-full font-bold uppercase tracking-wider text-xs h-11 flex items-center justify-center gap-2 rounded-xl border ${isCapturingStream
                         ? "bg-red-500/10 border-red-500/30 text-red-500 hover:bg-red-500/20"
                         : "bg-brand text-white border-brand hover:bg-brand-hover"
-                    }`}
+                      }`}
                   >
                     <RefreshCw className={`h-4 w-4 ${isCapturingStream ? 'animate-spin' : ''}`} />
                     {isCapturingStream ? "Stop Window Capture" : "Capture Window (3 FPS)"}
@@ -1590,7 +1577,7 @@ export function ScoreForm({
                     <span>Standard (90)</span>
                     <span>Bright Text (180)</span>
                   </div>
-                  
+
                   {/* Live Layout Mask Checkbox Toggle */}
                   <div className="flex items-center gap-2 border-t border-zinc-900/60 pt-2.5">
                     <input
@@ -1627,8 +1614,8 @@ export function ScoreForm({
                       ) : (
                         <div className="flex flex-col items-center gap-2 w-full">
                           <span className="text-[10px] text-zinc-500 font-sans text-center">
-                            {isCapturingStream 
-                              ? "Streaming active. Leave window open and visible." 
+                            {isCapturingStream
+                              ? "Streaming active. Leave window open and visible."
                               : "Scan Complete. Adjust threshold slider if characters are misread."}
                           </span>
                           {/* Download debug image button */}
@@ -1648,7 +1635,7 @@ export function ScoreForm({
                         </div>
                       )}
                     </div>
-                    
+
                     {/* Collapsible raw text output debug panel */}
                     <details className="group border border-zinc-850 rounded-lg bg-zinc-950/20 overflow-hidden shrink-0">
                       <summary className="list-none flex justify-between items-center p-2 text-[9px] font-bold text-zinc-400 uppercase cursor-pointer select-none hover:bg-zinc-900/40">
@@ -1731,9 +1718,9 @@ export function ScoreForm({
           </div>
         </div>
         {searchQuery && (
-          <Button 
-            type="button" 
-            onClick={() => setSearchQuery("")} 
+          <Button
+            type="button"
+            onClick={() => setSearchQuery("")}
             className="bg-zinc-850 hover:bg-zinc-800 text-zinc-300 font-bold uppercase tracking-wider text-xs h-10 px-4"
           >
             <X className="h-4 w-4 mr-2" /> Clear
@@ -1744,7 +1731,7 @@ export function ScoreForm({
       <form action={onSubmitAction} className="glass-card p-6 border border-zinc-800 rounded-xl space-y-6">
         <input type="hidden" name="match_id" value={matchId} />
         <input type="hidden" name="team_ids" value={sortedTeams.map(t => t.id).join(",")} />
-        
+
         <div className="space-y-6">
           <div className="flex justify-between items-center border-b border-zinc-800 pb-4">
             <div className="flex items-center gap-3.5">
@@ -1768,16 +1755,15 @@ export function ScoreForm({
             {sortedTeams.map(team => {
               const teamPlayers = players.filter(p => p.tournament_team_id === team.id);
               const stats = calculateTeamStats(team.id);
-              const matchesSearch = !searchQuery.trim() || 
+              const matchesSearch = !searchQuery.trim() ||
                 team.team_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 teamPlayers.some(p => p.player_name.toLowerCase().includes(searchQuery.toLowerCase()));
 
               return (
-                <div 
-                  key={team.id} 
-                  className={`p-5 bg-zinc-900/50 rounded-xl border flex flex-col justify-between gap-5 transition-all ${
-                    matchesSearch ? "border-zinc-800" : "hidden"
-                  }`}
+                <div
+                  key={team.id}
+                  className={`p-5 bg-zinc-900/50 rounded-xl border flex flex-col justify-between gap-5 transition-all ${matchesSearch ? "border-zinc-800" : "hidden"
+                    }`}
                 >
                   {/* Card Header: Slot, Team Name, Stats summary */}
                   <div className="flex items-center justify-between border-b border-zinc-800 pb-3.5">
@@ -1848,19 +1834,18 @@ export function ScoreForm({
                   {teamPlayers.length > 0 && (
                     <div className="pt-3.5 border-t border-zinc-800/50 space-y-2.5 mt-auto">
                       <span className="text-xs text-zinc-500 uppercase tracking-widest font-bold font-sans block">Roster & Status</span>
-                      
+
                       <div className="grid grid-cols-2 gap-2.5">
                         {teamPlayers.map(p => {
                           const isAlive = alivePlayers[p.id] !== false;
                           const isQueryMatched = searchQuery.trim() !== "" && p.player_name.toLowerCase().includes(searchQuery.toLowerCase());
                           return (
-                            <div 
-                              key={p.id} 
-                              className={`p-3 rounded border flex flex-col justify-between gap-2.5 transition-all ${
-                                isQueryMatched 
-                                  ? "bg-brand/10 border-brand shadow-[0_0_10px_rgba(230,0,40,0.2)]" 
+                            <div
+                              key={p.id}
+                              className={`p-3 rounded border flex flex-col justify-between gap-2.5 transition-all ${isQueryMatched
+                                  ? "bg-brand/10 border-brand shadow-[0_0_10px_rgba(230,0,40,0.2)]"
                                   : "bg-zinc-950 border-zinc-900/60"
-                              }`}
+                                }`}
                             >
                               <div className="flex items-center justify-between gap-1.5 min-w-0">
                                 <span className={`text-xs font-bold truncate ${isQueryMatched ? 'text-white underline decoration-brand decoration-2' : 'text-zinc-300'}`} title={p.player_name}>
@@ -1869,25 +1854,23 @@ export function ScoreForm({
                                 <button
                                   type="button"
                                   onClick={() => handleTogglePlayerAlive(p.id, !isAlive)}
-                                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider transition-all border shrink-0 ${
-                                    isAlive
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider transition-all border shrink-0 ${isAlive
                                       ? "bg-green-950/40 border-green-500/30 text-green-400 hover:bg-green-900/20"
                                       : "bg-zinc-900 border-zinc-850 text-zinc-500 line-through"
-                                  }`}
+                                    }`}
                                 >
                                   {isAlive ? "Alive" : "Dead"}
                                 </button>
                               </div>
-                              
+
                               <div className="flex items-center justify-between gap-2 border-t border-zinc-900 pt-2">
                                 <span className="text-xs text-zinc-500 font-bold uppercase">Kills</span>
-                                <Input 
-                                  type="number" 
+                                <Input
+                                  type="number"
                                   name={`player_kill_${team.id}_${p.id}`}
                                   min={0}
-                                  className={`w-16 h-8 text-sm font-bold text-center bg-zinc-900 border-zinc-700 px-1 shrink-0 ${
-                                    !isAlive ? "opacity-50 cursor-not-allowed bg-zinc-950/40" : ""
-                                  }`} 
+                                  className={`w-16 h-8 text-sm font-bold text-center bg-zinc-900 border-zinc-700 px-1 shrink-0 ${!isAlive ? "opacity-50 cursor-not-allowed bg-zinc-950/40" : ""
+                                    }`}
                                   placeholder="0"
                                   value={scores[team.id]?.playerKills?.[p.id] || ""}
                                   onChange={(e) => handleKillChange(team.id, p.id, e.target.value)}
@@ -1910,7 +1893,7 @@ export function ScoreForm({
               No matching players or teams found.
             </div>
           )}
-          
+
           {sortedTeams.length === 0 && (
             <div className="text-center py-8 text-zinc-500 font-sans italic text-sm">
               No verified teams found for this tournament.
