@@ -280,6 +280,7 @@ export default async function RootLayout({
       className={`${inter.variable} ${oswald.variable} dark h-full`}
     >
       <body className="min-h-full flex flex-col text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover antialiased">
+        <SpeedInsights/>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
