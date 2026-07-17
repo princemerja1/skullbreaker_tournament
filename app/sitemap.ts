@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
     url: `${baseUrl}${path}`,
     lastModified: new Date(),
-    changeFrequency: path === '' ? 'daily' : 'weekly',
+    changeFrequency: path === '' || path === '/tournaments' ? 'daily' : 'weekly',
     priority: path === '' ? 1.0 : 0.8,
   }))
 
@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         sitemapEntries.push({
           url: `${baseUrl}/tournaments/${t.slug}`,
           lastModified: lastMod,
-          changeFrequency: 'weekly',
+          changeFrequency: 'daily',
           priority: 0.7,
         })
 
@@ -73,7 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         sitemapEntries.push({
           url: `${baseUrl}/tournaments/${t.slug}/register`,
           lastModified: lastMod,
-          changeFrequency: 'weekly',
+          changeFrequency: 'daily',
           priority: 0.6,
         })
       })
