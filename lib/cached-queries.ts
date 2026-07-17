@@ -17,7 +17,7 @@ export const getCachedTournaments = unstable_cache(
     return data || [];
   },
   ["tournaments-list"],
-  { tags: ["tournaments"] }
+  { tags: ["tournaments"], revalidate: 86400 }
 );
 
 export const getCachedTournamentBySlug = (slug: string) => {

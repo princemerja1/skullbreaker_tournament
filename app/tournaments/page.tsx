@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 86400; // Revalidate daily (24 hours)
 
 export default async function TournamentsPage() {
   const allTournaments = await getCachedTournaments();

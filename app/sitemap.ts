@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
-export const revalidate = 3600 // Revalidate sitemap every hour
+export const revalidate = 86400 // Revalidate sitemap daily (24 hours)
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://www.skullbreaker.in'

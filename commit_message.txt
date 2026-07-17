@@ -1,4 +1,6 @@
-feat: update tournament routes in sitemap to daily change frequency
+feat: configure tournament listings and sitemap to update daily
 
-- Modified app/sitemap.ts to set changeFrequency to 'daily' for static '/tournaments' route.
-- Updated dynamic tournament routes (base page and registration page) to 'daily' change frequency.
+- Modified app/sitemap.ts to set changeFrequency to 'daily' for '/tournaments', '/tournaments/[slug]', and '/tournaments/[slug]/register' routes.
+- Changed sitemap.ts cache revalidation period to 86400 seconds (daily).
+- Updated app/tournaments/page.tsx to revalidate daily (86400 seconds) instead of force-dynamic.
+- Set revalidate to 86400 seconds on the getCachedTournaments query in lib/cached-queries.ts.
