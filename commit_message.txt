@@ -1,6 +1,5 @@
-feat: configure tournament listings and sitemap to update daily
+feat: commit OCR system implementation and clean up watch assets
 
-- Modified app/sitemap.ts to set changeFrequency to 'daily' for '/tournaments', '/tournaments/[slug]', and '/tournaments/[slug]/register' routes.
-- Changed sitemap.ts cache revalidation period to 86400 seconds (daily).
-- Updated app/tournaments/page.tsx to revalidate daily (86400 seconds) instead of force-dynamic.
-- Set revalidate to 86400 seconds on the getCachedTournaments query in lib/cached-queries.ts.
+- Added the complete python-based `ocr_system` codebase (excluding ignored env and virtualenv files).
+- Added `skullbreaker_ocr_system.zip` archive.
+- Replaced the large screenshot jpeg in `tournamnet_ocr/public/wtach` with `1.jpeg`.
