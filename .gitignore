@@ -51,3 +51,6 @@ backups/
 credentials.json
 /credentials.json
 .vercel
+
+
+/ocr_system/venv
