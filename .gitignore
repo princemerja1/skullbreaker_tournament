@@ -54,3 +54,4 @@ credentials.json
 
 
 /ocr_system/venv
+/ocr_system/__pycache__
