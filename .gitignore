@@ -57,3 +57,4 @@ credentials.json
 /ocr_system/__pycache__
 
 /ocr_system/test_frames
+/ocr_system/debug_crops
