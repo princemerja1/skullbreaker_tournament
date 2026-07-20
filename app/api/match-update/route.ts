@@ -120,26 +120,36 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ status: "success", message: "No player names detected in payload" });
     }
 
-    // 7. Match OCR names to DB players and prepare data
-    const playerKillsToInsert: { team_id: string; player_id: string; kills: number }[] = [];
+    // 7. Match OCR names to DB players and prepare data (aggregated by player_id to avoid DB conflicts)
+    const aggregatedPlayerKills = new Map<string, { team_id: string; kills: number }>();
     const affectedTeamIds = new Set<string>();
-
+ 
     for (const ocrP of ocrPlayers) {
       const normalizedOcrName = normalizeName(ocrP.name);
-      
+       
       const matchedDbPlayer = players.find(
         dbP => normalizeName(dbP.player_name) === normalizedOcrName
       );
-      
+       
       if (matchedDbPlayer) {
-        playerKillsToInsert.push({
-          team_id: matchedDbPlayer.tournament_team_id,
-          player_id: matchedDbPlayer.id,
-          kills: ocrP.kills
-        });
+        const existing = aggregatedPlayerKills.get(matchedDbPlayer.id);
+        if (existing) {
+          existing.kills = Math.max(existing.kills, ocrP.kills);
+        } else {
+          aggregatedPlayerKills.set(matchedDbPlayer.id, {
+            team_id: matchedDbPlayer.tournament_team_id,
+            kills: ocrP.kills
+          });
+        }
         affectedTeamIds.add(matchedDbPlayer.tournament_team_id);
       }
     }
+
+    const playerKillsToInsert = Array.from(aggregatedPlayerKills.entries()).map(([playerId, val]) => ({
+      player_id: playerId,
+      team_id: val.team_id,
+      kills: val.kills
+    }));
 
     // 8. Update database player kills using manual upsert logic (compatible with schemas missing UNIQUE constraints)
     if (playerKillsToInsert.length > 0) {

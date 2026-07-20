@@ -331,6 +331,22 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       url: `${origin}/overlay/${slug}?type=countdown&minutes=5&bg=${bgStyle}`,
       dimensions: "2560 x 1600",
       icon: Clock
+    },
+    {
+      id: "stream-start",
+      name: "Stream Start / Intro",
+      description: "A highly animated stream start screen with a live countdown timer and competing squads list.",
+      url: `${origin}/overlay/${slug}?type=stream-start&bg=${bgStyle}`,
+      dimensions: "2560 x 1600",
+      icon: Play
+    },
+    {
+      id: "stream-end",
+      name: "Stream End / Thank You",
+      description: "A highly animated stream end screen with a tournament statistics recap, top team, MVP, and social channels.",
+      url: `${origin}/overlay/${slug}?type=stream-end&bg=${bgStyle}`,
+      dimensions: "2560 x 1600",
+      icon: Tv
     }
   ];
 

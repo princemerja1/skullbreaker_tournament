@@ -122,9 +122,19 @@ export async function setOverlayRound(slug: string, round: string) {
 
 export async function updateTournamentPointSystem(slug: string, pointSystem: any) {
   const supabase = createServiceClient();
-  const { data: t } = await supabase.from("tournaments").select("id").eq("slug", slug).single();
+  const { data: t } = await supabase.from("tournaments").select("id, point_system").eq("slug", slug).single();
   if (t) {
-    await supabase.from("tournaments").update({ point_system: pointSystem }).eq("id", t.id);
+    const currentPointSystem = (t.point_system as any) || {};
+    const updatedPointSystem = {
+      ...currentPointSystem,
+      ...pointSystem,
+      alive_players: {
+        ...(currentPointSystem.alive_players || {}),
+        ...(pointSystem.alive_players || {})
+      }
+    };
+
+    await supabase.from("tournaments").update({ point_system: updatedPointSystem }).eq("id", t.id);
 
     // Google Indexing submission for updated point system (fire-and-forget)
     if (slug) {

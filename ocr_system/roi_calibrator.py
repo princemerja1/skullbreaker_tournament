@@ -40,9 +40,9 @@ NAME_COL_START = 0.16   # name text starts after the small team-number digits (r
 NAME_COL_END = 0.62
 ELIM_COL_START = 0.62   # eliminations number sits between the "/" and "Eliminations" label
 ELIM_COL_END = 0.85
-TEAM_NUM_COL_END = 0.16  # row 0 only: big colored team number digits
+TEAM_NUM_COL_END = 0.18  # row 0 only: big colored team number digits (tuned to 0.14 for precision)
 
-POINTS_NEEDED = 6
+POINTS_NEEDED = 8
 POINT_LABELS = [
     "Grid top-left",
     "Grid bottom-right",
@@ -50,6 +50,8 @@ POINT_LABELS = [
     "Remaining number bottom-right",
     "Team count top-left",
     "Team count bottom-right",
+    "Zone stage top-left",
+    "Zone stage bottom-right",
 ]
 
 # Cap the calibration WINDOW to fit typical screens - the underlying frame
@@ -72,21 +74,68 @@ def main():
     display = base_display.copy()
     points = []  # stored in DISPLAY coordinates; converted to full-res on save
 
+    col_gap_ratio = 0.125
+    row_gap_ratio = 0.15
+    team_num_height_coef = 1.3
+
     def redraw():
         nonlocal display
         display = base_display.copy()
+        
+        # Draw clicked points
         for i, p in enumerate(points):
             cv2.circle(display, p, 6, (0, 0, 255), -1)
             cv2.putText(display, str(i + 1), (p[0] + 8, p[1] - 8),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+                        
         if len(points) >= 2:
+            # Draw outer grid boundaries (GREEN)
             cv2.rectangle(display, points[0], points[1], (0, 255, 0), 2)
+            
+            # If all 8 points are clicked, show the interactive layout preview
+            if len(points) == POINTS_NEEDED:
+                g_x0, g_y0 = points[0]
+                g_x1, g_y1 = points[1]
+                g_w = g_x1 - g_x0
+                g_h = g_y1 - g_y0
+                
+                rows, cols = 3, 3
+                card_w = g_w / (cols + (cols - 1) * col_gap_ratio)
+                gap_w = col_gap_ratio * card_w
+                
+                card_h = g_h / (rows + (rows - 1) * row_gap_ratio)
+                gap_h = row_gap_ratio * card_h
+                
+                for r in range(rows):
+                    for c in range(cols):
+                        cx0 = int(g_x0 + c * (card_w + gap_w))
+                        cx1 = int(cx0 + card_w)
+                        cy0 = int(g_y0 + r * (card_h + gap_h))
+                        cy1 = int(cy0 + card_h)
+                        
+                        # Draw card cell borders (BLUE)
+                        cv2.rectangle(display, (cx0, cy0), (cx1, cy1), (255, 0, 0), 1)
+                        
+                        # Draw team number box borders (LIGHT GREEN)
+                        tn_x1 = cx0 + int(TEAM_NUM_COL_END * (cx1 - cx0))
+                        tn_y1 = int(cy0 + team_num_height_coef * (card_h / 4.0))
+                        cv2.rectangle(display, (cx0, cy0), (tn_x1, tn_y1), (0, 255, 0), 1)
+                        
         if len(points) >= 4:
             cv2.rectangle(display, points[2], points[3], (255, 0, 0), 2)
-        if len(points) == 6:
+        if len(points) >= 6:
             cv2.rectangle(display, points[4], points[5], (0, 255, 255), 2)
-        instruction = POINT_LABELS[len(points)] if len(points) < POINTS_NEEDED else "Press 's' to save"
-        cv2.putText(display, instruction, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        if len(points) == 8:
+            cv2.rectangle(display, points[6], points[7], (255, 0, 255), 2)
+            
+        instruction = POINT_LABELS[len(points)] if len(points) < POINTS_NEEDED else "Tuning: A/D (col gap), T/G (row gap), W/X (height). S: Save"
+        cv2.putText(display, instruction, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+        
+        # Display current values if interactive tuning is active
+        if len(points) == POINTS_NEEDED:
+            status_text = f"Col Gap: {col_gap_ratio:.3f} | Row Gap: {row_gap_ratio:.3f} | Height Coef: {team_num_height_coef:.2f}"
+            cv2.putText(display, status_text, (10, disp_h - 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1)
+            
         if display_scale < 1.0:
             cv2.putText(display, f"(scaled {display_scale:.0%} for display - saved coords are full-res)",
                         (10, disp_h - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 0), 1)
@@ -100,17 +149,42 @@ def main():
     cv2.setMouseCallback("ROI Calibration", on_click)
     redraw()
 
-    print("Click the 6 points in order (see console/window prompt). Press 's' to save, 'r' to reset, 'q' to quit.")
+    print("Click the 8 points in order (see console/window prompt).")
+    print("After 8 clicks, use keys to adjust layout: A/D for column gap, T/G for row gap, W/X for height, S to save, R to reset.")
 
     while True:
         cv2.imshow("ROI Calibration", display)
         key = cv2.waitKey(20) & 0xFF
         if key == ord("r"):
             points.clear()
-            redraw()
+            redraw
         elif key == ord("q"):
             print("Quit without saving.")
             sys.exit(0)
+        elif key == ord("a"):
+            if len(points) == POINTS_NEEDED:
+                col_gap_ratio = max(0.0, col_gap_ratio - 0.005)
+                redraw()
+        elif key == ord("d"):
+            if len(points) == POINTS_NEEDED:
+                col_gap_ratio = min(0.5, col_gap_ratio + 0.005)
+                redraw()
+        elif key == ord("t"):
+            if len(points) == POINTS_NEEDED:
+                row_gap_ratio = min(0.5, row_gap_ratio + 0.005)
+                redraw()
+        elif key == ord("g"):
+            if len(points) == POINTS_NEEDED:
+                row_gap_ratio = max(0.0, row_gap_ratio - 0.005)
+                redraw()
+        elif key == ord("w"):
+            if len(points) == POINTS_NEEDED:
+                team_num_height_coef = min(2.0, team_num_height_coef + 0.05)
+                redraw()
+        elif key == ord("x"):
+            if len(points) == POINTS_NEEDED:
+                team_num_height_coef = max(0.5, team_num_height_coef - 0.05)
+                redraw()
         elif key == ord("s"):
             if len(points) != POINTS_NEEDED:
                 print(f"Need {POINTS_NEEDED} points, have {len(points)}. Keep clicking.")
@@ -118,13 +192,63 @@ def main():
             # points were clicked in DISPLAY space - scale back to full-res
             # frame coordinates before computing fractions.
             full_res_points = [(int(px / display_scale), int(py / display_scale)) for px, py in points]
-            save_profile(full_res_points, w, h)
+            custom_regions = calibrate_custom_regions(base_display, display_scale, w, h)
+            save_profile(full_res_points, w, h, col_gap_ratio, row_gap_ratio, team_num_height_coef, custom_regions)
             break
 
     cv2.destroyAllWindows()
 
 
-def save_profile(points, frame_w, frame_h):
+def calibrate_custom_regions(base_display, display_scale, full_w, full_h) -> dict:
+    """
+    Open-ended extension point for anything beyond the 9-slot grid + zone
+    stage: kill-feed box, playzone timer, whatever you want to track next.
+    Each region gets a name you choose, saved under
+    profile["custom_regions"][name] - read it back at runtime via
+    roi.custom_region_box(name). No code changes needed to add a new one,
+    just recalibrate.
+    """
+    regions = {}
+    print("\n--- Optional: add named regions (blank + Enter to skip/finish) ---")
+    while True:
+        name = input("Region name to add: ").strip()
+        if not name:
+            break
+
+        pts = []
+        display = base_display.copy()
+        cv2.putText(display, f"Click top-left then bottom-right for '{name}'",
+                    (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+        cv2.imshow("ROI Calibration", display)
+
+        def on_click(event, x, y, flags, param):
+            if event == cv2.EVENT_LBUTTONDOWN and len(pts) < 2:
+                pts.append((x, y))
+                d = display.copy()
+                for p in pts:
+                    cv2.circle(d, p, 6, (0, 255, 255), -1)
+                if len(pts) == 2:
+                    cv2.rectangle(d, pts[0], pts[1], (0, 255, 255), 2)
+                cv2.imshow("ROI Calibration", d)
+
+        cv2.setMouseCallback("ROI Calibration", on_click)
+        while len(pts) < 2:
+            if cv2.waitKey(20) & 0xFF == ord("q"):
+                print("Cancelled adding this region.")
+                break
+
+        if len(pts) == 2:
+            full_res = [(px / display_scale, py / display_scale) for px, py in pts]
+            regions[name] = {
+                "top_left": [full_res[0][0] / full_w, full_res[0][1] / full_h],
+                "bottom_right": [full_res[1][0] / full_w, full_res[1][1] / full_h],
+            }
+            print(f"Added region '{name}'.")
+
+    return regions
+
+
+def save_profile(points, frame_w, frame_h, col_gap_ratio, row_gap_ratio, team_num_height_coef, custom_regions=None):
     def frac(pt):
         return [pt[0] / frame_w, pt[1] / frame_h]
 
@@ -135,6 +259,8 @@ def save_profile(points, frame_w, frame_h):
             "bottom_right": frac(points[1]),
             "rows": 3,
             "cols": 3,
+            "col_gap_ratio": col_gap_ratio,
+            "row_gap_ratio": row_gap_ratio,
         },
         "remaining_box": {
             "top_left": frac(points[2]),
@@ -144,6 +270,10 @@ def save_profile(points, frame_w, frame_h):
             "top_left": frac(points[4]),
             "bottom_right": frac(points[5]),
         },
+        "zone_stage_box": {
+            "top_left": frac(points[6]),
+            "bottom_right": frac(points[7]),
+        },
         "cell_layout": {
             "rows_per_slot": 4,
             "name_col_start": NAME_COL_START,
@@ -151,11 +281,15 @@ def save_profile(points, frame_w, frame_h):
             "elim_col_start": ELIM_COL_START,
             "elim_col_end": ELIM_COL_END,
             "team_num_col_end": TEAM_NUM_COL_END,
+            "team_num_height_coef": team_num_height_coef,
         },
+        "custom_regions": custom_regions or {},
     }
     with open("roi_profile.json", "w") as f:
         json.dump(profile, f, indent=2)
     print("Saved roi_profile.json")
+    if custom_regions:
+        print(f"Custom regions saved: {list(custom_regions.keys())}")
 
 
 if __name__ == "__main__":

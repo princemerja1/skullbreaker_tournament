@@ -1,11 +1,12 @@
 """
 Main loop:
   1. Grab a frame from the scrcpy window.
-  2. Cheaply OCR the "Remaining" / "Team" counters every tick - these gate
-     whether we bother doing the expensive full 9-slot x 4-row OCR pass.
+  2. Cheaply OCR the "Remaining" / "Team" / "Zone stage" counters every tick -
+     these gate whether we bother doing the expensive full 9-slot x 4-row
+     OCR pass.
   3. On a meaningful change (or fallback interval), OCR every visible slot:
-     - team number (digit-only) -> direct room_slot lookup in TeamCache
-       (no fuzzy matching for team identity - see team_cache.py)
+     - team number (digit-only, gap-aware grid) -> direct room_slot lookup
+       in TeamCache (no fuzzy matching for team identity - see team_cache.py)
      - per row: alive/dead via luminance (NOT OCR), name via PaddleOCR +
        CLAHE preprocessing, eliminations via digit OCR
      - fuzzy-match the OCR'd name against that team's <=4 cached players
@@ -16,8 +17,11 @@ Main loop:
 Run:
     python main.py
 
-Hotkeys (while the OpenCV preview window has focus... note: 'keyboard'
-listens globally, works even without window focus):
+Debugging: set DEBUG_MODE=true in .env to print per-cell OCR diagnostics
+and save every crop to debug_crops/ - use this whenever a slot goes missing
+or a name/number misreads, instead of guessing.
+
+Hotkeys ('keyboard' listens globally, works even without window focus):
     q  -> quit cleanly
 """
 import time
@@ -26,6 +30,7 @@ import cv2
 
 import alive_detector
 import config
+import debug_tools
 import matcher
 import ocr_engine as ocr_mod
 import preprocess
@@ -67,9 +72,17 @@ def build_slot_payload(room_slot: int, grid_row: int, grid_col: int, roi: RoiLay
         raw_name = ocr.read_text(name_prepped)
 
         elim_prepped = preprocess.prep_digit_region(elim_crop)
-        eliminations = ocr.read_digits(elim_prepped) or 0
+        eliminations = ocr.read_digits(elim_prepped, det=True, translate=False) or 0
 
         match_result = matcher.match_player(raw_name, roster)
+
+        if config.DEBUG_MODE:
+            label = f"r{grid_row}c{grid_col}_row{sub_row}"
+            debug_tools.save_crop(name_crop, f"{label}_name_raw")
+            debug_tools.save_crop(elim_crop, f"{label}_elim_raw")
+            print(f"[debug] slot(room={room_slot}) row={sub_row} raw_name='{raw_name}' "
+                  f"-> matched='{match_result['matched_name']}' (score={match_result['score']:.0f}) "
+                  f"elims={eliminations} alive={alive}")
 
         changed = tracker.merge_slot(
             team_id=team_info["team_id"],
@@ -112,6 +125,9 @@ def run():
     else:
         print(f"[main] CAPTURE_MODE='{config.CAPTURE_MODE}' (dev/test mode, no live window needed). Press 'q' to quit.")
 
+    if config.DEBUG_MODE:
+        print("[main] DEBUG_MODE is ON - per-cell diagnostics will print and crops save to debug_crops/")
+
     stop = False
 
     def on_quit_key(_):
@@ -145,11 +161,14 @@ def run():
         else:
             roi.w, roi.h = w, h  # cheap re-scale if window was resized
 
-        # --- cheap gate: read the Remaining counter every tick ---
+        # --- cheap gate: read the Remaining / Team / Zone-stage counters every tick ---
         remaining_crop = preprocess.prep_digit_region(roi.remaining_box().crop(frame))
         team_count_crop = preprocess.prep_digit_region(roi.team_count_box().crop(frame))
-        remaining = ocr.read_digits(remaining_crop)
-        remaining_teams = ocr.read_digits(team_count_crop)
+        remaining = ocr.read_digits(remaining_crop, det=False, translate=False)
+        remaining_teams = ocr.read_digits(team_count_crop, det=False, translate=False)
+
+        zone_stage_crop = roi.zone_stage_box().crop(frame)
+        zone_stage = ocr.read_digits(zone_stage_crop)
 
         if tracker.is_stale(remaining):
             print(f"[main] Stale frame (remaining={remaining} > last={tracker.last_remaining}), skipping.")
@@ -157,18 +176,37 @@ def run():
             continue
 
         remaining_changed = remaining is not None and remaining != tracker.last_remaining
+        zone_changed = zone_stage is not None and zone_stage != tracker.last_zone_stage
         time_for_fallback = (time.time() - last_full_ocr_time) >= config.FULL_OCR_MIN_INTERVAL_SEC
 
-        if remaining_changed or time_for_fallback:
-            tracker.update_remaining(remaining, remaining_teams)
+        if remaining_changed or zone_changed or time_for_fallback:
+            tracker.update_remaining(remaining, remaining_teams, zone_stage)
             last_full_ocr_time = time.time()
 
             changed_slots = {}
             for grid_row, grid_col in roi.all_slots():
                 team_num_box, _, _ = roi.slot_row_boxes(grid_row, grid_col, 0)
-                team_num_crop = preprocess.prep_digit_region(team_num_box.crop(frame))
-                room_slot = ocr.read_digits(team_num_crop)
+                team_num_crop_raw = team_num_box.crop(frame)
+                team_num_crop = preprocess.prep_digit_region(team_num_crop_raw)
+                room_slot = ocr.read_digits(team_num_crop, det=False, translate=True)
+
+                if config.DEBUG_MODE:
+                    debug_tools.save_crop(team_num_crop_raw, f"r{grid_row}c{grid_col}_teamnum_raw")
+                    raw_ocr_text = ocr.read_text(team_num_crop, det=False)
+                    print(f"[debug] cell(row={grid_row},col={grid_col}) team_num_raw_text='{raw_ocr_text}' "
+                          f"-> parsed_digit={room_slot}")
+
                 if room_slot is None:
+                    print(f"[main] cell(row={grid_row},col={grid_col}): team-number digit unreadable, "
+                          f"skipping this slot. Set DEBUG_MODE=true in .env and check "
+                          f"debug_crops/r{grid_row}c{grid_col}_teamnum_raw.png")
+                    continue
+
+                if cache.lookup(room_slot) is None:
+                    print(f"[main] cell(row={grid_row},col={grid_col}): OCR read team number {room_slot}, "
+                          f"but no team is registered at that room_slot for this match - likely a misread "
+                          f"digit (crop probably includes part of a neighboring cell, or ROI is off). "
+                          f"Registered room slots: {sorted(cache.by_room_slot.keys())}")
                     continue
 
                 slot_payload, changed = build_slot_payload(
@@ -182,9 +220,30 @@ def run():
                     "screen_type": "in_game_overlay",
                     "remaining_players": remaining,
                     "remaining_teams": remaining_teams,
+                    "zone_stage": tracker.last_zone_stage,
                     "scroll_offset": 0,  # informational only - slots are keyed by room_slot, not position
                     "slots": changed_slots,
                 }
+
+                # Any custom regions calibrated via roi_calibrator.py's optional
+                # step get OCR'd here generically and attached under "custom" -
+                # no code changes needed to add a new one, just recalibrate.
+                custom_names = roi.custom_region_names()
+                if custom_names:
+                    custom_values = {}
+                    for region_name in custom_names:
+                        box = roi.custom_region_box(region_name)
+                        crop = box.crop(frame)
+                        if crop.size == 0:
+                            continue
+                        text = ocr.read_text(preprocess.prep_text_region(crop))
+                        custom_values[region_name] = text
+                        if config.DEBUG_MODE:
+                            debug_tools.save_crop(crop, f"custom_{region_name}")
+                            print(f"[debug] custom region '{region_name}' -> '{text}'")
+                    if custom_values:
+                        payload["custom"] = custom_values
+
                 try:
                     resp = api_client.post_match_update(config.MATCH_ID, payload)
                     print(f"[main] Synced {len(changed_slots)} slot(s) -> {resp}")

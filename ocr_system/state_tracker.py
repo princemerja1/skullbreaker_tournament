@@ -28,6 +28,7 @@ class StateTracker:
     def __init__(self):
         self.last_remaining: int | None = None
         self.last_remaining_teams: int | None = None
+        self.last_zone_stage: int | None = None
         self.slots: dict[tuple[str, int], SlotState] = {}
 
     def is_stale(self, remaining: int | None) -> bool:
@@ -37,11 +38,13 @@ class StateTracker:
             return True  # remaining should only decrease within a match
         return False
 
-    def update_remaining(self, remaining: int | None, remaining_teams: int | None):
+    def update_remaining(self, remaining: int | None, remaining_teams: int | None, zone_stage: int | None = None):
         if remaining is not None:
             self.last_remaining = remaining
         if remaining_teams is not None:
             self.last_remaining_teams = remaining_teams
+        if zone_stage is not None:
+            self.last_zone_stage = zone_stage
 
     def merge_slot(self, team_id: str, slot_index: int, player_id, matched_name,
                     raw_ocr_name: str, eliminations: int, alive: bool) -> bool:

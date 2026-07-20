@@ -44,6 +44,13 @@ FULL_OCR_MIN_INTERVAL_SEC = float(os.getenv("FULL_OCR_MIN_INTERVAL_SEC", "1.0"))
 ALIVE_DIM_THRESHOLD = int(os.getenv("ALIVE_DIM_THRESHOLD", "120"))
 FUZZY_MATCH_MIN_SCORE = int(os.getenv("FUZZY_MATCH_MIN_SCORE", "70"))
 
+# --- Debugging ---
+# When true: prints raw OCR text (before digit-filtering) for every grid
+# cell's team-number crop, whether it matched a cached room_slot, and saves
+# each crop to debug_crops/ so you can visually inspect exactly what the
+# ROI is capturing. This is the tool for diagnosing "only N of 9 detected".
+DEBUG_MODE = os.getenv("DEBUG_MODE", "false").lower() == "true"
+
 # Fixed by BGMI's in-game team panel layout - do not change unless Krafton
 # changes the UI.
 GRID_ROWS = 3

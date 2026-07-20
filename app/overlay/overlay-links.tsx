@@ -96,6 +96,12 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
         <Link href={`/overlay/${t.slug}?type=countdown&minutes=5&bg=${bg}`} className="block w-full text-center bg-zinc-700 hover:bg-zinc-600 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
           Countdown Timer
         </Link>
+        <Link href={`/overlay/${t.slug}?type=stream-end&bg=${bg}`} className="block w-full text-center bg-brand/20 text-brand border border-brand/50 hover:bg-brand/30 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+          Stream End Overlay
+        </Link>
+        <Link href={`/overlay/${t.slug}?type=stream-start&bg=${bg}`} className="block w-full text-center bg-brand/20 text-brand border border-brand/50 hover:bg-brand/30 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
+          Stream Start Overlay
+        </Link>
       </div>
     </div>
   );

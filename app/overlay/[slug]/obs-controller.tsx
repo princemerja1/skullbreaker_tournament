@@ -9,6 +9,8 @@ import { TopFraggersOverlay } from "./top-fraggers-overlay";
 import { FullScreenOverlay } from "./fullscreen-overlay";
 import { CountdownOverlay } from "./countdown-overlay";
 import { InGameLeaderboard } from "./in-game-leaderboard";
+import { StreamEndOverlay } from "./stream-end-overlay";
+import { StreamStartOverlay } from "./stream-start-overlay";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { getTheme } from "../overlay-themes";
 
@@ -111,6 +113,12 @@ export function ObsController({ slug }: { slug: string }) {
       break;
     case "in-game":
       content = <InGameLeaderboard data={data} round={round} />;
+      break;
+    case "stream-end":
+      content = <StreamEndOverlay data={data} round={round} bg={bg} />;
+      break;
+    case "stream-start":
+      content = <StreamStartOverlay data={data} round={round} bg={bg} />;
       break;
     default:
       content = <LeaderboardOverlay data={data} round={round} bg={bg} />;

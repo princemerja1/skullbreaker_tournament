@@ -1147,6 +1147,7 @@ export function ScoreForm({
   }, [scores]);
 
   useEffect(() => {
+    if (hasLoadedInitial.current) return;
     if (pointSystem?.alive_players) {
       setAlivePlayers(pointSystem.alive_players);
     }

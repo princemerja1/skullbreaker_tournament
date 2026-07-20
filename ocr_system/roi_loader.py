@@ -48,6 +48,13 @@ class RoiLayout:
         b = self.profile["team_count_box"]
         return self._abs_box(b["top_left"], b["bottom_right"])
 
+    def zone_stage_box(self) -> Box:
+        b = self.profile.get("zone_stage_box")
+        if not b:
+            # Safe default fallback coordinates for 2772x1240
+            return self._abs_box([0.925, 0.265], [0.970, 0.315])
+        return self._abs_box(b["top_left"], b["bottom_right"])
+
     def _grid_box(self) -> Box:
         g = self.profile["grid"]
         return self._abs_box(g["top_left"], g["bottom_right"])
@@ -57,12 +64,26 @@ class RoiLayout:
         grid = self._grid_box()
         rows = self.profile["grid"]["rows"]
         cols = self.profile["grid"]["cols"]
-        cell_w = (grid.x1 - grid.x0) / cols
-        cell_h = (grid.y1 - grid.y0) / rows
-        x0 = int(grid.x0 + col * cell_w)
-        x1 = int(grid.x0 + (col + 1) * cell_w)
-        y0 = int(grid.y0 + row * cell_h)
-        y1 = int(grid.y0 + (row + 1) * cell_h)
+        
+        # Support column gap ratio
+        grid_w = grid.x1 - grid.x0
+        col_gap_ratio = self.profile["grid"].get("col_gap_ratio", 0.125)
+        
+        card_w = grid_w / (cols + (cols - 1) * col_gap_ratio)
+        gap_w = col_gap_ratio * card_w
+        
+        x0 = int(grid.x0 + col * (card_w + gap_w))
+        x1 = int(x0 + card_w)
+        
+        # Support row gap ratio
+        grid_h = grid.y1 - grid.y0
+        row_gap_ratio = self.profile["grid"].get("row_gap_ratio", 0.0)
+        
+        card_h = grid_h / (rows + (rows - 1) * row_gap_ratio)
+        gap_h = row_gap_ratio * card_h
+        
+        y0 = int(grid.y0 + row * (card_h + gap_h))
+        y1 = int(y0 + card_h)
         return Box(x0, y0, x1, y1)
 
     def slot_row_boxes(self, row: int, col: int, sub_row: int):
@@ -90,9 +111,24 @@ class RoiLayout:
         team_num_box = None
         if sub_row == 0:
             tn_x1 = cell.x0 + int(layout["team_num_col_end"] * cell_w)
-            team_num_box = Box(cell.x0, ry0, tn_x1, ry1)
+            height_coef = layout.get("team_num_height_coef", 1.3)
+            tn_y1 = int(cell.y0 + height_coef * row_h)
+            team_num_box = Box(cell.x0, ry0, tn_x1, tn_y1)
 
         return team_num_box, name_box, elim_box
+
+    def custom_region_box(self, name: str):
+        """Generic named-region lookup for anything added via roi_calibrator.py's
+        optional custom region step, beyond the dedicated zone_stage_box.
+        Returns None if that region wasn't calibrated - callers must handle
+        None, since these are optional/incremental additions."""
+        region = self.profile.get("custom_regions", {}).get(name)
+        if region is None:
+            return None
+        return self._abs_box(region["top_left"], region["bottom_right"])
+
+    def custom_region_names(self) -> list:
+        return list(self.profile.get("custom_regions", {}).keys())
 
     def all_slots(self):
         """Yields (grid_row, grid_col) for the 9 visible cells, top-left to bottom-right."""

@@ -1,5 +1,12 @@
-feat: commit OCR system implementation and clean up watch assets
+feat(overlay): add stream start and end overlays, fix realtime score sync race condition
 
-- Added the complete python-based `ocr_system` codebase (excluding ignored env and virtualenv files).
-- Added `skullbreaker_ocr_system.zip` archive.
-- Replaced the large screenshot jpeg in `tournamnet_ocr/public/wtach` with `1.jpeg`.
+- Create highly animated, premium dark-themed `StreamStartOverlay` and `StreamEndOverlay` components using GSAP and Framer Motion.
+- Add GSAP letter stagger animations to "STREAM STARTING SOON" and "THANK YOU FOR WATCHING" headlines.
+- Display a dynamic countdown timer block and competing squads list in the stream start overlay.
+- Display tournament recap metrics (Top Team, MVP, statistics) in the stream end overlay.
+- Support Framer Motion spring-back hover effects on social media components.
+- Configure social media accounts to show @skullbreakerrv (Instagram) and @5kullBreaker (YouTube), removing Twitter and Discord.
+- Route both overlay types in `ObsController` and register them in overlay manager links views.
+- Register both new overlays in the `AdminOverlayController` dashboard OBS sources list.
+- Fix the realtime score sync bug in the `ScoreForm` component by guarding the `alivePlayers` useEffect sync with `hasLoadedInitial.current` to prevent page revalidations from reverting local state.
+- Update the `updateTournamentPointSystem` server action to perform a database merge of the `point_system.alive_players` data, preventing race conditions from concurrent updates.

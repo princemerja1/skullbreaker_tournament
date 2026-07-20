@@ -15,6 +15,7 @@ import config
 
 _HEADERS = {
     "X-API-Key": config.OCR_API_KEY,
+    "Authorization": f"Bearer {config.OCR_API_KEY}",
     "Content-Type": "application/json",
 }
 

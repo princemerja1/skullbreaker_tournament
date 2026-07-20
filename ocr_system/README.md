@@ -92,16 +92,53 @@ With the BGMI team panel open on-screen:
 python roi_calibrator.py
 ```
 
-Click the 6 points as prompted, press `s` to save. This produces
-`roi_profile.json` in **fractional coordinates**, so it keeps working even
-if you later resize the scrcpy window — you only need to recalibrate if the
-phone's screen aspect ratio itself changes (different phone model).
+**Click 8 points in order:**
+1-2. Grid top-left / bottom-right (just inside the "05" box, and bottom-right of the last card)
+3-4. "Remaining" number top-left / bottom-right
+5-6. "Team" count number top-left / bottom-right
+7-8. Zone/stage indicator top-left / bottom-right (bottom-right of screen, e.g. "Stage 2")
 
-If your first live run shows names/eliminations getting cropped slightly
-off, the sub-cell splits (`NAME_COL_START/END`, `ELIM_COL_START/END`,
-`TEAM_NUM_COL_END` constants at the top of `roi_calibrator.py`) are the
-knobs to nudge — they're fractions *within* a single team cell, tuned from
-your screenshots but your device's font/DPI scaling may shift them slightly.
+**Then tune the grid live** - the tool overlays the computed 9-cell grid (blue) and team-number boxes (green) directly on your screenshot so you can see misalignment before saving, not after a failed run:
+- `A` / `D` — decrease/increase column gap ratio
+- `T` / `G` — increase/decrease row gap ratio
+- `W` / `X` — increase/decrease team-number box height
+- `S` — save, `R` — reset points, `Q` — quit without saving
+
+**Why this matters**: BGMI's card grid has real spacing between cards, not zero-gap edge-to-edge cells. Getting the gap ratios right is what fixes "some slots detected, others not" - a wrong gap ratio causes cumulative drift as you move right/down through the grid, so nearby cells look fine while farther ones land on the wrong content entirely.
+
+After the 8 points and tuning, you'll be prompted to optionally add named custom regions (press Enter to skip). This is the extension point for anything else you want tracked later (kill-feed box, timer, etc.) without writing new code - see "Adding new trackable regions" below.
+
+If names/eliminations still look slightly cropped after this, the sub-cell splits (`NAME_COL_START/END`, `ELIM_COL_START/END`, `TEAM_NUM_COL_END` constants at the top of `roi_calibrator.py`) are the next knob - fractions *within* a single team cell.
+
+## Diagnosing missed or misread slots
+
+Set in `.env`:
+```
+DEBUG_MODE=true
+```
+
+Then run `main.py`. For every one of the 9 grid cells, every run now prints:
+- The raw OCR text read from the team-number crop, before digit parsing
+- Whether that number matched a registered `room_slot` for this match
+- Per-row: raw OCR'd name, fuzzy-match result + score, elimination count, alive/dead
+
+Every crop it OCR's also gets saved to `debug_crops/` as PNGs (e.g.
+`r0c2_teamnum_raw.png`) - open that folder and look directly at what pixels
+each ROI captured. This is the fast path to fixing a bad crop instead of
+guessing from console numbers alone: if a slot's `teamnum_raw.png` shows half
+a digit or the wrong cell's content, that's a calibration issue (see gap
+tuning above); if the crop looks correct but OCR still misreads it, that's a
+preprocessing/threshold issue instead.
+
+## Adding new trackable regions (e.g. kill-feed, timer)
+
+Re-run `python roi_calibrator.py`, and when prompted after the 8 core points,
+type a name (e.g. `kill_feed`) and click its top-left/bottom-right corners.
+It gets saved into the profile and automatically OCR'd + attached to every
+payload under a `"custom"` key - `{"custom": {"kill_feed": "<raw text>"}}` -
+with zero code changes. Your Next.js `/api/match-update` handler currently
+won't do anything with unrecognized payload fields, so wire up handling
+there once you're ready to act on it.
 
 ## Calibrate the alive/dead brightness threshold
 
