@@ -8,7 +8,7 @@ import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP);
 
-export function WinnersOverlay({ data, round, bg = "transparent" }: { data: any; round: string; bg?: string }) {
+export function WinnersOverlay({ data, round, bg = "transparent", overlayStyle = "modern" }: { data: any; round: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
   const { tournament, teams, matches, matchResults } = data;
   const containerRef = useRef<HTMLDivElement>(null);
 

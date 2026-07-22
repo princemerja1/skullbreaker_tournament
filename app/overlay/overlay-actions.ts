@@ -6,16 +6,20 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
 
 function getTeamLogoUrl(teamId: string, dbLogoUrl: string | null) {
-  const dirPath = path.join(process.cwd(), "public", "logos", "teams");
-  const extensions = ["png", "jpg", "jpeg", "webp", "svg", "gif"];
-  
-  if (fs.existsSync(dirPath)) {
-    for (const ext of extensions) {
-      const localPath = path.join(dirPath, `${teamId}.${ext}`);
-      if (fs.existsSync(localPath)) {
-        return `/logos/teams/${teamId}.${ext}`;
+  try {
+    const dirPath = path.join(process.cwd(), "public", "logos", "teams");
+    const extensions = ["png", "jpg", "jpeg", "webp", "svg", "gif"];
+    
+    if (fs.existsSync(dirPath)) {
+      for (const ext of extensions) {
+        const localPath = path.join(dirPath, `${teamId}.${ext}`);
+        if (fs.existsSync(localPath)) {
+          return `/logos/teams/${teamId}.${ext}`;
+        }
       }
     }
+  } catch (e) {
+    // Read-only filesystem error in production serverless environments
   }
   return dbLogoUrl;
 }
@@ -104,20 +108,49 @@ export async function fetchOverlayData(slug: string, roundName?: string) {
 export async function setOverlayRound(slug: string, round: string) {
   const supabase = createServiceClient();
   
-  // Broadcast the change to open OBS overlays
-  const channel = supabase.channel('overlay-updates');
-  await channel.send({
-    type: 'broadcast',
-    event: 'change_round',
-    payload: { slug, round }
-  });
-
-  // Persist the state in the point_system JSONB column
+  // 1. Persist the state in the point_system JSONB column first
   const { data: t } = await supabase.from("tournaments").select("id, point_system").eq("slug", slug).single();
   if (t) {
     const updatedPointSystem = { ...(t.point_system || {}), overlay_round: round };
     await supabase.from("tournaments").update({ point_system: updatedPointSystem }).eq("id", t.id);
   }
+
+  // 2. Broadcast the change to open OBS overlays by subscribing properly
+  const channelName = `overlay-round-${Date.now()}`;
+  const channel = supabase.channel(channelName);
+  
+  await new Promise<void>((resolve) => {
+    const timeout = setTimeout(() => {
+      supabase.removeChannel(channel);
+      resolve();
+    }, 4000);
+
+    channel.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        try {
+          await channel.send({
+            type: 'broadcast',
+            event: 'change_round',
+            payload: { slug, round }
+          });
+        } catch (err) {
+          console.error("Failed to send change_round broadcast:", err);
+        } finally {
+          clearTimeout(timeout);
+          setTimeout(() => {
+            supabase.removeChannel(channel);
+            resolve();
+          }, 500);
+        }
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        clearTimeout(timeout);
+        supabase.removeChannel(channel);
+        resolve();
+      }
+    });
+  });
+
+  return { success: true, round };
 }
 
 export async function updateTournamentPointSystem(slug: string, pointSystem: any) {
@@ -165,9 +198,16 @@ export async function downloadTournamentLogos(tournamentId: string) {
     return { error: error?.message || "No teams found" };
   }
 
-  const dirPath = path.join(process.cwd(), "public", "logos", "teams");
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true });
+  // Safely attempt local filesystem directory creation for local development
+  let localDirPath: string | null = null;
+  try {
+    const dirPath = path.join(process.cwd(), "public", "logos", "teams");
+    if (!fs.existsSync(dirPath)) {
+      fs.mkdirSync(dirPath, { recursive: true });
+    }
+    localDirPath = dirPath;
+  } catch (fsErr) {
+    console.warn("[downloadTournamentLogos] Local filesystem is read-only or unavailable:", fsErr);
   }
 
   const results = [];
@@ -180,14 +220,13 @@ export async function downloadTournamentLogos(tournamentId: string) {
         continue;
       }
       
-      const contentType = response.headers.get("content-type") || "";
-      let ext = "png"; // default
+      const contentType = response.headers.get("content-type") || "image/png";
+      let ext = "png";
       if (contentType.includes("jpeg") || contentType.includes("jpg")) ext = "jpg";
       else if (contentType.includes("svg")) ext = "svg";
       else if (contentType.includes("webp")) ext = "webp";
       else if (contentType.includes("gif")) ext = "gif";
       else {
-        // try to get from url extension
         const urlParts = team.logo_url.split('.');
         const lastPart = urlParts[urlParts.length - 1]?.split('?')[0]?.split('#')[0];
         if (lastPart && lastPart.length <= 4) {
@@ -195,21 +234,44 @@ export async function downloadTournamentLogos(tournamentId: string) {
         }
       }
 
-      const fileName = `${team.id}.${ext}`;
-      const filePath = path.join(dirPath, fileName);
-      
-      // Remove any existing logo files for this team with other extensions first
-      const extensions = ["png", "jpg", "jpeg", "webp", "svg", "gif"];
-      for (const e of extensions) {
-        const oldPath = path.join(dirPath, `${team.id}.${e}`);
-        if (fs.existsSync(oldPath)) {
-          fs.unlinkSync(oldPath);
-        }
-      }
-
       const arrayBuffer = await response.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
-      await fs.promises.writeFile(filePath, buffer);
+
+      // 1. Upload to Supabase Storage bucket `team-logos` under `cached-logos/${team.id}.${ext}`
+      const storagePath = `cached-logos/${team.id}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("team-logos")
+        .upload(storagePath, new Uint8Array(buffer), {
+          contentType,
+          upsert: true,
+        });
+
+      if (!uploadError) {
+        const { data: publicUrlData } = supabase.storage.from("team-logos").getPublicUrl(storagePath);
+        if (publicUrlData?.publicUrl) {
+          // Update team's logo_url in database to permanent Supabase Storage URL
+          await supabase.from("tournament_teams").update({ logo_url: publicUrlData.publicUrl }).eq("id", team.id);
+        }
+      } else {
+        console.warn(`[downloadTournamentLogos] Supabase storage upload notice for ${team.id}:`, uploadError.message);
+      }
+
+      // 2. Safely write to local disk if filesystem is available (local dev)
+      if (localDirPath) {
+        try {
+          const filePath = path.join(localDirPath, `${team.id}.${ext}`);
+          const extensions = ["png", "jpg", "jpeg", "webp", "svg", "gif"];
+          for (const e of extensions) {
+            const oldPath = path.join(localDirPath, `${team.id}.${e}`);
+            if (fs.existsSync(oldPath)) {
+              fs.unlinkSync(oldPath);
+            }
+          }
+          await fs.promises.writeFile(filePath, buffer);
+        } catch (localWriteErr) {
+          // Ignore local write error on read-only environments
+        }
+      }
       
       results.push({ teamId: team.id, status: "success" });
     } catch (err: any) {
@@ -220,17 +282,32 @@ export async function downloadTournamentLogos(tournamentId: string) {
   // Force sync OBS overlays since logos changed!
   const { data: tournament } = await supabase.from("tournaments").select("slug").eq("id", tournamentId).single();
   if (tournament) {
-    const channel = supabase.channel('overlay-updates');
-    await channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        channel.send({
-          type: 'broadcast',
-          event: 'update_data',
-          payload: { slug: tournament.slug }
-        }).then(() => {
-          setTimeout(() => supabase.removeChannel(channel), 1000);
-        });
-      }
+    const channelName = `overlay-sync-${Date.now()}`;
+    const channel = supabase.channel(channelName);
+    await new Promise<void>((resolve) => {
+      const timeout = setTimeout(() => {
+        supabase.removeChannel(channel);
+        resolve();
+      }, 3000);
+
+      channel.subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await channel.send({
+            type: 'broadcast',
+            event: 'update_data',
+            payload: { slug: tournament.slug }
+          });
+          clearTimeout(timeout);
+          setTimeout(() => {
+            supabase.removeChannel(channel);
+            resolve();
+          }, 500);
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          clearTimeout(timeout);
+          supabase.removeChannel(channel);
+          resolve();
+        }
+      });
     });
   }
 

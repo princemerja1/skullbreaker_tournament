@@ -35,18 +35,19 @@ async function runOcrOnScreenshot(screenshotUrl: string): Promise<OCRResult | nu
     // 2. Prepare Gemini request payload
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
     
-    const prompt = `Analyze this payment receipt or payment screenshot from UPI / FamPay / Paytm / PhonePe / Google Pay. 
+    const prompt = `Analyze this payment receipt or payment screenshot from UPI / FamPay / Paytm / PhonePe / Google Pay / BHIM / Cred / Bank App. 
+
 Extract:
-1. The primary Transaction ID, typically starting with FMPIB, FPX, or similar (for FamPay/FamApp) or the transaction ID for Paytm/PhonePe/GPay.
-2. The UPI Ref No / UTR number (typically 12-digit number starting with 3, 4, 5, or 6) if visible.
+1. The UPI transaction ID / UTR / Ref No / RRN (digits or alphanumeric reference number of any length, e.g. "620334088074", "31978531314", "FMPIB6186817940"). This is labeled as "UPI transaction ID", "UPI Ref No", "UTR", "RRN", or "Ref No".
+2. The primary App or Bank Transaction ID if present (e.g. "FMPIB6186817940", "FPX12345", or Google transaction ID like "CICAgJjJ7oyCEA").
 3. The exact amount paid in Rupees (INR).
 
 Return ONLY a JSON object with these exact keys:
-- 'transactionId' (string, containing only the alphanumeric characters of the primary transaction ID, e.g. "FMPIB6186817940" or "FPX12345", clean of spaces, dashes, or special formatting)
-- 'upiRefNo' (string, optional, the 12-digit UPI UTR / Ref number if separately visible, e.g. "619785313148")
-- 'amount' (number, the exact amount paid, e.g. 100)
-- 'confidence' (string, either 'high' or 'low'. Set to 'high' ONLY if the screenshot is clearly readable, the transaction ID and amount are explicitly visible, and it is a successful/completed payment. Set to 'low' if it is a pending screen, failed screen, or details are illegible)
-- 'reasoning' (string, brief explanation of what details you found and their readability)
+- 'transactionId' (string, primary transaction ID or UPI transaction ID, clean of spaces/dashes)
+- 'upiRefNo' (string, optional, the UPI UTR / Ref number if visible, clean of spaces/dashes)
+- 'amount' (number, exact numeric amount paid in INR, e.g. 40)
+- 'confidence' (string, 'high' if screenshot clearly shows a completed/successful payment status and amount & ID are readable; 'low' if payment is pending/failed or illegible)
+- 'reasoning' (string, brief explanation of extracted details)
 
 Do not wrap the response in markdown blocks. Output raw JSON.`;
 
@@ -95,16 +96,28 @@ Do not wrap the response in markdown blocks. Output raw JSON.`;
   }
 }
 
-function normalizeTransactionId(id: string): string {
+function extractCandidateIds(ocr: OCRResult): string[] {
+  const ids: string[] = [];
+  if (ocr.upiRefNo) ids.push(ocr.upiRefNo);
+  if (ocr.transactionId) ids.push(ocr.transactionId);
+
+  const cleaned = ids
+    .map((id) => id.trim().replace(/[\s-]/g, ""))
+    .filter((id) => id.length >= 4);
+
+  return Array.from(new Set(cleaned));
+}
+
+function normalizeId(id: string): string {
   return id
-    .toUpperCase()
+    .toLowerCase()
     .replace(/[\s-]/g, "")
-    .replace(/O/g, "0")
-    .replace(/[IL]/g, "1")
-    .replace(/S/g, "5")
-    .replace(/Z/g, "2")
-    .replace(/B/g, "8")
-    .replace(/G/g, "6");
+    .replace(/o/g, "0")
+    .replace(/[il]/g, "1")
+    .replace(/s/g, "5")
+    .replace(/z/g, "2")
+    .replace(/b/g, "8")
+    .replace(/g/g, "6");
 }
 
 function matchAmountInText(text: string, targetAmount: number): boolean {
@@ -120,7 +133,7 @@ function matchAmountInText(text: string, targetAmount: number): boolean {
 }
 
 // Helper to look up confirmation email from FamPay in Gmail inbox
-async function checkEmailConfirmation(transactionId: string, amount: number, upiRefNo?: string): Promise<boolean> {
+async function checkEmailConfirmation(candidateIds: string[], amount: number): Promise<boolean> {
   const emailUser = process.env.EMAIL_USER;
   const emailPass = process.env.EMAIL_PASS;
 
@@ -143,42 +156,76 @@ async function checkEmailConfirmation(transactionId: string, amount: number, upi
   try {
     await client.connect();
     const lock = await client.getMailboxLock("INBOX");
-    
+
     try {
-      console.log(`Fetching last 5 emails from no-reply@famapp.in to match: TxID="${transactionId}", UTR="${upiRefNo || ''}", Amount=${amount}`);
+      console.log(`Searching emails for candidate IDs: [${candidateIds.join(", ")}], Amount: ₹${amount}`);
 
-      // 1. Search for emails from no-reply@famapp.in
-      const searchResults = (await client.search({
-        from: "no-reply@famapp.in"
-      })) || [];
+      let searchResults: number[] = [];
+      try {
+        searchResults = (await client.search({
+          or: [
+            { from: "no-reply@famapp.in" },
+            { from: "no-reply@fampay.in" },
+            { from: "famapp.in" },
+            { from: "fampay.in" }
+          ]
+        })) || [];
+      } catch (e) {
+        searchResults = (await client.search({ from: "no-reply@famapp.in" })) || [];
+      }
 
-      console.log(`Found ${searchResults.length} emails from no-reply@famapp.in.`);
+      if (!searchResults || searchResults.length === 0) {
+        console.log("No specific FamApp sender match. Searching recent 30 inbox messages...");
+        const status = await client.status("INBOX", { messages: true });
+        const totalMsgs = status.messages || 0;
+        if (totalMsgs > 0) {
+          const start = Math.max(1, totalMsgs - 30);
+          searchResults = Array.from({ length: totalMsgs - start + 1 }, (_, i) => start + i);
+        }
+      }
 
-      // 2. Take the last 5 emails (newest first)
-      const latest5 = searchResults.slice(-5).reverse();
+      console.log(`Found ${searchResults.length} emails to inspect.`);
 
-      const normalizedTxId = normalizeTransactionId(transactionId);
-      const normalizedUpiRef = upiRefNo ? normalizeTransactionId(upiRefNo) : "";
+      // Take last 30 emails (newest first)
+      const latestEmails = searchResults.slice(-30).reverse();
 
-      // 3. Inspect the search results
-      for (const uid of latest5) {
+      for (const uid of latestEmails) {
         const msg = await client.fetchOne(uid, { source: true });
         if (msg && msg.source) {
           const parsed = await simpleParser(msg.source);
           const bodyText = (parsed.text || parsed.html || "").toLowerCase();
           const subject = (parsed.subject || "").toLowerCase();
-          const combinedText = `${subject}\n${bodyText}`;
+          const rawEmailText = `${subject}\n${bodyText}`;
 
-          const normalizedEmailText = normalizeTransactionId(combinedText);
-          const matchesTxId = normalizedEmailText.includes(normalizedTxId);
-          const matchesUpiRef = normalizedUpiRef ? normalizedEmailText.includes(normalizedUpiRef) : false;
-          
-          // Match the amount (look for numeric values close to the target)
-          const matchesAmount = matchAmountInText(combinedText, amount);
+          // Check if amount matches
+          const matchesAmount = matchAmountInText(rawEmailText, amount);
+          if (!matchesAmount) continue;
 
-          if ((matchesTxId || matchesUpiRef) && matchesAmount) {
-            console.log(`Email MATCHED! Subject: "${parsed.subject}", UID: ${uid}`);
-            return true;
+          const digitsOnlyEmail = rawEmailText.replace(/\D/g, "");
+
+          for (const rawId of candidateIds) {
+            const cleanId = rawId.toLowerCase().trim();
+            const digitsOnlyId = cleanId.replace(/\D/g, "");
+
+            // 1. Exact case-insensitive substring match
+            if (rawEmailText.includes(cleanId)) {
+              console.log(`Email MATCHED raw ID "${cleanId}"! Subject: "${parsed.subject}", UID: ${uid}`);
+              return true;
+            }
+
+            // 2. Numeric UTR match for any digit sequence length >= 5 (handles formatting spaces in email text)
+            if (digitsOnlyId.length >= 5 && digitsOnlyEmail.includes(digitsOnlyId)) {
+              console.log(`Email MATCHED numeric UTR "${digitsOnlyId}"! Subject: "${parsed.subject}", UID: ${uid}`);
+              return true;
+            }
+
+            // 3. Typo-normalized string match
+            const normId = normalizeId(cleanId);
+            const normEmail = normalizeId(rawEmailText);
+            if (normId.length >= 4 && normEmail.includes(normId)) {
+              console.log(`Email MATCHED normalized ID "${normId}"! Subject: "${parsed.subject}", UID: ${uid}`);
+              return true;
+            }
           }
         }
       }
@@ -265,12 +312,17 @@ export async function POST(request: Request) {
     console.log("OCR Result:", ocrResult);
 
     const { transactionId, upiRefNo, amount, confidence } = ocrResult;
-    
+    const candidateIds = extractCandidateIds(ocrResult);
+
+    const primaryTxId = (upiRefNo && upiRefNo.length >= 5)
+      ? upiRefNo
+      : (transactionId || upiRefNo || candidateIds[0] || "");
+
     // Save extracted transaction ID to database so admins can see it even if email check fails
-    if (transactionId) {
+    if (primaryTxId) {
       await supabase
         .from("tournament_teams")
-        .update({ transaction_id: transactionId })
+        .update({ transaction_id: primaryTxId })
         .eq("id", teamId);
     }
 
@@ -278,10 +330,10 @@ export async function POST(request: Request) {
     const expectedAmount = tournament.entry_fee;
     const matchesAmount = Math.abs(amount - expectedAmount) < 1;
 
-    if (confidence !== "high" || !transactionId || !matchesAmount) {
+    if (confidence !== "high" || candidateIds.length === 0 || !matchesAmount) {
       let failReason = "We can't see the transaction ID in the image. For that reason, an admin will manually verify it. Your team status will be verified before 1 hour.";
       let shortReason = "OCR confidence low or transaction ID missing";
-      if (transactionId && !matchesAmount) {
+      if (candidateIds.length > 0 && !matchesAmount) {
         failReason = `Extracted amount (₹${amount}) does not match tournament entry fee (₹${expectedAmount}). Queued for manual approval.`;
         shortReason = `Extracted amount (₹${amount}) mismatch (expected ₹${expectedAmount})`;
       }
@@ -290,12 +342,12 @@ export async function POST(request: Request) {
         success: true,
         status: "pending",
         reason: failReason,
-        extractedDetails: { transactionId, amount, upiRefNo },
+        extractedDetails: { transactionId: primaryTxId, amount, upiRefNo },
       });
     }
 
     // 4. Step 2: Query IMAP for FamPay payment email confirmation
-    const emailMatched = await checkEmailConfirmation(transactionId, amount, upiRefNo);
+    const emailMatched = await checkEmailConfirmation(candidateIds, amount);
 
     if (!emailMatched) {
       await handlePaymentNotification(teamId, "pending", { reason: "Email confirmation not found in inbox" });
@@ -303,7 +355,7 @@ export async function POST(request: Request) {
         success: true,
         status: "pending",
         reason: "Email confirmation not found in inbox yet. We will verify it manually.",
-        extractedDetails: { transactionId, amount },
+        extractedDetails: { transactionId: primaryTxId, amount },
       });
     }
 
@@ -350,7 +402,7 @@ export async function POST(request: Request) {
         payment_status: "verified",
         registration_id: finalRegId,
         room_slot: roomSlot,
-        transaction_id: transactionId,
+        transaction_id: primaryTxId,
       })
       .eq("id", teamId);
 
@@ -361,7 +413,7 @@ export async function POST(request: Request) {
         success: true,
         status: "pending",
         reason: "Auto-matched, but failed to save status. Queued for manual approval.",
-        extractedDetails: { transactionId, amount },
+        extractedDetails: { transactionId: primaryTxId, amount },
       });
     }
 
@@ -371,7 +423,7 @@ export async function POST(request: Request) {
       status: "verified",
       registrationId: finalRegId,
       roomSlot: roomSlot,
-      extractedDetails: { transactionId, amount },
+      extractedDetails: { transactionId: primaryTxId, amount },
     });
   } catch (error: any) {
     console.error("verify-payment API error:", error?.message || error);

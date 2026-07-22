@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useMemo } from "react";
 import Link from "next/link";
 import { setOverlayRound } from "./overlay-actions";
 import { createBrowserClient } from "@/lib/supabase/client";
@@ -15,13 +15,27 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
   // Width 450, Header 40px, padding 32px, each row 40px
   const inGameHeight = 40 + 32 + (teamCount > 0 ? teamCount * 40 : 16 * 40);
 
+  const sortedMatches = useMemo(() => {
+    if (!t.tournament_matches) return [];
+    return [...t.tournament_matches].sort((a: any, b: any) => {
+      const dayA = a.match_day || 1;
+      const dayB = b.match_day || 1;
+      if (dayA !== dayB) return dayA - dayB;
+      if (a.created_at && b.created_at && a.created_at !== b.created_at) {
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      }
+      return a.round_name.localeCompare(b.round_name, undefined, { numeric: true, sensitivity: "base" });
+    });
+  }, [t.tournament_matches]);
+
   const handleRoundChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newRound = e.target.value;
     setRound(newRound);
     
-    // Broadcast immediately from the client side for reliable instant OBS updates
+    // Broadcast immediately from client side with unique channel topic
     const supabase = createBrowserClient();
-    const channel = supabase.channel('overlay-updates');
+    const channelName = `overlay-updates-${Date.now()}`;
+    const channel = supabase.channel(channelName);
     channel.subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         channel.send({
@@ -29,9 +43,10 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
           event: 'change_round',
           payload: { slug: t.slug, round: newRound }
         }).then(() => {
-          // Cleanup
           setTimeout(() => supabase.removeChannel(channel), 1000);
         });
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        supabase.removeChannel(channel);
       }
     });
 
@@ -54,7 +69,7 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
             className="w-full bg-zinc-800 text-white text-sm p-2 rounded outline-none border border-zinc-700"
           >
             <option value="Overall">Overall Standings</option>
-            {t.tournament_matches?.map((m: any) => (
+            {sortedMatches.map((m: any) => (
               <option key={m.id} value={m.round_name}>{m.round_name}</option>
             ))}
           </select>

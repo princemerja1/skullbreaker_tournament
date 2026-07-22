@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { 
@@ -47,7 +47,7 @@ export function NotificationCenter() {
   const [permissionStatus, setPermissionStatus] = useState<string>("default");
   const [isAdmin, setIsAdmin] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const supabase = createBrowserClient();
+  const supabase = useMemo(() => createBrowserClient(), []);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -244,7 +244,7 @@ export function NotificationCenter() {
         supabase.removeChannel(adminChannel);
       }
     };
-  }, [session, isAdmin, supabase]);
+  }, [session?.user?.id, isAdmin, supabase]);
 
   const triggerToast = (notif: Notification) => {
     const newToast = {

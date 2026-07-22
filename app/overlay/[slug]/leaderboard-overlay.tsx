@@ -75,9 +75,10 @@ const TableHeader = () => (
   </div>
 );
 
-export function LeaderboardOverlay({ data, round, bg = "transparent" }: { data: any; round: string; bg?: string }) {
+export function LeaderboardOverlay({ data, round, bg = "transparent", overlayStyle = "modern" }: { data: any; round: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
   const { tournament, teams, matches, matchResults } = data;
   const containerRef = useRef<HTMLDivElement>(null);
+  const isClassic = overlayStyle === "classic";
 
   const leaderboard = useMemo(() => {
     const teamStats = new Map();

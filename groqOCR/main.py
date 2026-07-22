@@ -1,0 +1,107 @@
+import sys
+import os
+import json
+import time
+from pathlib import Path
+
+# Fix Windows cp1252 console encoding
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+# Ensure local imports work cleanly
+sys.path.insert(0, str(Path(__file__).parent))
+
+import config
+from groq_vision import GroqVisionOCR
+from capture import ScreenCapture
+from api_sync import WebAppSync
+
+def print_banner():
+    print("=" * 65)
+    print("       SkullBreaker BGMI Vision OCR Engine       ")
+    print("=" * 65)
+    print(f" Model       : {config.GROQ_MODEL}")
+    print(f" Target Web  : {config.SERVER_URL}")
+    print(f" Tournament  : {config.TOURNAMENT_SLUG} ({config.ROUND_NAME})")
+    print("=" * 65)
+
+def process_file_mode(ocr_engine: GroqVisionOCR, sync_client: WebAppSync, image_path: str):
+    if not os.path.exists(image_path):
+        print(f"\n[Error] Image file not found: {image_path}")
+        return
+
+    print(f"\n[Processing] Extracting BGMI scoreboard with Vision AI: {image_path}")
+    start_time = time.time()
+    result = ocr_engine.extract_bgmi_scoreboard(image_path)
+    elapsed = time.time() - start_time
+
+    if "error" in result:
+        print(f"[Failed] ({elapsed:.2f}s):", result["error"])
+        if "details" in result:
+            print("Details:", result["details"])
+        return
+
+    print(f"[Success] Vision OCR completed in {elapsed:.2f}s!")
+    print("\n--- Extracted BGMI Match Results ---")
+    print(json.dumps(result, indent=2))
+
+    # Ask if user wants to push to Web App / OBS
+    push = input("\nPush results to Web App & OBS Overlays? (y/n): ").strip().lower()
+    if push == 'y':
+        sync_res = sync_client.push_match_results(config.TOURNAMENT_SLUG, config.ROUND_NAME, result)
+        print("Sync Status:", sync_res)
+
+def live_monitor_mode(ocr_engine: GroqVisionOCR, sync_client: WebAppSync):
+    capturer = ScreenCapture()
+    print(f"\n[Monitoring] Starting Live Screen Capture Loop (Polling every {config.POLL_INTERVAL_SECONDS}s)...")
+    print("Press Ctrl + C to stop monitoring.\n")
+
+    try:
+        while True:
+            print(f"[{time.strftime('%H:%M:%S')}] Capturing screen & processing Vision AI...")
+            img_bytes = capturer.capture_screen_bytes()
+            
+            result = ocr_engine.extract_bgmi_scoreboard(img_bytes)
+            if "error" not in result and result.get("teams"):
+                print(f"[Detected] Found {len(result['teams'])} teams! Syncing to OBS...")
+                sync_res = sync_client.push_match_results(config.TOURNAMENT_SLUG, config.ROUND_NAME, result)
+                print("   Sync response:", sync_res)
+            else:
+                print("   No valid BGMI scoreboard detected in current frame.")
+
+            time.sleep(config.POLL_INTERVAL_SECONDS)
+    except KeyboardInterrupt:
+        print("\nStopping Live Monitor.")
+
+def main():
+    print_banner()
+
+    if not config.GROQ_API_KEY and not config.GEMINI_API_KEY:
+        print("\n[Warning] API keys missing in environment!")
+        print("Please configure GROQ_API_KEY or GEMINI_API_KEY in groqOCR/.env or .env.local file.\n")
+
+    ocr_engine = GroqVisionOCR()
+    sync_client = WebAppSync()
+
+    if len(sys.argv) > 1:
+        # Filepath passed as CLI argument
+        process_file_mode(ocr_engine, sync_client, sys.argv[1])
+        return
+
+    print("\nSelect Mode:")
+    print("1. Process a single BGMI screenshot image file")
+    print("2. Start Live Screen Capture & Sync Loop")
+    print("3. Exit")
+
+    choice = input("\nEnter choice (1-3): ").strip()
+
+    if choice == "1":
+        file_path = input("Enter path to BGMI screenshot image (e.g. test.png): ").strip()
+        process_file_mode(ocr_engine, sync_client, file_path)
+    elif choice == "2":
+        live_monitor_mode(ocr_engine, sync_client)
+    else:
+        print("Exiting.")
+
+if __name__ == "__main__":
+    main()

@@ -51,17 +51,20 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // As recommended by Supabase docs, getUser needs to be called to refresh session/cookies.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
   // Determine if this request is trying to access admin panel routes
-  // For the admin domain, any path except public paths (login, auth, api, etc.) is considered an admin route.
-  // For other domains, only paths starting with /admin are admin routes.
   const isTargetingAdmin =
     (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute) ||
-    pathname.startsWith('/admin')
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/secret-admin');
+
+  // Check if a Supabase auth cookie exists in the request
+  const hasAuthCookie = request.cookies.getAll().some(c => c.name.includes('sb-') || c.name.includes('supabase'));
+
+  let user = null;
+  if (isTargetingAdmin || hasAuthCookie) {
+    const { data } = await supabase.auth.getUser();
+    user = data?.user || null;
+  }
 
   // Auth protection check
   if (isTargetingAdmin && !user) {

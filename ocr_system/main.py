@@ -24,6 +24,12 @@ or a name/number misreads, instead of guessing.
 Hotkeys ('keyboard' listens globally, works even without window focus):
     q  -> quit cleanly
 """
+import sys
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 import time
 
 import cv2
@@ -43,6 +49,32 @@ try:
     import keyboard
 except ImportError:
     keyboard = None
+
+
+import re
+
+def parse_eliminations(raw_text: str) -> int:
+    """
+    Parses the elimination count from raw OCR text, taking care to handle the leading slash '/'
+    and any lookalikes (like 1, I, l, |, \, [, ], t, 7) that are commonly misread.
+    Example: '/0' -> 0, '/1' -> 1, '10' (misread slash) -> 0, '110' (misread slash with 10 kills) -> 10.
+    """
+    s = raw_text.strip().replace(" ", "")
+    # Look for a slash or slash-lookalike followed by one or more digits
+    match = re.search(r"[/\\[\]|1It7](\d+)", s)
+    if match:
+        return int(match.group(1))
+    
+    # Fallback to search for any digit
+    match = re.search(r"\d+", s)
+    if match:
+        val = int(match.group())
+        # If it is between 10 and 19 and we didn't explicitly match a slash-lookalike,
+        # it is highly likely the leading digit was actually the slash (e.g. '10' -> 0)
+        if 10 <= val <= 19:
+            return val - 10
+        return val
+    return 0
 
 
 def build_slot_payload(room_slot: int, grid_row: int, grid_col: int, roi: RoiLayout,
@@ -72,7 +104,8 @@ def build_slot_payload(room_slot: int, grid_row: int, grid_col: int, roi: RoiLay
         raw_name = ocr.read_text(name_prepped)
 
         elim_prepped = preprocess.prep_digit_region(elim_crop)
-        eliminations = ocr.read_digits(elim_prepped, det=True, translate=False) or 0
+        raw_elim_text = ocr.read_text(elim_prepped, det=True)
+        eliminations = parse_eliminations(raw_elim_text)
 
         match_result = matcher.match_player(raw_name, roster)
 
@@ -188,11 +221,11 @@ def run():
                 team_num_box, _, _ = roi.slot_row_boxes(grid_row, grid_col, 0)
                 team_num_crop_raw = team_num_box.crop(frame)
                 team_num_crop = preprocess.prep_digit_region(team_num_crop_raw)
-                room_slot = ocr.read_digits(team_num_crop, det=False, translate=True)
+                room_slot = ocr.read_digits(team_num_crop, det=True, translate=True)
 
                 if config.DEBUG_MODE:
                     debug_tools.save_crop(team_num_crop_raw, f"r{grid_row}c{grid_col}_teamnum_raw")
-                    raw_ocr_text = ocr.read_text(team_num_crop, det=False)
+                    raw_ocr_text = ocr.read_text(team_num_crop, det=True)
                     print(f"[debug] cell(row={grid_row},col={grid_col}) team_num_raw_text='{raw_ocr_text}' "
                           f"-> parsed_digit={room_slot}")
 
@@ -253,6 +286,15 @@ def run():
         elapsed = time.time() - loop_start
         sleep_for = max(0.0, config.CAPTURE_INTERVAL_SEC - elapsed)
         time.sleep(sleep_for)
+
+        # Dev/test convenience: CAPTURE_MODE=file has nothing new to ever see,
+        # so one full pass is all there is - exit instead of forcing a manual
+        # Ctrl+C every time. CAPTURE_MODE=folder keeps looping since cycling
+        # through the sequence IS the point (staleness/dedupe testing).
+        if config.CAPTURE_MODE == "file" and (remaining_changed or time_for_fallback):
+            print("[main] CAPTURE_MODE=file: one full pass complete, exiting. "
+                  "(Set CAPTURE_MODE=window or folder for continuous operation.)")
+            break
 
     cap.close()
     print("[main] Stopped.")

@@ -18,7 +18,8 @@ import {
   Play,
   Download,
   Image,
-  Users
+  Users,
+  Calendar
 } from "lucide-react";
 import { setOverlayRound, downloadTournamentLogos, updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
 import { createBrowserClient } from "@/lib/supabase/client";
@@ -46,7 +47,7 @@ interface Tournament {
   point_system: any;
   is_multiple_days?: boolean;
   tournament_teams?: Team[];
-  tournament_matches?: Array<{ id: string; round_name: string; map_name: string; match_day: number }>;
+  tournament_matches?: Array<{ id: string; round_name: string; map_name: string; match_day: number; created_at?: string }>;
 }
 
 export function AdminOverlayController({ initialTournaments }: { initialTournaments: Tournament[] }) {
@@ -63,6 +64,10 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
   const [logoDownloadStatus, setLogoDownloadStatus] = useState<string | null>(null);
   const [origin, setOrigin] = useState<string>("");
   const [filterDay, setFilterDay] = useState<string>("all");
+  const [autoCycleRounds, setAutoCycleRounds] = useState<boolean>(false);
+  const [autoCycleTypes, setAutoCycleTypes] = useState<boolean>(false);
+  const [autoCycleMaster, setAutoCycleMaster] = useState<boolean>(false);
+  const [cycleIntervalSeconds, setCycleIntervalSeconds] = useState<number>(8);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -82,9 +87,21 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
 
   const filteredMatchesForSelector = useMemo(() => {
     if (!selectedTournament || !selectedTournament.tournament_matches) return [];
-    if (filterDay === "all") return selectedTournament.tournament_matches;
-    const dayNum = parseInt(filterDay);
-    return selectedTournament.tournament_matches.filter(m => (m.match_day || 1) === dayNum);
+    const matches = filterDay === "all" 
+      ? selectedTournament.tournament_matches 
+      : selectedTournament.tournament_matches.filter(m => (m.match_day || 1) === parseInt(filterDay));
+
+    return [...matches].sort((a, b) => {
+      const dayA = a.match_day || 1;
+      const dayB = b.match_day || 1;
+      if (dayA !== dayB) return dayA - dayB;
+
+      if (a.created_at && b.created_at && a.created_at !== b.created_at) {
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      }
+
+      return a.round_name.localeCompare(b.round_name, undefined, { numeric: true, sensitivity: "base" });
+    });
   }, [selectedTournament, filterDay]);
 
   // Auto fallback to "Overall" if no round is set
@@ -93,9 +110,24 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
   const handleRoundChange = (newRound: string) => {
     if (!selectedTournament) return;
 
-    // 1. Broadcast immediately from the client side for reliable instant OBS updates
+    // 1. Update local state immediately for instant UI feedback
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return {
+          ...t,
+          point_system: {
+            ...(t.point_system || {}),
+            overlay_round: newRound
+          }
+        };
+      }
+      return t;
+    }));
+
+    // 2. Broadcast immediately from client side with static channel topic
     const supabase = createBrowserClient();
     const channel = supabase.channel('overlay-updates');
+    
     channel.subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         channel.send({
@@ -105,26 +137,14 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
         }).then(() => {
           setTimeout(() => supabase.removeChannel(channel), 1000);
         });
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        supabase.removeChannel(channel);
       }
     });
 
-    // 2. Persist in DB and update client state
+    // 3. Persist in DB (which also broadcasts on server)
     startTransition(async () => {
       await setOverlayRound(selectedTournament.slug, newRound);
-      
-      // Update local state to reflect DB write
-      setTournaments(prev => prev.map(t => {
-        if (t.id === selectedTournament.id) {
-          return {
-            ...t,
-            point_system: {
-              ...(t.point_system || {}),
-              overlay_round: newRound
-            }
-          };
-        }
-        return t;
-      }));
     });
   };
 
@@ -203,6 +223,46 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
     });
 
     // Save to database
+    startTransition(async () => {
+      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
+    });
+  };
+
+  const handleAutoCycleModeChange = (mode: string, customIntervalSec?: number) => {
+    if (!selectedTournament) return;
+    const currentAutoCycle = selectedTournament?.point_system?.auto_cycle || {};
+    const interval = customIntervalSec || currentAutoCycle.interval || 8;
+
+    const updatedPointSystem = {
+      ...(selectedTournament.point_system || {}),
+      auto_cycle: {
+        ...currentAutoCycle,
+        mode,
+        interval,
+      }
+    };
+
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return { ...t, point_system: updatedPointSystem };
+      }
+      return t;
+    }));
+
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { slug: selectedTournament.slug }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+
     startTransition(async () => {
       await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
     });
@@ -347,6 +407,14 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       url: `${origin}/overlay/${slug}?type=stream-end&bg=${bgStyle}`,
       dimensions: "2560 x 1600",
       icon: Tv
+    },
+    {
+      id: "map-schedule",
+      name: "Map Schedule & Rotation",
+      description: "Displays the day's match list, official game maps, live status indicators, and match winners.",
+      url: `${origin}/overlay/${slug}?type=map-schedule&bg=${bgStyle}`,
+      dimensions: "2560 x 1600",
+      icon: Calendar
     }
   ];
 
@@ -663,6 +731,160 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
             </div>
 
 
+
+            {/* SINGLE MASTER OBS LINK & REMOTE AUTO-CYCLE CONTROL PANEL */}
+            <div className="glass-card p-6 border border-zinc-800 rounded-xl bg-gradient-to-b from-zinc-950 via-zinc-950 to-black">
+              <div className="flex items-center justify-between border-b border-zinc-900 pb-4 mb-5">
+                <div>
+                  <span className="text-[10px] text-brand font-black uppercase tracking-widest block font-mono">Unified OBS Integration</span>
+                  <h3 className="text-xl font-bold uppercase text-white tracking-wide mt-0.5 flex items-center gap-2">
+                    <Tv className="h-5 w-5 text-brand" /> Master OBS Browser Source URL
+                  </h3>
+                </div>
+                <span className="text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full font-bold uppercase flex items-center gap-1.5">
+                  <span className="h-2 w-2 bg-emerald-400 rounded-full animate-ping"></span>
+                  Single Universal Link
+                </span>
+              </div>
+
+              {/* Single Master URL Box */}
+              <div className="mb-6 bg-black/80 p-4 rounded-xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold font-mono">OBS Browser Source URL (Add this 1 link to OBS)</span>
+                  <span className="text-sm font-mono text-white truncate mt-1">
+                    {origin}/overlay/{selectedTournament.slug}?bg={bgStyle}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0 w-full md:w-auto">
+                  <button
+                    onClick={() => copyToClipboard('master-obs-link', `${origin}/overlay/${selectedTournament.slug}?bg=${bgStyle}`)}
+                    className="flex-1 md:flex-none px-4 py-2.5 bg-brand hover:bg-brand-dark text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg"
+                  >
+                    <Copy className="h-4 w-4" />
+                    {copiedId === 'master-obs-link' ? 'Copied to Clipboard!' : 'Copy OBS Link'}
+                  </button>
+
+                  <a
+                    href={`${origin}/overlay/${selectedTournament.slug}?bg=${bgStyle}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-2.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 rounded-lg transition-all"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Cycle Mode Remote Controls */}
+              <div className="pt-2">
+                <div className="flex items-center justify-between mb-3">
+                  <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold flex items-center gap-2">
+                    <RefreshCw className="h-3.5 w-3.5 text-brand" /> Select Active OBS Cycle Mode (Changes OBS Live Remotely)
+                  </label>
+                  <span className="text-[10px] text-zinc-500 font-mono">
+                    Current Mode: <strong className="text-brand uppercase">{selectedTournament?.point_system?.auto_cycle?.mode || "Off (Manual)"}</strong>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
+                  {/* Option 0: Manual Control (Off) */}
+                  <button
+                    onClick={() => handleAutoCycleModeChange("off")}
+                    className={`p-4 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                      (!selectedTournament?.point_system?.auto_cycle?.mode || selectedTournament?.point_system?.auto_cycle?.mode === "off")
+                        ? "bg-zinc-900 border-brand text-white font-extrabold shadow-[0_0_15px_rgba(230,0,40,0.15)]"
+                        : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800"
+                    }`}
+                  >
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider block">Off (Manual)</span>
+                      <p className="text-[9px] text-zinc-500 mt-1 leading-relaxed">
+                        Control OBS overlays manually from the round selector buttons above.
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Option 1: Mode A (Cycle Rounds) */}
+                  <button
+                    onClick={() => handleAutoCycleModeChange("rounds")}
+                    className={`p-4 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                      selectedTournament?.point_system?.auto_cycle?.mode === "rounds"
+                        ? "bg-zinc-900 border-brand text-white font-extrabold shadow-[0_0_15px_rgba(230,0,40,0.15)]"
+                        : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800"
+                    }`}
+                  >
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider block">Mode A: Cycle Rounds</span>
+                      <p className="text-[9px] text-zinc-500 mt-1 leading-relaxed">
+                        Cycles rounds (Match 1 ➔ Match 2 ➔ ... ➔ Overall) for active screen.
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Option 2: Mode B (Cycle All Screens) */}
+                  <button
+                    onClick={() => handleAutoCycleModeChange("screens")}
+                    className={`p-4 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                      selectedTournament?.point_system?.auto_cycle?.mode === "screens"
+                        ? "bg-zinc-900 border-brand text-white font-extrabold shadow-[0_0_15px_rgba(230,0,40,0.15)]"
+                        : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800"
+                    }`}
+                  >
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider block">Mode B: Cycle Screens</span>
+                      <p className="text-[9px] text-zinc-500 mt-1 leading-relaxed">
+                        Cycles all screens (Leaderboard ➔ MVP ➔ Winners ➔ Map Schedule) for active round.
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Option 3: Mode C (Selected Round Leaderboard + MVP + Winner ONLY) */}
+                  <button
+                    onClick={() => handleAutoCycleModeChange("selected_round_cycle")}
+                    className={`p-4 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                      (selectedTournament?.point_system?.auto_cycle?.mode === "selected_round_cycle" || selectedTournament?.point_system?.auto_cycle?.mode === "mode_c")
+                        ? "bg-zinc-900 border-brand text-white font-extrabold shadow-[0_0_15px_rgba(230,0,40,0.15)]"
+                        : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800"
+                    }`}
+                  >
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider block">Mode C: Selected Round Cycle</span>
+                      <p className="text-[9px] text-zinc-500 mt-1 leading-relaxed">
+                        Cycles ONLY Leaderboard ➔ MVP ➔ Winner for selected round.
+                      </p>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Speed Selector */}
+                <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-zinc-950 border border-zinc-900 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <Clock className="h-4 w-4 text-brand" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">Rotation Speed / Interval:</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {[5, 8, 10, 15, 20].map((sec) => {
+                      const activeInterval = selectedTournament?.point_system?.auto_cycle?.interval || 8;
+                      const isActive = activeInterval === sec;
+                      return (
+                        <button
+                          key={sec}
+                          onClick={() => handleAutoCycleModeChange(selectedTournament?.point_system?.auto_cycle?.mode || "selected_round_cycle", sec)}
+                          className={`px-3 py-1.5 rounded text-xs font-mono font-bold uppercase border transition-all ${
+                            isActive
+                              ? "bg-brand text-white border-brand shadow-sm font-extrabold"
+                              : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white"
+                          }`}
+                        >
+                          {sec}s
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
 
             {/* OBS SOURCES CARDS */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

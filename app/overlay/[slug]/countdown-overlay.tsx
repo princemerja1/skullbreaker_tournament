@@ -7,7 +7,7 @@ import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP);
 
-export function CountdownOverlay({ data, round = "Overall", bg = "transparent" }: { data: any; round?: string; bg?: string }) {
+export function CountdownOverlay({ data, round = "Overall", bg = "transparent", overlayStyle = "modern" }: { data: any; round?: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
   const { matches, teams } = data;
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [nextMatch, setNextMatch] = useState<any>(null);

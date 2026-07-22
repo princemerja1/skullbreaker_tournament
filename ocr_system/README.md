@@ -102,7 +102,10 @@ python roi_calibrator.py
 - `A` / `D` — decrease/increase column gap ratio
 - `T` / `G` — increase/decrease row gap ratio
 - `W` / `X` — increase/decrease team-number box height
+- `C` / `V` — decrease/increase team-number box **width** (widen this if a two-digit team number like "11" is misreading as one digit - see below)
 - `S` — save, `R` — reset points, `Q` — quit without saving
+
+The name column always starts right after wherever you set the team-number width, plus a small fixed margin - so widening the team-number box with `V` can never make it overlap the player name text, whatever value you land on.
 
 **Why this matters**: BGMI's card grid has real spacing between cards, not zero-gap edge-to-edge cells. Getting the gap ratios right is what fixes "some slots detected, others not" - a wrong gap ratio causes cumulative drift as you move right/down through the grid, so nearby cells look fine while farther ones land on the wrong content entirely.
 
@@ -195,3 +198,17 @@ footage — that's the phase to hand to Antigravity or just run locally on
 your ROG laptop with live BGMI matches, since it needs a tight edit→run→look
 loop against your actual capture, not something to get right from a written
 spec alone.
+
+## Known tricky case: two-digit team numbers with repeated digits (e.g. "11")
+
+Two identical adjacent glyphs (like "11") are more prone to OCR misreads than
+visually distinct pairs (like "10", which reads fine even at a tight crop) -
+a recognizer given zero margin around two identical narrow strokes can
+perceive them as one bolder character. Three things address this together:
+1. Team-number OCR uses full detection (`det=True`), same as eliminations counts, rather than the faster but more failure-prone single-blob mode.
+2. Digit crops get a small padding border before preprocessing, giving the recognizer visual room to see two separate glyphs.
+3. If you still see this in `debug_crops/`, widen the team-number box with `V` during calibration - see the calibration section above.
+
+If a slot's OCR read doesn't match any registered `room_slot`, the system
+logs it and skips that slot rather than guessing - it will never silently
+substitute a different team number, even if a numeric coincidence exists.
