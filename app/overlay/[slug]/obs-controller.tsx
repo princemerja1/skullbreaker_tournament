@@ -11,12 +11,13 @@ import { CountdownOverlay } from "./countdown-overlay";
 import { InGameLeaderboard } from "./in-game-leaderboard";
 import { StreamEndOverlay } from "./stream-end-overlay";
 import { StreamStartOverlay } from "./stream-start-overlay";
+import { MapScheduleOverlay } from "./map-schedule-overlay";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { getTheme } from "../overlay-themes";
 
 export function ObsController({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
-  const type = searchParams.get("type") || "leaderboard";
+  const rawType = searchParams.get("type") || "leaderboard";
   const urlRound = searchParams.get("round");
   const minutes = searchParams.get("minutes") || "5";
   const bg = searchParams.get("bg") || "transparent";
@@ -34,13 +35,9 @@ export function ObsController({ slug }: { slug: string }) {
         const result = await fetchOverlayData(slug);
         if (mounted && !result.error) {
           setData(result);
-          // Override with DB state if present and not overridden by recent broadcast
           const dbRound = result.tournament?.point_system?.overlay_round;
           if (dbRound) {
-            const timeSinceBroadcast = Date.now() - lastRoundBroadcastTime.current;
-            if (isInitial || timeSinceBroadcast > 10000) {
-              setRound(dbRound);
-            }
+            setRound(dbRound);
           }
         }
       } catch (err) {
@@ -86,11 +83,108 @@ export function ObsController({ slug }: { slug: string }) {
     };
   }, [slug]);
 
+  // -------------------------------------------------------------
+  // AUTO-CYCLING / ROTATION ENGINE (URL Params & DB Config)
+  // -------------------------------------------------------------
+  const dbCycleConfig = data?.tournament?.point_system?.auto_cycle || {};
+  
+  // URL Param override or DB configured mode ("off" | "rounds" | "screens" | "selected_round_cycle" | "mode_c")
+  const urlMode = searchParams.get("mode") || (searchParams.get("cycle_rounds") === "true" ? "rounds" : searchParams.get("cycle_types") === "true" ? "screens" : searchParams.get("cycle_master") === "true" ? "mode_c" : null);
+  const activeCycleMode = urlMode || dbCycleConfig.mode || "off";
+  
+  const intervalParam = parseInt(searchParams.get("interval") || "8") * 1000;
+  const cycleInterval = intervalParam || (dbCycleConfig.interval ? dbCycleConfig.interval * 1000 : 8000);
+
+  // Available rounds sequence for cycling (Mode A)
+  const availableRounds = useMemo(() => {
+    if (!data?.matches || data.matches.length === 0) return ["Overall"];
+    
+    const roundSet = new Set<string>();
+    const matches = data.matches;
+
+    // Check if multi-day
+    const days = Array.from(new Set(matches.map((m: any) => m.match_day || 1))).sort((a: any, b: any) => a - b);
+    if (days.length > 1) {
+      days.forEach(d => roundSet.add(`Overall - Day ${d}`));
+    }
+
+    // Add individual matches in sequential order
+    const sortedMatches = [...matches].sort((a: any, b: any) => {
+      const dayA = a.match_day || 1;
+      const dayB = b.match_day || 1;
+      if (dayA !== dayB) return dayA - dayB;
+      return (a.round_name || "").localeCompare(b.round_name || "", undefined, { numeric: true, sensitivity: "base" });
+    });
+
+    sortedMatches.forEach((m: any) => {
+      if (m.round_name) roundSet.add(m.round_name);
+    });
+
+    roundSet.add("Overall");
+    return Array.from(roundSet);
+  }, [data]);
+
+  // Available overlay screen types sequence for cycling
+  const availableTypes = useMemo(() => {
+    if (activeCycleMode === "mode_c" || activeCycleMode === "selected_round_cycle") {
+      // MODE C Requirement: ONLY cycle Leaderboard, MVP (top-fraggers), and Winner for selected round!
+      return ["leaderboard", "top-fraggers", "winners"];
+    }
+
+    if (activeCycleMode === "screens") {
+      // MODE B: Cycle all major overlay screens for selected round
+      return ["leaderboard", "top-fraggers", "winners", "map-schedule"];
+    }
+
+    const customTypesStr = searchParams.get("types");
+    if (customTypesStr) {
+      return customTypesStr.split(",").map(t => t.trim()).filter(Boolean);
+    }
+    return ["leaderboard", "top-fraggers", "winners", "map-schedule"];
+  }, [searchParams, activeCycleMode]);
+
+  // Cycle state indices
+  const [cycleRoundIdx, setCycleRoundIdx] = useState(0);
+  const [cycleTypeIdx, setCycleTypeIdx] = useState(0);
+
+  // Auto-cycle timer effect
+  useEffect(() => {
+    if (activeCycleMode === "off") return;
+
+    const timer = setInterval(() => {
+      if (activeCycleMode === "rounds") {
+        // Mode A: Cycle rounds for current fixed type
+        setCycleRoundIdx((prev) => (prev + 1) % availableRounds.length);
+      } else if (activeCycleMode === "screens" || activeCycleMode === "mode_c" || activeCycleMode === "selected_round_cycle") {
+        // Mode B & Mode C: Cycle screens for current SELECTED round
+        setCycleTypeIdx((prev) => (prev + 1) % availableTypes.length);
+      }
+    }, cycleInterval);
+
+    return () => clearInterval(timer);
+  }, [activeCycleMode, cycleInterval, availableRounds, availableTypes]);
+
   if (loading) return null; // No loading state for OBS to keep it clean
   if (!data) return null;
 
+  // Active Type & Active Round resolution based on Mode
+  let activeType = rawType;
+  let activeRound = round;
+
+  if (activeCycleMode === "rounds") {
+    activeRound = availableRounds[cycleRoundIdx];
+  } else if (activeCycleMode === "screens" || activeCycleMode === "mode_c" || activeCycleMode === "selected_round_cycle") {
+    activeType = availableTypes[cycleTypeIdx];
+  }
+
   const themeName = searchParams.get("theme") || data.tournament?.point_system?.overlay_theme || "red";
   const themeColors = getTheme(themeName);
+
+  const urlStyle = searchParams.get("style") as "modern" | "classic" | null;
+  const dbOverlayStyles = data?.tournament?.point_system?.overlay_styles || {};
+  const dbGlobalStyle = data?.tournament?.point_system?.overlay_style as "modern" | "classic" | null;
+
+  const activeStyle: "modern" | "classic" = urlStyle || dbOverlayStyles[activeType] || dbGlobalStyle || "modern";
 
   const containerStyle = {
     '--theme-primary': themeColors.primary,
@@ -103,33 +197,37 @@ export function ObsController({ slug }: { slug: string }) {
   } as React.CSSProperties;
 
   let content;
-  switch (type) {
+  switch (activeType) {
     case "leaderboard":
-      content = <LeaderboardOverlay data={data} round={round} bg={bg} />;
+      content = <LeaderboardOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
       break;
     case "winners":
-      content = <WinnersOverlay data={data} round={round} bg={bg} />;
+      content = <WinnersOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
       break;
     case "top-fraggers":
-      content = <TopFraggersOverlay data={data} round={round} bg={bg} />;
+      content = <TopFraggersOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
       break;
     case "fullscreen":
-      content = <FullScreenOverlay data={data} round={round} bg={bg} />;
+      content = <FullScreenOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
       break;
     case "countdown":
-      content = <CountdownOverlay data={data} round={round} bg={bg} />;
+      content = <CountdownOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
       break;
     case "in-game":
-      content = <InGameLeaderboard data={data} round={round} />;
+      content = <InGameLeaderboard data={data} round={activeRound} overlayStyle={activeStyle} />;
       break;
     case "stream-end":
-      content = <StreamEndOverlay data={data} round={round} bg={bg} />;
+      content = <StreamEndOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
       break;
     case "stream-start":
-      content = <StreamStartOverlay data={data} round={round} bg={bg} />;
+      content = <StreamStartOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
+      break;
+    case "map-schedule":
+    case "schedule":
+      content = <MapScheduleOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
       break;
     default:
-      content = <LeaderboardOverlay data={data} round={round} bg={bg} />;
+      content = <LeaderboardOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
   }
 
   return (

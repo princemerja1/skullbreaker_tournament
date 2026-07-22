@@ -8,7 +8,7 @@ import { RankChangeIndicator } from "./rank-change-indicator";
 
 gsap.registerPlugin(useGSAP, Flip);
 
-export function InGameLeaderboard({ data, round }: { data: any; round: string }) {
+export function InGameLeaderboard({ data, round, overlayStyle = "modern" }: { data: any; round: string; overlayStyle?: "modern" | "classic" }) {
   const { teams, matches, matchResults, players, tournament } = data;
   const containerRef = useRef<HTMLDivElement>(null);
 

@@ -1,4 +1,4 @@
-docs: clarify Server Action hash mismatch upon new build deployment
+feat: extract individual player names, kill counts, and alive/dead status in groqOCR
 
-- Documented Next.js Server Action hash mismatch resolution (browser refresh on new build).
-- Verified clean production build execution with npm run build.
+- Updated groq_vision.py prompt schema to extract players array for each squad.
+- Added player_name, kills per player, and status (alive or dead) detection rules.

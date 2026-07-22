@@ -9,7 +9,7 @@ import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP);
 
-export function StreamStartOverlay({ data, bg = "transparent" }: { data: any; round?: string; bg?: string }) {
+export function StreamStartOverlay({ data, round, bg = "transparent", overlayStyle = "modern" }: { data: any; round?: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
   const { tournament } = data;
   const containerRef = useRef<HTMLDivElement>(null);
 

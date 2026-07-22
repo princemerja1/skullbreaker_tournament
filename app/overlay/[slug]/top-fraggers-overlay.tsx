@@ -8,7 +8,7 @@ import { Trophy, User } from "lucide-react";
 
 gsap.registerPlugin(useGSAP);
 
-export function TopFraggersOverlay({ data, round, bg = "transparent" }: { data: any; round: string; bg?: string }) {
+export function TopFraggersOverlay({ data, round, bg = "transparent", overlayStyle = "modern" }: { data: any; round: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
   const { players, teams, matches, playerResults } = data;
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
