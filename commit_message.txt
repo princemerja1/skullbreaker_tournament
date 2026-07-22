@@ -1,10 +1,4 @@
-fix(logo-fetcher): resolve logo fetch failures in production build and sort active broadcast rounds in sequence
+docs: clarify Server Action hash mismatch upon new build deployment
 
-- Fix team logo download system failing on production built websites (Vercel/serverless/cloud) by uploading fetched logos to Supabase Storage bucket `team-logos` under `cached-logos/` and updating the database `logo_url` with permanent public URLs.
-- Wrap local filesystem operations in try-catch blocks to prevent read-only filesystem crashes in cloud hosting environments while retaining local disk caching for dev.
-- Fix server-side `setOverlayRound` broadcast failure by ensuring Supabase Realtime channel is properly subscribed before sending the broadcast event and persisting DB state first.
-- Resolve race condition in `ObsController` where `loadData()` overwrote active round state with stale database queries following a broadcast.
-- Add `lastRoundBroadcastTime` tracking in `ObsController` to prevent out-of-order DB queries from reverting recent round changes.
-- Sort active broadcast round buttons and overlay dropdown selectors in exact sequential numerical order by match day, creation timestamp, and natural numeric round name.
-- Ensure safe payload parsing in `ObsController` for both nested and direct broadcast payloads.
-- Use unique channel topics and handle subscription status callbacks in `AdminOverlayController` and `OverlayLinks` to prevent connection collisions.
+- Documented Next.js Server Action hash mismatch resolution (browser refresh on new build).
+- Verified clean production build execution with npm run build.
