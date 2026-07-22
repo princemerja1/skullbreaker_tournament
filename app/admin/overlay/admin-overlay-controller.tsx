@@ -46,7 +46,7 @@ interface Tournament {
   point_system: any;
   is_multiple_days?: boolean;
   tournament_teams?: Team[];
-  tournament_matches?: Array<{ id: string; round_name: string; map_name: string; match_day: number }>;
+  tournament_matches?: Array<{ id: string; round_name: string; map_name: string; match_day: number; created_at?: string }>;
 }
 
 export function AdminOverlayController({ initialTournaments }: { initialTournaments: Tournament[] }) {
@@ -82,9 +82,21 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
 
   const filteredMatchesForSelector = useMemo(() => {
     if (!selectedTournament || !selectedTournament.tournament_matches) return [];
-    if (filterDay === "all") return selectedTournament.tournament_matches;
-    const dayNum = parseInt(filterDay);
-    return selectedTournament.tournament_matches.filter(m => (m.match_day || 1) === dayNum);
+    const matches = filterDay === "all" 
+      ? selectedTournament.tournament_matches 
+      : selectedTournament.tournament_matches.filter(m => (m.match_day || 1) === parseInt(filterDay));
+
+    return [...matches].sort((a, b) => {
+      const dayA = a.match_day || 1;
+      const dayB = b.match_day || 1;
+      if (dayA !== dayB) return dayA - dayB;
+
+      if (a.created_at && b.created_at && a.created_at !== b.created_at) {
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      }
+
+      return a.round_name.localeCompare(b.round_name, undefined, { numeric: true, sensitivity: "base" });
+    });
   }, [selectedTournament, filterDay]);
 
   // Auto fallback to "Overall" if no round is set
@@ -93,9 +105,25 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
   const handleRoundChange = (newRound: string) => {
     if (!selectedTournament) return;
 
-    // 1. Broadcast immediately from the client side for reliable instant OBS updates
+    // 1. Update local state immediately for instant UI feedback
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return {
+          ...t,
+          point_system: {
+            ...(t.point_system || {}),
+            overlay_round: newRound
+          }
+        };
+      }
+      return t;
+    }));
+
+    // 2. Broadcast immediately from client side with unique channel topic
     const supabase = createBrowserClient();
-    const channel = supabase.channel('overlay-updates');
+    const channelName = `overlay-updates-${Date.now()}`;
+    const channel = supabase.channel(channelName);
+    
     channel.subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         channel.send({
@@ -105,26 +133,14 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
         }).then(() => {
           setTimeout(() => supabase.removeChannel(channel), 1000);
         });
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        supabase.removeChannel(channel);
       }
     });
 
-    // 2. Persist in DB and update client state
+    // 3. Persist in DB (which also broadcasts on server)
     startTransition(async () => {
       await setOverlayRound(selectedTournament.slug, newRound);
-      
-      // Update local state to reflect DB write
-      setTournaments(prev => prev.map(t => {
-        if (t.id === selectedTournament.id) {
-          return {
-            ...t,
-            point_system: {
-              ...(t.point_system || {}),
-              overlay_round: newRound
-            }
-          };
-        }
-        return t;
-      }));
     });
   };
 

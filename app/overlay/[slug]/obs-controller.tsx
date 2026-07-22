@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { fetchOverlayData } from "../overlay-actions";
 import { LeaderboardOverlay } from "./leaderboard-overlay";
@@ -24,18 +24,23 @@ export function ObsController({ slug }: { slug: string }) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [round, setRound] = useState(urlRound || "Overall");
+  const lastRoundBroadcastTime = useRef<number>(0);
 
   useEffect(() => {
     let mounted = true;
 
-    async function loadData() {
+    async function loadData(isInitial = false) {
       try {
         const result = await fetchOverlayData(slug);
         if (mounted && !result.error) {
           setData(result);
-          // Override with DB state if present, otherwise use URL or default
-          if (result.tournament?.point_system?.overlay_round) {
-            setRound(result.tournament.point_system.overlay_round);
+          // Override with DB state if present and not overridden by recent broadcast
+          const dbRound = result.tournament?.point_system?.overlay_round;
+          if (dbRound) {
+            const timeSinceBroadcast = Date.now() - lastRoundBroadcastTime.current;
+            if (isInitial || timeSinceBroadcast > 10000) {
+              setRound(dbRound);
+            }
           }
         }
       } catch (err) {
@@ -45,29 +50,32 @@ export function ObsController({ slug }: { slug: string }) {
       }
     }
 
-    loadData();
+    loadData(true);
 
     const supabase = createBrowserClient();
     const channel = supabase.channel('overlay-updates')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'match_results' }, () => {
         console.log("Realtime update: match_results changed");
-        loadData();
+        loadData(false);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'match_player_results' }, () => {
         console.log("Realtime update: match_player_results changed");
-        loadData();
+        loadData(false);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, () => {
-        loadData();
+        loadData(false);
       })
       .on('broadcast', { event: 'update_data' }, (payload) => {
         console.log("Broadcast received from admin panel! Updating data...");
-        loadData();
+        loadData(false);
       })
       .on('broadcast', { event: 'change_round' }, (payload: any) => {
-        if (payload.payload?.slug === slug && payload.payload?.round) {
-          console.log("Received round change broadcast:", payload.payload.round);
-          setRound(payload.payload.round);
+        const payloadSlug = payload.payload?.slug || payload.slug;
+        const payloadRound = payload.payload?.round || payload.round;
+        if (payloadSlug === slug && payloadRound) {
+          console.log("Received round change broadcast:", payloadRound);
+          lastRoundBroadcastTime.current = Date.now();
+          setRound(payloadRound);
         }
       })
       .subscribe();

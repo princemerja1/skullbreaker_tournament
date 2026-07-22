@@ -36,11 +36,10 @@ import cv2
 from capture_source import get_capture_source
 
 # --- Tunable sub-cell layout constants (fractions within a single slot cell) ---
-NAME_COL_START = 0.16   # name text starts after the small team-number digits (row 0 only)
+NAME_COL_MARGIN = 0.02  # gap kept between the team-number box and where the name column starts
 NAME_COL_END = 0.62
 ELIM_COL_START = 0.62   # eliminations number sits between the "/" and "Eliminations" label
 ELIM_COL_END = 0.85
-TEAM_NUM_COL_END = 0.18  # row 0 only: big colored team number digits (tuned to 0.14 for precision)
 
 POINTS_NEEDED = 8
 POINT_LABELS = [
@@ -77,6 +76,7 @@ def main():
     col_gap_ratio = 0.125
     row_gap_ratio = 0.15
     team_num_height_coef = 1.3
+    team_num_col_end = 0.14  # width of the team-number box, as fraction of card width - THIS is what was too narrow for "11"
 
     def redraw():
         nonlocal display
@@ -117,7 +117,7 @@ def main():
                         cv2.rectangle(display, (cx0, cy0), (cx1, cy1), (255, 0, 0), 1)
                         
                         # Draw team number box borders (LIGHT GREEN)
-                        tn_x1 = cx0 + int(TEAM_NUM_COL_END * (cx1 - cx0))
+                        tn_x1 = cx0 + int(team_num_col_end * (cx1 - cx0))
                         tn_y1 = int(cy0 + team_num_height_coef * (card_h / 4.0))
                         cv2.rectangle(display, (cx0, cy0), (tn_x1, tn_y1), (0, 255, 0), 1)
                         
@@ -128,12 +128,13 @@ def main():
         if len(points) == 8:
             cv2.rectangle(display, points[6], points[7], (255, 0, 255), 2)
             
-        instruction = POINT_LABELS[len(points)] if len(points) < POINTS_NEEDED else "Tuning: A/D (col gap), T/G (row gap), W/X (height). S: Save"
+        instruction = POINT_LABELS[len(points)] if len(points) < POINTS_NEEDED else "Tuning: A/D col gap, T/G row gap, W/X height, C/V team# width. S: Save"
         cv2.putText(display, instruction, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
         
         # Display current values if interactive tuning is active
         if len(points) == POINTS_NEEDED:
-            status_text = f"Col Gap: {col_gap_ratio:.3f} | Row Gap: {row_gap_ratio:.3f} | Height Coef: {team_num_height_coef:.2f}"
+            status_text = (f"Col Gap: {col_gap_ratio:.3f} | Row Gap: {row_gap_ratio:.3f} | "
+                            f"Height Coef: {team_num_height_coef:.2f} | Team# Width: {team_num_col_end:.3f}")
             cv2.putText(display, status_text, (10, disp_h - 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1)
             
         if display_scale < 1.0:
@@ -150,14 +151,15 @@ def main():
     redraw()
 
     print("Click the 8 points in order (see console/window prompt).")
-    print("After 8 clicks, use keys to adjust layout: A/D for column gap, T/G for row gap, W/X for height, S to save, R to reset.")
+    print("After 8 clicks, use keys to adjust layout: A/D column gap, T/G row gap, "
+          "W/X team-number box height, C/V team-number box width, S to save, R to reset.")
 
     while True:
         cv2.imshow("ROI Calibration", display)
         key = cv2.waitKey(20) & 0xFF
         if key == ord("r"):
             points.clear()
-            redraw
+            redraw()
         elif key == ord("q"):
             print("Quit without saving.")
             sys.exit(0)
@@ -185,6 +187,14 @@ def main():
             if len(points) == POINTS_NEEDED:
                 team_num_height_coef = max(0.5, team_num_height_coef - 0.05)
                 redraw()
+        elif key == ord("v"):
+            if len(points) == POINTS_NEEDED:
+                team_num_col_end = min(0.5, team_num_col_end + 0.01)
+                redraw()
+        elif key == ord("c"):
+            if len(points) == POINTS_NEEDED:
+                team_num_col_end = max(0.05, team_num_col_end - 0.01)
+                redraw()
         elif key == ord("s"):
             if len(points) != POINTS_NEEDED:
                 print(f"Need {POINTS_NEEDED} points, have {len(points)}. Keep clicking.")
@@ -193,7 +203,8 @@ def main():
             # frame coordinates before computing fractions.
             full_res_points = [(int(px / display_scale), int(py / display_scale)) for px, py in points]
             custom_regions = calibrate_custom_regions(base_display, display_scale, w, h)
-            save_profile(full_res_points, w, h, col_gap_ratio, row_gap_ratio, team_num_height_coef, custom_regions)
+            save_profile(full_res_points, w, h, col_gap_ratio, row_gap_ratio, team_num_height_coef,
+                         team_num_col_end, custom_regions)
             break
 
     cv2.destroyAllWindows()
@@ -248,7 +259,8 @@ def calibrate_custom_regions(base_display, display_scale, full_w, full_h) -> dic
     return regions
 
 
-def save_profile(points, frame_w, frame_h, col_gap_ratio, row_gap_ratio, team_num_height_coef, custom_regions=None):
+def save_profile(points, frame_w, frame_h, col_gap_ratio, row_gap_ratio, team_num_height_coef,
+                  team_num_col_end, custom_regions=None):
     def frac(pt):
         return [pt[0] / frame_w, pt[1] / frame_h]
 
@@ -276,11 +288,14 @@ def save_profile(points, frame_w, frame_h, col_gap_ratio, row_gap_ratio, team_nu
         },
         "cell_layout": {
             "rows_per_slot": 4,
-            "name_col_start": NAME_COL_START,
+            # name column always starts right after the team-number box +
+            # a small margin, whatever width you tuned that box to - can
+            # never overlap it, no matter how wide C/V made it during calibration.
+            "name_col_start": team_num_col_end + NAME_COL_MARGIN,
             "name_col_end": NAME_COL_END,
             "elim_col_start": ELIM_COL_START,
             "elim_col_end": ELIM_COL_END,
-            "team_num_col_end": TEAM_NUM_COL_END,
+            "team_num_col_end": team_num_col_end,
             "team_num_height_coef": team_num_height_coef,
         },
         "custom_regions": custom_regions or {},
@@ -288,6 +303,7 @@ def save_profile(points, frame_w, frame_h, col_gap_ratio, row_gap_ratio, team_nu
     with open("roi_profile.json", "w") as f:
         json.dump(profile, f, indent=2)
     print("Saved roi_profile.json")
+    print(f"team_num_col_end={team_num_col_end:.3f}, name_col_start={team_num_col_end + NAME_COL_MARGIN:.3f}")
     if custom_regions:
         print(f"Custom regions saved: {list(custom_regions.keys())}")
 

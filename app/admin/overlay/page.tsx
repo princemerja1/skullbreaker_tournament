@@ -27,7 +27,7 @@ export default async function AdminOverlayPage() {
           is_substitute 
         ) 
       ),
-      tournament_matches ( id, round_name, map_name, match_day )
+      tournament_matches ( id, round_name, map_name, match_day, created_at )
     `)
     .order("created_at", { ascending: false });
 

@@ -42,18 +42,21 @@ def prep_text_region(img_bgr: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(upscaled, cv2.COLOR_GRAY2BGR)
 
 
-def prep_digit_region(img_bgr: np.ndarray) -> np.ndarray:
+def prep_digit_region(img_bgr: np.ndarray, pad: int = 6) -> np.ndarray:
     """
     Tighter pipeline for small digit crops (team number, elimination count,
-    remaining/team counters). These are high-contrast in the source UI, so
-    we skip aggressive denoising (which can erode thin digit strokes) and
-    rely more on upscale + CLAHE + Otsu threshold.
+    remaining/team counters). Skipping aggressive binary thresholding (Otsu)
+    to preserve anti-aliasing gradients and character stroke thickness, which
+    PaddleOCR's deep-learning model relies on.
     """
+    if pad > 0:
+        img_bgr = cv2.copyMakeBorder(img_bgr, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
     normalized = clahe_normalize(gray)
     upscaled = upscale(normalized, 4.0)
-    _, thresh = cv2.threshold(upscaled, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    return cv2.cvtColor(thresh, cv2.COLOR_GRAY2BGR)
+    # Mild Gaussian blur to smooth out upscale interpolation artifacts
+    blurred = cv2.GaussianBlur(upscaled, (3, 3), 0)
+    return cv2.cvtColor(blurred, cv2.COLOR_GRAY2BGR)
 
 
 def mean_luminance(img_bgr: np.ndarray) -> float:
