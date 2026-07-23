@@ -10,6 +10,7 @@ baseline). Run `python alive_detector.py` standalone while pointed at a
 known frame with a mix of alive/dead rows to print observed values and help
 you pick a good threshold.
 """
+import cv2
 import numpy as np
 
 import config
@@ -17,9 +18,20 @@ from preprocess import mean_luminance
 
 
 def is_row_alive(name_crop_bgr: np.ndarray, threshold: int = None) -> bool:
+    """
+    Dual-check for alive status:
+    1. Overall mean luminance of the crop (white text on dark card = 30..50 for alive, 14..22 for dead/empty).
+    2. Peak text pixel brightness (95th percentile luminance).
+    """
+    if name_crop_bgr is None or name_crop_bgr.size == 0:
+        return False
+
     threshold = threshold if threshold is not None else config.ALIVE_DIM_THRESHOLD
-    brightness = mean_luminance(name_crop_bgr)
-    return brightness >= threshold
+    gray = cv2.cvtColor(name_crop_bgr, cv2.COLOR_BGR2GRAY)
+    mean_lum = float(np.mean(gray))
+    peak_lum = float(np.percentile(gray, 95))
+
+    return mean_lum >= threshold or (peak_lum >= 170 and mean_lum >= 25)
 
 
 def debug_print_brightness(name_crop_bgr: np.ndarray, label: str = ""):

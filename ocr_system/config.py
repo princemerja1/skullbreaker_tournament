@@ -41,7 +41,7 @@ ROI_PROFILE = os.getenv("ROI_PROFILE", "roi_profile.json")
 
 CAPTURE_INTERVAL_SEC = float(os.getenv("CAPTURE_INTERVAL_SEC", "0.5"))
 FULL_OCR_MIN_INTERVAL_SEC = float(os.getenv("FULL_OCR_MIN_INTERVAL_SEC", "1.0"))
-ALIVE_DIM_THRESHOLD = int(os.getenv("ALIVE_DIM_THRESHOLD", "120"))
+ALIVE_DIM_THRESHOLD = int(os.getenv("ALIVE_DIM_THRESHOLD", "28"))
 FUZZY_MATCH_MIN_SCORE = int(os.getenv("FUZZY_MATCH_MIN_SCORE", "70"))
 
 # --- Debugging ---
