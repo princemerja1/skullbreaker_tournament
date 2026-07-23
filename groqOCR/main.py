@@ -22,8 +22,14 @@ def print_banner():
     print("=" * 65)
     print(f" Engine      : Gemini 2.5 Flash Vision AI")
     print(f" Target Web  : {config.SERVER_URL}")
-    print(f" Tournament  : {config.TOURNAMENT_SLUG} ({config.ROUND_NAME})")
+    print(f" Match ID    : {config.MATCH_ID or '[Not Set - Set MATCH_ID in .env]'}")
     print("=" * 65)
+
+def get_effective_match_id() -> str:
+    if config.MATCH_ID:
+        return config.MATCH_ID
+    match_id = input("\nEnter Supabase Match ID (UUID) for update: ").strip()
+    return match_id
 
 def process_file_mode(ocr_engine: GeminiVisionOCR, sync_client: WebAppSync, image_path: str):
     if not os.path.exists(image_path):
@@ -45,15 +51,24 @@ def process_file_mode(ocr_engine: GeminiVisionOCR, sync_client: WebAppSync, imag
     print("\n--- Extracted BGMI Match Results ---")
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
-    # Ask if user wants to push to Web App / OBS
-    push = input("\nPush results to Web App & OBS Overlays? (y/n): ").strip().lower()
+    # Ask if user wants to push to Web App & OBS
+    push = input("\nPush results to Web App using Match ID? (y/n): ").strip().lower()
     if push == 'y':
-        sync_res = sync_client.push_match_results(config.TOURNAMENT_SLUG, config.ROUND_NAME, result)
+        match_id = get_effective_match_id()
+        if not match_id:
+            print("[Error] Match ID is required to push updates.")
+            return
+        sync_res = sync_client.push_match_results(match_id, result)
         print("Sync Status:", sync_res)
 
 def live_monitor_mode(ocr_engine: GeminiVisionOCR, sync_client: WebAppSync):
+    match_id = get_effective_match_id()
+    if not match_id:
+        print("[Error] Match ID is required for live monitor sync.")
+        return
+
     capturer = ScreenCapture()
-    print(f"\n[Monitoring] Starting Live Screen Capture Loop (Polling every {config.POLL_INTERVAL_SECONDS}s)...")
+    print(f"\n[Monitoring] Starting Live Screen Capture Loop for Match ID: {match_id} (Polling every {config.POLL_INTERVAL_SECONDS}s)...")
     print("Press Ctrl + C to stop monitoring.\n")
 
     try:
@@ -63,8 +78,8 @@ def live_monitor_mode(ocr_engine: GeminiVisionOCR, sync_client: WebAppSync):
             
             result = ocr_engine.extract_bgmi_scoreboard(img_bytes)
             if "error" not in result and result.get("teams"):
-                print(f"[Detected] Found {len(result['teams'])} teams! Syncing to Web App & OBS...")
-                sync_res = sync_client.push_match_results(config.TOURNAMENT_SLUG, config.ROUND_NAME, result)
+                print(f"[Detected] Found {len(result['teams'])} teams! Syncing to Match ID: {match_id}...")
+                sync_res = sync_client.push_match_results(match_id, result)
                 print("   Sync response:", sync_res)
             else:
                 print("   No valid BGMI scoreboard detected in current frame.")

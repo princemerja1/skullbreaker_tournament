@@ -37,8 +37,8 @@ GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.2-90b-vision-preview")
 
 # Web Application API Sync Settings
 SERVER_URL = os.getenv("SERVER_URL", "http://localhost:3000")
-TOURNAMENT_SLUG = os.getenv("TOURNAMENT_SLUG", "skullbreaker-bgmi-championship")
-ROUND_NAME = os.getenv("ROUND_NAME", "Match 1")
+MATCH_ID = os.getenv("MATCH_ID") or os.getenv("SUPABASE_MATCH_ID", "")
+OCR_API_KEY = os.getenv("OCR_API_KEY", "a3f8e21c9b4d6f0e2a1c8b7d4e9f0a2c5b8d1e4f7a0c3b6d9e2f5a8c1b4d7e0f")
 
 # Capture Settings
 CAPTURE_WINDOW_TITLE = os.getenv("CAPTURE_WINDOW_TITLE", "OBS Studio") # Window title to capture or "Screen 1"
