@@ -60,6 +60,29 @@ def main():
     print(f"   - Training samples:   {len(train_entries)} ({TRAIN_FILE})")
     print(f"   - Validation samples: {len(val_entries)} ({VAL_FILE})")
 
+    # Build custom character dictionary combining en_dict.txt + all unique characters in rec_gt.txt
+    dict_chars = set()
+    en_dict_path = "PaddleOCR/ppocr/utils/en_dict.txt"
+    if os.path.exists(en_dict_path):
+        with open(en_dict_path, "r", encoding="utf-8") as f:
+            for line in f:
+                ch = line.strip("\r\n")
+                if ch:
+                    dict_chars.add(ch)
+
+    for entry in entries:
+        parts = entry.strip().split("\t", 1)
+        if len(parts) > 1:
+            for char in parts[1]:
+                dict_chars.add(char)
+
+    dict_file = os.path.join(CROPS_DIR, "custom_dict.txt").replace("\\", "/")
+    with open(dict_file, "w", encoding="utf-8") as f:
+        for char in sorted(dict_chars):
+            f.write(f"{char}\n")
+
+    print(f"✅ Generated custom character dictionary: {dict_file} ({len(dict_chars)} unique characters/symbols)")
+
     train_file_yaml = TRAIN_FILE.replace("\\", "/")
     val_file_yaml = VAL_FILE.replace("\\", "/")
 
@@ -77,7 +100,7 @@ def main():
   cal_metric_during_train: true
   pretrained_model: null
   checkpoints: null
-  character_dict_path: null
+  character_dict_path: ./{dict_file}
   max_text_length: 25
   use_space_char: true
   distributed: false

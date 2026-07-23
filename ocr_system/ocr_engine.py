@@ -82,6 +82,9 @@ class OcrEngine:
         }
         if config.CUSTOM_REC_MODEL_PATH and os.path.exists(config.CUSTOM_REC_MODEL_PATH):
             kwargs["rec_model_dir"] = config.CUSTOM_REC_MODEL_PATH
+            dict_path = "low_confidence_crops/custom_dict.txt"
+            if os.path.exists(dict_path):
+                kwargs["rec_char_dict_path"] = dict_path
             print(f"[ocr_engine] Loaded custom fine-tuned model from: {config.CUSTOM_REC_MODEL_PATH}")
 
         self._ocr = PaddleOCR(**kwargs)
