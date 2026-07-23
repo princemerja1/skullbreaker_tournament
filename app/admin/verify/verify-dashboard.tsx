@@ -18,6 +18,7 @@ import {
   Image as ImageIcon,
   ChevronDown,
   ChevronUp,
+  Sparkles,
 } from "lucide-react";
 
 type Tournament = {
@@ -41,6 +42,7 @@ type Team = {
   tournament_id: string;
   tournament: Tournament | null;
   transaction_id: string | null;
+  verified_by?: string | null;
 };
 
 type Player = {
@@ -66,7 +68,14 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
   const filteredTeams = useMemo(() => {
     return teams.filter(team => {
       if (selectedTournament !== "all" && team.tournament_id !== selectedTournament) return false;
-      if (selectedStatus !== "all" && team.payment_status !== selectedStatus) return false;
+      
+      const isAiVerified = team.verified_by?.includes("AI") || team.transaction_id?.includes("AI Verified");
+      if (selectedStatus === "pending" && team.payment_status !== "pending") return false;
+      if (selectedStatus === "verified" && team.payment_status !== "verified") return false;
+      if (selectedStatus === "verified_ai" && (!isAiVerified || team.payment_status !== "verified")) return false;
+      if (selectedStatus === "verified_admin" && (isAiVerified || team.payment_status !== "verified")) return false;
+      if (selectedStatus === "rejected" && team.payment_status !== "rejected") return false;
+
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         if (
@@ -187,7 +196,9 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
           >
             <option value="all">All Statuses</option>
             <option value="pending">Pending</option>
-            <option value="verified">Verified</option>
+            <option value="verified">All Verified</option>
+            <option value="verified_ai">Verified by AI (Gemini)</option>
+            <option value="verified_admin">Verified by Admin</option>
             <option value="rejected">Rejected</option>
           </select>
 
@@ -262,9 +273,21 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
                           {team.room_slot ? `Slot ${team.room_slot}` : "-"}
                         </td>
                         <td className="px-5 py-4 text-center">
-                          <span className={`inline-flex px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest border rounded ${statusColors[team.payment_status] || "bg-zinc-800 text-zinc-400 border-zinc-700"}`}>
-                            {team.payment_status}
-                          </span>
+                          {team.payment_status === "verified" ? (
+                            (team.verified_by?.includes("AI") || team.transaction_id?.includes("AI Verified")) ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded shadow-[0_0_10px_rgba(168,85,247,0.15)]">
+                                <Sparkles className="h-3 w-3 text-purple-400 animate-pulse" /> Verified by AI
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest bg-green-500/10 text-green-500 border border-green-500/20 rounded">
+                                <CheckCircle2 className="h-3 w-3 text-green-500" /> Verified
+                              </span>
+                            )
+                          ) : (
+                            <span className={`inline-flex px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest border rounded ${statusColors[team.payment_status] || "bg-zinc-800 text-zinc-400 border-zinc-700"}`}>
+                              {team.payment_status}
+                            </span>
+                          )}
                         </td>
                         <td className="px-5 py-4 text-center" onClick={e => e.stopPropagation()}>
                           {team.payment_screenshot_url ? (
@@ -375,6 +398,18 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
                               <div className="shrink-0 min-w-[180px]">
                                 <p className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold mb-2">Registration Info</p>
                                 <div className="space-y-1.5 text-xs font-sans">
+                                  <div className="flex justify-between gap-4">
+                                    <span className="text-zinc-500">Verified By</span>
+                                    {(team.verified_by?.includes("AI") || team.transaction_id?.includes("AI Verified")) ? (
+                                      <span className="text-purple-400 font-bold text-xs flex items-center gap-1">
+                                        <Sparkles className="h-3 w-3" /> Gemini AI
+                                      </span>
+                                    ) : team.payment_status === "verified" ? (
+                                      <span className="text-zinc-300 font-bold text-xs">Manual (Admin)</span>
+                                    ) : (
+                                      <span className="text-zinc-500 font-mono">—</span>
+                                    )}
+                                  </div>
                                   <div className="flex justify-between gap-4">
                                     <span className="text-zinc-500">Reg ID</span>
                                     <span className="text-zinc-300 font-mono">{team.registration_id}</span>

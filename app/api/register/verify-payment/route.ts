@@ -396,15 +396,30 @@ export async function POST(request: Request) {
     }
 
     // Update team to verified status
-    const { error: updateError } = await supabase
+    let { error: updateError } = await supabase
       .from("tournament_teams")
       .update({
         payment_status: "verified",
         registration_id: finalRegId,
         room_slot: roomSlot,
         transaction_id: primaryTxId,
+        verified_by: "AI (Gemini)",
       })
       .eq("id", teamId);
+
+    if (updateError && updateError.message?.includes("verified_by")) {
+      // Fallback if verified_by column doesn't exist in DB schema yet
+      const fallbackRes = await supabase
+        .from("tournament_teams")
+        .update({
+          payment_status: "verified",
+          registration_id: finalRegId,
+          room_slot: roomSlot,
+          transaction_id: primaryTxId ? `${primaryTxId} (AI Verified)` : primaryTxId,
+        })
+        .eq("id", teamId);
+      updateError = fallbackRes.error;
+    }
 
     if (updateError) {
       console.error("Failed to update verified team in DB:", updateError);
