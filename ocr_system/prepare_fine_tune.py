@@ -83,6 +83,24 @@ def main():
 
     print(f"✅ Generated custom character dictionary: {dict_file} ({len(dict_chars)} unique characters/symbols)")
 
+    # Download pre-trained recognition model weights if not already present
+    pretrained_dir = "pretrained_model"
+    pretrained_folder = os.path.join(pretrained_dir, "ch_PP-OCRv3_rec_train")
+    pretrained_weights = os.path.join(pretrained_folder, "best_accuracy.pdparams")
+    pretrained_prefix = os.path.join(pretrained_folder, "best_accuracy").replace("\\", "/")
+
+    if not os.path.exists(pretrained_weights) and not os.path.exists(pretrained_folder):
+        print("📥 Downloading pre-trained PP-OCR recognition weights for fine-tuning...")
+        os.makedirs(pretrained_dir, exist_ok=True)
+        url = "https://paddleocr.bj.bcebos.com/PP-OCRv3/chinese/ch_PP-OCRv3_rec_train.tar"
+        tar_path = os.path.join(pretrained_dir, "ch_PP-OCRv3_rec_train.tar")
+        import urllib.request
+        import tarfile
+        urllib.request.urlretrieve(url, tar_path)
+        with tarfile.open(tar_path, "r") as tar:
+            tar.extractall(path=pretrained_dir)
+        print("✅ Downloaded and extracted pre-trained PP-OCR weights.")
+
     train_file_yaml = TRAIN_FILE.replace("\\", "/")
     val_file_yaml = VAL_FILE.replace("\\", "/")
 
@@ -91,19 +109,20 @@ def main():
   model_name: custom_ppocr_v4
   debug: false
   use_gpu: true
-  epoch_num: 20
+  epoch_num: 50
   log_smooth_window: 10
   print_batch_step: 1
   save_model_dir: ./custom_rec_model
-  save_epoch_step: 5
-  eval_batch_step: [0, 5]
+  save_epoch_step: 10
+  eval_batch_step: [0, 10]
   cal_metric_during_train: true
-  pretrained_model: null
+  pretrained_model: ./{pretrained_prefix}
   checkpoints: null
   character_dict_path: ./{dict_file}
   max_text_length: 25
   use_space_char: true
   distributed: false
+  export_with_pir: false
 
 Optimizer:
   name: Adam

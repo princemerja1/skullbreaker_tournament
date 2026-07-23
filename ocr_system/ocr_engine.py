@@ -72,58 +72,55 @@ _DIGIT_CONFUSION_TABLE = str.maketrans({
 
 class OcrEngine:
     def __init__(self):
-        kwargs = {
-            "use_angle_cls": False,   # BGMI UI text is never rotated - skip for speed
-            "lang": config.PADDLE_LANG,
-            "use_gpu": config.USE_GPU,
-            "show_log": False,
-            "det_db_box_thresh": 0.4,  # slightly lower than default: small crops, thin fonts
-            "rec_batch_num": 8,
-        }
+        # 1. Base PaddleOCR instance for tight digit crops & slot resolution
+        self._ocr = PaddleOCR(
+            use_angle_cls=False,   # BGMI UI text is never rotated - skip for speed
+            lang=config.PADDLE_LANG,
+            use_gpu=config.USE_GPU,
+            show_log=False,
+            det_db_box_thresh=0.4,  # slightly lower than default: small crops, thin fonts
+            rec_batch_num=8,
+        )
+
+        # 2. Custom fine-tuned recognition engine for player names
+        self._name_ocr = self._ocr
         if config.CUSTOM_REC_MODEL_PATH and os.path.exists(config.CUSTOM_REC_MODEL_PATH):
-            kwargs["rec_model_dir"] = config.CUSTOM_REC_MODEL_PATH
+            custom_kwargs = {
+                "use_angle_cls": False,
+                "lang": config.PADDLE_LANG,
+                "use_gpu": config.USE_GPU,
+                "show_log": False,
+                "det_db_box_thresh": 0.4,
+                "rec_batch_num": 8,
+                "rec_model_dir": config.CUSTOM_REC_MODEL_PATH,
+            }
             dict_path = "low_confidence_crops/custom_dict.txt"
             if os.path.exists(dict_path):
-                kwargs["rec_char_dict_path"] = dict_path
-            print(f"[ocr_engine] Loaded custom fine-tuned model from: {config.CUSTOM_REC_MODEL_PATH}")
-
-        self._ocr = PaddleOCR(**kwargs)
+                custom_kwargs["rec_char_dict_path"] = dict_path
+            self._name_ocr = PaddleOCR(**custom_kwargs)
+            print(f"[ocr_engine] Loaded custom fine-tuned model for player names from: {config.CUSTOM_REC_MODEL_PATH}")
 
     def read_text(self, img_bgr: np.ndarray, det: bool = True) -> str:
-        """Returns best-guess text string from a crop, or '' if nothing detected.
-        det=True runs full detection+recognition (use for names, where text
-        position within the crop can vary). det=False skips detection and
-        recognizes the whole crop as one text region directly - faster and
-        more reliable for tight, pre-cropped single-value regions like a
-        digit counter, where you already know there's exactly one thing to read."""
-        result = self._ocr.ocr(img_bgr, det=det, cls=False)
+        """Returns best-guess text string from a player name crop."""
+        result = self._name_ocr.ocr(img_bgr, det=det, cls=False)
         if not result or not result[0]:
             return ""
         if det:
-            # result[0] is a list of [box, (text, confidence)] - concatenate all
-            # detected fragments left-to-right in case the name got split.
-            fragments = sorted(result[0], key=lambda r: r[0][0][0])  # sort by x of top-left point
+            fragments = sorted(result[0], key=lambda r: r[0][0][0])
             text = "".join(frag[1][0] for frag in fragments)
         else:
-            # When det=False, result[0] is a list of (text, confidence) tuples directly.
-            # Example: [('06', 0.99)]
             text = result[0][0][0]
         return text.strip()
 
     def read_digits(self, img_bgr: np.ndarray, det: bool = False, translate: bool = True) -> int | None:
-        """Returns an int parsed from a digit crop, or None if nothing legible.
-        translate=True (default) maps commonly-confused letterforms to digits
-        first - worth keeping on for team numbers/elimination counts, since
-        those crops should never legitimately contain letters."""
-        raw = self.read_text(img_bgr, det=det)
-
-        # Strip leading slashes (/), vertical bars (|), and punctuation delimiters FIRST
-        # so '/2' becomes '2' (not '12') and '/1' becomes '1' (not '11').
+        """Returns an int parsed from a digit crop using base PaddleOCR."""
+        result = self._ocr.ocr(img_bgr, det=det, cls=False)
+        if not result or not result[0]:
+            return None
+        raw = result[0][0][0] if not det else "".join(frag[1][0] for frag in sorted(result[0], key=lambda r: r[0][0][0]))
         raw_cleaned = re.sub(r"^[/\s|\\:\-\.]+", "", raw)
-
         if translate:
             raw_cleaned = raw_cleaned.translate(_DIGIT_CONFUSION_TABLE)
-
         match = _DIGIT_RE.search(raw_cleaned)
         if not match:
             return None

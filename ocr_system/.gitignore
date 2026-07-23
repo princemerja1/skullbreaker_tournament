@@ -8,3 +8,6 @@ fine_tune_config.yml
 custom_rec_model/
 PaddleOCR/
 log/
+inference_rec_model/
+pretrained_model/
+
