@@ -83,6 +83,11 @@ def build_slot_payload(room_slot: int, grid_row: int, grid_col: int, roi: RoiLay
 
         match_result = matcher.match_player_with_fallback(raw_name, roster, name_crop)
 
+        if match_result["score"] < 80:
+            debug_tools.save_low_confidence_crop(
+                name_crop, raw_name, match_result["score"], match_result.get("matched_name")
+            )
+
         if config.DEBUG_MODE:
             label = f"r{grid_row}c{grid_col}_row{sub_row}"
             debug_tools.save_crop(name_crop, f"{label}_name_raw")

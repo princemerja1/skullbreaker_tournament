@@ -1,0 +1,5 @@
+debug_crops/
+low_confidence_crops/
+venv/
+__pycache__/
+*.pyc
