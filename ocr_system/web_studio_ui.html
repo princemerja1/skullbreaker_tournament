@@ -326,21 +326,25 @@
           return;
         }
         container.innerHTML = crops.map(c => `
-          <div class="card crop-card" id="crop-${c.filename}">
+          <div class="card crop-card" id="crop-${c.filename}" style="${c.is_saved ? 'border-color: var(--green); background: rgba(34,197,94,0.05);' : ''}">
             <div class="crop-preview-box">
               <img src="/crop-img?filename=${c.filename}" alt="Crop Preview">
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span class="score-badge ${c.score < 50 ? 'score-low' : 'score-mid'}">Score: ${c.score}%</span>
+              <span class="score-badge ${c.is_saved ? 'alive-true' : (c.score < 50 ? 'score-low' : 'score-mid')}">
+                ${c.is_saved ? '✓ Saved' : `Score: ${c.score}%`}
+              </span>
               <span style="font-size: 0.75rem; color: var(--muted);">Raw: <b>${c.raw_guess}</b></span>
             </div>
             <div class="input-group">
               <label>Correct Player Name</label>
-              <input type="text" id="input-${c.filename}" value="${c.raw_guess}">
+              <input type="text" id="input-${c.filename}" value="${c.saved_label}">
             </div>
             <div class="action-row">
               <button class="btn btn-danger" onclick="deleteCrop('${c.filename}')">Delete</button>
-              <button class="btn" onclick="saveLabel('${c.filename}')">Save Label</button>
+              <button class="btn" id="btn-${c.filename}" style="${c.is_saved ? 'background: var(--green);' : ''}" onclick="saveLabel('${c.filename}')">
+                ${c.is_saved ? '✓ Saved' : 'Save Label'}
+              </button>
             </div>
           </div>
         `).join('');
@@ -350,15 +354,26 @@
     }
 
     async function saveLabel(filename) {
-      const label = document.getElementById(`input-${filename}`).value.trim();
+      const inputEl = document.getElementById(`input-${filename}`);
+      const cardEl = document.getElementById(`crop-${filename}`);
+      const btnEl = document.getElementById(`btn-${filename}`);
+      const label = inputEl.value.trim();
+
       const res = await fetch('/api/label', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({filename, label})
       });
+
       if(res.ok) {
-        document.getElementById(`crop-${filename}`).style.borderColor = 'var(--green)';
-        setTimeout(() => loadCrops(), 500);
+        if(cardEl) {
+          cardEl.style.borderColor = 'var(--green)';
+          cardEl.style.background = 'rgba(34, 197, 94, 0.05)';
+        }
+        if(btnEl) {
+          btnEl.innerText = '✓ Saved';
+          btnEl.style.background = 'var(--green)';
+        }
       }
     }
 

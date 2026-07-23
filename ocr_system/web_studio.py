@@ -69,20 +69,31 @@ class StudioHandler(BaseHTTPRequestHandler):
             self._send_file(ui_path, "text/html; charset=utf-8")
 
         elif path == "/api/crops":
+            saved_labels = {}
+            if os.path.exists(GT_FILE_PATH):
+                with open(GT_FILE_PATH, "r", encoding="utf-8") as gf:
+                    for line in gf:
+                        parts = line.strip().split("\t")
+                        if len(parts) >= 2:
+                            clean_filename = os.path.basename(parts[0].replace("\\", "/"))
+                            saved_labels[clean_filename] = parts[1]
+
             crops = []
             if os.path.exists(CROPS_DIR):
                 files = sorted(glob.glob(os.path.join(CROPS_DIR, "*.png")), reverse=True)
                 for f in files:
                     filename = os.path.basename(f)
-                    # Example filename: score26_7SMUGxPiCCoLo_1784793543083.png
                     match = re.search(r"score(\d+)_(.+?)_\d+\.png", filename)
                     score = int(match.group(1)) if match else 0
                     raw_guess = match.group(2) if match else ""
+                    saved_val = saved_labels.get(filename)
                     crops.append({
                         "filename": filename,
                         "filepath": f,
                         "score": score,
                         "raw_guess": raw_guess,
+                        "is_saved": saved_val is not None,
+                        "saved_label": saved_val or raw_guess,
                     })
             self._send_json(crops)
 
