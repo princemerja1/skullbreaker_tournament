@@ -14,19 +14,30 @@ Click order (8 points):
     5-6. "Team" count number top-left / bottom-right
     7-8. Zone/stage indicator top-left / bottom-right
 
-After the 8 clicks, every layout parameter is tunable through ONE consistent
-interface instead of a different hardcoded key pair per parameter:
+After the 8 clicks, there are two tuning modes, toggled with M:
+
+CORNER NUDGE mode (default after the 8th click) - independently move any
+single corner point by small pixel steps, so you're not stuck with
+whatever precision the mouse click landed at (especially at a scaled-down
+display). Since every box is defined by 2 corners (top-left, bottom-right),
+nudging each corner independently gives full independent control over that
+box's width AND height on every side:
+    1-8      - select which corner point to nudge (highlighted yellow)
+    W/A/X/D  - nudge selected point up/left/down/right
+    -  / =   - decrease/increase nudge step size
+
+LAYOUT TUNING mode - adjust the derived sub-cell ratios (column/row gaps,
+team-number box size, name/elimination column boundaries, leader row height)
+through one consistent cursor:
     TAB / N  - select next parameter
     B        - select previous parameter
     [        - decrease selected parameter
     ]        - increase selected parameter
+
+Both modes share:
     S        - save
     R        - reset the 8 points
     Q        - quit without saving
-
-The currently-selected parameter is highlighted in the status bar and its
-matching preview box is drawn in a brighter color, so you always see exactly
-what you're adjusting.
 
 All coordinates are saved as FRACTIONS of the captured frame's width/height,
 so the same profile keeps working even if you resize the scrcpy window later
@@ -95,19 +106,31 @@ def main():
     values = {p["key"]: p["default"] for p in PARAMS}
     selected_idx = 0
 
+    # Corner-nudge mode: independently move any of the 8 box corners by
+    # small pixel steps, so you're not stuck with whatever precision a
+    # mouse click landed at a scaled-down display. Each box is 2 corners
+    # (top-left, bottom-right) - moving them independently gives you full
+    # independent control over that box's width AND height on each side.
+    mode = "corners"  # "corners" or "params" - toggle with 'm'
+    selected_point_idx = 0
+    nudge_step = 2  # display pixels per press; adjust with -/=
+
     def redraw():
         nonlocal display
         display = base_display.copy()
 
         for i, p in enumerate(points):
-            cv2.circle(display, p, 6, (0, 0, 255), -1)
+            is_selected_corner = (mode == "corners" and len(points) == POINTS_NEEDED and i == selected_point_idx)
+            color = (255, 255, 0) if is_selected_corner else (0, 0, 255)
+            radius = 9 if is_selected_corner else 6
+            cv2.circle(display, p, radius, color, -1)
             cv2.putText(display, str(i + 1), (p[0] + 8, p[1] - 8),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
 
         if len(points) >= 2:
             cv2.rectangle(display, points[0], points[1], (0, 255, 0), 2)
 
-            if len(points) == POINTS_NEEDED:
+            if len(points) == POINTS_NEEDED and mode == "params":
                 _draw_grid_preview(display, points, values, selected_idx)
 
         if len(points) >= 4:
@@ -119,11 +142,18 @@ def main():
 
         if len(points) < POINTS_NEEDED:
             instruction = POINT_LABELS[len(points)]
+        elif mode == "corners":
+            instruction = "CORNER NUDGE: 1-8 select point, W/A/X/D nudge (up/left/down/right), -/= step size, M: layout tuning, S: save"
         else:
-            instruction = "TAB/N: next param, B: prev, [ ]: adjust, S: save, R: reset"
-        cv2.putText(display, instruction, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+            instruction = "LAYOUT TUNING: TAB/N next param, B prev, [ ]: adjust, M: switch to corner nudge, S: save"
+        cv2.putText(display, instruction, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 2)
 
-        if len(points) == POINTS_NEEDED:
+        if len(points) == POINTS_NEEDED and mode == "corners":
+            label = POINT_LABELS[selected_point_idx]
+            cv2.putText(display, f"Selected: [{selected_point_idx + 1}] {label}  (nudge step: {nudge_step}px)",
+                        (10, disp_h - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1)
+
+        if len(points) == POINTS_NEEDED and mode == "params":
             selected = PARAMS[selected_idx]
             status_lines = []
             line = ""
@@ -157,8 +187,12 @@ def main():
     redraw()
 
     print("Click the 8 points in order (see console/window prompt).")
-    print("After 8 clicks: TAB/N selects the next parameter to tune, B selects the previous, "
-          "[ and ] adjust the selected value, S saves, R resets the 8 points, Q quits.")
+    print("After 8 clicks, you start in CORNER NUDGE mode:")
+    print("  1-8: select which corner point to nudge (highlighted yellow)")
+    print("  W/A/X/D: nudge selected point up/left/down/right")
+    print("  -/=: decrease/increase nudge step size")
+    print("  M: switch to LAYOUT TUNING mode (sub-cell ratios: gaps, name/elim columns, etc.)")
+    print("  S: save, R: reset all 8 points, Q: quit without saving")
 
     while True:
         cv2.imshow("ROI Calibration", display)
@@ -170,24 +204,53 @@ def main():
         elif key == ord("q"):
             print("Quit without saving.")
             sys.exit(0)
-        elif key in (9, ord("n")):  # Tab or 'n'
+        elif key == ord("m"):
+            if len(points) == POINTS_NEEDED:
+                mode = "params" if mode == "corners" else "corners"
+                redraw()
+        elif key in (9, ord("n")) and mode == "params":  # Tab or 'n'
             if len(points) == POINTS_NEEDED:
                 selected_idx = (selected_idx + 1) % len(PARAMS)
                 redraw()
-        elif key == ord("b"):
+        elif key == ord("b") and mode == "params":
             if len(points) == POINTS_NEEDED:
                 selected_idx = (selected_idx - 1) % len(PARAMS)
                 redraw()
-        elif key == ord("["):
+        elif key == ord("[") and mode == "params":
             if len(points) == POINTS_NEEDED:
                 p = PARAMS[selected_idx]
                 values[p["key"]] = max(p["min"], values[p["key"]] - p["step"])
                 redraw()
-        elif key == ord("]"):
+        elif key == ord("]") and mode == "params":
             if len(points) == POINTS_NEEDED:
                 p = PARAMS[selected_idx]
                 values[p["key"]] = min(p["max"], values[p["key"]] + p["step"])
                 redraw()
+        elif mode == "corners" and len(points) == POINTS_NEEDED and key in range(ord("1"), ord("9")):
+            idx = key - ord("1")
+            if idx < POINTS_NEEDED:
+                selected_point_idx = idx
+                redraw()
+        elif mode == "corners" and key == ord("-"):
+            nudge_step = max(1, nudge_step - 1)
+            redraw()
+        elif mode == "corners" and key == ord("="):
+            nudge_step = min(20, nudge_step + 1)
+            redraw()
+        elif mode == "corners" and len(points) == POINTS_NEEDED and key in (ord("w"), ord("a"), ord("x"), ord("d")):
+            x, y = points[selected_point_idx]
+            if key == ord("w"):
+                y -= nudge_step
+            elif key == ord("x"):
+                y += nudge_step
+            elif key == ord("a"):
+                x -= nudge_step
+            elif key == ord("d"):
+                x += nudge_step
+            x = max(0, min(disp_w - 1, x))
+            y = max(0, min(disp_h - 1, y))
+            points[selected_point_idx] = (x, y)
+            redraw()
         elif key == ord("s"):
             if len(points) != POINTS_NEEDED:
                 print(f"Need {POINTS_NEEDED} points, have {len(points)}. Keep clicking.")

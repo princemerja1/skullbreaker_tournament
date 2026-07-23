@@ -98,15 +98,21 @@ python roi_calibrator.py
 5-6. "Team" count number top-left / bottom-right
 7-8. Zone/stage indicator top-left / bottom-right (bottom-right of screen, e.g. "Stage 2")
 
-**Then tune every layout parameter through one consistent interface** - instead of a different hardcoded key pair per parameter, there's now a single selectable cursor covering all of them:
+**Two tuning modes after the 8 clicks, toggle with `M`:**
+
+**Corner Nudge mode (default)** — independently move any single one of the 8 corner points by small pixel steps, instead of being stuck with whatever precision your mouse click landed at on a scaled-down display. Since every box (grid, Remaining, Team count, Zone stage) is defined by 2 corners, nudging each corner independently gives you full independent control over that box's width AND height on every side:
+- `1`-`8` — select which corner point to nudge (turns yellow)
+- `W` / `A` / `X` / `D` — nudge the selected point up / left / down / right
+- `-` / `=` — decrease/increase how many pixels each nudge press moves
+
+**Layout Tuning mode** — the derived sub-cell ratios (column/row gaps, team-number box size, name/elimination column boundaries, leader row height) through one consistent cursor:
 - `TAB` or `N` — select next parameter
 - `B` — select previous parameter
 - `[` / `]` — decrease/increase the currently selected parameter
-- `S` — save, `R` — reset the 8 points, `Q` — quit without saving
 
-The selected parameter's preview box turns bright yellow so you always see exactly what you're adjusting. Parameters available: column gap, row gap, team-number box height, team-number box width, name column end, elimination column start/end, and **leader row height** (new - the leader row, which holds the team number + first player, can now be weighted taller than the 3 teammate rows instead of forcing all 4 rows equal height).
+Both modes: `S` save, `R` reset all 8 points, `Q` quit without saving.
 
-The name column always starts right after wherever you set the team-number width, plus a small fixed margin - so widening it can never make it overlap the player name text, whatever value you land on.
+The name column always starts right after wherever you set the team-number width, plus a small fixed margin - so widening it can never make it overlap the player name text.
 
 Adding a new tunable parameter later (say, a per-column width adjustment) just means adding one entry to the `PARAMS` list at the top of `roi_calibrator.py` - the cursor/key handling is generic and doesn't need touching.
 

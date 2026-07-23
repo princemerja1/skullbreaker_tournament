@@ -19,25 +19,31 @@ import config
 _model = None
 _processor = None
 _device = None
+_disabled = False
 
 
 def _ensure_loaded():
-    global _model, _processor, _device
-    if _model is not None:
+    global _model, _processor, _device, _disabled
+    if _model is not None or _disabled:
         return
 
     print(f"[trocr_fallback] Loading {config.TROCR_MODEL_NAME} for the first time "
           f"(only happens once, on the first low-confidence match)...")
 
-    import torch
-    from transformers import TrOCRProcessor, VisionEncoderDecoderModel
+    try:
+        import torch
+        from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 
-    _device = "cuda" if (config.USE_GPU and torch.cuda.is_available()) else "cpu"
-    _processor = TrOCRProcessor.from_pretrained(config.TROCR_MODEL_NAME)
-    _model = VisionEncoderDecoderModel.from_pretrained(config.TROCR_MODEL_NAME).to(_device)
-    _model.eval()
+        _device = "cuda" if (config.USE_GPU and torch.cuda.is_available()) else "cpu"
+        _processor = TrOCRProcessor.from_pretrained(config.TROCR_MODEL_NAME)
+        _model = VisionEncoderDecoderModel.from_pretrained(config.TROCR_MODEL_NAME).to(_device)
+        _model.eval()
 
-    print(f"[trocr_fallback] Loaded on {_device}.")
+        print(f"[trocr_fallback] Loaded on {_device}.")
+    except (ImportError, ModuleNotFoundError) as e:
+        print(f"[trocr_fallback] Warning: PyTorch / transformers module not found ({e}). "
+              f"Skipping TrOCR fallback. Install 'torch' and 'transformers' or set ENABLE_TROCR_FALLBACK=false in .env.")
+        _disabled = True
 
 
 def read_name(crop_bgr: np.ndarray) -> str:
@@ -51,6 +57,8 @@ def read_name(crop_bgr: np.ndarray) -> str:
         return ""
 
     _ensure_loaded()
+    if _disabled or _model is None:
+        return ""
 
     import torch
     from PIL import Image
