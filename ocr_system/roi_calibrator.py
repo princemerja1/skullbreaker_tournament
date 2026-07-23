@@ -79,14 +79,10 @@ PARAMS = [
     {"key": "row_gap_ratio", "label": "Row Gap", "default": 0.15, "step": 0.005, "min": 0.0, "max": 0.5},
     {"key": "team_num_height_coef", "label": "Team# Height", "default": 1.3, "step": 0.05, "min": 0.5, "max": 2.5},
     {"key": "team_num_col_end", "label": "Team# Width", "default": 0.14, "step": 0.01, "min": 0.05, "max": 0.5},
+    {"key": "name_col_start", "label": "Name Col Start", "default": 0.16, "step": 0.01, "min": 0.05, "max": 0.8},
     {"key": "name_col_end", "label": "Name Col End", "default": 0.62, "step": 0.01, "min": 0.2, "max": 0.9},
     {"key": "elim_col_start", "label": "Elim Col Start", "default": 0.62, "step": 0.01, "min": 0.2, "max": 0.95},
     {"key": "elim_col_end", "label": "Elim Col End", "default": 0.85, "step": 0.01, "min": 0.3, "max": 0.99},
-    # New: the leader row (row 0, containing the team number + first player)
-    # visually needs more vertical room than the 3 teammate rows below it.
-    # Weight is relative to teammate rows (each fixed at weight 1.0) - a
-    # value of 1.3 means the leader row gets 30% more height than each
-    # teammate row, instead of all 4 rows being forced equal.
     {"key": "leader_row_height_ratio", "label": "Leader Row Height", "default": 1.15, "step": 0.05, "min": 0.7, "max": 2.0},
 ]
 
@@ -312,9 +308,9 @@ def _draw_grid_preview(display, points, values, selected_idx):
                     tn_color = (0, 255, 0) if selected_key not in ("team_num_col_end", "team_num_height_coef") else (0, 255, 255)
                     cv2.rectangle(display, (cx0, int(row_y0)), (tn_x1, tn_y1), tn_color, 1)
 
-                name_x0 = cx0 + int((values["team_num_col_end"] + NAME_COL_MARGIN) * (cx1 - cx0))
+                name_x0 = cx0 + int(values["name_col_start"] * (cx1 - cx0))
                 name_x1 = cx0 + int(values["name_col_end"] * (cx1 - cx0))
-                name_color = (0, 200, 0) if selected_key != "name_col_end" else (0, 255, 255)
+                name_color = (0, 200, 0) if selected_key not in ("name_col_start", "name_col_end") else (0, 255, 255)
                 cv2.rectangle(display, (name_x0, int(row_y0)), (name_x1, int(row_y1)), name_color, 1)
 
                 elim_x0 = cx0 + int(values["elim_col_start"] * (cx1 - cx0))
@@ -405,10 +401,7 @@ def save_profile(points, frame_w, frame_h, values: dict, custom_regions=None):
         },
         "cell_layout": {
             "rows_per_slot": 4,
-            # name column always starts right after the team-number box +
-            # a small margin, whatever width you tuned that box to - can
-            # never overlap it, no matter how wide you made it.
-            "name_col_start": values["team_num_col_end"] + NAME_COL_MARGIN,
+            "name_col_start": values["name_col_start"],
             "name_col_end": values["name_col_end"],
             "elim_col_start": values["elim_col_start"],
             "elim_col_end": values["elim_col_end"],
