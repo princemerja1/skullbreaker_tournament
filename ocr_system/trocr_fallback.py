@@ -40,9 +40,9 @@ def _ensure_loaded():
         _model.eval()
 
         print(f"[trocr_fallback] Loaded on {_device}.")
-    except (ImportError, ModuleNotFoundError) as e:
-        print(f"[trocr_fallback] Warning: PyTorch / transformers module not found ({e}). "
-              f"Skipping TrOCR fallback. Install 'torch' and 'transformers' or set ENABLE_TROCR_FALLBACK=false in .env.")
+    except Exception as e:
+        print(f"[trocr_fallback] Warning: Could not load PyTorch / transformers model ({e}). "
+              f"Skipping TrOCR fallback. Set ENABLE_TROCR_FALLBACK=false in .env if not needed.")
         _disabled = True
 
 
