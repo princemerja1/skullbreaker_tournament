@@ -60,8 +60,13 @@ def main():
     print(f"   - Training samples:   {len(train_entries)} ({TRAIN_FILE})")
     print(f"   - Validation samples: {len(val_entries)} ({VAL_FILE})")
 
-    # Write PaddleOCR fine-tuning config YAML
+    train_file_yaml = TRAIN_FILE.replace("\\", "/")
+    val_file_yaml = VAL_FILE.replace("\\", "/")
+
+    # Write PaddleOCR fine-tuning config YAML (official PP-OCRv4 mobile rec format)
     yaml_content = f"""Global:
+  model_name: custom_ppocr_v4
+  debug: false
   use_gpu: true
   epoch_num: 20
   log_smooth_window: 10
@@ -71,8 +76,11 @@ def main():
   eval_batch_step: [0, 5]
   cal_metric_during_train: true
   pretrained_model: null
+  checkpoints: null
   character_dict_path: null
+  max_text_length: 25
   use_space_char: true
+  distributed: false
 
 Optimizer:
   name: Adam
@@ -84,46 +92,70 @@ Optimizer:
     warmup_epoch: 2
   regularizer:
     name: L2
-    factor: 0.00001
+    factor: 0.00003
 
 Architecture:
   model_type: rec
   algorithm: SVTR_LCNet
   Transform: null
   Backbone:
-    name: SVTRNet
-    matching: true
+    name: PPLCNetV3
+    scale: 0.95
   Head:
     name: MultiHead
     head_list:
       - CTCHead:
           Neck:
             name: svtr
-            dims: 64
+            dims: 120
             depth: 2
             hidden_dims: 120
+            kernel_size: [1, 3]
             use_guide: True
           Head:
             fc_decay: 0.00001
+      - NRTRHead:
+          nrtr_dim: 384
+          max_text_length: 25
+
+Loss:
+  name: MultiLoss
+  loss_config_list:
+    - CTCLoss:
+    - NRTRLoss:
+
+PostProcess:  
+  name: CTCLabelDecode
+
+Metric:
+  name: RecMetric
+  main_indicator: acc
 
 Train:
   dataset:
     name: SimpleDataSet
     data_dir: ./
-    label_file_list: ["{TRAIN_FILE}"]
+    label_file_list:
+      - {train_file_yaml}
     transforms:
       - DecodeImage:
           img_mode: BGR
           channel_first: false
       - RecAug: null
-      - CTCLabelEncode: null
+      - MultiLabelEncode:
+          gtc_encode: NRTRLabelEncode
       - RecResizeImg:
           image_shape: [3, 48, 320]
       - KeepKeys:
-          keep_keys: ['image', 'label', 'length']
+          keep_keys:
+            - image
+            - label_ctc
+            - label_gtc
+            - length
+            - valid_ratio
   loader:
     shuffle: true
-    batch_size_per_card: 8
+    batch_size_per_card: 4
     drop_last: false
     num_workers: 0
 
@@ -131,20 +163,27 @@ Eval:
   dataset:
     name: SimpleDataSet
     data_dir: ./
-    label_file_list: ["{VAL_FILE}"]
+    label_file_list:
+      - {val_file_yaml}
     transforms:
       - DecodeImage:
           img_mode: BGR
           channel_first: false
-      - CTCLabelEncode: null
+      - MultiLabelEncode:
+          gtc_encode: NRTRLabelEncode
       - RecResizeImg:
           image_shape: [3, 48, 320]
       - KeepKeys:
-          keep_keys: ['image', 'label', 'length']
+          keep_keys:
+            - image
+            - label_ctc
+            - label_gtc
+            - length
+            - valid_ratio
   loader:
     shuffle: false
     drop_last: false
-    batch_size_per_card: 8
+    batch_size_per_card: 4
     num_workers: 0
 """
     with open(CONFIG_FILE, "w", encoding="utf-8") as f:
@@ -153,7 +192,7 @@ Eval:
     print(f"✅ Generated fine-tuning config: {CONFIG_FILE}\n")
     print("🚀 Next Steps:")
     print(" 1. Run training:")
-    print("    python -m paddle.distributed.launch tools/train.py -c fine_tune_config.yml\n")
+    print("    python PaddleOCR/tools/train.py -c fine_tune_config.yml\n")
     print(" 2. Add fine-tuned model path to ocr_system/.env:")
     print("    CUSTOM_REC_MODEL_PATH=custom_rec_model/best_accuracy\n")
 

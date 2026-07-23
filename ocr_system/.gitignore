@@ -6,3 +6,5 @@ __pycache__/
 *copy*
 fine_tune_config.yml
 custom_rec_model/
+PaddleOCR/
+log/
