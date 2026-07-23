@@ -262,8 +262,8 @@ def run():
                 try:
                     resp = api_client.post_match_update(config.MATCH_ID, payload)
                     print(f"[main] Synced {len(changed_slots)} slot(s) -> {resp}")
-                except api_client.ApiError as e:
-                    print(f"[main] API error (dropping this update): {e}")
+                except Exception as e:
+                    print(f"[main] API update warning: {e}")
 
         elapsed = time.time() - loop_start
         sleep_for = max(0.0, config.CAPTURE_INTERVAL_SEC - elapsed)

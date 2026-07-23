@@ -5,12 +5,11 @@ Keeps local state so we:
      newer data with older data).
   2. Only send a payload to the API when something actually changed, instead
      of hammering the webhook every capture tick.
-  3. Enforce one-way transitions locally too (kills only go up, alive->dead
-     only) as a first line of defense - the server-side Postgres upsert from
-     our schema design is the ultimate source of truth, but doing it here as
-     well cuts down on noisy/regressive network calls.
+  3. Enforce one-way transitions locally (kills only go up, alive->dead only)
+     with multi-frame hysteresis smoothing to prevent 1-frame transient glitches.
 """
 from dataclasses import dataclass, field
+import config
 
 
 @dataclass
@@ -22,6 +21,7 @@ class SlotState:
     raw_ocr_name: str = ""
     eliminations: int = 0
     alive: bool = True
+    alive_history: list[bool] = field(default_factory=list)
 
 
 class StateTracker:
@@ -49,29 +49,45 @@ class StateTracker:
     def merge_slot(self, team_id: str, slot_index: int, player_id, matched_name,
                     raw_ocr_name: str, eliminations: int, alive: bool) -> bool:
         """
-        Merges a new OCR reading into local state with one-way rules.
+        Merges a new OCR reading into local state with multi-frame hysteresis smoothing.
         Returns True if the merged state actually changed (i.e. worth sending).
         """
         key = (team_id, slot_index)
         existing = self.slots.get(key)
 
         if existing is None:
+            initial_history = [alive]
             self.slots[key] = SlotState(
                 team_id=team_id, slot_index=slot_index, player_id=player_id,
                 matched_name=matched_name, raw_ocr_name=raw_ocr_name,
                 eliminations=eliminations, alive=alive,
+                alive_history=initial_history,
             )
             return True
 
         changed = False
+
+        # 1. Monotonic eliminations rule (kills only increase)
         new_elims = max(existing.eliminations, eliminations)
         if new_elims != existing.eliminations:
             existing.eliminations = new_elims
             changed = True
 
-        new_alive = existing.alive and alive  # once dead, stays dead
-        if new_alive != existing.alive:
-            existing.alive = new_alive
+        # 2. Multi-frame temporal state hysteresis for alive -> dead transition
+        existing.alive_history.append(alive)
+        if len(existing.alive_history) > 3:
+            existing.alive_history.pop(0)
+
+        # Require 2 consecutive dead readings in live mode (or 1 in single static test file mode)
+        min_dead_confirmations = 1 if config.CAPTURE_MODE == "file" else 2
+        dead_confirmations = sum(1 for is_a in existing.alive_history if not is_a)
+
+        target_alive = existing.alive
+        if existing.alive and dead_confirmations >= min_dead_confirmations:
+            target_alive = False
+
+        if target_alive != existing.alive:
+            existing.alive = target_alive
             changed = True
 
         if player_id and existing.player_id != player_id:

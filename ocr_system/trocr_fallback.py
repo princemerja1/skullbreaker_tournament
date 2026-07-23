@@ -31,6 +31,8 @@ def _ensure_loaded():
           f"(only happens once, on the first low-confidence match)...")
 
     try:
+        import os
+        os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
         import torch
         from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 
