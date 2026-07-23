@@ -40,6 +40,7 @@ import debug_tools
 import matcher
 import ocr_engine as ocr_mod
 import preprocess
+import slot_resolver
 import state_tracker
 import team_cache
 from capture_source import get_capture_source
@@ -191,30 +192,32 @@ def run():
             last_full_ocr_time = time.time()
 
             changed_slots = {}
+            grid_known_slots = {}
+            registered_slots = set(cache.by_room_slot.keys())
+
             for grid_row, grid_col in roi.all_slots():
                 team_num_box, _, _ = roi.slot_row_boxes(grid_row, grid_col, 0)
                 team_num_crop_raw = team_num_box.crop(frame)
                 team_num_crop = preprocess.prep_digit_region(team_num_crop_raw)
-                room_slot = ocr.read_digits(team_num_crop, det=True, translate=True)
+                raw_digit = ocr.read_digits(team_num_crop, det=True, translate=True)
+
+                room_slot, method = slot_resolver.resolve_slot(
+                    raw_digit, grid_row, grid_col, grid_known_slots, registered_slots,
+                    team_cache=cache, frame=frame, roi=roi, ocr=ocr
+                )
 
                 if config.DEBUG_MODE:
                     debug_tools.save_crop(team_num_crop_raw, f"r{grid_row}c{grid_col}_teamnum_raw")
                     raw_ocr_text = ocr.read_text(team_num_crop, det=True)
-                    print(f"[debug] cell(row={grid_row},col={grid_col}) team_num_raw_text='{raw_ocr_text}' "
-                          f"-> parsed_digit={room_slot}")
+                    print(f"[debug] cell(row={grid_row},col={grid_col}) raw_ocr='{raw_ocr_text}' "
+                          f"raw_digit={raw_digit} -> resolved_slot={room_slot} [via {method}]")
 
                 if room_slot is None:
-                    print(f"[main] cell(row={grid_row},col={grid_col}): team-number digit unreadable, "
-                          f"skipping this slot. Set DEBUG_MODE=true in .env and check "
-                          f"debug_crops/r{grid_row}c{grid_col}_teamnum_raw.png")
+                    print(f"[main] cell(row={grid_row},col={grid_col}): could not resolve team room_slot. "
+                          f"Set DEBUG_MODE=true in .env and check debug_crops/r{grid_row}c{grid_col}_teamnum_raw.png")
                     continue
 
-                if cache.lookup(room_slot) is None:
-                    print(f"[main] cell(row={grid_row},col={grid_col}): OCR read team number {room_slot}, "
-                          f"but no team is registered at that room_slot for this match - likely a misread "
-                          f"digit (crop probably includes part of a neighboring cell, or ROI is off). "
-                          f"Registered room slots: {sorted(cache.by_room_slot.keys())}")
-                    continue
+                grid_known_slots[(grid_row, grid_col)] = room_slot
 
                 slot_payload, changed = build_slot_payload(
                     room_slot, grid_row, grid_col, roi, frame, ocr, cache, tracker
