@@ -72,14 +72,19 @@ _DIGIT_CONFUSION_TABLE = str.maketrans({
 
 class OcrEngine:
     def __init__(self):
-        self._ocr = PaddleOCR(
-            use_angle_cls=False,   # BGMI UI text is never rotated - skip for speed
-            lang=config.PADDLE_LANG,
-            use_gpu=config.USE_GPU,
-            show_log=False,
-            det_db_box_thresh=0.4,  # slightly lower than default: small crops, thin fonts
-            rec_batch_num=8,
-        )
+        kwargs = {
+            "use_angle_cls": False,   # BGMI UI text is never rotated - skip for speed
+            "lang": config.PADDLE_LANG,
+            "use_gpu": config.USE_GPU,
+            "show_log": False,
+            "det_db_box_thresh": 0.4,  # slightly lower than default: small crops, thin fonts
+            "rec_batch_num": 8,
+        }
+        if config.CUSTOM_REC_MODEL_PATH and os.path.exists(config.CUSTOM_REC_MODEL_PATH):
+            kwargs["rec_model_dir"] = config.CUSTOM_REC_MODEL_PATH
+            print(f"[ocr_engine] Loaded custom fine-tuned model from: {config.CUSTOM_REC_MODEL_PATH}")
+
+        self._ocr = PaddleOCR(**kwargs)
 
     def read_text(self, img_bgr: np.ndarray, det: bool = True) -> str:
         """Returns best-guess text string from a crop, or '' if nothing detected.

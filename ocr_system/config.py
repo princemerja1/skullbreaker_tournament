@@ -36,6 +36,7 @@ TEST_FOLDER_PATH = os.getenv("TEST_FOLDER_PATH", "test_frames")
 
 USE_GPU = os.getenv("USE_GPU", "true").lower() == "true"
 PADDLE_LANG = os.getenv("PADDLE_LANG", "en")
+CUSTOM_REC_MODEL_PATH = os.getenv("CUSTOM_REC_MODEL_PATH", "")
 
 ROI_PROFILE = os.getenv("ROI_PROFILE", "roi_profile.json")
 
