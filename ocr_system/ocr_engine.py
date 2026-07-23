@@ -109,10 +109,14 @@ class OcrEngine:
         those crops should never legitimately contain letters."""
         raw = self.read_text(img_bgr, det=det)
 
-        if translate:
-            raw = raw.translate(_DIGIT_CONFUSION_TABLE)
+        # Strip leading slashes (/), vertical bars (|), and punctuation delimiters FIRST
+        # so '/2' becomes '2' (not '12') and '/1' becomes '1' (not '11').
+        raw_cleaned = re.sub(r"^[/\s|\\:\-\.]+", "", raw)
 
-        match = _DIGIT_RE.search(raw)
+        if translate:
+            raw_cleaned = raw_cleaned.translate(_DIGIT_CONFUSION_TABLE)
+
+        match = _DIGIT_RE.search(raw_cleaned)
         if not match:
             return None
         try:
