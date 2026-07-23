@@ -12,25 +12,25 @@ if hasattr(sys.stdout, "reconfigure"):
 sys.path.insert(0, str(Path(__file__).parent))
 
 import config
-from groq_vision import GroqVisionOCR
+from gemini_vision import GeminiVisionOCR
 from capture import ScreenCapture
 from api_sync import WebAppSync
 
 def print_banner():
     print("=" * 65)
-    print("       SkullBreaker BGMI Vision OCR Engine       ")
+    print("       SkullBreaker BGMI Gemini Vision OCR Engine       ")
     print("=" * 65)
-    print(f" Model       : {config.GROQ_MODEL}")
+    print(f" Engine      : Gemini 2.5 Flash Vision AI")
     print(f" Target Web  : {config.SERVER_URL}")
     print(f" Tournament  : {config.TOURNAMENT_SLUG} ({config.ROUND_NAME})")
     print("=" * 65)
 
-def process_file_mode(ocr_engine: GroqVisionOCR, sync_client: WebAppSync, image_path: str):
+def process_file_mode(ocr_engine: GeminiVisionOCR, sync_client: WebAppSync, image_path: str):
     if not os.path.exists(image_path):
         print(f"\n[Error] Image file not found: {image_path}")
         return
 
-    print(f"\n[Processing] Extracting BGMI scoreboard with Vision AI: {image_path}")
+    print(f"\n[Processing] Extracting BGMI scoreboard with Gemini 2.5 Flash Vision AI: {image_path}")
     start_time = time.time()
     result = ocr_engine.extract_bgmi_scoreboard(image_path)
     elapsed = time.time() - start_time
@@ -41,9 +41,9 @@ def process_file_mode(ocr_engine: GroqVisionOCR, sync_client: WebAppSync, image_
             print("Details:", result["details"])
         return
 
-    print(f"[Success] Vision OCR completed in {elapsed:.2f}s!")
+    print(f"[Success] Gemini Vision OCR completed in {elapsed:.2f}s!")
     print("\n--- Extracted BGMI Match Results ---")
-    print(json.dumps(result, indent=2))
+    print(json.dumps(result, indent=2, ensure_ascii=False))
 
     # Ask if user wants to push to Web App / OBS
     push = input("\nPush results to Web App & OBS Overlays? (y/n): ").strip().lower()
@@ -51,19 +51,19 @@ def process_file_mode(ocr_engine: GroqVisionOCR, sync_client: WebAppSync, image_
         sync_res = sync_client.push_match_results(config.TOURNAMENT_SLUG, config.ROUND_NAME, result)
         print("Sync Status:", sync_res)
 
-def live_monitor_mode(ocr_engine: GroqVisionOCR, sync_client: WebAppSync):
+def live_monitor_mode(ocr_engine: GeminiVisionOCR, sync_client: WebAppSync):
     capturer = ScreenCapture()
     print(f"\n[Monitoring] Starting Live Screen Capture Loop (Polling every {config.POLL_INTERVAL_SECONDS}s)...")
     print("Press Ctrl + C to stop monitoring.\n")
 
     try:
         while True:
-            print(f"[{time.strftime('%H:%M:%S')}] Capturing screen & processing Vision AI...")
+            print(f"[{time.strftime('%H:%M:%S')}] Capturing screen & processing Gemini Vision AI...")
             img_bytes = capturer.capture_screen_bytes()
             
             result = ocr_engine.extract_bgmi_scoreboard(img_bytes)
             if "error" not in result and result.get("teams"):
-                print(f"[Detected] Found {len(result['teams'])} teams! Syncing to OBS...")
+                print(f"[Detected] Found {len(result['teams'])} teams! Syncing to Web App & OBS...")
                 sync_res = sync_client.push_match_results(config.TOURNAMENT_SLUG, config.ROUND_NAME, result)
                 print("   Sync response:", sync_res)
             else:
@@ -76,11 +76,11 @@ def live_monitor_mode(ocr_engine: GroqVisionOCR, sync_client: WebAppSync):
 def main():
     print_banner()
 
-    if not config.GROQ_API_KEY and not config.GEMINI_API_KEY:
-        print("\n[Warning] API keys missing in environment!")
-        print("Please configure GROQ_API_KEY or GEMINI_API_KEY in groqOCR/.env or .env.local file.\n")
+    if not config.GEMINI_API_KEY:
+        print("\n[Warning] GEMINI_API_KEY is missing in environment!")
+        print("Please configure GEMINI_API_KEY in groqOCR/.env or .env.local file.\n")
 
-    ocr_engine = GroqVisionOCR()
+    ocr_engine = GeminiVisionOCR()
     sync_client = WebAppSync()
 
     if len(sys.argv) > 1:

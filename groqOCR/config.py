@@ -29,10 +29,11 @@ except ImportError:
     parse_env_file(Path(__file__).parent / ".env")
     parse_env_file(Path(__file__).parent.parent / ".env.local")
 
-# Vision API Configuration
+# Vision API Configuration (Primary: Gemini Vision)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.2-90b-vision-preview")
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 # Web Application API Sync Settings
 SERVER_URL = os.getenv("SERVER_URL", "http://localhost:3000")
