@@ -61,3 +61,35 @@ def match_player(ocr_name: str, roster: list[dict]) -> dict:
         result["player_id"] = next(p["id"] for p in roster if p["player_name"] == matched_display_name)
 
     return result
+
+
+def match_player_with_fallback(paddle_name: str, roster: list[dict], name_crop_bgr) -> dict:
+    """
+    Two-tier resolution: try the fast PaddleOCR-read name first. Only if
+    that fails to confidently match does this reach for TrOCR as a second
+    opinion on the SAME crop - keeping the expensive model off the critical
+    path for the ~90% of names that already resolve fine.
+
+    Returns the same shape as match_player(), plus "source": "paddle" or
+    "trocr" so you can see in debug logs which engine actually won.
+    """
+    primary = match_player(paddle_name, roster)
+    primary["source"] = "paddle"
+
+    if primary["matched"] or not config.ENABLE_TROCR_FALLBACK:
+        return primary
+
+    import trocr_fallback
+    trocr_name = trocr_fallback.read_name(name_crop_bgr)
+    if not trocr_name:
+        return primary
+
+    fallback_result = match_player(trocr_name, roster)
+    fallback_result["source"] = "trocr"
+    fallback_result["paddle_raw_name"] = paddle_name
+
+    # Only prefer the fallback if it actually did better - never let a worse
+    # second opinion overrule a decent (if below-threshold) primary read.
+    if fallback_result["score"] > primary["score"]:
+        return fallback_result
+    return primary

@@ -94,10 +94,23 @@ class RoiLayout:
         """
         cell = self.slot_cell_box(row, col)
         layout = self.profile["cell_layout"]
-        rows_per_slot = layout["rows_per_slot"]
-        row_h = (cell.y1 - cell.y0) / rows_per_slot
-        ry0 = int(cell.y0 + sub_row * row_h)
-        ry1 = int(cell.y0 + (sub_row + 1) * row_h)
+        cell_h = cell.y1 - cell.y0
+
+        # Leader row (sub_row 0) can be weighted taller than the 3 teammate
+        # rows, since it visually holds the team number + first player and
+        # needs more vertical room. Falls back to equal 4-way split for
+        # profiles saved before this option existed.
+        leader_ratio = layout.get("leader_row_height_ratio", 1.0)
+        total_weight = leader_ratio + 3.0
+        leader_h = cell_h * (leader_ratio / total_weight)
+        teammate_h = cell_h * (1.0 / total_weight)
+
+        if sub_row == 0:
+            ry0 = cell.y0
+            ry1 = int(cell.y0 + leader_h)
+        else:
+            ry0 = int(cell.y0 + leader_h + (sub_row - 1) * teammate_h)
+            ry1 = int(ry0 + teammate_h)
 
         cell_w = cell.x1 - cell.x0
         name_x0 = cell.x0 + int(layout["name_col_start"] * cell_w)
@@ -112,7 +125,7 @@ class RoiLayout:
         if sub_row == 0:
             tn_x1 = cell.x0 + int(layout["team_num_col_end"] * cell_w)
             height_coef = layout.get("team_num_height_coef", 1.3)
-            tn_y1 = int(cell.y0 + height_coef * row_h)
+            tn_y1 = int(cell.y0 + height_coef * leader_h)
             team_num_box = Box(cell.x0, ry0, tn_x1, tn_y1)
 
         return team_num_box, name_box, elim_box

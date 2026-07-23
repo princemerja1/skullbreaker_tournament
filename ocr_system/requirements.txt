@@ -25,3 +25,10 @@ python-dotenv==1.0.1
 
 # Hotkeys / manual triggers during capture loop
 keyboard==0.13.5
+
+# --- Optional: TrOCR second-opinion fallback (only used if ENABLE_TROCR_FALLBACK=true) ---
+# torch is NOT auto-installed by transformers - install it separately:
+#   CPU-only:      pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   CUDA 12.x:     pip install torch --index-url https://download.pytorch.org/whl/cu121
+transformers==4.44.2
+Pillow==10.4.0

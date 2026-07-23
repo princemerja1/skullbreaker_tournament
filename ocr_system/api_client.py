@@ -27,7 +27,7 @@ class ApiError(Exception):
 def get_match_details(match_id: str) -> dict:
     url = f"{config.API_BASE_URL}/api/ocr/match-details"
     try:
-        resp = requests.get(url, params={"match_id": match_id}, headers=_HEADERS, timeout=30)
+        resp = requests.get(url, params={"match_id": match_id}, headers=_HEADERS, timeout=6)
     except requests.exceptions.ConnectionError as e:
         raise ApiError(
             f"Could not connect to {url} - is the server running and reachable? "
@@ -35,7 +35,7 @@ def get_match_details(match_id: str) -> dict:
         )
     except requests.exceptions.Timeout:
         raise ApiError(
-            f"Request to {url} connected but the server never responded within 30s. "
+            f"Request to {url} connected but the server never responded within 6s. "
             f"This usually means the route handler itself is hanging (e.g. an unresolved "
             f"database call) - check your Next.js dev server logs for this request."
         )
@@ -50,7 +50,7 @@ def post_match_update(match_id: str, payload: dict, max_retries: int = 3) -> dic
     for attempt in range(1, max_retries + 1):
         try:
             resp = requests.post(
-                url, params={"match_id": match_id}, json=payload, headers=_HEADERS, timeout=30
+                url, params={"match_id": match_id}, json=payload, headers=_HEADERS, timeout=10
             )
         except requests.RequestException as e:
             last_err = e

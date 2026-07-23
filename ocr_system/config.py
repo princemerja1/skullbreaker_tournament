@@ -51,6 +51,15 @@ FUZZY_MATCH_MIN_SCORE = int(os.getenv("FUZZY_MATCH_MIN_SCORE", "70"))
 # ROI is capturing. This is the tool for diagnosing "only N of 9 detected".
 DEBUG_MODE = os.getenv("DEBUG_MODE", "false").lower() == "true"
 
+# --- TrOCR second-opinion fallback ---
+# Only invoked for names that fail to fuzzy-match confidently against the
+# known roster (score < FUZZY_MATCH_MIN_SCORE). Lazily loaded - has zero
+# cost unless a low-confidence case actually occurs. Keep off by default
+# since it adds a transformers/torch dependency; turn on once you've hit
+# real accuracy limits with PaddleOCR alone on your hardest names.
+ENABLE_TROCR_FALLBACK = os.getenv("ENABLE_TROCR_FALLBACK", "false").lower() == "true"
+TROCR_MODEL_NAME = os.getenv("TROCR_MODEL_NAME", "microsoft/trocr-base-printed")
+
 # Fixed by BGMI's in-game team panel layout - do not change unless Krafton
 # changes the UI.
 GRID_ROWS = 3

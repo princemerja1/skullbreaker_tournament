@@ -98,14 +98,17 @@ python roi_calibrator.py
 5-6. "Team" count number top-left / bottom-right
 7-8. Zone/stage indicator top-left / bottom-right (bottom-right of screen, e.g. "Stage 2")
 
-**Then tune the grid live** - the tool overlays the computed 9-cell grid (blue) and team-number boxes (green) directly on your screenshot so you can see misalignment before saving, not after a failed run:
-- `A` / `D` — decrease/increase column gap ratio
-- `T` / `G` — increase/decrease row gap ratio
-- `W` / `X` — increase/decrease team-number box height
-- `C` / `V` — decrease/increase team-number box **width** (widen this if a two-digit team number like "11" is misreading as one digit - see below)
-- `S` — save, `R` — reset points, `Q` — quit without saving
+**Then tune every layout parameter through one consistent interface** - instead of a different hardcoded key pair per parameter, there's now a single selectable cursor covering all of them:
+- `TAB` or `N` — select next parameter
+- `B` — select previous parameter
+- `[` / `]` — decrease/increase the currently selected parameter
+- `S` — save, `R` — reset the 8 points, `Q` — quit without saving
 
-The name column always starts right after wherever you set the team-number width, plus a small fixed margin - so widening the team-number box with `V` can never make it overlap the player name text, whatever value you land on.
+The selected parameter's preview box turns bright yellow so you always see exactly what you're adjusting. Parameters available: column gap, row gap, team-number box height, team-number box width, name column end, elimination column start/end, and **leader row height** (new - the leader row, which holds the team number + first player, can now be weighted taller than the 3 teammate rows instead of forcing all 4 rows equal height).
+
+The name column always starts right after wherever you set the team-number width, plus a small fixed margin - so widening it can never make it overlap the player name text, whatever value you land on.
+
+Adding a new tunable parameter later (say, a per-column width adjustment) just means adding one entry to the `PARAMS` list at the top of `roi_calibrator.py` - the cursor/key handling is generic and doesn't need touching.
 
 **Why this matters**: BGMI's card grid has real spacing between cards, not zero-gap edge-to-edge cells. Getting the gap ratios right is what fixes "some slots detected, others not" - a wrong gap ratio causes cumulative drift as you move right/down through the grid, so nearby cells look fine while farther ones land on the wrong content entirely.
 
@@ -212,3 +215,39 @@ perceive them as one bolder character. Three things address this together:
 If a slot's OCR read doesn't match any registered `room_slot`, the system
 logs it and skips that slot rather than guessing - it will never silently
 substitute a different team number, even if a numeric coincidence exists.
+
+## TrOCR second-opinion fallback (optional, for the hardest names)
+
+PaddleOCR handles the large majority of crops fast and accurately. For the
+minority of heavily-decorated names that fail to fuzzy-match your roster
+confidently (score below `FUZZY_MATCH_MIN_SCORE`), you can enable a second
+opinion from TrOCR - a transformer model built specifically for recognizing
+single pre-cropped text lines, which is a closer match to your per-field
+crop style than PaddleOCR's document-oriented recognizer.
+
+**This is off by default** - it adds a `torch` + `transformers` dependency
+and is only worth turning on once you've hit real accuracy limits with
+PaddleOCR alone, since it never runs on the crops that already match fine.
+
+Enable it:
+```
+ENABLE_TROCR_FALLBACK=true
+```
+Install the extra dependencies (see the commented block in `requirements.txt`
+for the right `torch` install command for your CUDA version):
+```bash
+pip install transformers Pillow
+pip install torch --index-url https://download.pytorch.org/whl/cu121
+```
+
+How it behaves: for each name, PaddleOCR's read is tried first. Only if that
+fails to confidently match the known roster does the same crop get sent to
+TrOCR for a second attempt, and the fallback result is used only if it
+scores strictly better than PaddleOCR's original attempt - a worse second
+opinion never overrides a decent primary read. The model loads lazily on
+first use (a few seconds, one time only), not at startup, so leaving this
+enabled costs nothing on matches where every name already resolves cleanly.
+
+With `DEBUG_MODE=true`, any slot resolved via the fallback shows `[via
+trocr]` in the debug output, so you can see exactly how often it's actually
+being used.

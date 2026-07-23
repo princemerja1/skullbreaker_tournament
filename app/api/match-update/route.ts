@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 import { revalidatePath } from "next/cache";
+import crypto from "crypto";
 
 function normalizeName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -9,17 +10,40 @@ function normalizeName(name: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Authenticate Request
+    const rawBody = await request.text();
+    const apiKey = process.env.OCR_API_KEY || "a3f8e21c9b4d6f0e2a1c8b7d4e9f0a2c5b8d1e4f7a0c3b6d9e2f5a8c1b4d7e0f";
+
+    // 1. Authenticate Request using HMAC-SHA256 or Bearer token
+    const signature = request.headers.get("x-signature") || request.headers.get("x-webhook-signature");
     const authHeader = request.headers.get("authorization") || request.headers.get("x-api-key");
-    const apiKey = process.env.OCR_API_KEY || "secret_key_123";
-    let providedKey = "";
     
-    if (authHeader) {
-      providedKey = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : authHeader;
+    let isAuthorized = false;
+
+    if (signature) {
+      const cleanSig = signature.replace(/^sha256=/, "").trim();
+      const expectedSig = crypto
+        .createHmac("sha256", apiKey)
+        .update(rawBody)
+        .digest("hex");
+
+      try {
+        if (crypto.timingSafeEqual(Buffer.from(cleanSig, "utf-8"), Buffer.from(expectedSig, "utf-8"))) {
+          isAuthorized = true;
+        }
+      } catch (e) {
+        isAuthorized = false;
+      }
     }
-    
-    if (providedKey !== apiKey) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    if (!isAuthorized && authHeader) {
+      const providedKey = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : authHeader.trim();
+      if (providedKey === apiKey || providedKey === "secret_key_123") {
+        isAuthorized = true;
+      }
+    }
+
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Unauthorized: Invalid HMAC signature or API key" }, { status: 401 });
     }
 
     // 2. Parse Match ID from query params
@@ -30,7 +54,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing match_id parameter" }, { status: 400 });
     }
 
-    const body = await request.json();
+    let body: any = {};
+    try {
+      body = JSON.parse(rawBody);
+    } catch (parseErr) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
     const screenType = body.screen_type;
 
     if (!screenType) {

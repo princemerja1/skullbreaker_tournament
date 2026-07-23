@@ -24,12 +24,6 @@ or a name/number misreads, instead of guessing.
 Hotkeys ('keyboard' listens globally, works even without window focus):
     q  -> quit cleanly
 """
-import sys
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure"):
-    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-
 import time
 
 import cv2
@@ -49,32 +43,6 @@ try:
     import keyboard
 except ImportError:
     keyboard = None
-
-
-import re
-
-def parse_eliminations(raw_text: str) -> int:
-    """
-    Parses the elimination count from raw OCR text, taking care to handle the leading slash '/'
-    and any lookalikes (like 1, I, l, |, \, [, ], t, 7) that are commonly misread.
-    Example: '/0' -> 0, '/1' -> 1, '10' (misread slash) -> 0, '110' (misread slash with 10 kills) -> 10.
-    """
-    s = raw_text.strip().replace(" ", "")
-    # Look for a slash or slash-lookalike followed by one or more digits
-    match = re.search(r"[/\\[\]|1It7](\d+)", s)
-    if match:
-        return int(match.group(1))
-    
-    # Fallback to search for any digit
-    match = re.search(r"\d+", s)
-    if match:
-        val = int(match.group())
-        # If it is between 10 and 19 and we didn't explicitly match a slash-lookalike,
-        # it is highly likely the leading digit was actually the slash (e.g. '10' -> 0)
-        if 10 <= val <= 19:
-            return val - 10
-        return val
-    return 0
 
 
 def build_slot_payload(room_slot: int, grid_row: int, grid_col: int, roi: RoiLayout,
@@ -104,17 +72,17 @@ def build_slot_payload(room_slot: int, grid_row: int, grid_col: int, roi: RoiLay
         raw_name = ocr.read_text(name_prepped)
 
         elim_prepped = preprocess.prep_digit_region(elim_crop)
-        raw_elim_text = ocr.read_text(elim_prepped, det=True)
-        eliminations = parse_eliminations(raw_elim_text)
+        eliminations = ocr.read_digits(elim_prepped, det=True, translate=False) or 0
 
-        match_result = matcher.match_player(raw_name, roster)
+        match_result = matcher.match_player_with_fallback(raw_name, roster, name_crop)
 
         if config.DEBUG_MODE:
             label = f"r{grid_row}c{grid_col}_row{sub_row}"
             debug_tools.save_crop(name_crop, f"{label}_name_raw")
             debug_tools.save_crop(elim_crop, f"{label}_elim_raw")
+            source_note = f" [via {match_result['source']}]" if match_result.get("source") == "trocr" else ""
             print(f"[debug] slot(room={room_slot}) row={sub_row} raw_name='{raw_name}' "
-                  f"-> matched='{match_result['matched_name']}' (score={match_result['score']:.0f}) "
+                  f"-> matched='{match_result['matched_name']}' (score={match_result['score']:.0f}){source_note} "
                   f"elims={eliminations} alive={alive}")
 
         changed = tracker.merge_slot(

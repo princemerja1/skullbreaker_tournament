@@ -10,29 +10,21 @@ baseline). Run `python alive_detector.py` standalone while pointed at a
 known frame with a mix of alive/dead rows to print observed values and help
 you pick a good threshold.
 """
-import cv2
 import numpy as np
 
 import config
+from preprocess import mean_luminance
 
 
 def is_row_alive(name_crop_bgr: np.ndarray, threshold: int = None) -> bool:
-    """
-    Checks if a player row is alive based on the peak pixel brightness (max value)
-    in the name crop. Alive players have white text (peak brightness ~255), while
-    eliminated players have dimmed text (peak brightness < 95).
-    Using peak brightness is independent of the player name length, unlike mean luminance.
-    """
     threshold = threshold if threshold is not None else config.ALIVE_DIM_THRESHOLD
-    gray = cv2.cvtColor(name_crop_bgr, cv2.COLOR_BGR2GRAY)
-    peak_brightness = int(np.max(gray)) if gray.size > 0 else 0
-    return peak_brightness >= threshold
+    brightness = mean_luminance(name_crop_bgr)
+    return brightness >= threshold
 
 
 def debug_print_brightness(name_crop_bgr: np.ndarray, label: str = ""):
-    gray = cv2.cvtColor(name_crop_bgr, cv2.COLOR_BGR2GRAY)
-    b = int(np.max(gray)) if gray.size > 0 else 0
-    print(f"[alive_detector] {label} peak_brightness={b} "
+    b = mean_luminance(name_crop_bgr)
+    print(f"[alive_detector] {label} mean_luminance={b:.1f} "
           f"(current threshold={config.ALIVE_DIM_THRESHOLD}) "
           f"-> {'ALIVE' if b >= config.ALIVE_DIM_THRESHOLD else 'DEAD'}")
 
