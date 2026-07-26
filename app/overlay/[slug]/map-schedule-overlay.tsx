@@ -192,7 +192,7 @@ export function MapScheduleOverlay({
   }, { scope: containerRef, dependencies: [formattedMatches, round] });
 
   return (
-    <div ref={containerRef} className="absolute inset-0 w-[2560px] h-[1600px] flex flex-col justify-between p-12 overflow-hidden bg-black text-white font-sans">
+    <div ref={containerRef} className="absolute inset-0 w-full h-full min-h-screen flex flex-col justify-between p-8 md:p-12 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0">
       <OverlayBackground type={bg} />
 
       {!isClassic && (
@@ -208,100 +208,69 @@ export function MapScheduleOverlay({
           />
 
           {/* Grid Pattern Backdrop */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
         </>
       )}
 
-      {/* Header Title Section */}
-      <div className="relative z-10 w-full flex flex-col items-center pt-4">
-        {!isClassic && (
-          <div data-anim="fade-in" className="mb-3">
-            <GameBadge game={tournament?.game} size="md" />
-          </div>
-        )}
+      {/* Forced 1600px Content Wrapper */}
+      <div className="relative z-10 w-[1600px] max-w-full mx-auto h-full flex flex-col justify-between my-auto">
+        {/* Header Title Section */}
+        <div className="w-full flex flex-col items-center pt-2">
+          {!isClassic && (
+            <div data-anim="fade-in" className="mb-2">
+              <GameBadge game={tournament?.game} size="md" />
+            </div>
+          )}
 
-        <h1 data-anim="title" className="font-oswald text-7xl md:text-[7.5rem] font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-400 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-2">
-          {isClassic ? "FULL MATCH SCHEDULE" : "TOURNAMENT MATCH ROTATION"}
-        </h1>
-        <div data-anim="title" className="text-2xl font-oswald tracking-[0.2em] uppercase mb-6 flex items-center gap-3" style={{ color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 15px var(--theme-glow))' }}>
-          <span>{round}</span>
-          <span>•</span>
-          <span>{tournament?.name || "Tournament Broadcast"}</span>
-          {isMultiDayView && (
-            <span className="bg-red-500/20 text-red-400 border border-red-500/40 text-xs px-3 py-1 rounded-full font-bold">
-              MULTI-DAY SCHEDULE ({dayGroups.length} DAYS)
-            </span>
+          <h1 data-anim="title" className="font-oswald text-6xl md:text-[6.5rem] font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-400 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-2">
+            {isClassic ? "FULL MATCH SCHEDULE" : "TOURNAMENT MATCH ROTATION"}
+          </h1>
+          <div data-anim="title" className="text-xl font-oswald tracking-[0.2em] uppercase mb-4 flex items-center gap-3 bg-zinc-950/40 backdrop-blur-xl border border-white/15 px-6 py-1.5 rounded-2xl shadow-lg" style={{ color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 15px var(--theme-glow))' }}>
+            <span>{round}</span>
+            <span>•</span>
+            <span>{tournament?.name || "Tournament Broadcast"}</span>
+            {isMultiDayView && (
+              <span className="bg-red-500/20 text-red-400 border border-red-500/40 text-xs px-3 py-1 rounded-full font-bold">
+                MULTI-DAY SCHEDULE ({dayGroups.length} DAYS)
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Main Sequential Match Rotation Cards Layout */}
+        <div className="w-full my-auto px-2 flex flex-col gap-6 overflow-y-auto max-h-[1050px] custom-scrollbar">
+          {isMultiDayView ? (
+            // Multi-Day Grouped Layout
+            dayGroups.map((group) => (
+              <div key={`day-group-${group.day}`} className="flex flex-col gap-4 w-full">
+                {/* Day Header Banner */}
+                <div className="flex items-center gap-4 border-b border-white/15 pb-2">
+                  <div className="flex items-center gap-2 bg-[var(--theme-primary)] text-white font-oswald font-black text-xl tracking-widest px-4 py-1 rounded-lg shadow-lg">
+                    <Layers className="w-4 h-4" /> DAY {group.day}
+                  </div>
+                  <span className="text-zinc-400 font-oswald text-lg uppercase tracking-wider">
+                    {group.matches.length} MATCHES SCHEDULED
+                  </span>
+                </div>
+
+                {/* Day Matches Grid */}
+                <div className={`grid ${group.matches.length <= 4 ? "grid-cols-4" : "grid-cols-5"} gap-5`}>
+                  {group.matches.map((m, idx) => (
+                    <MatchCard key={m.id || idx} m={m} tournament={tournament} isClassic={isClassic} cardHeight="h-[340px]" titleSize="text-3xl" />
+                  ))}
+                </div>
+              </div>
+            ))
+          ) : (
+            // Standard Single-Day or All-Matches Grid Layout
+            <div className={`grid ${formattedMatches.length <= 4 ? "grid-cols-4" : "grid-cols-5"} gap-5 w-full`}>
+              {formattedMatches.map((m: any, idx: number) => (
+                <MatchCard key={m.id || idx} m={m} tournament={tournament} isClassic={isClassic} cardHeight={gridConfig.cardHeight} titleSize={gridConfig.titleSize} />
+              ))}
+            </div>
           )}
         </div>
       </div>
-
-      {/* Main Sequential Match Rotation Cards Layout */}
-      <div className="relative z-10 w-full max-w-[2450px] mx-auto my-auto px-4 flex flex-col gap-8 overflow-y-auto max-h-[1100px] custom-scrollbar">
-        {isMultiDayView ? (
-          // Multi-Day Grouped Layout
-          dayGroups.map((group) => (
-            <div key={`day-group-${group.day}`} className="flex flex-col gap-4 w-full">
-              {/* Day Header Banner */}
-              <div className="flex items-center gap-4 border-b border-white/15 pb-2">
-                <div className="flex items-center gap-2 bg-[var(--theme-primary)] text-white font-oswald font-black text-2xl tracking-widest px-5 py-1.5 rounded-lg shadow-lg">
-                  <Layers className="w-5 h-5" /> DAY {group.day}
-                </div>
-                <span className="text-zinc-400 font-oswald text-xl uppercase tracking-wider">
-                  {group.matches.length} MATCHES SCHEDULED
-                </span>
-              </div>
-
-              {/* Day Matches Grid */}
-              <div className={`grid ${group.matches.length <= 5 ? "grid-cols-5" : "grid-cols-6"} gap-6`}>
-                {group.matches.map((m, idx) => (
-                  <MatchCard key={m.id || idx} m={m} tournament={tournament} isClassic={isClassic} cardHeight="h-[340px]" titleSize="text-4xl" />
-                ))}
-              </div>
-            </div>
-          ))
-        ) : (
-          // Standard Single-Day or All-Matches Grid Layout
-          <div className={`grid ${gridConfig.cols} gap-6 w-full`}>
-            {formattedMatches.map((m: any, idx: number) => (
-              <MatchCard key={m.id || idx} m={m} tournament={tournament} isClassic={isClassic} cardHeight={gridConfig.cardHeight} titleSize={gridConfig.titleSize} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Footer Handles */}
-      {!isClassic && (
-        <div className="relative z-10 w-full flex flex-col items-center gap-3 mt-auto pt-4">
-          <div className="flex items-center gap-3 text-zinc-500 font-extrabold uppercase tracking-widest text-xs">
-            <Heart className="h-4 w-4 text-[var(--theme-primary)] fill-[var(--theme-primary)] animate-pulse" />
-            <span>FOLLOW SKULLBREAKER TOURNAMENTS</span>
-          </div>
-
-          <div className="flex justify-center gap-6">
-            <motion.a 
-              href="https://www.instagram.com/skullbreakerrv"
-              target="_blank"
-              whileHover={{ scale: 1.05, y: -4 }}
-              whileTap={{ scale: 0.98 }}
-              className="social-pill flex items-center gap-3 bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-700 px-5 py-2 rounded-xl transition-colors cursor-pointer text-xs font-bold shadow-lg"
-            >
-              <svg className="h-4 w-4 text-[#E1306C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-              <span className="text-zinc-300">@skullbreakerrv</span>
-            </motion.a>
-
-            <motion.a 
-              href="https://www.youtube.com/@5kullBreaker"
-              target="_blank"
-              whileHover={{ scale: 1.05, y: -4 }}
-              whileTap={{ scale: 0.98 }}
-              className="social-pill flex items-center gap-3 bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-700 px-5 py-2 rounded-xl transition-colors cursor-pointer text-xs font-bold shadow-lg"
-            >
-              <svg className="h-4 w-4 text-[#FF0000]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>
-              <span className="text-zinc-300">@5kullBreaker</span>
-            </motion.a>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -326,12 +295,12 @@ function MatchCard({
   return (
     <div
       data-anim="card"
-      className={`flex flex-col rounded-3xl overflow-hidden backdrop-blur-2xl border transition-all duration-500 relative shadow-[0_20px_50px_rgba(0,0,0,0.85)] group ${cardHeight} ${
+      className={`flex flex-col rounded-3xl overflow-hidden backdrop-blur-2xl border transition-all duration-500 relative shadow-[0_20px_50px_rgba(0,0,0,0.65)] group ${cardHeight} ${
         isLive
-          ? "bg-gradient-to-b from-red-950/90 via-[#0d0404]/95 to-black/95 border-red-500/90 shadow-[0_0_50px_rgba(239,68,68,0.5)] scale-[1.02]"
+          ? "bg-gradient-to-b from-red-950/80 via-black/80 to-black/90 border-red-500/90 shadow-[0_0_50px_rgba(239,68,68,0.5)] scale-[1.02]"
           : isCompleted
-          ? "bg-[#080d11]/90 border-zinc-700/80"
-          : "bg-zinc-950/80 border-zinc-800/80"
+          ? "bg-zinc-950/45 border-white/20 hover:border-white/40"
+          : "bg-zinc-950/40 border-white/15 hover:border-white/30"
       }`}
     >
       {/* Card Background Map Wallpaper Image */}

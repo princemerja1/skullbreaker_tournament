@@ -22,7 +22,6 @@ export function ObsController({ slug }: { slug: string }) {
   const rawType = explicitType || "leaderboard";
   const urlRound = searchParams.get("round");
   const minutes = searchParams.get("minutes") || "5";
-  const bg = searchParams.get("bg") || "transparent";
   
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -182,6 +181,11 @@ export function ObsController({ slug }: { slug: string }) {
     }
   }
 
+  const urlBg = searchParams.get("bg");
+  const dbOverlayBackgrounds = data?.tournament?.point_system?.overlay_backgrounds || {};
+  const dbGlobalBg = data?.tournament?.point_system?.overlay_bg || "transparent";
+  const bg = urlBg || dbOverlayBackgrounds[activeType] || dbGlobalBg || "transparent";
+
   const themeName = searchParams.get("theme") || data.tournament?.point_system?.overlay_theme || "red";
   const themeColors = getTheme(themeName);
 
@@ -241,8 +245,13 @@ export function ObsController({ slug }: { slug: string }) {
       content = <LeaderboardOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
   }
 
+  const isSidebar = activeType === "in-game";
+
   return (
-    <div style={containerStyle} className="w-full h-full relative">
+    <div 
+      style={containerStyle} 
+      className={isSidebar ? "w-auto h-full relative" : "w-full h-full min-h-screen overflow-hidden relative select-none m-0 p-0 border-0"}
+    >
       {content}
     </div>
   );

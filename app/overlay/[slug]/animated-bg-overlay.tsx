@@ -131,7 +131,7 @@ export function AnimatedBgOverlay({ bg = "animated" }: { bg?: string }) {
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full min-h-screen overflow-hidden bg-[#040407] text-white select-none"
+      className="relative w-full h-full min-h-screen overflow-hidden bg-[#040407] text-white select-none m-0 p-0 border-0"
     >
       {/* ------------------------------------------------------------- */}
       {/* FRAMER MOTION LAYER: Morphing Neon Ambient Orbs & Halos       */}

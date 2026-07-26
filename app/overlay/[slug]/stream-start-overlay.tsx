@@ -65,7 +65,7 @@ export function StreamStartOverlay({ data, round, bg = "transparent", overlaySty
   return (
     <div 
       ref={containerRef} 
-      className="absolute inset-0 w-[2560px] h-[1600px] flex flex-col items-center justify-between p-24 overflow-hidden bg-black text-white font-sans select-none"
+      className="absolute inset-0 w-full h-full min-h-screen flex flex-col items-center justify-between p-8 md:p-14 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0"
     >
       <OverlayBackground type={bg} />
 
@@ -80,62 +80,37 @@ export function StreamStartOverlay({ data, round, bg = "transparent", overlaySty
       />
 
       {/* Grid structure overlay */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:50px_50px] pointer-events-none" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:50px_50px] pointer-events-none" />
 
-      {/* Center Layout: Big Tournament Name, Stacked Words, and Subtitle */}
-      <div className="relative z-10 w-full flex flex-col items-center justify-center text-center my-auto">
+      {/* Forced 1600px Content Wrapper */}
+      <div className="relative z-10 w-[1600px] max-w-full mx-auto h-full flex flex-col items-center justify-between my-auto">
         
-        {/* Tournament Name Badge */}
-        <div data-anim="fade-in" className="flex items-center gap-6 bg-zinc-950/80 backdrop-blur-2xl border border-zinc-800/80 px-12 py-6 rounded-3xl mb-16 shadow-[0_20px_50px_rgba(0,0,0,0.9)]">
-          <Gamepad2 className="h-12 w-12 text-[var(--theme-primary)] animate-pulse" />
-          <span className="text-[var(--theme-primary)] font-black uppercase tracking-widest text-4xl">
-            {tournament?.name || "Tournament Broadcast"}
-          </span>
-        </div>
+        {/* Center Layout: Big Tournament Name, Stacked Words, and Subtitle */}
+        <div className="w-full flex flex-col items-center justify-center text-center my-auto pt-6">
+          
+          {/* Glassmorphic Tournament Name Badge */}
+          <div data-anim="fade-in" className="flex items-center gap-6 bg-zinc-950/40 backdrop-blur-2xl border border-white/15 px-10 py-5 rounded-3xl mb-12 shadow-[0_20px_50px_rgba(0,0,0,0.7)] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-transparent to-white/5 pointer-events-none" />
+            <Gamepad2 className="h-10 w-10 text-[var(--theme-primary)] animate-pulse" />
+            <span className="text-[var(--theme-primary)] font-black uppercase tracking-widest text-3xl drop-shadow-[0_0_15px_var(--theme-glow)]">
+              {tournament?.name || "Tournament Broadcast"}
+            </span>
+          </div>
 
-        {/* Stream Starting Soon Title */}
-        <h1 className="text-9xl md:text-[135px] font-black uppercase tracking-tighter flex gap-x-8 flex-wrap justify-center py-2 [perspective:1000px] mb-10 leading-none">
-          <span className="stream-start-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400">STREAM</span>
-          <span className="stream-start-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-600">STARTING</span>
-          <span className="stream-start-word inline-block text-[var(--theme-primary)] drop-shadow-[0_0_40px_var(--theme-glow)]">SOON</span>
-        </h1>
+          {/* Stream Starting Soon Title */}
+          <h1 className="text-8xl md:text-[115px] font-black uppercase tracking-tighter flex gap-x-8 flex-wrap justify-center py-2 [perspective:1000px] mb-8 leading-none">
+            <span className="stream-start-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400 drop-shadow-2xl">STREAM</span>
+            <span className="stream-start-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-600 drop-shadow-2xl">STARTING</span>
+            <span className="stream-start-word inline-block text-[var(--theme-primary)] drop-shadow-[0_0_50px_var(--theme-glow)]">SOON</span>
+          </h1>
 
-        {/* Subtitle */}
-        <p data-anim="slide-up" className="text-4xl text-zinc-400 mt-4 font-semibold uppercase tracking-widest max-w-6xl leading-relaxed">
-          Get ready! The combatants are gearing up for battle on the battlefield.
-        </p>
-      </div>
-
-      {/* Footer Social Media Handles */}
-      <div className="relative z-10 w-full flex flex-col items-center gap-6 mt-4 mb-4">
-        <div className="flex items-center gap-4 text-zinc-500 font-extrabold uppercase tracking-widest text-xl">
-          <Heart className="h-6 w-6 text-[var(--theme-primary)] fill-[var(--theme-primary)] animate-pulse" />
-          <span>FOLLOW SKULLBREAKER TOURNAMENTS</span>
-        </div>
-
-        {/* Social Pillars */}
-        <div className="flex justify-center gap-8">
-          <motion.a 
-            href="https://www.instagram.com/skullbreakerrv"
-            target="_blank"
-            whileHover={{ scale: 1.05, y: -6 }}
-            whileTap={{ scale: 0.98 }}
-            className="social-pill flex items-center gap-4 bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-700 px-8 py-4.5 rounded-2xl transition-colors cursor-pointer text-2xl font-bold shadow-2xl"
-          >
-            <svg className="h-8 w-8 text-[#E1306C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-            <span className="text-zinc-300">@skullbreakerrv</span>
-          </motion.a>
-
-          <motion.a 
-            href="https://www.youtube.com/@5kullBreaker"
-            target="_blank"
-            whileHover={{ scale: 1.05, y: -6 }}
-            whileTap={{ scale: 0.98 }}
-            className="social-pill flex items-center gap-4 bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-700 px-8 py-4.5 rounded-2xl transition-colors cursor-pointer text-2xl font-bold shadow-2xl"
-          >
-            <svg className="h-8 w-8 text-[#FF0000]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>
-            <span className="text-zinc-300">@5kullBreaker</span>
-          </motion.a>
+          {/* Subtitle in Glass Card */}
+          <div data-anim="slide-up" className="bg-zinc-950/30 backdrop-blur-xl border border-white/10 px-8 py-5 rounded-3xl w-full shadow-[0_15px_40px_rgba(0,0,0,0.5)] relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+            <p className="text-3xl text-zinc-300 font-semibold uppercase tracking-widest leading-relaxed">
+              Get ready! The combatants are gearing up for battle on the battlefield.
+            </p>
+          </div>
         </div>
       </div>
     </div>

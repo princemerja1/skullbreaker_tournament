@@ -338,6 +338,50 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
   const teamCount = verifiedTeams.length;
   const inGameHeight = 40 + 32 + (teamCount > 0 ? teamCount * 40 : 16 * 40);
 
+  const handleOverlayBgChange = (overlayId: string, newBg: string) => {
+    if (!selectedTournament) return;
+
+    const currentBgs = selectedTournament.point_system?.overlay_backgrounds || {};
+    const updatedBgs = { ...currentBgs, [overlayId]: newBg };
+
+    const updatedPointSystem = {
+      ...(selectedTournament.point_system || {}),
+      overlay_backgrounds: updatedBgs
+    };
+
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return { ...t, point_system: updatedPointSystem };
+      }
+      return t;
+    }));
+
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'update_data',
+          payload: { slug: selectedTournament.slug }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+
+    startTransition(async () => {
+      await updateTournamentPointSystem(selectedTournament.slug, {
+        overlay_backgrounds: updatedBgs
+      });
+    });
+  };
+
+  const getBgForType = (typeId: string) => {
+    const overlayBgMap = selectedTournament?.point_system?.overlay_backgrounds || {};
+    return overlayBgMap[typeId] || bgStyle || "transparent";
+  };
+
   // Group tournaments into active and completed
   const activeTournaments = tournaments.filter(t => t.status !== "completed");
   const completedTournaments = tournaments.filter(t => t.status === "completed");
@@ -348,7 +392,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "leaderboard",
       name: "Leaderboard Standings",
       description: "Displays the standings (Overall or Round-specific) with match details and points breakdown.",
-      url: `${origin}/overlay/${slug}?type=leaderboard&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=leaderboard&bg=${getBgForType('leaderboard')}`,
       dimensions: "2560 x 1600",
       icon: Trophy
     },
@@ -356,7 +400,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "top-fraggers",
       name: "Top Fraggers",
       description: "Highlights individual players with the highest kill counts across matches.",
-      url: `${origin}/overlay/${slug}?type=top-fraggers&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=top-fraggers&bg=${getBgForType('top-fraggers')}`,
       dimensions: "2560 x 1600",
       icon: Flame
     },
@@ -364,7 +408,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "in-game",
       name: "In-Game Sidebar",
       description: "Compact sidebar leaderboard designed to sit on the right side of the screen during live matches.",
-      url: `${origin}/overlay/${slug}?type=in-game&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=in-game&bg=${getBgForType('in-game')}`,
       dimensions: `480 x ${inGameHeight}`,
       icon: Layers
     },
@@ -372,7 +416,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "winners",
       name: "Winners Podium",
       description: "A premium 3D podium visual showcase representing the top 3 teams when the tournament ends.",
-      url: `${origin}/overlay/${slug}?type=winners&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=winners&bg=${getBgForType('winners')}`,
       dimensions: "2560 x 1600",
       icon: Play
     },
@@ -380,7 +424,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "fullscreen",
       name: "Intermission / Match Setup",
       description: "Beautiful animated screen to use during break intervals or waiting for teams to join.",
-      url: `${origin}/overlay/${slug}?type=fullscreen&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=fullscreen&bg=${getBgForType('fullscreen')}`,
       dimensions: "2560 x 1600",
       icon: Sliders
     },
@@ -388,7 +432,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "countdown",
       name: "Countdown Timer",
       description: "Adjustable pre-show timer screen to build anticipation before match-start.",
-      url: `${origin}/overlay/${slug}?type=countdown&minutes=5&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=countdown&minutes=5&bg=${getBgForType('countdown')}`,
       dimensions: "2560 x 1600",
       icon: Clock
     },
@@ -396,7 +440,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "stream-start",
       name: "Stream Start / Intro",
       description: "A highly animated stream start screen with a live countdown timer and competing squads list.",
-      url: `${origin}/overlay/${slug}?type=stream-start&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=stream-start&bg=${getBgForType('stream-start')}`,
       dimensions: "2560 x 1600",
       icon: Play
     },
@@ -404,7 +448,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "stream-end",
       name: "Stream End / Thank You",
       description: "A highly animated stream end screen with a tournament statistics recap, top team, MVP, and social channels.",
-      url: `${origin}/overlay/${slug}?type=stream-end&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=stream-end&bg=${getBgForType('stream-end')}`,
       dimensions: "2560 x 1600",
       icon: Tv
     },
@@ -412,7 +456,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "map-schedule",
       name: "Map Schedule & Rotation",
       description: "Displays the day's match list, official game maps, live status indicators, and match winners.",
-      url: `${origin}/overlay/${slug}?type=map-schedule&bg=${bgStyle}`,
+      url: `${origin}/overlay/${slug}?type=map-schedule&bg=${getBgForType('map-schedule')}`,
       dimensions: "2560 x 1600",
       icon: Calendar
     },
@@ -420,7 +464,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       id: "background",
       name: "Animated Background Only",
       description: "Full-screen standalone animated background powered by GSAP and Framer Motion with zero text overlays.",
-      url: `${origin}/overlay/${slug}?type=background`,
+      url: `${origin}/overlay/${slug}?type=background&bg=${getBgForType('background')}`,
       dimensions: "2560 x 1600",
       icon: Image
     }
@@ -646,11 +690,12 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                 <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-3 block">
                   OBS Overlay Background Style
                 </label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   {[
-                    { id: "transparent", label: "Transparent", desc: "For OBS overlap overlays" },
-                    { id: "blurred", label: "Glassmorphism", desc: "Texturized backdrop" },
-                    { id: "animated", label: "Animated (GSAP + Motion)", desc: "Full-page GSAP & Motion backdrop" }
+                    { id: "transparent", label: "Transparent", desc: "For OBS live video overlays" },
+                    { id: "blurred", label: "Glassmorphism", desc: "Frosted texturized backdrop" },
+                    { id: "animated", label: "3D Cyber Grid", desc: "Endless 3D grid & energy rings" },
+                    { id: "solid-animated", label: "Solid Animated BG", desc: "100% solid gaming backdrop with 3D energy particles" }
                   ].map((style) => (
                     <button
                       key={style.id}
@@ -917,6 +962,37 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                       <p className="text-xs text-zinc-400 font-sans leading-relaxed mb-4">
                         {ov.description}
                       </p>
+                    </div>
+
+                    <div className="mb-4 pt-3 border-t border-zinc-850 flex flex-col gap-1.5">
+                      <span className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold">
+                        Background Style for this overlay:
+                      </span>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {[
+                          { id: "transparent", label: "Transparent" },
+                          { id: "blurred", label: "Glass" },
+                          { id: "animated", label: "3D Grid" },
+                          { id: "solid-animated", label: "Solid BG" }
+                        ].map((bgOpt) => {
+                          const activeBg = getBgForType(ov.id);
+                          const isActive = activeBg === bgOpt.id;
+                          return (
+                            <button
+                              key={bgOpt.id}
+                              type="button"
+                              onClick={() => handleOverlayBgChange(ov.id, bgOpt.id)}
+                              className={`py-1.5 px-1 rounded text-[9px] font-bold uppercase tracking-wider transition-all truncate border text-center ${
+                                isActive
+                                  ? "bg-brand/20 text-brand border-brand font-extrabold shadow-sm"
+                                  : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
+                              }`}
+                            >
+                              {bgOpt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     <div className="flex gap-2">

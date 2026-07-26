@@ -56,7 +56,7 @@ export default function RulesPage() {
               <Shield className="h-5 w-5 text-brand" />
               <h2 className="text-lg font-bold text-white uppercase tracking-wider">Verification & Accounts</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold text-zinc-200">Account Legitimacy</CardTitle>
@@ -74,6 +74,16 @@ export default function RulesPage() {
                 <CardContent>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
                     The In-Game Names (IGNs) and IDs of players in the match lobby must exactly match the registration data submitted. Unregistered accounts will be kicked from the lobby.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Max Player Level</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    The maximum allowed player level is <strong className="text-brand">Level 40</strong>. Any account exceeding level 40 is strictly prohibited from participating.
                   </p>
                 </CardContent>
               </Card>
@@ -112,9 +122,9 @@ export default function RulesPage() {
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
               <Clock className="h-5 w-5 text-brand" />
-              <h2 className="text-lg font-bold text-white uppercase tracking-wider">Match Day Conduct</h2>
+              <h2 className="text-lg font-bold text-white uppercase tracking-wider">Match Day Conduct & Technical Disclaimer</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold text-zinc-200">Punctuality</CardTitle>
@@ -132,6 +142,16 @@ export default function RulesPage() {
                 <CardContent>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
                     Toxicity, verbal abuse, slurs, or harassment towards other players or Skullbreaker admins will lead to immediate disqualification and potential community ban.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Network Issues Disclaimer</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    The organization (Org) will <strong className="text-brand">NOT</strong> be responsible for any player's network issues, lag, high ping, or disconnections. Matches will proceed as scheduled.
                   </p>
                 </CardContent>
               </Card>
@@ -182,7 +202,7 @@ export default function RulesPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    Minimum account level required is 35+. Accounts below level 35 will be automatically kicked from the match room. No exceptions.
+                    Maximum allowed player level is <strong className="text-brand">Level 40</strong>. Accounts exceeding level 40 will be automatically kicked from the match room. No exceptions.
                   </p>
                 </CardContent>
               </Card>
