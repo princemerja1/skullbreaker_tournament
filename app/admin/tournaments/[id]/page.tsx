@@ -65,7 +65,12 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
   }) : [];
 
   const pendingTeams = teams?.filter(t => t.payment_status === 'pending') || [];
-  const verifiedTeams = teams?.filter(t => t.payment_status === 'verified') || [];
+  const verifiedTeams = (teams?.filter(t => t.payment_status === 'verified') || []).sort((a, b) => {
+    if (a.room_slot != null && b.room_slot != null) return a.room_slot - b.room_slot;
+    if (a.room_slot != null) return -1;
+    if (b.room_slot != null) return 1;
+    return 0;
+  });
 
   return (
     <div className="p-6 md:p-10">

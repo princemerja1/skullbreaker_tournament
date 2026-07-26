@@ -120,7 +120,9 @@ export async function POST(request: Request) {
       .from("tournament_teams")
       .select("*")
       .eq("tournament_id", tournamentId)
-      .eq("payment_status", "verified");
+      .eq("payment_status", "verified")
+      .order("room_slot", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: true });
 
     // 4. Resolve Winners / Leaderboard
     let winnersList: any[] = [];
@@ -226,7 +228,7 @@ export async function POST(request: Request) {
         ? [selectedWinner] 
         : winnersList,
       registeredTeams: teams?.map((t, idx) => ({
-        slot: idx + 1,
+        slot: t.room_slot ?? (idx + 1),
         team_name: t.team_name,
         captain_name: t.captain_name
       })),

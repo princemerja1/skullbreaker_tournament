@@ -17,6 +17,7 @@ type Team = {
   id: string;
   team_name: string;
   captain_name: string;
+  room_slot?: number | null;
 };
 
 export function MessageGenerator({
@@ -156,7 +157,7 @@ export function MessageGenerator({
                 >
                   {teams.map((team) => (
                     <option key={team.id} value={team.id}>
-                      {team.team_name} (Capt. {team.captain_name})
+                      {team.team_name} (Capt. {team.captain_name}){team.room_slot ? ` [Slot ${team.room_slot}]` : ""}
                     </option>
                   ))}
                 </select>

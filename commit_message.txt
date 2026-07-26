@@ -1,4 +1,6 @@
-style(overlay): optimize Stream Start, Map Schedule, and Stream End overlay resolution scaling to 2560x1600
+feat(admin): fetch team slot numbers from database for message generator
 
-- Set container aspect ratios and dimensions of `StreamStartOverlay`, `MapScheduleOverlay`, and `StreamEndOverlay` to 2560x1600.
-- Scaled typography, card grid widths, and padding for broadcast screen resolution.
+- Query verified teams ordered by room_slot and created_at in generate-message API route.
+- Map team room_slot from database (t.room_slot ?? idx + 1) in registeredTeams payload.
+- Include room_slot in team dropdown in MessageGenerator component.
+- Sort verifiedTeams by room_slot in admin tournament detail dashboard.
