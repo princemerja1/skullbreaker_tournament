@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { OverlayBackground } from "./overlay-background";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -100,98 +99,97 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent", 
   const isFinished = timeLeft <= 0;
   const tCount = teams?.length || 0;
 
-  // Dynamic Card Sizing for 6-column Grid to fit on screen without vertical overflow
+  // Dynamic Card Sizing for 6-column Grid to fit completely in 1600 height canvas without vertical overflow
   const cardConfig = useMemo(() => {
     if (tCount <= 12) {
       // 1-2 rows of 6
       return {
-        gridWidth: "w-full max-w-[920px]",
-        gap: "gap-3",
-        boxPadding: "p-3",
+        gridWidth: "w-full max-w-[1020px]",
+        gap: "gap-4.5",
+        boxPadding: "p-2",
+        boxHeight: "aspect-square",
+        bannerPadding: "py-2 px-3",
+        bannerText: "text-sm md:text-base font-bold",
+        logoText: "text-3xl md:text-4xl font-bold",
+      };
+    } else if (tCount <= 18) {
+      // 3 rows of 6
+      return {
+        gridWidth: "w-full max-w-[940px]",
+        gap: "gap-3.5",
+        boxPadding: "p-1.5",
         boxHeight: "aspect-square",
         bannerPadding: "py-1.5 px-2",
         bannerText: "text-xs md:text-sm font-bold",
         logoText: "text-2xl md:text-3xl font-bold",
       };
-    } else if (tCount <= 18) {
-      // 3 rows of 6
-      return {
-        gridWidth: "w-full max-w-[860px]",
-        gap: "gap-2.5",
-        boxPadding: "p-2.5",
-        boxHeight: "aspect-square",
-        bannerPadding: "py-1 px-1.5",
-        bannerText: "text-[11px] md:text-xs font-bold",
-        logoText: "text-xl md:text-2xl font-bold",
-      };
     } else if (tCount <= 24) {
       // 4 rows of 6
       return {
-        gridWidth: "w-full max-w-[800px]",
-        gap: "gap-2",
-        boxPadding: "p-2",
-        boxHeight: "h-20 md:h-22",
-        bannerPadding: "py-0.5 px-1",
-        bannerText: "text-[10px] md:text-[11px] font-bold",
-        logoText: "text-lg font-bold",
+        gridWidth: "w-full max-w-[880px]",
+        gap: "gap-2.5",
+        boxPadding: "p-1",
+        boxHeight: "h-22 md:h-26",
+        bannerPadding: "py-1 px-1.5",
+        bannerText: "text-[11px] md:text-xs font-bold",
+        logoText: "text-xl font-bold",
       };
     } else {
       // 25+ teams (5+ rows of 6)
       return {
-        gridWidth: "w-full max-w-[760px]",
-        gap: "gap-1.5",
-        boxPadding: "p-1.5",
-        boxHeight: "h-16 md:h-18",
+        gridWidth: "w-full max-w-[820px]",
+        gap: "gap-2",
+        boxPadding: "p-1",
+        boxHeight: "h-18 md:h-20",
         bannerPadding: "py-0.5 px-1",
-        bannerText: "text-[9px] md:text-[10px] font-bold",
-        logoText: "text-base font-bold",
+        bannerText: "text-[10px] md:text-[11px] font-bold",
+        logoText: "text-lg font-bold",
       };
     }
   }, [tCount]);
 
   return (
-    <div ref={containerRef} className="absolute inset-0 w-full h-full h-screen max-h-screen overflow-hidden bg-transparent select-none m-0 border-0 flex flex-col justify-start p-8 md:p-12 pl-12 md:pl-16">
-      <OverlayBackground type={bg} />
+    <div ref={containerRef} className="absolute inset-0 w-full h-full max-h-[1600px] overflow-hidden bg-transparent select-none m-0 border-0 flex flex-col justify-start p-8 md:p-12 pl-12 md:pl-16">
       
-      {/* Left-Anchored HUD Wrapper (Matches exact screenshot design) */}
+      {/* Left-Anchored HUD Wrapper (Matches exact screenshot design, completely transparent background) */}
       <div className={`relative z-10 flex flex-col ${cardConfig.gridWidth}`}>
         
-        {/* Header HUD Block (Top-Left) */}
-        <div className="flex items-center gap-6 mb-6 flex-shrink-0">
+        {/* Header HUD Block (Top-Left) - Larger Logo & Scaled Timer */}
+        <div className="flex items-center gap-7 mb-7 flex-shrink-0">
           <div data-hud-element="logo" className="relative z-10">
-            <img src="/SkullBreaker.webp" alt="Logo" className="w-36 md:w-44 object-contain drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]" />
+            <img src="/SkullBreaker.webp" alt="Logo" className="w-56 md:w-72 lg:w-80 object-contain filter drop-shadow-[0_0_25px_rgba(0,0,0,0.85)]" />
           </div>
           
-          <div data-hud-element="separator" className="w-[3px] h-14 bg-amber-400 opacity-90 origin-center" />
+          <div data-hud-element="separator" className="w-[4px] h-20 md:h-24 bg-amber-400 opacity-90 origin-center" />
           
           <div data-hud-element="timer-block" className="flex flex-col justify-center relative z-10">
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="w-2 h-2 rounded-full bg-amber-400 inline-block shadow-[0_0_8px_#fbbf24]" />
-              <span className="text-amber-400 font-oswald text-sm md:text-base font-bold tracking-widest uppercase">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block shadow-[0_0_10px_#fbbf24]" />
+              <span className="text-amber-400 font-oswald text-base md:text-lg font-bold tracking-widest uppercase">
                 STARTING SOON
               </span>
             </div>
-            <div data-hud-element="timer-text" className="text-white font-oswald text-5xl md:text-6xl font-bold tracking-tight leading-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
+            <div data-hud-element="timer-text" className="text-white font-oswald text-6xl md:text-7xl lg:text-[6.5rem] font-bold tracking-tight leading-none drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
               {formatTime(timeLeft)}
             </div>
           </div>
         </div>
         
-        {/* Tabs / Header Bar (Matching dual-colored bracket headers) */}
-        <div data-hud-element="tab-bar" className="flex w-full mb-3 font-oswald font-bold uppercase tracking-wider text-white flex-shrink-0">
-          <div className="bg-gradient-to-r from-amber-500/20 to-amber-500/5 border-t-2 border-l-2 border-amber-400 py-2.5 px-6 text-left w-1/2 flex items-center justify-between relative shadow-[0_0_15px_rgba(251,191,36,0.1)] backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <div className="w-2.5 h-2.5 bg-amber-400 rotate-45 shadow-[0_0_6px_#fbbf24]" />
-              <span className="text-amber-400 text-base md:text-lg tracking-widest">PLAYING TEAMS</span>
+        {/* Tabs / Header Bar (Dual-colored bracket headers) */}
+        <div data-hud-element="tab-bar" className="flex w-full mb-3.5 font-oswald font-bold uppercase tracking-wider text-white flex-shrink-0">
+          <div className="bg-gradient-to-r from-amber-500/25 to-amber-500/5 border-t-2 border-l-2 border-amber-400 py-3 px-7 text-left w-1/2 flex items-center justify-between relative shadow-[0_0_20px_rgba(251,191,36,0.12)] backdrop-blur-md">
+            <div className="flex items-center gap-2.5">
+              <div className="w-3 h-3 bg-amber-400 rotate-45 shadow-[0_0_8px_#fbbf24]" />
+              <span className="text-amber-400 text-lg md:text-xl tracking-widest">PLAYING TEAMS</span>
             </div>
-            <span className="text-xs text-amber-300/70 font-mono">({tCount})</span>
+            <span className="text-xs md:text-sm text-amber-300/80 font-mono">({tCount})</span>
             <div className="absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-r from-amber-400 to-transparent opacity-60" />
           </div>
 
-          <div className="bg-gradient-to-r from-cyan-500/20 to-cyan-500/5 border-t-2 border-r-2 border-cyan-400 py-2.5 px-6 text-right w-1/2 flex items-center justify-end relative shadow-[0_0_15px_rgba(6,182,212,0.1)] backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-cyan-400 text-base md:text-lg tracking-widest">{round === 'Overall' ? (nextMatch?.round_name || 'ROUND 1') : round}</span>
-              <div className="w-2.5 h-2.5 bg-cyan-400 rotate-45 shadow-[0_0_6px_#06b6d4]" />
+          <div className="bg-gradient-to-r from-cyan-500/25 to-cyan-500/5 border-t-2 border-r-2 border-cyan-400 py-3 px-7 text-right w-1/2 flex items-center justify-end relative shadow-[0_0_20px_rgba(6,182,212,0.12)] backdrop-blur-md">
+            <div className="flex items-center gap-2.5">
+              <span className="text-cyan-400 text-lg md:text-xl tracking-widest">{round === 'Overall' ? (nextMatch?.round_name || 'ROUND 1') : round}</span>
+              <div className="w-3 h-3 bg-cyan-400 rotate-45 shadow-[0_0_8px_#06b6d4]" />
             </div>
             <div className="absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-l from-cyan-400 to-transparent opacity-60" />
           </div>
@@ -209,10 +207,10 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent", 
                   <img 
                     src={team.logo_url} 
                     alt={team.team_name} 
-                    className="max-w-full max-h-full object-contain filter brightness-110 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] z-10" 
+                    className="w-full h-full object-contain filter brightness-110 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] z-10" 
                   />
                 ) : (
-                  <div className={`w-full h-full flex items-center justify-center text-cyan-500/40 bg-zinc-950/80 rounded-sm z-10 border border-zinc-800 ${cardConfig.logoText}`}>
+                  <div className={`w-full h-full flex items-center justify-center text-cyan-400/50 bg-zinc-950/80 rounded-sm z-10 border border-zinc-800 ${cardConfig.logoText}`}>
                     {team.team_name.substring(0, 2).toUpperCase()}
                   </div>
                 )}
@@ -228,10 +226,10 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent", 
 
         {/* Status Message Overlay if waiting */}
         {!nextMatch && !isFinished && (
-           <div data-hud-element="status-message" className="mt-4 w-full flex items-center justify-center z-30">
-             <div className="bg-black/80 backdrop-blur-xl px-8 py-3 border border-cyan-500/40 text-center">
-               <h2 className="text-xl font-bold uppercase tracking-widest text-cyan-400 font-oswald flex items-center gap-3 justify-center">
-                 <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.8)]" />
+           <div data-hud-element="status-message" className="mt-5 w-full flex items-center justify-center z-30">
+             <div className="bg-black/80 backdrop-blur-xl px-10 py-3.5 border border-cyan-500/40 text-center">
+               <h2 className="text-2xl font-bold uppercase tracking-widest text-cyan-400 font-oswald flex items-center gap-3 justify-center">
+                 <span className="w-3 h-3 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.8)]" />
                  Waiting for Schedule...
                </h2>
              </div>

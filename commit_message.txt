@@ -1,6 +1,5 @@
-fix(overlay): match exact left-anchored 6-column layout for countdown overlay
+fix(overlay): remove background overlay and enlarge main logo for 1600 height canvas in countdown overlay
 
-- Replaced full-width grid layout with left-anchored container (~52% width) matching exact broadcast HUD screenshot.
-- Implemented fixed 6-column team grid with dynamic row scaling to fit all playing teams without scrolling.
-- Re-aligned header logo, vertical amber separator, STARTING SOON tag, and live countdown timer.
-- Styled dual-colored header bar with yellow PLAYING TEAMS bracket on left and cyan ROUND bracket on right.
+- Removed OverlayBackground, radial gradients, backdrop blurs, and pattern textures from CountdownOverlay to ensure 100% transparent stream background.
+- Enlarged main SkullBreaker logo size (w-56 md:w-72 lg:w-80) and scaled up timer display (text-6xl to text-[6.5rem]).
+- Scaled up team card logo dimensions and grid container widths to fill up to 1600 height canvas without vertical overflow or scrolling.
