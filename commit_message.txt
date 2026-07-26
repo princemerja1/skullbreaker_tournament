@@ -1,4 +1,6 @@
-fix(overlay): dynamic grid scaling for teams in countdown overlay to prevent scrolling
+fix(overlay): match exact left-anchored 6-column layout for countdown overlay
 
-- Refactored CountdownOverlay component to dynamically compute grid columns, gaps, card container heights, padding, and font sizes based on total team count.
-- Enforced strict viewport height locking (h-screen max-h-screen flex-col overflow-hidden) to ensure all teams fit on screen without vertical scrolling or overflow regardless of team count.
+- Replaced full-width grid layout with left-anchored container (~52% width) matching exact broadcast HUD screenshot.
+- Implemented fixed 6-column team grid with dynamic row scaling to fit all playing teams without scrolling.
+- Re-aligned header logo, vertical amber separator, STARTING SOON tag, and live countdown timer.
+- Styled dual-colored header bar with yellow PLAYING TEAMS bracket on left and cyan ROUND bracket on right.
