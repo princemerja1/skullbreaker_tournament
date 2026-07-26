@@ -189,23 +189,23 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
         </div>
 
         {/* Thank You Title */}
-        <h1 className="text-8xl md:text-9xl font-black uppercase tracking-tighter flex gap-x-5 flex-wrap justify-center py-2 [perspective:1000px]">
+        <h1 className="text-9xl md:text-[120px] font-black uppercase tracking-tighter flex gap-x-6 flex-wrap justify-center py-2 [perspective:1000px]">
           <span className="thank-you-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400">THANK</span>
           <span className="thank-you-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-600">YOU</span>
           <span className="thank-you-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400">FOR</span>
-          <span className="thank-you-word inline-block text-[var(--theme-primary)] drop-shadow-[0_0_30px_var(--theme-glow)]">WATCHING</span>
+          <span className="thank-you-word inline-block text-[var(--theme-primary)] drop-shadow-[0_0_40px_var(--theme-glow)]">WATCHING</span>
         </h1>
-        <p data-anim="slide-up" className="text-3xl text-zinc-400 mt-6 font-semibold uppercase tracking-widest max-w-4xl">
+        <p data-anim="slide-up" className="text-4xl text-zinc-400 mt-6 font-semibold uppercase tracking-widest max-w-5xl leading-relaxed">
           The action will resume shortly. Stay tuned for upcoming matches and events!
         </p>
       </div>
 
       {/* Stats Cards Showcase */}
-      <div className="relative z-10 w-full max-w-[2100px] grid grid-cols-3 gap-12 my-auto px-6">
+      <div className="relative z-10 w-full max-w-[2350px] grid grid-cols-3 gap-12 my-auto px-6">
         
         {/* Card 1: Top Team */}
         <div 
-          className="stats-card bg-[#0b0b0d]/70 backdrop-blur-xl border border-zinc-800/80 rounded-3xl p-10 flex flex-col justify-between shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] relative overflow-hidden group min-h-[520px]"
+          className="stats-card bg-[#0b0b0d]/70 backdrop-blur-xl border border-zinc-800/80 rounded-3xl p-12 flex flex-col justify-between shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] relative overflow-hidden group min-h-[550px]"
         >
           {/* Accent Top Border Glow */}
           <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-transparent via-[var(--theme-primary)] to-transparent opacity-60" />

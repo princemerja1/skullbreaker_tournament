@@ -1,3 +1,5 @@
+import { AnimatedBgOverlay } from "./animated-bg-overlay";
+
 export function OverlayBackground({ type }: { type: string }) {
   if (type === "blurred") {
     return (
@@ -5,15 +7,10 @@ export function OverlayBackground({ type }: { type: string }) {
     );
   }
 
-  if (type === "animated") {
+  if (type === "animated" || type === "gsap-motion") {
     return (
-      <div className="absolute inset-0 z-0 bg-[#0a0a0a] overflow-hidden">
-        {/* Animated Orbs */}
-        <div className="absolute top-[-20%] left-[-10%] w-[1000px] h-[1000px] rounded-full blur-[150px] animate-[pulse_8s_ease-in-out_infinite]" style={{ backgroundColor: 'var(--theme-bg-opacity)' }} />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[1200px] h-[1200px] rounded-full blur-[150px] animate-[pulse_12s_ease-in-out_infinite_reverse]" style={{ backgroundColor: 'var(--theme-bg-opacity)' }} />
-        <div className="absolute top-[30%] left-[40%] w-[800px] h-[800px] rounded-full blur-[120px] animate-[ping_10s_ease-in-out_infinite]" style={{ backgroundColor: 'var(--theme-glow-light)' }} />
-        {/* Overlay Grid */}
-        <div className="absolute inset-0 bg-[url('https://transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay" />
+      <div className="absolute inset-0 z-0 overflow-hidden">
+        <AnimatedBgOverlay bg={type} />
       </div>
     );
   }
@@ -25,3 +22,4 @@ export function OverlayBackground({ type }: { type: string }) {
     </div>
   );
 }
+

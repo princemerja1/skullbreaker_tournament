@@ -1,4 +1,4 @@
-feat: extract individual player names, kill counts, and alive/dead status in groqOCR
+style(overlay): optimize Stream Start, Map Schedule, and Stream End overlay resolution scaling to 2560x1600
 
-- Updated groq_vision.py prompt schema to extract players array for each squad.
-- Added player_name, kills per player, and status (alive or dead) detection rules.
+- Set container aspect ratios and dimensions of `StreamStartOverlay`, `MapScheduleOverlay`, and `StreamEndOverlay` to 2560x1600.
+- Scaled typography, card grid widths, and padding for broadcast screen resolution.

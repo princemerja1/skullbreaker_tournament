@@ -84,12 +84,15 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
           >
             <option value="transparent">Transparent</option>
             <option value="blurred">Glassmorphism</option>
-            <option value="animated">Animated Orbs</option>
+            <option value="animated">Animated (GSAP + Motion)</option>
           </select>
         </div>
       </div>
 
       <div className="mt-auto space-y-3">
+        <Link href={`/overlay/${t.slug}?type=background`} className="block w-full text-center bg-purple-600/30 text-purple-300 border border-purple-500/50 hover:bg-purple-600/40 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors shadow-[0_0_15px_rgba(147,51,234,0.2)]">
+          Animated BG Only Overlay (GSAP + Motion)
+        </Link>
         <Link href={`/overlay/${t.slug}?type=leaderboard&bg=${bg}`} className="block w-full text-center bg-zinc-800 hover:bg-zinc-700 p-2 rounded text-sm font-bold uppercase tracking-wider transition-colors">
           Leaderboard Overlay
         </Link>

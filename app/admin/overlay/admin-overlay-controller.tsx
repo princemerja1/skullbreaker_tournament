@@ -415,6 +415,14 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       url: `${origin}/overlay/${slug}?type=map-schedule&bg=${bgStyle}`,
       dimensions: "2560 x 1600",
       icon: Calendar
+    },
+    {
+      id: "background",
+      name: "Animated Background Only",
+      description: "Full-screen standalone animated background powered by GSAP and Framer Motion with zero text overlays.",
+      url: `${origin}/overlay/${slug}?type=background`,
+      dimensions: "2560 x 1600",
+      icon: Image
     }
   ];
 
@@ -642,7 +650,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                   {[
                     { id: "transparent", label: "Transparent", desc: "For OBS overlap overlays" },
                     { id: "blurred", label: "Glassmorphism", desc: "Texturized backdrop" },
-                    { id: "animated", label: "Animated Orbs", desc: "Full-page ambient background" }
+                    { id: "animated", label: "Animated (GSAP + Motion)", desc: "Full-page GSAP & Motion backdrop" }
                   ].map((style) => (
                     <button
                       key={style.id}
@@ -750,23 +758,23 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
               {/* Single Master URL Box */}
               <div className="mb-6 bg-black/80 p-4 rounded-xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex flex-col min-w-0 flex-1">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold font-mono">OBS Browser Source URL (Add this 1 link to OBS)</span>
+                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold font-mono">Master Dynamic OBS Source URL (Swaps screens remotely)</span>
                   <span className="text-sm font-mono text-white truncate mt-1">
-                    {origin}/overlay/{selectedTournament.slug}?bg={bgStyle}
+                    {origin}/overlay/{selectedTournament.slug}?type=master&bg={bgStyle}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 w-full md:w-auto">
                   <button
-                    onClick={() => copyToClipboard('master-obs-link', `${origin}/overlay/${selectedTournament.slug}?bg=${bgStyle}`)}
+                    onClick={() => copyToClipboard('master-obs-link', `${origin}/overlay/${selectedTournament.slug}?type=master&bg=${bgStyle}`)}
                     className="flex-1 md:flex-none px-4 py-2.5 bg-brand hover:bg-brand-dark text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg"
                   >
                     <Copy className="h-4 w-4" />
-                    {copiedId === 'master-obs-link' ? 'Copied to Clipboard!' : 'Copy OBS Link'}
+                    {copiedId === 'master-obs-link' ? 'Copied to Clipboard!' : 'Copy Master Link'}
                   </button>
 
                   <a
-                    href={`${origin}/overlay/${selectedTournament.slug}?bg=${bgStyle}`}
+                    href={`${origin}/overlay/${selectedTournament.slug}?type=master&bg=${bgStyle}`}
                     target="_blank"
                     rel="noreferrer"
                     className="p-2.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 rounded-lg transition-all"

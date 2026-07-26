@@ -37,6 +37,7 @@ export function MessageGenerator({
   const [error, setError] = useState<string | null>(null);
 
   const messageTypes = [
+    { value: "slot_list", label: "🎮 Team Slot List Distribution" },
     { value: "schedule", label: "🗺️ Tournament Map Schedule" },
     { value: "room", label: "🔑 Room ID & Password Details" },
     { value: "livestream_schedule", label: "📅 Livestream Schedule announcement" },

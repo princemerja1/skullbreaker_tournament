@@ -69,6 +69,9 @@ Heartfelt thank you to every team. Appreciate the IGLs who led their squads, the
 ### 8. messageType = community
 Invite everyone to join the SkullBreaker community across platforms. Only include links that are actually available. Make each platform sound exciting to join. Discord = "where the real ones hang out", YouTube = "watch insane highlights", Instagram = "stay updated on everything SkullBreaker". End with a strong community message about being part of something bigger.
 
+### 9. messageType = slot_list
+Share the official tournament Team Slot List / Slot Distribution. List every team with their assigned slot number in order (*Slot 1*: *Team Name* (Capt. *Captain Name*)). Include tournament title, game, and room joining rules (e.g., "Join your assigned slot number in the in-game lobby. Do not join another team's slot"). Keep it clean, aggressive, bold, and easy to copy-paste.
+
 ## ABSOLUTE RULES
 - Never generate more than one message.
 - Never mention databases, AI, or system internals.
@@ -222,6 +225,11 @@ export async function POST(request: Request) {
       winners: selectedWinner 
         ? [selectedWinner] 
         : winnersList,
+      registeredTeams: teams?.map((t, idx) => ({
+        slot: idx + 1,
+        team_name: t.team_name,
+        captain_name: t.captain_name
+      })),
       socialLinks: ["community", "livestream_schedule", "livestream_started"].includes(messageType)
         ? {
             youtube: "https://youtube.com/@5kullbreaker?si=MD622KmajNgtG-Mb",

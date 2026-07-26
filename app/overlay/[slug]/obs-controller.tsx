@@ -12,12 +12,14 @@ import { InGameLeaderboard } from "./in-game-leaderboard";
 import { StreamEndOverlay } from "./stream-end-overlay";
 import { StreamStartOverlay } from "./stream-start-overlay";
 import { MapScheduleOverlay } from "./map-schedule-overlay";
+import { AnimatedBgOverlay } from "./animated-bg-overlay";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { getTheme } from "../overlay-themes";
 
 export function ObsController({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
-  const rawType = searchParams.get("type") || "leaderboard";
+  const explicitType = searchParams.get("type");
+  const rawType = explicitType || "leaderboard";
   const urlRound = searchParams.get("round");
   const minutes = searchParams.get("minutes") || "5";
   const bg = searchParams.get("bg") || "transparent";
@@ -171,10 +173,13 @@ export function ObsController({ slug }: { slug: string }) {
   let activeType = rawType;
   let activeRound = round;
 
-  if (activeCycleMode === "rounds") {
-    activeRound = availableRounds[cycleRoundIdx];
-  } else if (activeCycleMode === "screens" || activeCycleMode === "mode_c" || activeCycleMode === "selected_round_cycle") {
-    activeType = availableTypes[cycleTypeIdx];
+  // Auto-cycling only overrides when no explicit screen type parameter is provided (i.e. Master URL)
+  if (!explicitType || explicitType === "master") {
+    if (activeCycleMode === "rounds") {
+      activeRound = availableRounds[cycleRoundIdx];
+    } else if (activeCycleMode === "screens" || activeCycleMode === "mode_c" || activeCycleMode === "selected_round_cycle") {
+      activeType = availableTypes[cycleTypeIdx];
+    }
   }
 
   const themeName = searchParams.get("theme") || data.tournament?.point_system?.overlay_theme || "red";
@@ -225,6 +230,12 @@ export function ObsController({ slug }: { slug: string }) {
     case "map-schedule":
     case "schedule":
       content = <MapScheduleOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
+      break;
+    case "background":
+    case "animated-bg":
+    case "bg":
+    case "animated-background":
+      content = <AnimatedBgOverlay bg={bg} />;
       break;
     default:
       content = <LeaderboardOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
