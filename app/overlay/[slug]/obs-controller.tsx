@@ -13,6 +13,8 @@ import { StreamEndOverlay } from "./stream-end-overlay";
 import { StreamStartOverlay } from "./stream-start-overlay";
 import { MapScheduleOverlay } from "./map-schedule-overlay";
 import { AnimatedBgOverlay } from "./animated-bg-overlay";
+import { PointsUpdatingOverlay } from "./points-updating-overlay";
+import { TeamEliminationBanner } from "./team-elimination-banner";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { getTheme } from "../overlay-themes";
 
@@ -27,6 +29,10 @@ export function ObsController({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(true);
   const [round, setRound] = useState(urlRound || "Overall");
   const lastRoundBroadcastTime = useRef<number>(0);
+
+  const [broadcastElimination, setBroadcastElimination] = useState<any>(null);
+  const [liveElimPos, setLiveElimPos] = useState<string | null>(null);
+  const [liveElimDuration, setLiveElimDuration] = useState<number | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -66,6 +72,19 @@ export function ObsController({ slug }: { slug: string }) {
       .on('broadcast', { event: 'update_data' }, (payload) => {
         console.log("Broadcast received from admin panel! Updating data...");
         loadData(false);
+      })
+      .on('broadcast', { event: 'team_eliminated' }, (payload: any) => {
+        console.log("🚨 Broadcast received: team_eliminated!", payload);
+        const eventData = payload.payload || payload;
+        if (eventData && (eventData.teamId || eventData.teamName)) {
+          setBroadcastElimination({ ...eventData, timestamp: Date.now() });
+        }
+      })
+      .on('broadcast', { event: 'change_elim_config' }, (payload: any) => {
+        console.log("🚨 Broadcast received: change_elim_config!", payload);
+        const configData = payload.payload || payload;
+        if (configData.position) setLiveElimPos(configData.position);
+        if (configData.duration) setLiveElimDuration(configData.duration);
       })
       .on('broadcast', { event: 'change_round' }, (payload: any) => {
         const payloadSlug = payload.payload?.slug || payload.slug;
@@ -205,6 +224,11 @@ export function ObsController({ slug }: { slug: string }) {
     '--theme-ingame-header': themeColors.inGameHeader,
   } as React.CSSProperties;
 
+  const elimDurationParam = searchParams.get("elim_duration") || searchParams.get("duration");
+  const elimDuration = liveElimDuration || (elimDurationParam ? parseFloat(elimDurationParam) : (data?.tournament?.point_system?.elimination_duration || 5));
+  const elimPosParam = searchParams.get("elim_pos") || searchParams.get("elim_dir") || searchParams.get("pos");
+  const elimPos = liveElimPos || elimPosParam || data?.tournament?.point_system?.elimination_position || "center";
+
   let content;
   switch (activeType) {
     case "leaderboard":
@@ -234,6 +258,26 @@ export function ObsController({ slug }: { slug: string }) {
     case "map-schedule":
     case "schedule":
       content = <MapScheduleOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
+      break;
+    case "points-updating":
+    case "updating":
+      content = <PointsUpdatingOverlay data={data} bg={bg} overlayStyle={activeStyle} />;
+      break;
+    case "team-elimination":
+    case "elimination":
+      content = (
+        <div className="relative w-[2560px] h-[1600px] min-w-[2560px] min-h-[1600px] overflow-hidden bg-transparent">
+          <TeamEliminationBanner 
+            teams={data.teams}
+            players={data.players}
+            pointSystem={data.tournament?.point_system}
+            matchResults={data.matchResults}
+            eliminationDuration={elimDuration}
+            eliminationPosition={elimPos}
+            broadcastElimination={broadcastElimination}
+          />
+        </div>
+      );
       break;
     case "background":
     case "animated-bg":

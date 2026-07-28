@@ -18,6 +18,7 @@ import {
   Play,
   Download,
   Image,
+  Skull,
   Users,
   Calendar
 } from "lucide-react";
@@ -268,6 +269,108 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
     });
   };
 
+  const handleElimPositionChange = (position: string) => {
+    if (!selectedTournament) return;
+    const updatedPointSystem = {
+      ...(selectedTournament.point_system || {}),
+      elimination_position: position
+    };
+
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return { ...t, point_system: updatedPointSystem };
+      }
+      return t;
+    }));
+
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'change_elim_config',
+          payload: { position }
+        }).then(() => {
+          channel.send({
+            type: 'broadcast',
+            event: 'update_data',
+            payload: { slug: selectedTournament.slug }
+          }).then(() => {
+            setTimeout(() => supabase.removeChannel(channel), 1000);
+          });
+        });
+      }
+    });
+
+    startTransition(async () => {
+      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
+    });
+  };
+
+  const handleElimDurationChange = (duration: number) => {
+    if (!selectedTournament) return;
+    const updatedPointSystem = {
+      ...(selectedTournament.point_system || {}),
+      elimination_duration: duration
+    };
+
+    setTournaments(prev => prev.map(t => {
+      if (t.id === selectedTournament.id) {
+        return { ...t, point_system: updatedPointSystem };
+      }
+      return t;
+    }));
+
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'change_elim_config',
+          payload: { duration }
+        }).then(() => {
+          channel.send({
+            type: 'broadcast',
+            event: 'update_data',
+            payload: { slug: selectedTournament.slug }
+          }).then(() => {
+            setTimeout(() => supabase.removeChannel(channel), 1000);
+          });
+        });
+      }
+    });
+
+    startTransition(async () => {
+      await updateTournamentPointSystem(selectedTournament.slug, updatedPointSystem);
+    });
+  };
+
+  const handleTriggerTestElimination = () => {
+    if (!selectedTournament) return;
+    const rawTeam = selectedTournament.tournament_teams?.[0] as any;
+    const sampleTeam = rawTeam?.teams || rawTeam || { team_name: "TEST TEAM ALPHA", id: "test-team" };
+
+    const supabase = createBrowserClient();
+    const channel = supabase.channel('overlay-updates');
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        channel.send({
+          type: 'broadcast',
+          event: 'team_eliminated',
+          payload: {
+            teamId: sampleTeam.id || "test-team",
+            teamName: sampleTeam.team_name || "TEST TEAM ALPHA",
+            placement: 14
+          }
+        }).then(() => {
+          setTimeout(() => supabase.removeChannel(channel), 1000);
+        });
+      }
+    });
+  };
+
   const handleForceSync = () => {
     if (!selectedTournament) return;
     setIsSyncing(true);
@@ -451,6 +554,22 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       url: `${origin}/overlay/${slug}?type=stream-end&bg=${getBgForType('stream-end')}`,
       dimensions: "2560 x 1600",
       icon: Tv
+    },
+    {
+      id: "points-updating",
+      name: "Points Are Updating",
+      description: "Dedicated broadcast screen displaying an animated message that match points & standings are calculating.",
+      url: `${origin}/overlay/${slug}?type=points-updating&bg=${getBgForType('points-updating')}`,
+      dimensions: "2560 x 1600",
+      icon: RefreshCw
+    },
+    {
+      id: "team-elimination",
+      name: "Team Elimination Alert",
+      description: "Dedicated overlay screen triggering animated GSAP team elimination banners when a team's players are eliminated.",
+      url: `${origin}/overlay/${slug}?type=team-elimination`,
+      dimensions: "2560 x 1600",
+      icon: ShieldAlert
     },
     {
       id: "map-schedule",
@@ -779,6 +898,87 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                       </button>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Team Elimination Overlay Controls */}
+              <div className="mt-8 pt-8 border-t border-zinc-850">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold block">
+                      Team Elimination Alert Overlay Controls
+                    </label>
+                    <p className="text-[11px] text-zinc-500 font-sans mt-0.5">
+                      Configure entrance direction, docking style, hold duration, and trigger live test banners on OBS.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleTriggerTestElimination}
+                    className="flex items-center gap-2 px-4 py-2 bg-red-950/70 hover:bg-red-900 border border-red-800/80 hover:border-red-600 text-red-300 hover:text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(239,68,68,0.2)]"
+                  >
+                    <Skull className="h-4 w-4 animate-bounce text-red-400" />
+                    <span>Trigger Test Elimination</span>
+                  </button>
+                </div>
+
+                {/* Position & Docking Mode Selector */}
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 mt-4">
+                  {[
+                    { id: "left-docked", label: "Left (Docked)", desc: "Enters from left, sits at left margin" },
+                    { id: "left-sweep", label: "Left (Center Sweep)", desc: "Sweeps from left to screen center" },
+                    { id: "right-docked", label: "Right (Docked)", desc: "Enters from right, sits at right margin" },
+                    { id: "right-sweep", label: "Right (Center Sweep)", desc: "Sweeps from right to screen center" },
+                    { id: "top-docked", label: "Top (Docked)", desc: "Drops from top, sits at top margin" },
+                    { id: "top-sweep", label: "Top (Center Sweep)", desc: "Drops from top to screen center" },
+                    { id: "bottom-docked", label: "Bottom (Docked)", desc: "Slides from bottom, sits at bottom margin" },
+                    { id: "bottom-sweep", label: "Bottom (Center Sweep)", desc: "Slides from bottom to screen center" },
+                    { id: "center", label: "Center Pop", desc: "3D pop-up in exact screen center" }
+                  ].map((posOpt) => {
+                    const activePos = selectedTournament?.point_system?.elimination_position || "center";
+                    const isActive = activePos === posOpt.id;
+                    return (
+                      <button
+                        key={posOpt.id}
+                        type="button"
+                        onClick={() => handleElimPositionChange(posOpt.id)}
+                        className={`p-3 rounded-lg border text-left flex flex-col justify-between transition-all ${
+                          isActive
+                            ? "bg-red-950/40 border-red-600 text-white font-extrabold shadow-[0_0_12px_rgba(239,68,68,0.2)]"
+                            : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800"
+                        }`}
+                      >
+                        <span className="text-xs font-bold uppercase tracking-wider block">{posOpt.label}</span>
+                        <span className="text-[9px] text-zinc-500 mt-1 block leading-tight">{posOpt.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Hold Duration Selector */}
+                <div className="mt-5 flex items-center gap-4 bg-zinc-950 p-3.5 rounded-lg border border-zinc-900">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">Card Display Duration:</span>
+                  <div className="flex items-center gap-2 flex-1">
+                    {[3, 5, 8, 10, 15].map((durSec) => {
+                      const activeDur = selectedTournament?.point_system?.elimination_duration || 5;
+                      const isActive = Number(activeDur) === durSec;
+                      return (
+                        <button
+                          key={durSec}
+                          type="button"
+                          onClick={() => handleElimDurationChange(durSec)}
+                          className={`px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider transition-all border ${
+                            isActive
+                              ? "bg-brand/20 border-brand text-brand font-extrabold"
+                              : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white"
+                          }`}
+                        >
+                          {durSec} Seconds
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
