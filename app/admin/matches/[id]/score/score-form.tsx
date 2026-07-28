@@ -9,8 +9,8 @@ import { createBrowserClient } from "@/lib/supabase/client";
 import { updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
 import { createWorker } from "tesseract.js";
 
-type Team = { id: string; team_name: string; room_slot?: number };
-type Player = { id: string; player_name: string; tournament_team_id: string };
+type Team = { id: string; team_name: string; room_slot?: number; is_disqualified?: boolean; disqualification_reason?: string | null };
+type Player = { id: string; player_name: string; tournament_team_id: string; is_disqualified?: boolean; disqualification_reason?: string | null };
 
 export function ScoreForm({
   matchId,
@@ -1763,16 +1763,21 @@ export function ScoreForm({
               return (
                 <div
                   key={team.id}
-                  className={`p-5 bg-zinc-900/50 rounded-xl border flex flex-col justify-between gap-5 transition-all ${matchesSearch ? "border-zinc-800" : "hidden"
-                    }`}
+                  className={`p-5 rounded-xl border flex flex-col justify-between gap-5 transition-all ${
+                    !matchesSearch ? "hidden" : team.is_disqualified ? "bg-red-950/20 border-red-900/50" : "bg-zinc-900/50 border-zinc-800"
+                  }`}
                 >
                   {/* Card Header: Slot, Team Name, Stats summary */}
                   <div className="flex items-center justify-between border-b border-zinc-800 pb-3.5">
                     <div className="flex items-center gap-2 min-w-0">
-                      {team.room_slot && (
+                      {team.is_disqualified ? (
+                        <span className="bg-red-600 text-white font-bold text-xs px-2.5 py-1 rounded shrink-0 uppercase tracking-wider" title={team.disqualification_reason || "Disqualified"}>
+                          Disqualified
+                        </span>
+                      ) : team.room_slot ? (
                         <span className="bg-brand text-white font-bold text-xs px-2.5 py-1 rounded shrink-0">Slot {team.room_slot}</span>
-                      )}
-                      <h3 className="font-bold text-white text-base uppercase tracking-wider truncate" title={team.team_name}>
+                      ) : null}
+                      <h3 className={`font-bold text-base uppercase tracking-wider truncate ${team.is_disqualified ? 'line-through text-zinc-400' : 'text-white'}`} title={team.team_name}>
                         {team.team_name}
                       </h3>
                     </div>
@@ -1790,13 +1795,20 @@ export function ScoreForm({
                     </div>
                   </div>
 
+                  {team.is_disqualified && (
+                    <div className="p-2.5 bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold rounded-lg text-center font-sans">
+                      Disqualified Team — Score Entry Disabled
+                    </div>
+                  )}
+
                   {/* Placement & Team Actions */}
                   <div className="flex items-center justify-between gap-4 py-1">
                     <div className="flex items-center gap-2.5">
                       <label className="text-xs font-bold uppercase tracking-widest text-zinc-400">Placement</label>
                       <select
                         name={`placement_${team.id}`}
-                        className="w-20 h-10 text-center font-bold text-sm bg-zinc-950 border border-zinc-700 rounded text-white focus:outline-none focus:border-brand"
+                        disabled={team.is_disqualified}
+                        className="w-20 h-10 text-center font-bold text-sm bg-zinc-950 border border-zinc-700 rounded text-white focus:outline-none focus:border-brand disabled:opacity-40 disabled:cursor-not-allowed"
                         value={scores[team.id]?.placement?.toString() || ""}
                         onChange={(e) => handlePlacementChange(team.id, e.target.value)}
                       >
@@ -1816,15 +1828,17 @@ export function ScoreForm({
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
+                        disabled={team.is_disqualified}
                         onClick={() => handleToggleTeamAlive(team.id, true)}
-                        className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white rounded transition-all"
+                        className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Revive
                       </button>
                       <button
                         type="button"
+                        disabled={team.is_disqualified}
                         onClick={() => handleToggleTeamAlive(team.id, false)}
-                        className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-red-400 rounded transition-all"
+                        className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-red-400 rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Kill
                       </button>
@@ -1838,7 +1852,7 @@ export function ScoreForm({
 
                       <div className="grid grid-cols-2 gap-2.5">
                         {teamPlayers.map(p => {
-                          const isAlive = alivePlayers[p.id] !== false;
+                          const isAlive = alivePlayers[p.id] !== false && !team.is_disqualified && !p.is_disqualified;
                           const isQueryMatched = searchQuery.trim() !== "" && p.player_name.toLowerCase().includes(searchQuery.toLowerCase());
                           return (
                             <div
@@ -1849,18 +1863,22 @@ export function ScoreForm({
                                 }`}
                             >
                               <div className="flex items-center justify-between gap-1.5 min-w-0">
-                                <span className={`text-xs font-bold truncate ${isQueryMatched ? 'text-white underline decoration-brand decoration-2' : 'text-zinc-300'}`} title={p.player_name}>
+                                <span className={`text-xs font-bold truncate ${p.is_disqualified || team.is_disqualified ? 'line-through text-zinc-500' : isQueryMatched ? 'text-white underline decoration-brand decoration-2' : 'text-zinc-300'}`} title={p.player_name}>
                                   {p.player_name}
                                 </span>
                                 <button
                                   type="button"
+                                  disabled={team.is_disqualified || p.is_disqualified}
                                   onClick={() => handleTogglePlayerAlive(p.id, !isAlive)}
-                                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider transition-all border shrink-0 ${isAlive
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider transition-all border shrink-0 ${
+                                    p.is_disqualified || team.is_disqualified
+                                      ? "bg-zinc-900 border-zinc-850 text-red-500 line-through cursor-not-allowed"
+                                      : isAlive
                                       ? "bg-green-950/40 border-green-500/30 text-green-400 hover:bg-green-900/20"
                                       : "bg-zinc-900 border-zinc-850 text-zinc-500 line-through"
-                                    }`}
+                                  }`}
                                 >
-                                  {isAlive ? "Alive" : "Dead"}
+                                  {p.is_disqualified || team.is_disqualified ? "DQ" : isAlive ? "Alive" : "Dead"}
                                 </button>
                               </div>
 
@@ -1870,12 +1888,13 @@ export function ScoreForm({
                                   type="number"
                                   name={`player_kill_${team.id}_${p.id}`}
                                   min={0}
-                                  className={`w-16 h-8 text-sm font-bold text-center bg-zinc-900 border-zinc-700 px-1 shrink-0 ${!isAlive ? "opacity-50 cursor-not-allowed bg-zinc-950/40" : ""
+                                  disabled={team.is_disqualified || p.is_disqualified}
+                                  className={`w-16 h-8 text-sm font-bold text-center bg-zinc-900 border-zinc-700 px-1 shrink-0 ${!isAlive || team.is_disqualified || p.is_disqualified ? "opacity-50 cursor-not-allowed bg-zinc-950/40" : ""
                                     }`}
                                   placeholder="0"
                                   value={scores[team.id]?.playerKills?.[p.id] || ""}
                                   onChange={(e) => handleKillChange(team.id, p.id, e.target.value)}
-                                  readOnly={!isAlive}
+                                  readOnly={!isAlive || team.is_disqualified || p.is_disqualified}
                                 />
                               </div>
                             </div>

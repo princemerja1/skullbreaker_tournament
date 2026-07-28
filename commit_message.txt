@@ -1,4 +1,5 @@
-docs(rules): update tournament rules for max player level 40 and network issue liability
+feat(admin): disable score entry and update for disqualified teams in match score management
 
-- Added rule specifying that the maximum allowed player level is Level 40 across official rules and terms.
-- Added disclaimer clarifying that the organization (Org) will not be held responsible for any player network issues, lag, high ping, or disconnections during tournament matches.
+- Updated `submitMatchScore` and `bulkSubmitMatchScores` server actions in `app/actions/v2-admin.ts` to block/skip score submissions for disqualified teams.
+- Selected `is_disqualified` and `disqualification_reason` in `app/admin/matches/[id]/score/page.tsx`.
+- Disabled placement selects, revive/kill buttons, and player kill inputs for disqualified teams in `ScoreForm` (`app/admin/matches/[id]/score/score-form.tsx`).

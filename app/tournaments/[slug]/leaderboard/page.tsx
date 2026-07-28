@@ -107,7 +107,7 @@ export default async function TournamentLeaderboardPage({ params }: { params: Pr
   ] = await Promise.all([
     supabase
       .from("tournament_teams")
-      .select("id, team_name, logo_url, registration_id")
+      .select("id, team_name, logo_url, registration_id, is_disqualified, disqualification_reason")
       .eq("tournament_id", tournament.id)
       .eq("payment_status", "verified"),
     supabase

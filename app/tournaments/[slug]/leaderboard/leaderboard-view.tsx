@@ -8,6 +8,8 @@ type Team = {
   team_name: string;
   logo_url: string;
   registration_id: string;
+  is_disqualified?: boolean;
+  disqualification_reason?: string;
 };
 
 type Match = {
@@ -72,7 +74,7 @@ export function LeaderboardView({
       const team = teamStats.get(result.team_id);
       if (team) {
         team.total_kills += result.kills;
-        team.total_placement += result.placement; // This is raw placement sum, not used for scoring here since we have direct points
+        team.total_placement += result.placement;
         team.total_points += result.points;
         team.matches_played += 1;
         team.round_results[match.round_name] = {
@@ -86,6 +88,9 @@ export function LeaderboardView({
     return Array.from(teamStats.values())
       .filter(team => team.matches_played > 0 || selectedRound === "Overall")
       .sort((a, b) => {
+        // Disqualified teams placed at bottom
+        if (a.is_disqualified && !b.is_disqualified) return 1;
+        if (!a.is_disqualified && b.is_disqualified) return -1;
         if (b.total_points !== a.total_points) return b.total_points - a.total_points;
         return b.total_kills - a.total_kills; // Tie-breaker by kills
       });
@@ -262,9 +267,15 @@ export function LeaderboardView({
                 {leaderboard.map((entry, index) => {
                   const rank = index + 1;
                   return (
-                    <tr key={entry.id} className={`border-b border-zinc-900/50 transition-colors hover:bg-zinc-900/40 ${rank === 1 ? 'bg-yellow-500/[0.02]' : ''}`}>
+                    <tr key={entry.id} className={`border-b border-zinc-900/50 transition-colors hover:bg-zinc-900/40 ${entry.is_disqualified ? 'bg-red-950/20' : rank === 1 ? 'bg-yellow-500/[0.02]' : ''}`}>
                       <td className="px-6 py-4 text-center font-bold">
-                        {rank === 1 ? <Trophy className="h-5 w-5 text-yellow-500 mx-auto" /> : `#${rank}`}
+                        {entry.is_disqualified ? (
+                          <span className="text-red-400 font-extrabold text-xs">DQ</span>
+                        ) : rank === 1 ? (
+                          <Trophy className="h-5 w-5 text-yellow-500 mx-auto" />
+                        ) : (
+                          `#${rank}`
+                        )}
                       </td>
                       <td className="px-6 py-4 font-sans font-bold text-zinc-200">
                         <div className="flex items-center gap-3">
@@ -276,7 +287,16 @@ export function LeaderboardView({
                             </div>
                           )}
                           <div>
-                            <span className="tracking-wide text-base block">{entry.team_name}</span>
+                            <div className="flex items-center gap-2">
+                              <span className={`tracking-wide text-base block ${entry.is_disqualified ? 'line-through text-zinc-500' : ''}`}>
+                                {entry.team_name}
+                              </span>
+                              {entry.is_disqualified && (
+                                <span className="bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-bold px-1.5 py-0.5 rounded tracking-widest uppercase" title={entry.disqualification_reason || "Disqualified"}>
+                                  DQ
+                                </span>
+                              )}
+                            </div>
                             <span className="text-[10px] text-zinc-500 font-mono block">ID: {entry.registration_id}</span>
                           </div>
                         </div>

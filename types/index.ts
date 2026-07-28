@@ -127,6 +127,24 @@ export interface MatchResult {
   created_at: string;
 }
 
+export type BanEntityType = "user_id" | "whatsapp" | "player_ign" | "team_name";
+export type BanType = "temporary" | "permanent";
+
+export interface BannedEntity {
+  id: string;
+  entity_type: BanEntityType;
+  entity_value: string;
+  game: string;
+  reason: string;
+  evidence_url?: string | null;
+  ban_type: BanType;
+  expires_at?: string | null;
+  banned_by?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 // --- Registration Types (V1 to be adapted for V2) ---
 export interface Team {
   id: string;
@@ -140,6 +158,10 @@ export interface Team {
   payment_status: PaymentStatus;
   transaction_id: string | null;
   payment_screenshot_url: string | null;
+  room_slot?: number | null;
+  is_disqualified?: boolean;
+  disqualification_reason?: string | null;
+  disqualified_at?: string | null;
   r1_room_id?: string | null;
   r2_room_id?: string | null;
   r3_room_id?: string | null;
@@ -152,6 +174,9 @@ export interface Player {
   team_id: string;
   player_name: string;
   is_substitute: boolean;
+  is_disqualified?: boolean;
+  disqualification_reason?: string | null;
+  disqualified_at?: string | null;
   r1_kills?: number;
   r2_kills?: number;
   r3_kills?: number;

@@ -9,6 +9,7 @@ import {
   uploadPaymentScreenshot,
   uploadTeamLogo,
   createInitialsLogoAndUpload,
+  validateRegistrationAgainstBans,
 } from "@/lib/registration";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { formatIndianPhone } from "@/lib/utils";
@@ -64,6 +65,25 @@ export async function POST(request: Request) {
         );
       }
       userId = userData.id;
+    }
+
+    // --- BAN SYSTEM Safeguard Check ---
+    const allPlayerNames = [
+      ...data.players.map((p) => p.player_name),
+      ...(data.substitute_name ? [data.substitute_name] : []),
+    ];
+    const banCheck = await validateRegistrationAgainstBans({
+      userId,
+      whatsapp: data.whatsapp,
+      teamName: data.team_name,
+      playerNames: allPlayerNames,
+    });
+
+    if (banCheck.isBanned) {
+      return NextResponse.json(
+        { error: banCheck.reason },
+        { status: 403 }
+      );
     }
 
     // Fetch tournament details

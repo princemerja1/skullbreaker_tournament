@@ -28,7 +28,7 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
   ] = await Promise.all([
     supabase
       .from("tournament_teams")
-      .select("id, team_name, room_slot")
+      .select("id, team_name, room_slot, is_disqualified, disqualification_reason")
       .eq("tournament_id", match.tournament_id)
       .eq("payment_status", "verified")
       .order("room_slot", { ascending: true, nullsFirst: false }),
@@ -46,7 +46,7 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
 
   const { data: players } = await supabase
     .from("tournament_players")
-    .select("id, player_name, tournament_team_id")
+    .select("id, player_name, tournament_team_id, is_disqualified, disqualification_reason")
     .in("tournament_team_id", teams?.map(t => t.id) || []);
 
   return (

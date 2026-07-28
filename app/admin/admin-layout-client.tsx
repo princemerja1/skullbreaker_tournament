@@ -13,7 +13,8 @@ import {
   FileText,
   MessageSquare,
   Settings,
-  ShieldCheck
+  ShieldCheck,
+  ShieldAlert
 } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -24,6 +25,7 @@ const navItems = [
   { label: "Tournaments", href: "/admin/tournaments", icon: Trophy },
   { label: "Matches", href: "/admin/matches", icon: Gamepad2 },
   { label: "Verify", href: "/admin/verify", icon: ShieldCheck },
+  { label: "Bans & DQ", href: "/admin/bans", icon: ShieldAlert },
   { label: "Overlays", href: "/admin/overlay", icon: Tv },
   { label: "CMS & Org", href: "/admin/cms", icon: FileText },
   { label: "Inbox", href: "/admin/inbox", icon: MessageSquare },

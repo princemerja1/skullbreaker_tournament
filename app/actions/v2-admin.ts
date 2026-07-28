@@ -637,6 +637,17 @@ export async function submitMatchScore(formData: FormData) {
   const placement = parseInt(formData.get("placement") as string) || 0;
   const points = parseInt(formData.get("points") as string) || 0;
 
+  // Safeguard: Check if team is disqualified
+  const { data: teamCheck } = await supabase
+    .from("tournament_teams")
+    .select("is_disqualified, team_name")
+    .eq("id", teamId)
+    .single();
+
+  if (teamCheck?.is_disqualified) {
+    throw new Error(`Cannot submit or update scores for disqualified team "${teamCheck.team_name}".`);
+  }
+
   // 1. Save Team Result
   const { error: teamError } = await supabase
     .from("match_results")
@@ -1093,10 +1104,23 @@ export async function bulkSubmitMatchScores(formData: FormData) {
   
   const teamIds = teamIdsStr.split(",");
 
+  // Fetch list of disqualified teams to ensure no scores can be submitted for them
+  const { data: dqTeams } = await supabase
+    .from("tournament_teams")
+    .select("id")
+    .in("id", teamIds)
+    .eq("is_disqualified", true);
+
+  const dqTeamSet = new Set(dqTeams?.map((t) => t.id) || []);
+
   const resultsToInsert = [];
   const playerKillsToInsert = [];
 
   for (const teamId of teamIds) {
+    if (dqTeamSet.has(teamId)) {
+      continue; // Skip disqualified teams
+    }
+
     const placementStr = formData.get(`placement_${teamId}`);
 
     const placement = parseInt(placementStr as string) || 0;
@@ -1588,3 +1612,360 @@ export async function realignTournamentSlots(formData: FormData) {
   revalidatePath("/admin", "layout");
   revalidatePath(`/admin/tournaments/${tournamentId}`);
 }
+
+// ----------------------------------------------------
+// DISQUALIFICATION & BAN SYSTEM ACTIONS
+// ----------------------------------------------------
+
+export async function disqualifyTeam(formData: FormData) {
+  const tournamentId = formData.get("tournamentId") as string;
+  const teamId = formData.get("teamId") as string;
+  const reason = (formData.get("reason") as string) || "Rule Violation";
+  const escalateBan = formData.get("escalateBan") === "true";
+  const banType = (formData.get("banType") as string) || "permanent";
+  const durationDays = parseInt((formData.get("durationDays") as string) || "30", 10);
+  const evidenceUrl = (formData.get("evidenceUrl") as string) || null;
+
+  const supabase = createServiceClient();
+  const now = new Date().toISOString();
+
+  // Fetch team and player info
+  const { data: team, error: teamErr } = await supabase
+    .from("tournament_teams")
+    .select("id, user_id, team_name, whatsapp, tournament_id, tournaments(name)")
+    .eq("id", teamId)
+    .single();
+
+  if (teamErr || !team) throw new Error("Team not found");
+
+  const { data: players } = await supabase
+    .from("tournament_players")
+    .select("id, player_name")
+    .eq("tournament_team_id", teamId);
+
+  // Update team to disqualified & release room_slot
+  const { error: updateTeamErr } = await supabase
+    .from("tournament_teams")
+    .update({
+      is_disqualified: true,
+      disqualification_reason: reason,
+      disqualified_at: now,
+      room_slot: null,
+    })
+    .eq("id", teamId);
+
+  if (updateTeamErr) throw new Error("Failed to disqualify team: " + updateTeamErr.message);
+
+  // Update players associated with team
+  await supabase
+    .from("tournament_players")
+    .update({
+      is_disqualified: true,
+      disqualification_reason: reason,
+      disqualified_at: now,
+    })
+    .eq("tournament_team_id", teamId);
+
+  // Escalate to Global Ban if selected
+  if (escalateBan) {
+    let expiresAt: string | null = null;
+    if (banType === "temporary") {
+      const expDate = new Date();
+      expDate.setDate(expDate.getDate() + durationDays);
+      expiresAt = expDate.toISOString();
+    }
+
+    const banEntries: any[] = [];
+
+    // Ban User Account if exists
+    if (team.user_id) {
+      banEntries.push({
+        entity_type: "user_id",
+        entity_value: team.user_id,
+        reason: `Disqualified from tournament: ${reason}`,
+        evidence_url: evidenceUrl,
+        ban_type: banType,
+        expires_at: expiresAt,
+        is_active: true,
+      });
+    }
+
+    // Ban WhatsApp Number
+    if (team.whatsapp) {
+      banEntries.push({
+        entity_type: "whatsapp",
+        entity_value: team.whatsapp,
+        reason: `Disqualified from tournament: ${reason}`,
+        evidence_url: evidenceUrl,
+        ban_type: banType,
+        expires_at: expiresAt,
+        is_active: true,
+      });
+    }
+
+    // Ban Team Name
+    if (team.team_name) {
+      banEntries.push({
+        entity_type: "team_name",
+        entity_value: team.team_name,
+        reason: `Disqualified from tournament: ${reason}`,
+        evidence_url: evidenceUrl,
+        ban_type: banType,
+        expires_at: expiresAt,
+        is_active: true,
+      });
+    }
+
+    // Ban Player IGNs
+    if (players && players.length > 0) {
+      for (const player of players) {
+        if (player.player_name) {
+          banEntries.push({
+            entity_type: "player_ign",
+            entity_value: player.player_name,
+            reason: `Disqualified from tournament: ${reason}`,
+            evidence_url: evidenceUrl,
+            ban_type: banType,
+            expires_at: expiresAt,
+            is_active: true,
+          });
+        }
+      }
+    }
+
+    if (banEntries.length > 0) {
+      await supabase.from("banned_entities").insert(banEntries);
+    }
+  }
+
+  // Notify team captain
+  if (team.user_id) {
+    try {
+      const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+      const tourneyName = (team.tournaments as any)?.name || "Tournament";
+      await broadcastNotification({
+        target: "user",
+        userId: team.user_id,
+        title: "Team Disqualified",
+        message: `Your team "${team.team_name}" was disqualified from "${tourneyName}". Reason: ${reason}`,
+        type: "team_rejected",
+        link: "/profile",
+      });
+    } catch (notifErr) {
+      console.error("Failed to broadcast DQ notification:", notifErr);
+    }
+  }
+
+  revalidateTag(`tournament_teams_${tournamentId}`);
+  revalidateTag(`tournament_players_${tournamentId}`);
+
+  revalidatePath("/admin", "layout");
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath("/admin/bans");
+}
+
+export async function reinstateTeam(formData: FormData) {
+  const tournamentId = formData.get("tournamentId") as string;
+  const teamId = formData.get("teamId") as string;
+  const liftGlobalBans = formData.get("liftGlobalBans") === "true";
+
+  const supabase = createServiceClient();
+
+  // Fetch team details for lifting global bans if requested
+  const { data: team } = await supabase
+    .from("tournament_teams")
+    .select("user_id, team_name, whatsapp")
+    .eq("id", teamId)
+    .single();
+
+  const { data: players } = await supabase
+    .from("tournament_players")
+    .select("player_name")
+    .eq("tournament_team_id", teamId);
+
+  // Reset team disqualification status
+  const { error: teamErr } = await supabase
+    .from("tournament_teams")
+    .update({
+      is_disqualified: false,
+      disqualification_reason: null,
+      disqualified_at: null,
+    })
+    .eq("id", teamId);
+
+  if (teamErr) throw new Error("Failed to reinstate team: " + teamErr.message);
+
+  // Reset players in tournament
+  await supabase
+    .from("tournament_players")
+    .update({
+      is_disqualified: false,
+      disqualification_reason: null,
+      disqualified_at: null,
+    })
+    .eq("tournament_team_id", teamId);
+
+  // Lift associated global bans if requested
+  if (liftGlobalBans && team) {
+    const valuesToUnban: string[] = [];
+    if (team.user_id) valuesToUnban.push(team.user_id);
+    if (team.whatsapp) valuesToUnban.push(team.whatsapp);
+    if (team.team_name) valuesToUnban.push(team.team_name);
+    if (players && players.length > 0) {
+      players.forEach((p) => {
+        if (p.player_name) valuesToUnban.push(p.player_name);
+      });
+    }
+
+    if (valuesToUnban.length > 0) {
+      await supabase
+        .from("banned_entities")
+        .update({ is_active: false })
+        .in("entity_value", valuesToUnban);
+    }
+  }
+
+  revalidateTag(`tournament_teams_${tournamentId}`);
+  revalidateTag(`tournament_players_${tournamentId}`);
+
+  revalidatePath("/admin", "layout");
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath("/admin/bans");
+}
+
+export async function disqualifyPlayer(formData: FormData) {
+  const tournamentId = formData.get("tournamentId") as string;
+  const playerId = formData.get("playerId") as string;
+  const reason = (formData.get("reason") as string) || "Individual Violation";
+  const escalateBan = formData.get("escalateBan") === "true";
+  const banType = (formData.get("banType") as string) || "permanent";
+  const durationDays = parseInt((formData.get("durationDays") as string) || "30", 10);
+
+  const supabase = createServiceClient();
+  const now = new Date().toISOString();
+
+  const { data: player } = await supabase
+    .from("tournament_players")
+    .select("player_name")
+    .eq("id", playerId)
+    .single();
+
+  if (!player) throw new Error("Player not found");
+
+  await supabase
+    .from("tournament_players")
+    .update({
+      is_disqualified: true,
+      disqualification_reason: reason,
+      disqualified_at: now,
+    })
+    .eq("id", playerId);
+
+  if (escalateBan && player.player_name) {
+    let expiresAt: string | null = null;
+    if (banType === "temporary") {
+      const expDate = new Date();
+      expDate.setDate(expDate.getDate() + durationDays);
+      expiresAt = expDate.toISOString();
+    }
+
+    await supabase.from("banned_entities").insert({
+      entity_type: "player_ign",
+      entity_value: player.player_name,
+      reason: `Player Disqualified: ${reason}`,
+      ban_type: banType,
+      expires_at: expiresAt,
+      is_active: true,
+    });
+  }
+
+  revalidateTag(`tournament_players_${tournamentId}`);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath("/admin/bans");
+}
+
+export async function reinstatePlayer(formData: FormData) {
+  const tournamentId = formData.get("tournamentId") as string;
+  const playerId = formData.get("playerId") as string;
+
+  const supabase = createServiceClient();
+
+  await supabase
+    .from("tournament_players")
+    .update({
+      is_disqualified: false,
+      disqualification_reason: null,
+      disqualified_at: null,
+    })
+    .eq("id", playerId);
+
+  revalidateTag(`tournament_players_${tournamentId}`);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+}
+
+export async function createGlobalBan(formData: FormData) {
+  const entityType = formData.get("entityType") as string;
+  const entityValue = (formData.get("entityValue") as string)?.trim();
+  const reason = (formData.get("reason") as string)?.trim();
+  const game = (formData.get("game") as string) || "ALL";
+  const banType = (formData.get("banType") as string) || "permanent";
+  const durationDays = parseInt((formData.get("durationDays") as string) || "30", 10);
+  const evidenceUrl = (formData.get("evidenceUrl") as string)?.trim() || null;
+
+  if (!entityType || !entityValue || !reason) {
+    throw new Error("Missing required fields for ban creation");
+  }
+
+  const supabase = createServiceClient();
+
+  let expiresAt: string | null = null;
+  if (banType === "temporary") {
+    const expDate = new Date();
+    expDate.setDate(expDate.getDate() + durationDays);
+    expiresAt = expDate.toISOString();
+  }
+
+  const { error } = await supabase.from("banned_entities").insert({
+    entity_type: entityType,
+    entity_value: entityValue,
+    reason,
+    game,
+    evidence_url: evidenceUrl,
+    ban_type: banType,
+    expires_at: expiresAt,
+    is_active: true,
+  });
+
+  if (error) throw new Error("Failed to create ban: " + error.message);
+
+  revalidatePath("/admin/bans");
+}
+
+export async function revokeGlobalBan(formData: FormData) {
+  const banId = formData.get("banId") as string;
+  const supabase = createServiceClient();
+
+  const { error } = await supabase
+    .from("banned_entities")
+    .update({ is_active: false })
+    .eq("id", banId);
+
+  if (error) throw new Error("Failed to revoke ban: " + error.message);
+
+  revalidatePath("/admin/bans");
+}
+
+export async function reactivateGlobalBan(formData: FormData) {
+  const banId = formData.get("banId") as string;
+  const supabase = createServiceClient();
+
+  const { error } = await supabase
+    .from("banned_entities")
+    .update({ is_active: true })
+    .eq("id", banId);
+
+  if (error) throw new Error("Failed to reactivate ban: " + error.message);
+
+  revalidatePath("/admin/bans");
+}
+

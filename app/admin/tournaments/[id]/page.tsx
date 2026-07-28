@@ -10,6 +10,8 @@ import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteM
 import { PrizeDistributionEditor } from "./prize-editor";
 import { MessageGenerator } from "./message-generator";
 import { TournamentStatusSelector } from "./status-selector";
+import { TeamDQAction } from "@/components/admin/team-dq-action";
+import { PlayerDQAction } from "@/components/admin/player-dq-action";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +47,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
       .order("created_at", { ascending: true }),
     supabase
       .from("tournament_players")
-      .select("id, tournament_team_id, player_name, is_substitute, tournament_teams!inner(tournament_id)")
+      .select("id, tournament_team_id, player_name, is_substitute, is_disqualified, tournament_teams!inner(tournament_id)")
       .eq("tournament_teams.tournament_id", id)
   ]);
 
@@ -190,13 +192,35 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                 <tbody className="font-sans text-sm divide-y divide-zinc-900/50">
                   {teams && teams.length > 0 ? (
                     teams.map((team) => (
-                      <tr key={team.id} className="hover:bg-zinc-900/40 transition-colors group">
+                      <tr key={team.id} className={`hover:bg-zinc-900/40 transition-colors group ${team.is_disqualified ? 'bg-red-950/10' : ''}`}>
                         <td className="px-6 py-4 align-top">
-                          <p className="font-bold text-white mb-1">{team.team_name}</p>
+                          <div className="flex items-center gap-2">
+                            <p className={`font-bold ${team.is_disqualified ? 'line-through text-zinc-400' : 'text-white'} mb-1`}>{team.team_name}</p>
+                            {team.is_disqualified && (
+                              <span className="inline-flex px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30 rounded" title={team.disqualification_reason || "Disqualified"}>
+                                DQ
+                              </span>
+                            )}
+                          </div>
+                          {team.is_disqualified && team.disqualification_reason && (
+                            <p className="text-[11px] text-red-400 font-sans italic mb-1">
+                              Reason: {team.disqualification_reason}
+                            </p>
+                          )}
                           <div className="text-xs text-zinc-500 font-sans space-y-1 mt-2 border-l-2 border-zinc-800 pl-2">
                             <p className="text-brand font-bold uppercase tracking-wider mb-1">Roster:</p>
                             {players?.filter(p => p.tournament_team_id === team.id).map(p => (
-                              <p key={p.id}>• {p.player_name} {p.is_substitute ? <span className="text-[10px] text-zinc-500 bg-zinc-800 px-1 rounded uppercase tracking-widest ml-1">Sub</span> : null}</p>
+                              <div key={p.id} className="flex items-center">
+                                <span className={p.is_disqualified ? 'line-through text-red-400 font-bold' : ''}>
+                                  • {p.player_name} {p.is_substitute ? <span className="text-[10px] text-zinc-500 bg-zinc-800 px-1 rounded uppercase tracking-widest ml-1">Sub</span> : null}
+                                </span>
+                                <PlayerDQAction
+                                  tournamentId={tournament.id}
+                                  playerId={p.id}
+                                  playerName={p.player_name}
+                                  isDisqualified={!!p.is_disqualified}
+                                />
+                              </div>
                             ))}
                           </div>
                         </td>
@@ -205,11 +229,12 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                         <td className="px-6 py-4 text-center text-zinc-300 font-mono text-xs align-top">{team.whatsapp}</td>
                         <td className="px-6 py-4 text-center align-top">
                           <span className={`inline-flex px-2 py-1 text-[10px] font-bold uppercase tracking-widest border rounded ${
+                            team.is_disqualified ? 'bg-red-950/40 text-red-400 border-red-800/40' :
                             team.payment_status === 'verified' ? 'bg-green-500/10 text-green-500 border-green-500/20' : 
                             team.payment_status === 'rejected' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
                             'bg-yellow-500/10 text-yellow-500 border-yellow-500/20'
                           }`}>
-                            {team.payment_status}
+                            {team.is_disqualified ? 'DISQUALIFIED' : team.payment_status}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-center">
@@ -219,21 +244,32 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                             <span className="text-zinc-600 text-xs">-</span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-right">
-                          {team.payment_status === 'pending' && (
-                            <div className="flex justify-end gap-2">
-                              <form action={verifyPayment}>
-                                <input type="hidden" name="teamId" value={team.id} />
-                                <input type="hidden" name="action" value="approve" />
-                                <Button type="submit" size="sm" className="h-8 px-2 bg-green-600 hover:bg-green-500 text-white"><Check className="h-4 w-4"/></Button>
-                              </form>
-                              <form action={verifyPayment}>
-                                <input type="hidden" name="teamId" value={team.id} />
-                                <input type="hidden" name="action" value="reject" />
-                                <Button type="submit" size="sm" className="h-8 px-2 bg-zinc-800 hover:bg-red-600 text-white"><X className="h-4 w-4"/></Button>
-                              </form>
-                            </div>
-                          )}
+                        <td className="px-6 py-4 text-right align-top">
+                          <div className="flex justify-end items-center gap-2">
+                            {team.payment_status === 'pending' && !team.is_disqualified && (
+                              <>
+                                <form action={verifyPayment}>
+                                  <input type="hidden" name="teamId" value={team.id} />
+                                  <input type="hidden" name="action" value="approve" />
+                                  <Button type="submit" size="sm" className="h-8 px-2 bg-green-600 hover:bg-green-500 text-white"><Check className="h-4 w-4"/></Button>
+                                </form>
+                                <form action={verifyPayment}>
+                                  <input type="hidden" name="teamId" value={team.id} />
+                                  <input type="hidden" name="action" value="reject" />
+                                  <Button type="submit" size="sm" className="h-8 px-2 bg-zinc-800 hover:bg-red-600 text-white"><X className="h-4 w-4"/></Button>
+                                </form>
+                              </>
+                            )}
+
+                            {/* Disqualify / Reinstate Button */}
+                            <TeamDQAction
+                              tournamentId={tournament.id}
+                              teamId={team.id}
+                              teamName={team.team_name}
+                              isDisqualified={!!team.is_disqualified}
+                              disqualificationReason={team.disqualification_reason}
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))

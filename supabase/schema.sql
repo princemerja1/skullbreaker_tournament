@@ -101,6 +101,9 @@ CREATE TABLE public.tournament_teams (
   payment_screenshot_url text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   room_slot integer,
+  is_disqualified boolean NOT NULL DEFAULT false,
+  disqualification_reason text,
+  disqualified_at timestamp with time zone,
   CONSTRAINT tournament_teams_pkey PRIMARY KEY (id),
   CONSTRAINT tournament_teams_tournament_id_fkey FOREIGN KEY (tournament_id) REFERENCES public.tournaments(id)
 );
@@ -109,6 +112,9 @@ CREATE TABLE public.tournament_players (
   tournament_team_id uuid NOT NULL,
   player_name text NOT NULL,
   is_substitute boolean NOT NULL DEFAULT false,
+  is_disqualified boolean NOT NULL DEFAULT false,
+  disqualification_reason text,
+  disqualified_at timestamp with time zone,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT tournament_players_pkey PRIMARY KEY (id),
   CONSTRAINT tournament_players_tournament_team_id_fkey FOREIGN KEY (tournament_team_id) REFERENCES public.tournament_teams(id)
