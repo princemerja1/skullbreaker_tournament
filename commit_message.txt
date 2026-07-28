@@ -1,5 +1,4 @@
-feat(admin): disable score entry and update for disqualified teams in match score management
+fix(leaderboard): query penalty columns and display penalty deduction with reason on public tournament leaderboard page
 
-- Updated `submitMatchScore` and `bulkSubmitMatchScores` server actions in `app/actions/v2-admin.ts` to block/skip score submissions for disqualified teams.
-- Selected `is_disqualified` and `disqualification_reason` in `app/admin/matches/[id]/score/page.tsx`.
-- Disabled placement selects, revive/kill buttons, and player kill inputs for disqualified teams in `ScoreForm` (`app/admin/matches/[id]/score/score-form.tsx`).
+- Selected `penalty_points` and `penalty_reason` in `match_results` query in `app/tournaments/[slug]/leaderboard/page.tsx`.
+- Formatted penalty deduction labels on `http://localhost:3000/tournaments/[slug]/leaderboard` (`LeaderboardView`) to display penalty points cut alongside reason (e.g. `-5 Penalty (Late Room Join)`).

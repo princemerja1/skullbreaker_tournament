@@ -143,6 +143,8 @@ CREATE TABLE public.match_results (
   placement integer NOT NULL DEFAULT 0,
   points integer NOT NULL DEFAULT 0,
   score integer NOT NULL DEFAULT 0,
+  penalty_points integer NOT NULL DEFAULT 0,
+  penalty_reason text,
   is_winner boolean NOT NULL DEFAULT false,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT match_results_pkey PRIMARY KEY (id),

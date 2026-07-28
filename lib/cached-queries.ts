@@ -119,7 +119,7 @@ export const getCachedTournamentResults = (tournamentId: string) => {
       const [resultsResponse, playerKillsResponse] = await Promise.all([
         supabase
           .from("match_results")
-          .select("team_id, kills, points")
+          .select("team_id, kills, points, placement, penalty_points, penalty_reason, match_id")
           .in("match_id", matchIds),
         supabase
           .from("match_player_results")

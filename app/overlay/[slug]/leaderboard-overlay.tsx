@@ -25,7 +25,7 @@ const TeamRow = ({
   showIndicators: boolean; 
 }) => {
   const isTop2 = idx < 2 && isLeft;
-  const posPts = team.total_points - team.total_kills;
+  const posPts = team.total_pos_pts || 0;
   const animAttr = isLeft ? "team-row-left" : "team-row-right";
   const currentRank = isLeft ? idx + 1 : idx + 9;
   
@@ -100,12 +100,18 @@ export function LeaderboardOverlay({ data, round, bg = "transparent", overlaySty
 
     const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
 
+    const pointSystem = tournament?.point_system || {};
+    const placementMap = pointSystem.placement || { "1": 15, "2": 12, "3": 10, "4": 8, "5": 6, "6": 4, "7": 2, "8": 1, "9": 1, "10": 1, "11": 1, "12": 1 };
+
     matchResults.forEach((result: any) => {
       if (!filteredMatchIds.has(result.match_id)) return;
       const team = teamStats.get(result.team_id);
       if (team) {
         team.total_kills += result.kills;
         team.total_points += result.points;
+        const posPoints = result.placement ? (placementMap[result.placement.toString()] || 0) : 0;
+        team.total_pos_pts = (team.total_pos_pts || 0) + posPoints;
+        team.total_penalties = (team.total_penalties || 0) + (result.penalty_points || 0);
         if (result.placement === 1) {
           team.wwcd += 1;
         }
