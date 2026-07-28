@@ -43,7 +43,7 @@ export const getCachedVerifiedTeams = (tournamentId: string) => {
       const supabase = createStaticClient();
       const { data, error } = await supabase
         .from("tournament_teams")
-        .select("id, team_name, logo_url, room_slot")
+        .select("id, team_name, logo_url, room_slot, is_disqualified, disqualification_reason")
         .eq("tournament_id", tournamentId)
         .eq("payment_status", "verified")
         .order("created_at", { ascending: true });

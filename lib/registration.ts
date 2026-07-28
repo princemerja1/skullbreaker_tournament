@@ -1,6 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import type { RegistrationPayload } from "@/types";
-import sharp from "sharp";
 
 export async function generateRegistrationId(): Promise<string> {
   const supabase = createServiceClient();
@@ -21,6 +20,60 @@ export async function generateRegistrationId(): Promise<string> {
     }
     next++;
   }
+}
+
+export async function validateRegistrationAgainstBans(params: {
+  userId?: string;
+  whatsapp: string;
+  teamName: string;
+  playerNames: string[];
+}): Promise<{ isBanned: false } | { isBanned: true; reason: string }> {
+  const supabase = createServiceClient();
+
+  // Fetch all active banned entities
+  const { data: bans, error } = await supabase
+    .from("banned_entities")
+    .select("entity_type, entity_value, reason, ban_type, expires_at")
+    .eq("is_active", true);
+
+  if (error || !bans || bans.length === 0) {
+    return { isBanned: false };
+  }
+
+  // Filter out expired temporary bans
+  const activeBans = bans.filter((b) => {
+    if (b.ban_type === "temporary" && b.expires_at) {
+      return new Date(b.expires_at) > new Date();
+    }
+    return true;
+  });
+
+  const normalizedWhatsapp = params.whatsapp.replace(/\D/g, "");
+  const normalizedTeamName = params.teamName.trim().toLowerCase();
+  const normalizedPlayerNames = params.playerNames.map((p) => p.trim().toLowerCase());
+
+  for (const ban of activeBans) {
+    if (ban.entity_type === "user_id" && params.userId && ban.entity_value === params.userId) {
+      return { isBanned: true, reason: `Your account is banned from tournament registration. Reason: ${ban.reason}` };
+    }
+    if (ban.entity_type === "whatsapp") {
+      const banWa = ban.entity_value.replace(/\D/g, "");
+      if (banWa && (normalizedWhatsapp.endsWith(banWa) || banWa.endsWith(normalizedWhatsapp))) {
+        return { isBanned: true, reason: `WhatsApp number (${params.whatsapp}) is currently banned. Reason: ${ban.reason}` };
+      }
+    }
+    if (ban.entity_type === "team_name" && ban.entity_value.trim().toLowerCase() === normalizedTeamName) {
+      return { isBanned: true, reason: `Team name "${params.teamName}" is currently banned. Reason: ${ban.reason}` };
+    }
+    if (ban.entity_type === "player_ign") {
+      const bannedIgn = ban.entity_value.trim().toLowerCase();
+      if (normalizedPlayerNames.includes(bannedIgn)) {
+        return { isBanned: true, reason: `Player IGN "${ban.entity_value}" is currently banned from tournaments. Reason: ${ban.reason}` };
+      }
+    }
+  }
+
+  return { isBanned: false };
 }
 
 export async function confirmRegistration(
@@ -116,6 +169,9 @@ export async function uploadTeamLogo(
   }
 
   try {
+    const sharpModule = await import("sharp");
+    const sharp = sharpModule.default || sharpModule;
+
     const arrayBuffer = await file.arrayBuffer();
     const inputBuffer = Buffer.from(arrayBuffer);
 
@@ -220,6 +276,9 @@ export async function uploadPaymentScreenshot(
   }
 
   try {
+    const sharpModule = await import("sharp");
+    const sharp = sharpModule.default || sharpModule;
+
     const arrayBuffer = await file.arrayBuffer();
     const inputBuffer = Buffer.from(arrayBuffer);
 

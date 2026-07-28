@@ -512,21 +512,27 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
               {registered > 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {verifiedTeams?.map((team) => (
-                    <div key={team.id} className="glass-card p-4 flex items-center gap-3 border border-zinc-800 hover:border-brand/50 transition-colors">
+                    <div key={team.id} className={`glass-card p-4 flex items-center gap-3 border transition-colors ${team.is_disqualified ? 'border-red-900/40 bg-red-950/20' : 'border-zinc-800 hover:border-brand/50'}`}>
                       {team.logo_url ? (
-                        <img src={team.logo_url} alt={team.team_name} className="w-10 h-10 rounded-full object-cover border border-zinc-700" />
+                        <img src={team.logo_url} alt={team.team_name} className={`w-10 h-10 rounded-full object-cover border ${team.is_disqualified ? 'border-red-900/60 opacity-60' : 'border-zinc-700'}`} />
                       ) : (
                         <div className="w-10 h-10 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-400">
                           {team.team_name.substring(0, 2).toUpperCase()}
                         </div>
                       )}
-                      <div className="flex flex-col">
-                        <span className="font-bold uppercase text-white text-sm truncate">{team.team_name}</span>
-                        {team.room_slot && (
+                      <div className="flex flex-col min-w-0">
+                        <span className={`font-bold uppercase text-sm truncate ${team.is_disqualified ? 'line-through text-zinc-400' : 'text-white'}`}>
+                          {team.team_name}
+                        </span>
+                        {team.is_disqualified ? (
+                          <span className="text-[10px] font-bold text-red-500 uppercase tracking-widest" title={team.disqualification_reason || "Disqualified"}>
+                            Disqualified
+                          </span>
+                        ) : team.room_slot ? (
                           <span className="text-[10px] font-bold text-brand uppercase tracking-widest">
                             Slot {team.room_slot}
                           </span>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   ))}
