@@ -9,7 +9,7 @@ import { createBrowserClient } from "@/lib/supabase/client";
 import { updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
 import { createWorker } from "tesseract.js";
 
-type Team = { id: string; team_name: string; room_slot?: number; is_disqualified?: boolean; disqualification_reason?: string | null };
+type Team = { id: string; team_name: string; logo_url?: string; room_slot?: number; is_disqualified?: boolean; disqualification_reason?: string | null };
 type Player = { id: string; player_name: string; tournament_team_id: string; is_disqualified?: boolean; disqualification_reason?: string | null };
 
 export function ScoreForm({
@@ -1167,6 +1167,31 @@ export function ScoreForm({
     const updatedAlive = { ...alivePlayers, [playerId]: makeAlive };
     setAlivePlayers(updatedAlive);
 
+    const player = players.find(p => p.id === playerId);
+    if (player) {
+      const teamId = player.tournament_team_id;
+      const teamPlayers = players.filter(p => p.tournament_team_id === teamId);
+      const allDeadNow = teamPlayers.length > 0 && teamPlayers.every(p => updatedAlive[p.id] === false || p.is_disqualified);
+      
+      if (allDeadNow && !makeAlive) {
+        const teamObj = teams.find(t => t.id === teamId);
+        const placementVal = scores[teamId]?.placement || 16;
+        if (realtimeEnabled && broadcastChannel && teamObj) {
+          console.log("🚨 [ScoreForm] Broadcasting team_eliminated event for:", teamObj.team_name);
+          broadcastChannel.send({
+            type: 'broadcast',
+            event: 'team_eliminated',
+            payload: {
+              teamId: teamObj.id,
+              teamName: teamObj.team_name,
+              logoUrl: teamObj.logo_url,
+              placement: Number(placementVal) || 16
+            }
+          });
+        }
+      }
+    }
+
     // Broadcast update_data instantly to OBS overlays
     if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
@@ -1195,6 +1220,22 @@ export function ScoreForm({
     });
     setAlivePlayers(updatedAlive);
 
+    const teamObj = teams.find(t => t.id === teamId);
+    if (!makeAlive && teamObj && realtimeEnabled && broadcastChannel) {
+      const placementVal = scores[teamId]?.placement || 16;
+      console.log("🚨 [ScoreForm] Broadcasting team_eliminated event from handleToggleTeamAlive for:", teamObj.team_name);
+      broadcastChannel.send({
+        type: 'broadcast',
+        event: 'team_eliminated',
+        payload: {
+          teamId: teamObj.id,
+          teamName: teamObj.team_name,
+          logoUrl: teamObj.logo_url,
+          placement: Number(placementVal) || 16
+        }
+      });
+    }
+
     // Broadcast update_data instantly to OBS overlays
     if (realtimeEnabled && broadcastChannel) {
       broadcastChannel.send({
@@ -1214,14 +1255,32 @@ export function ScoreForm({
   };
 
   const handlePlacementChange = (teamId: string, val: string) => {
+    const parsedPlacement = val === "" ? "" : parseInt(val) || 0;
     setScores(prev => ({
       ...prev,
       [teamId]: {
         ...prev[teamId],
-        placement: val === "" ? "" : parseInt(val) || 0,
+        placement: parsedPlacement,
         playerKills: prev[teamId]?.playerKills || {}
       }
     }));
+
+    if (parsedPlacement && parsedPlacement > 0) {
+      const teamObj = teams.find(t => t.id === teamId);
+      if (realtimeEnabled && broadcastChannel && teamObj) {
+        console.log("🚨 [ScoreForm] Broadcasting team_eliminated event from handlePlacementChange for:", teamObj.team_name);
+        broadcastChannel.send({
+          type: 'broadcast',
+          event: 'team_eliminated',
+          payload: {
+            teamId: teamObj.id,
+            teamName: teamObj.team_name,
+            logoUrl: teamObj.logo_url,
+            placement: parsedPlacement
+          }
+        });
+      }
+    }
   };
 
   const handleKillChange = (teamId: string, playerId: string, val: string) => {

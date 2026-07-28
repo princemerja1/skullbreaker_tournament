@@ -1,3 +1,4 @@
-feat(admin): add "Violating Tournament Rules" preset option to penalty reasons
+refactor(overlay): integrate ambient glow orbs and high-tech grid into OverlayBackground
 
-- Added "Violating Tournament Rules" as a preset option in the penalty reason dropdown in `ScoreForm` (`app/admin/matches/[id]/score/score-form.tsx`).
+- Integrated the high-tech ambient glow orbs (`top-glow-orb`, `bottom-glow-orb`) and 64px grid lines into `OverlayBackground` (`app/overlay/[slug]/overlay-background.tsx`).
+- Refactored `PointsUpdatingOverlay` (`app/overlay/[slug]/points-updating-overlay.tsx`) to utilize the updated `OverlayBackground` component.
