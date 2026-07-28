@@ -1,4 +1,3 @@
-fix(leaderboard): query penalty columns and display penalty deduction with reason on public tournament leaderboard page
+feat(admin): add "Violating Tournament Rules" preset option to penalty reasons
 
-- Selected `penalty_points` and `penalty_reason` in `match_results` query in `app/tournaments/[slug]/leaderboard/page.tsx`.
-- Formatted penalty deduction labels on `http://localhost:3000/tournaments/[slug]/leaderboard` (`LeaderboardView`) to display penalty points cut alongside reason (e.g. `-5 Penalty (Late Room Join)`).
+- Added "Violating Tournament Rules" as a preset option in the penalty reason dropdown in `ScoreForm` (`app/admin/matches/[id]/score/score-form.tsx`).

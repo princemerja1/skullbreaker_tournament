@@ -1903,6 +1903,7 @@ export function ScoreForm({
                         onChange={(e) => handlePenaltyChange(team.id, (penalties[team.id]?.points ?? "").toString(), e.target.value)}
                       >
                         <option value="">-- Select Penalty Reason --</option>
+                        <option value="Violating Tournament Rules">Violating Tournament Rules</option>
                         <option value="Late Room Join">Late Room Join (-2 pts)</option>
                         <option value="Unregistered Substitute / Roster Breach">Unregistered Sub / Roster Breach (-5 pts)</option>
                         <option value="Map Glitch / Bug Exploitation">Map Glitch / Bug Exploitation (-10 pts)</option>
