@@ -25,7 +25,9 @@ type MatchResult = {
   team_id: string;
   kills: number;
   placement: number;
-  points: number; // calculated points from backend
+  points: number;
+  penalty_points?: number;
+  penalty_reason?: string | null;
 };
 
 export function LeaderboardView({
@@ -54,8 +56,9 @@ export function LeaderboardView({
         total_kills: 0,
         total_placement: 0,
         total_points: 0,
+        total_penalties: 0,
         matches_played: 0,
-        round_results: {} as Record<string, { placement: number, kills: number, points: number }>
+        round_results: {} as Record<string, { placement: number, kills: number, points: number, penalty_points?: number, penalty_reason?: string | null }>
       });
     });
 
@@ -76,11 +79,14 @@ export function LeaderboardView({
         team.total_kills += result.kills;
         team.total_placement += result.placement;
         team.total_points += result.points;
+        team.total_penalties += (result.penalty_points || 0);
         team.matches_played += 1;
         team.round_results[match.round_name] = {
           placement: result.placement,
           kills: result.kills,
-          points: result.points
+          points: result.points,
+          penalty_points: result.penalty_points || 0,
+          penalty_reason: result.penalty_reason || null
         };
       }
     });
@@ -190,6 +196,11 @@ export function LeaderboardView({
                       <p className={`text-2xl font-black font-mono tracking-tight leading-none ${rank === 1 ? 'text-yellow-500' : 'text-brand'}`}>
                         {entry.total_points}
                       </p>
+                      {!!entry.total_penalties && entry.total_penalties > 0 && (
+                        <p className="text-[10px] text-red-400 font-bold uppercase tracking-wider mt-1 font-sans" title={entry.penalty_reasons?.join(", ") || "Total penalty points deducted"}>
+                          -{entry.total_penalties} Penalty {entry.penalty_reasons?.length ? `(${entry.penalty_reasons.join(", ")})` : ''}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -208,6 +219,11 @@ export function LeaderboardView({
                                   <div className="space-y-0.5 font-mono">
                                     <span className="text-yellow-500 font-extrabold text-xs block">#{res.placement} Place</span>
                                     <span className="text-zinc-300 text-[11px] block">{res.kills} Kills</span>
+                                    {!!res.penalty_points && res.penalty_points > 0 && (
+                                      <span className="text-[9px] text-red-400 font-bold block font-sans mt-0.5">
+                                        -{res.penalty_points} Pts {res.penalty_reason ? `(${res.penalty_reason})` : ''}
+                                      </span>
+                                    )}
                                   </div>
                                 ) : (
                                   <span className="text-zinc-700 text-xs font-bold block py-1">-</span>
@@ -309,7 +325,14 @@ export function LeaderboardView({
                             return (
                               <td key={roundName} className="px-6 py-4 text-center text-zinc-400 border-l border-zinc-900/40 whitespace-nowrap">
                                 {res ? (
-                                  <span>#{res.placement} <span className="text-zinc-700 mx-1">|</span> {res.kills} Kills</span>
+                                  <div className="flex flex-col items-center">
+                                    <span>#{res.placement} <span className="text-zinc-700 mx-1">|</span> {res.kills} Kills</span>
+                                    {!!res.penalty_points && res.penalty_points > 0 && (
+                                      <span className="text-[10px] text-red-400 font-bold bg-red-950/80 border border-red-900/50 px-2 py-0.5 rounded mt-1 font-sans" title={res.penalty_reason || "Penalty"}>
+                                        -{res.penalty_points} Penalty {res.penalty_reason ? `(${res.penalty_reason})` : ''}
+                                      </span>
+                                    )}
+                                  </div>
                                 ) : (
                                   <span className="text-zinc-700">-</span>
                                 )}
@@ -323,13 +346,27 @@ export function LeaderboardView({
                             {entry.round_results[selectedRound] ? `#${entry.round_results[selectedRound].placement}` : '-'}
                           </td>
                           <td className="px-6 py-4 text-center text-zinc-300 font-bold border-l border-zinc-900/40">
-                            {entry.round_results[selectedRound] ? entry.round_results[selectedRound].kills : '-'}
+                            {entry.round_results[selectedRound] ? (
+                              <div className="flex flex-col items-center">
+                                <span>{entry.round_results[selectedRound].kills}</span>
+                                {!!entry.round_results[selectedRound].penalty_points && entry.round_results[selectedRound].penalty_points! > 0 && (
+                                  <span className="text-[10px] text-red-400 font-bold bg-red-950/80 border border-red-900/50 px-2 py-0.5 rounded mt-1 font-sans">
+                                    -{entry.round_results[selectedRound].penalty_points} Penalty {entry.round_results[selectedRound].penalty_reason ? `(${entry.round_results[selectedRound].penalty_reason})` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            ) : '-'}
                           </td>
                         </>
                       )}
 
                       <td className={`px-6 py-4 font-bold text-right border-l border-zinc-900/40 text-lg ${rank === 1 ? 'text-yellow-500 bg-yellow-500/[0.05]' : 'text-brand bg-brand/[0.02]'}`}>
-                        {entry.total_points}
+                        <div>{entry.total_points}</div>
+                        {!!entry.total_penalties && entry.total_penalties > 0 && (
+                          <div className="text-[10px] text-red-400 font-bold uppercase tracking-wider mt-1 font-sans" title={entry.penalty_reasons?.join(", ") || "Penalty Points Deducted"}>
+                            -{entry.total_penalties} Penalty {entry.penalty_reasons?.length ? `(${entry.penalty_reasons.join(", ")})` : ''}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )

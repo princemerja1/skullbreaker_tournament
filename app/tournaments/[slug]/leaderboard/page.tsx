@@ -123,7 +123,7 @@ export default async function TournamentLeaderboardPage({ params }: { params: Pr
   if (matchIds.length > 0) {
     const { data: results } = await supabase
       .from("match_results")
-      .select("match_id, team_id, kills, placement, points")
+      .select("match_id, team_id, kills, placement, points, penalty_points, penalty_reason")
       .in("match_id", matchIds);
     matchResults = results || [];
   }

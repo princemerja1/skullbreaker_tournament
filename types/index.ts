@@ -122,6 +122,8 @@ export interface MatchResult {
   kills: number;
   placement: number;
   points: number;
+  penalty_points?: number;
+  penalty_reason?: string | null;
   score: number;
   is_winner: boolean;
   created_at: string;
@@ -211,12 +213,12 @@ export interface RegistrationPayload {
   accepted_rules?: boolean;
 }
 
-export interface PendingRegistration {
+export interface MatchPlayerResult {
   id: string;
-  transaction_id: string;
-  team_name: string;
-  payload: RegistrationPayload;
-  logo_url: string;
-  payment_screenshot_url: string;
-  created_at: string;
+  match_id: string;
+  team_id: string;
+  player_id: string;
+  kills: number;
+  created_at?: string;
 }
+

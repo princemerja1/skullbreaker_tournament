@@ -34,7 +34,7 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
       .order("room_slot", { ascending: true, nullsFirst: false }),
     supabase
       .from("match_results")
-      .select("id, team_id, kills, placement, points")
+      .select("id, team_id, kills, placement, points, penalty_points, penalty_reason")
       .eq("match_id", match.id),
     supabase
       .from("match_player_results")

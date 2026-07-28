@@ -33,6 +33,7 @@ export function ScoreForm({
 }) {
   // state structure: { teamId: { placement: number, playerKills: { playerId: number } } }
   const [scores, setScores] = useState<Record<string, { placement: number | "", playerKills: Record<string, number> }>>({});
+  const [penalties, setPenalties] = useState<Record<string, { points: number | ""; reason: string }>>({});
   const [alivePlayers, setAlivePlayers] = useState<Record<string, boolean>>(
     pointSystem?.alive_players || {}
   );
@@ -1066,11 +1067,16 @@ export function ScoreForm({
     if (hasLoadedInitial.current) return;
 
     const initialState: Record<string, { placement: number | "", playerKills: Record<string, number> }> = {};
+    const initialPenalties: Record<string, { points: number | "", reason: string }> = {};
 
     initialTeamResults.forEach(tr => {
       initialState[tr.team_id] = {
         placement: tr.placement || "",
         playerKills: {}
+      };
+      initialPenalties[tr.team_id] = {
+        points: tr.penalty_points ?? "",
+        reason: tr.penalty_reason || ""
       };
     });
 
@@ -1082,6 +1088,7 @@ export function ScoreForm({
     });
 
     setScores(initialState);
+    setPenalties(initialPenalties);
 
     // Set hasLoadedInitial to true after state has settled
     const timer = setTimeout(() => {
@@ -1102,12 +1109,15 @@ export function ScoreForm({
 
       sortedTeams.forEach(team => {
         const teamData = scores[team.id];
+        const penaltyData = penalties[team.id];
         if (teamData) {
           formData.append(`placement_${team.id}`, (teamData.placement || "").toString());
 
           const stats = calculateTeamStats(team.id);
           formData.append(`kills_${team.id}`, stats.totalKills.toString());
           formData.append(`points_${team.id}`, stats.points.toString());
+          formData.append(`penalty_points_${team.id}`, (penaltyData?.points || 0).toString());
+          formData.append(`penalty_reason_${team.id}`, penaltyData?.reason || "");
 
           Object.entries(teamData.playerKills || {}).forEach(([pId, kills]) => {
             formData.append(`player_kill_${team.id}_${pId}`, kills.toString());
@@ -1144,7 +1154,7 @@ export function ScoreForm({
     }, 800); // 800ms debounce
 
     return () => clearTimeout(timer);
-  }, [scores]);
+  }, [scores, penalties]);
 
   useEffect(() => {
     if (hasLoadedInitial.current) return;
@@ -1231,20 +1241,35 @@ export function ScoreForm({
     }));
   };
 
+  const handlePenaltyChange = (teamId: string, pts: string, reason?: string) => {
+    setPenalties(prev => ({
+      ...prev,
+      [teamId]: {
+        points: pts === "" ? "" : Math.max(0, parseInt(pts) || 0),
+        reason: reason !== undefined ? reason : (prev[teamId]?.reason || "")
+      }
+    }));
+  };
+
   const calculateTeamStats = (teamId: string) => {
     const teamData = scores[teamId];
-    if (!teamData) return { totalKills: 0, points: 0 };
+    const penaltyData = penalties[teamId];
+    const penaltyPts = typeof penaltyData?.points === "number" ? penaltyData.points : parseInt(penaltyData?.points as string) || 0;
+
+    if (!teamData) return { totalKills: 0, points: 0 - penaltyPts, placementPoints: 0, killPoints: 0, penaltyPoints: penaltyPts };
 
     const totalKills = Object.values(teamData.playerKills || {}).reduce((sum, kills) => sum + (kills || 0), 0);
     let points = 0;
+    let placePoints = 0;
+    let killPoints = 0;
 
     if (pointSystem) {
-      const killPoints = (pointSystem.kill_points || 1) * totalKills;
-      const placePoints = teamData.placement ? (pointSystem.placement?.[teamData.placement.toString()] || 0) : 0;
-      points = killPoints + placePoints;
+      killPoints = (pointSystem.kill_points || 1) * totalKills;
+      placePoints = teamData.placement ? (pointSystem.placement?.[teamData.placement.toString()] || 0) : 0;
+      points = killPoints + placePoints - penaltyPts;
     }
 
-    return { totalKills, points };
+    return { totalKills, points, placementPoints: placePoints, killPoints, penaltyPoints: penaltyPts };
   };
 
   const [toastMsg, setToastMsg] = useState("");
@@ -1842,6 +1867,49 @@ export function ScoreForm({
                       >
                         Kill
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Penalty Control Section */}
+                  <div className="bg-zinc-950/60 p-3 rounded-lg border border-zinc-800/80 space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-red-400 flex items-center gap-1">
+                        <span>Penalty Pts</span>
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          name={`penalty_points_${team.id}`}
+                          min={0}
+                          disabled={team.is_disqualified}
+                          className="w-16 h-8 text-center font-bold text-xs bg-zinc-900 border-zinc-700 text-red-400 focus:border-red-500 disabled:opacity-40"
+                          placeholder="0"
+                          value={penalties[team.id]?.points ?? ""}
+                          onChange={(e) => handlePenaltyChange(team.id, e.target.value)}
+                        />
+                        <span className="text-[10px] text-zinc-500 font-mono font-bold">PTS DEDUCTED</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="hidden"
+                        name={`penalty_reason_${team.id}`}
+                        value={penalties[team.id]?.reason || ""}
+                      />
+                      <select
+                        disabled={team.is_disqualified}
+                        className="flex-1 h-8 text-xs font-sans bg-zinc-900 border border-zinc-700 rounded text-zinc-300 focus:outline-none focus:border-red-500 disabled:opacity-40"
+                        value={penalties[team.id]?.reason || ""}
+                        onChange={(e) => handlePenaltyChange(team.id, (penalties[team.id]?.points ?? "").toString(), e.target.value)}
+                      >
+                        <option value="">-- Select Penalty Reason --</option>
+                        <option value="Violating Tournament Rules">Violating Tournament Rules</option>
+                        <option value="Late Room Join">Late Room Join (-2 pts)</option>
+                        <option value="Unregistered Substitute / Roster Breach">Unregistered Sub / Roster Breach (-5 pts)</option>
+                        <option value="Map Glitch / Bug Exploitation">Map Glitch / Bug Exploitation (-10 pts)</option>
+                        <option value="Toxic Chat / Teaming Infraction">Toxic Chat / Teaming (-5 pts)</option>
+                        <option value="Custom Violation">Custom Violation</option>
+                      </select>
                     </div>
                   </div>
 

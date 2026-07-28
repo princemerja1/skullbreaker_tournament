@@ -1,5 +1,3 @@
-feat(admin): disable score entry and update for disqualified teams in match score management
+feat(admin): add "Violating Tournament Rules" preset option to penalty reasons
 
-- Updated `submitMatchScore` and `bulkSubmitMatchScores` server actions in `app/actions/v2-admin.ts` to block/skip score submissions for disqualified teams.
-- Selected `is_disqualified` and `disqualification_reason` in `app/admin/matches/[id]/score/page.tsx`.
-- Disabled placement selects, revive/kill buttons, and player kill inputs for disqualified teams in `ScoreForm` (`app/admin/matches/[id]/score/score-form.tsx`).
+- Added "Violating Tournament Rules" as a preset option in the penalty reason dropdown in `ScoreForm` (`app/admin/matches/[id]/score/score-form.tsx`).

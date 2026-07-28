@@ -636,6 +636,8 @@ export async function submitMatchScore(formData: FormData) {
   const kills = parseInt(formData.get("kills") as string) || 0;
   const placement = parseInt(formData.get("placement") as string) || 0;
   const points = parseInt(formData.get("points") as string) || 0;
+  const penaltyPoints = parseInt(formData.get("penalty_points") as string) || 0;
+  const penaltyReason = (formData.get("penalty_reason") as string) || null;
 
   // Safeguard: Check if team is disqualified
   const { data: teamCheck } = await supabase
@@ -657,6 +659,8 @@ export async function submitMatchScore(formData: FormData) {
       kills,
       placement,
       points,
+      penalty_points: penaltyPoints,
+      penalty_reason: penaltyReason,
     }, { onConflict: "match_id,team_id" });
 
   if (teamError) {
@@ -1126,13 +1130,17 @@ export async function bulkSubmitMatchScores(formData: FormData) {
     const placement = parseInt(placementStr as string) || 0;
     const kills = parseInt(formData.get(`kills_${teamId}`) as string) || 0;
     const points = parseInt(formData.get(`points_${teamId}`) as string) || 0;
+    const penaltyPoints = parseInt(formData.get(`penalty_points_${teamId}`) as string) || 0;
+    const penaltyReason = (formData.get(`penalty_reason_${teamId}`) as string) || null;
 
     resultsToInsert.push({
       match_id: matchId,
       team_id: teamId,
       kills,
       placement,
-      points
+      points,
+      penalty_points: penaltyPoints,
+      penalty_reason: penaltyReason
     });
 
     // Extract player kills
@@ -1175,7 +1183,9 @@ export async function bulkSubmitMatchScores(formData: FormData) {
           team_id: r.team_id,
           kills: r.kills,
           placement: r.placement,
-          points: r.points
+          points: r.points,
+          penalty_points: r.penalty_points,
+          penalty_reason: r.penalty_reason
         });
       } else {
         teamInserts.push({
@@ -1183,7 +1193,9 @@ export async function bulkSubmitMatchScores(formData: FormData) {
           team_id: r.team_id,
           kills: r.kills,
           placement: r.placement,
-          points: r.points
+          points: r.points,
+          penalty_points: r.penalty_points,
+          penalty_reason: r.penalty_reason
         });
       }
     }
