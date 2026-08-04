@@ -10,6 +10,7 @@ import { updateTournamentStatus, generateTournamentMatch, verifyPayment, deleteM
 import { PrizeDistributionEditor } from "./prize-editor";
 import { MessageGenerator } from "./message-generator";
 import { TournamentStatusSelector } from "./status-selector";
+import { CreateMatchForm } from "./create-match-form";
 import { TeamDQAction } from "@/components/admin/team-dq-action";
 import { PlayerDQAction } from "@/components/admin/player-dq-action";
 
@@ -290,65 +291,11 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
         <TabsContent value="matches">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-1">
-              <form action={generateTournamentMatch} className="glass-card p-6 border border-zinc-800 sticky top-24 space-y-4">
-                <h3 className="font-bold uppercase text-white tracking-widest border-b border-zinc-800 pb-2 mb-4">Create Round / Match</h3>
-                <input type="hidden" name="tournament_id" value={tournament.id} />
-                
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Round Name</label>
-                  <Input name="round_name" placeholder="e.g. Semi-Finals, Match 1" required />
-                </div>
-                
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Map Name</label>
-                  {tournament.game?.toLowerCase() === "bgmi" ? (
-                    <select 
-                      name="map_name" 
-                      required 
-                      className="w-full bg-zinc-950 border border-zinc-850 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-brand font-sans"
-                    >
-                      <option value="Erangel">Erangel</option>
-                      <option value="Miramar">Miramar</option>
-                      <option value="Sanhok">Sanhok</option>
-                      <option value="Vikendi">Vikendi</option>
-                      <option value="Karakin">Karakin</option>
-                      <option value="Rondo">Rondo</option>
-                      <option value="Nusa">Nusa</option>
-                    </select>
-                  ) : tournament.game?.toLowerCase() === "free fire" ? (
-                    <select 
-                      name="map_name" 
-                      required 
-                      className="w-full bg-zinc-950 border border-zinc-850 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-brand font-sans"
-                    >
-                      <option value="Bermuda">Bermuda</option>
-                      <option value="Purgatory">Purgatory</option>
-                      <option value="Kalahari">Kalahari</option>
-                      <option value="Alpine">Alpine</option>
-                      <option value="NexTerra">NexTerra</option>
-                      <option value="Solara">Solara</option>
-                    </select>
-                  ) : (
-                    <Input name="map_name" placeholder="e.g. Erangel, Ascent" required />
-                  )}
-                </div>
-
-                {tournament.is_multiple_days && (
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Day</label>
-                    <Input type="number" name="match_day" min="1" defaultValue="1" placeholder="e.g. 1" required />
-                  </div>
-                )}
-                
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Scheduled Time</label>
-                  <Input type="datetime-local" name="scheduled_time" />
-                </div>
-                
-                <Button type="submit" className="w-full bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider mt-2">
-                  <Plus className="h-4 w-4 mr-2" /> Create Match
-                </Button>
-              </form>
+              <CreateMatchForm 
+                tournamentId={tournament.id} 
+                game={tournament.game || ""} 
+                isMultipleDays={!!tournament.is_multiple_days} 
+              />
             </div>
             
             <div className="lg:col-span-2 space-y-4">

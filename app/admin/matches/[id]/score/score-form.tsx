@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useTransition, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Save, User, Play, CheckCircle, Search, X, Camera, RefreshCw } from "lucide-react";
+import { Save, User, Play, CheckCircle, Search, X, Camera, RefreshCw, Sparkles, Check } from "lucide-react";
 import { bulkSubmitMatchScores, updateMatchStatus, getOcrSyncConfig } from "@/app/actions/v2-admin";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { updateTournamentPointSystem } from "@/app/overlay/overlay-actions";
@@ -1418,7 +1418,8 @@ export function ScoreForm({
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed bottom-4 right-4 bg-zinc-900 border border-zinc-700 text-white px-4 py-3 rounded shadow-lg flex items-center gap-3 z-50 animate-in fade-in slide-in-from-bottom-4">
+        <div className="fixed bottom-6 right-6 bg-zinc-950/90 border border-brand/40 text-white px-5 py-3.5 rounded-xl shadow-[0_4px_30px_rgba(0,0,0,0.9),0_0_20px_rgba(244,63,94,0.2)] flex items-center gap-3 z-50 animate-in fade-in slide-in-from-bottom-5 backdrop-blur-xl">
+          <Sparkles className="h-4 w-4 text-brand animate-pulse shrink-0" />
           <span className="font-bold text-sm tracking-wide">{toastMsg}</span>
         </div>
       )}
@@ -1466,6 +1467,18 @@ export function ScoreForm({
             className="bg-zinc-850 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 font-bold uppercase tracking-widest text-xs h-9"
           >
             <Camera className="h-4 w-4 mr-2 text-brand" /> OCR Dashboard (Local)
+          </Button>
+
+          <Button
+            type="button"
+            onClick={async () => {
+              await performAutosave();
+              setToastMsg("🏆 Match Scores Submitted Successfully!");
+              setTimeout(() => setToastMsg(""), 3500);
+            }}
+            className="bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-widest text-xs h-9 border border-brand/50 shadow-[0_0_15px_rgba(244,63,94,0.3)]"
+          >
+            <Check className="h-4 w-4 mr-1.5" /> Submit Match Scores
           </Button>
 
           {matchStatus === 'pending' && (
