@@ -29,7 +29,7 @@ export function MessageGenerator({
   matches: Match[];
   teams: Team[];
 }) {
-  const [messageType, setMessageType] = useState<string>("schedule");
+  const [messageType, setMessageType] = useState<string>("announcement");
   const [selectedMatchId, setSelectedMatchId] = useState<string>(matches[0]?.id || "");
   const [selectedTeamId, setSelectedTeamId] = useState<string>(teams[0]?.id || "");
   const [loading, setLoading] = useState<boolean>(false);
@@ -38,6 +38,7 @@ export function MessageGenerator({
   const [error, setError] = useState<string | null>(null);
 
   const messageTypes = [
+    { value: "announcement", label: "📢 Tournament Announcement & Registration" },
     { value: "slot_list", label: "🎮 Team Slot List Distribution" },
     { value: "schedule", label: "🗺️ Tournament Map Schedule" },
     { value: "room", label: "🔑 Room ID & Password Details" },

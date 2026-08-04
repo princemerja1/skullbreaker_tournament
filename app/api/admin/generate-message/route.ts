@@ -72,6 +72,38 @@ Invite everyone to join the SkullBreaker community across platforms. Only includ
 ### 9. messageType = slot_list
 Share the official tournament Team Slot List / Slot Distribution. List every team with their assigned slot number in order (*Slot 1*: *Team Name* (Capt. *Captain Name*)). Include tournament title, game, and room joining rules (e.g., "Join your assigned slot number in the in-game lobby. Do not join another team's slot"). Keep it clean, aggressive, bold, and easy to copy-paste.
 
+### 10. messageType = announcement
+Generate an official tournament announcement message announcing open registrations.
+Use this exact layout structure:
+
+*[ORGANIZER_NAME] PRESENTS – [TOURNAMENT_NAME]*
+
+Registration for our latest *[GAME] Tournament – [TOURNAMENT_NAME]* is now open.
+
+💰 *Entry Fee:* ₹[ENTRY_FEE] per Squad (or Free)
+🏆 *Prize Pool:* ₹[PRIZE_POOL]
+
+*Tournament Details*
+• 📅 Date: *[FORMATTED DATE e.g. 9 August]*
+• 🕒 Room Joining Time: *[SCHEDULED TIME / TIME e.g. 3:42 PM IST]*
+• 🎮 Format: *[FORMAT e.g. Squad | N Matches | Points-Based]*
+
+*Map Pool*
+• [Map 1]
+• [Map 2]
+• [Map 3]
+
+⚠️ *Reading the tournament rules is mandatory for all participants.*
+
+📖 Rules: https://www.skullbreaker.in/rules
+
+🔗 Register Now:
+https://www.skullbreaker.in/tournaments/[SLUG]
+
+Gather your squad, secure your slot, and compete for the championship.
+
+*– Team SkullBreaker*
+
 ## ABSOLUTE RULES
 - Never generate more than one message.
 - Never mention databases, AI, or system internals.
@@ -208,22 +240,31 @@ export async function POST(request: Request) {
     }
 
     // Prepare inputs
+    const uniqueMaps = Array.from(new Set(matches?.map(m => m.map_name).filter(Boolean)));
+    const firstScheduledTime = matches?.find(m => m.scheduled_time)?.scheduled_time;
+
     const inputData = {
       messageType,
       tournament: {
         name: tournament.name,
+        slug: tournament.slug,
         game: tournament.game,
         status: tournament.status,
         max_teams: tournament.max_teams,
         entry_fee: tournament.entry_fee,
         prize_pool: tournament.prize_pool,
         start_date: tournament.start_date,
+        format: tournament.format || "Squad",
         description: tournament.description,
-        whatsapp_group_link: tournament.whatsapp_group_link
+        whatsapp_group_link: tournament.whatsapp_group_link,
+        map_pool: uniqueMaps,
+        scheduled_time: firstScheduledTime,
+        rules_url: "https://www.skullbreaker.in/rules",
+        registration_url: `https://www.skullbreaker.in/tournaments/${tournament.slug}`
       },
       rounds: selectedMatch 
         ? [selectedMatch] 
-        : matches?.map(m => ({ round_name: m.round_name, map_name: m.map_name })),
+        : matches?.map(m => ({ round_name: m.round_name, map_name: m.map_name, scheduled_time: m.scheduled_time })),
       winners: selectedWinner 
         ? [selectedWinner] 
         : winnersList,
