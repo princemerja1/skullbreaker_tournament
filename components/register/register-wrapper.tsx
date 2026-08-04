@@ -101,6 +101,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         .select("id, team_name, captain_name, whatsapp, logo_url")
         .eq("user_id", userId)
         .neq("tournament_id", tournamentId)
+        .neq("payment_status", "rejected")
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -112,7 +113,8 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
           .from("tournament_players")
           .select("player_name, is_substitute")
           .eq("tournament_team_id", prevTeam.id)
-          .order("is_substitute", { ascending: true }),
+          .order("is_substitute", { ascending: true })
+          .order("created_at", { ascending: true }),
         checkFreeSlotQualification(userId),
       ]);
 

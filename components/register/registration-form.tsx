@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -161,9 +161,12 @@ export function RegistrationForm({
     },
   });
 
+  const hasAutoFilledRef = useRef(false);
+
   useEffect(() => {
-    if (previousRegistration) {
-      if (previousRegistration.logo_url) {
+    if (previousRegistration && !hasAutoFilledRef.current) {
+      hasAutoFilledRef.current = true;
+      if (previousRegistration.logo_url && !logoPreview) {
         setLogoPreview(previousRegistration.logo_url);
         setExistingLogoUrl(previousRegistration.logo_url);
       }
@@ -186,7 +189,7 @@ export function RegistrationForm({
         substitute_name: previousRegistration.substitute_name || "",
       });
     }
-  }, [previousRegistration, reset]);
+  }, [previousRegistration, reset, logoPreview]);
 
   const acceptedRules = watch("accepted_rules");
 
