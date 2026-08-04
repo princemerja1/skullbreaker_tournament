@@ -32,6 +32,9 @@ interface PreviousRegistration {
   players: { player_name: string }[];
   substitute_name: string;
   has_free_slot?: boolean;
+  free_slot_value?: number;
+  free_slot_source_tournament_id?: string;
+  free_slot_source_tournament_name?: string;
 }
 
 interface RegistrationFormProps {
@@ -90,7 +93,8 @@ export function RegistrationForm({
 }: RegistrationFormProps) {
   const router = useRouter();
   const hasClaimableFreeSlot = !!previousRegistration?.has_free_slot;
-  const effectiveEntryFee = hasClaimableFreeSlot ? 0 : entryFee;
+  const freeSlotValue = previousRegistration?.free_slot_value || 0;
+  const effectiveEntryFee = hasClaimableFreeSlot ? Math.max(0, entryFee - freeSlotValue) : entryFee;
 
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(previousRegistration?.logo_url || null);
@@ -133,6 +137,7 @@ export function RegistrationForm({
     handleSubmit,
     setValue,
     watch,
+    reset,
     formState: { errors },
   } = useForm<RegistrationFormInput>({
     resolver: zodResolver(registrationFormSchema),
@@ -155,6 +160,33 @@ export function RegistrationForm({
       substitute_name: previousRegistration?.substitute_name || "",
     },
   });
+
+  useEffect(() => {
+    if (previousRegistration) {
+      if (previousRegistration.logo_url) {
+        setLogoPreview(previousRegistration.logo_url);
+        setExistingLogoUrl(previousRegistration.logo_url);
+      }
+      reset({
+        accepted_rules: false as unknown as true,
+        team_name: previousRegistration.team_name || "",
+        captain_name: previousRegistration.captain_name || "",
+        whatsapp: previousRegistration.whatsapp || "",
+        players: previousRegistration.players?.length
+          ? [
+              ...previousRegistration.players.slice(0, 4),
+              ...Array.from({ length: Math.max(0, 4 - previousRegistration.players.length) }, () => ({ player_name: "" })),
+            ]
+          : [
+              { player_name: "" },
+              { player_name: "" },
+              { player_name: "" },
+              { player_name: "" },
+            ],
+        substitute_name: previousRegistration.substitute_name || "",
+      });
+    }
+  }, [previousRegistration, reset]);
 
   const acceptedRules = watch("accepted_rules");
 
@@ -330,8 +362,14 @@ export function RegistrationForm({
     <>
       {hasClaimableFreeSlot && (
         <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 px-4 py-3 text-sm text-zinc-300 mb-4">
-          <p className="font-bold text-yellow-500 text-xs uppercase tracking-widest mb-1">🎉 Free Slot Claimed!</p>
-          <p className="text-zinc-400 text-xs">Congratulations! Your team won a free slot from the last completed tournament. Your entry is completely free and will be automatically verified on submission.</p>
+          <p className="font-bold text-yellow-500 text-xs uppercase tracking-widest mb-1">
+            🎉 {effectiveEntryFee > 0 ? "Partial Free Slot Discount Applied!" : "Free Slot Claimed!"}
+          </p>
+          <p className="text-zinc-400 text-xs">
+            {effectiveEntryFee > 0
+              ? `Congratulations! Your team won a free slot (valued at ${formatCurrency(freeSlotValue)}) from your last completed tournament. Discount applied: Entry Fee ${formatCurrency(entryFee)} - Reward ${formatCurrency(freeSlotValue)} = Payable: ${formatCurrency(effectiveEntryFee)}.`
+              : "Congratulations! Your team won a free slot from the last completed tournament. Your entry is completely free and will be automatically verified on submission."}
+          </p>
         </div>
       )}
       {previousRegistration && !hasClaimableFreeSlot && (
@@ -523,7 +561,7 @@ export function RegistrationForm({
           <CardHeader>
             <CardTitle>Payment details</CardTitle>
             <CardDescription>
-              Scan the Fampay QR code below to pay {formatCurrency(entryFee)}. Once paid, upload the screenshot of your transaction.
+              Scan the Fampay QR code below to pay {formatCurrency(effectiveEntryFee)}. Once paid, upload the screenshot of your transaction.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -531,13 +569,13 @@ export function RegistrationForm({
               <div className="w-48 h-48 bg-white p-2 rounded-xl flex items-center justify-center relative overflow-hidden mb-4 shadow-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img 
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=9724768500@fam&pn=Payment&am=${entryFee}&cu=INR`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=9724768500@fam&pn=Payment&am=${effectiveEntryFee}&cu=INR`)}`}
                   alt="Fampay QR Code" 
                   className="w-full h-full object-contain" 
                 />
               </div>
               <p className="text-sm text-zinc-400 text-center">
-                Amount to pay: <span className="font-bold text-white">{formatCurrency(entryFee)}</span>
+                Amount to pay: <span className="font-bold text-white">{formatCurrency(effectiveEntryFee)}</span>
               </p>
             </div>
 

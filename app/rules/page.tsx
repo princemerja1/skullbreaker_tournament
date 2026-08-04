@@ -8,6 +8,7 @@ import {
   Clock,
   FileText,
   Gamepad2,
+  Gift,
 } from "lucide-react";
 
 export const metadata = {
@@ -56,7 +57,7 @@ export default function RulesPage() {
               <Shield className="h-5 w-5 text-brand" />
               <h2 className="text-lg font-bold text-white uppercase tracking-wider">Verification & Accounts</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold text-zinc-200">Account Legitimacy</CardTitle>
@@ -77,13 +78,32 @@ export default function RulesPage() {
                   </p>
                 </CardContent>
               </Card>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+              <Gift className="h-5 w-5 text-brand" />
+              <h2 className="text-lg font-bold text-white uppercase tracking-wider">Free Slot & Differential Payment Policy</h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold text-zinc-200">Max Player Level</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Free Slot Value Credit</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    The maximum allowed player level is <strong className="text-brand">Level 40</strong>. Any account exceeding level 40 is strictly prohibited from participating.
+                    Teams that earn a Free Slot reward from a completed tournament carry forward a credit value equal to the entry fee of that winning tournament.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Differential Fee Adjustment</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    If entering a tournament with a higher entry fee, your free slot value is deducted (Payable = New Fee - Previous Fee). If entering an equal or lower fee tournament, entry is 100% free with no roll-over balance.
                   </p>
                 </CardContent>
               </Card>
@@ -198,11 +218,14 @@ export default function RulesPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold text-zinc-200">Level Restriction</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Level Restriction & Time Limit</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-2">
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
                     Maximum allowed player level is <strong className="text-brand">Level 40</strong>. Accounts exceeding level 40 will be automatically kicked from the match room. No exceptions.
+                  </p>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    If a user&apos;s ID has exceeded the 6-hour daily play limit and the user is participating from a lower rank or alternate ID, you <strong className="text-white">MUST</strong> inform management at least <strong className="text-brand">1 hour before the tournament</strong>.
                   </p>
                 </CardContent>
               </Card>

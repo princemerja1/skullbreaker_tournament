@@ -4,13 +4,13 @@ import { VerifyDashboard } from "./verify-dashboard";
 export default async function AdminVerifyPage() {
   const supabase = createServiceClient();
 
-  // Fetch teams with fallback if verified_by column is missing from DB
+  // Fetch teams with fallback if verified_by / free slot columns are missing from DB
   let teamsRes: any = await supabase
     .from("tournament_teams")
-    .select("id, team_name, captain_name, whatsapp, payment_status, payment_screenshot_url, registration_id, room_slot, logo_url, created_at, tournament_id, transaction_id, verified_by")
+    .select("id, team_name, captain_name, whatsapp, payment_status, payment_screenshot_url, registration_id, room_slot, logo_url, created_at, tournament_id, transaction_id, verified_by, has_free_slot, free_slot_discount, net_fee, free_slot_source_tournament_id")
     .order("created_at", { ascending: false });
 
-  if (teamsRes.error && teamsRes.error.message?.includes("verified_by")) {
+  if (teamsRes.error) {
     teamsRes = await supabase
       .from("tournament_teams")
       .select("id, team_name, captain_name, whatsapp, payment_status, payment_screenshot_url, registration_id, room_slot, logo_url, created_at, tournament_id, transaction_id")
@@ -34,6 +34,7 @@ export default async function AdminVerifyPage() {
   const teamsWithTournament = (teams || []).map((team: any) => ({
     ...team,
     tournament: tournamentMap.get(team.tournament_id) || null,
+    free_slot_source_tournament_name: team.free_slot_source_tournament_id ? tournamentMap.get(team.free_slot_source_tournament_id)?.name : null,
   }));
 
   // Group players by team

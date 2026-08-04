@@ -326,8 +326,10 @@ export async function POST(request: Request) {
         .eq("id", teamId);
     }
 
-    // Check if the amount matches the tournament entry fee
-    const expectedAmount = tournament.entry_fee;
+    // Check if the amount matches the tournament entry fee (or net fee for free slot claim)
+    const expectedAmount = (team.has_free_slot && typeof team.net_fee === "number" && team.net_fee >= 0)
+      ? team.net_fee
+      : tournament.entry_fee;
     const matchesAmount = Math.abs(amount - expectedAmount) < 1;
 
     if (confidence !== "high" || candidateIds.length === 0 || !matchesAmount) {

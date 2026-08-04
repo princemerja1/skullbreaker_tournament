@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
+  Gift,
 } from "lucide-react";
 
 type Tournament = {
@@ -43,6 +44,11 @@ type Team = {
   tournament: Tournament | null;
   transaction_id: string | null;
   verified_by?: string | null;
+  has_free_slot?: boolean;
+  free_slot_discount?: number;
+  net_fee?: number;
+  free_slot_source_tournament_id?: string | null;
+  free_slot_source_tournament_name?: string | null;
 };
 
 type Player = {
@@ -75,6 +81,7 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
       if (selectedStatus === "verified_ai" && (!isAiVerified || team.payment_status !== "verified")) return false;
       if (selectedStatus === "verified_admin" && (isAiVerified || team.payment_status !== "verified")) return false;
       if (selectedStatus === "rejected" && team.payment_status !== "rejected") return false;
+      if (selectedStatus === "free_slot" && !team.has_free_slot) return false;
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -95,6 +102,7 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
       pending: base.filter(t => t.payment_status === "pending").length,
       verified: base.filter(t => t.payment_status === "verified").length,
       rejected: base.filter(t => t.payment_status === "rejected").length,
+      freeSlot: base.filter(t => t.has_free_slot).length,
     };
   }, [teams, selectedTournament]);
 
@@ -199,6 +207,7 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
             <option value="verified">All Verified</option>
             <option value="verified_ai">Verified by AI (Gemini)</option>
             <option value="verified_admin">Verified by Admin</option>
+            <option value="free_slot">🎁 Free Slot Claims ({counts.freeSlot})</option>
             <option value="rejected">Rejected</option>
           </select>
 
@@ -255,7 +264,15 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
                               </div>
                             )}
                             <div>
-                              <p className="font-bold text-white text-sm">{team.team_name}</p>
+                              <div className="flex items-center gap-1.5">
+                                <p className="font-bold text-white text-sm">{team.team_name}</p>
+                                {team.has_free_slot && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded" title="Free Slot Claimed">
+                                    <Gift className="h-3 w-3 text-yellow-400" />
+                                    {team.free_slot_discount ? `₹${team.free_slot_discount} Off` : "Free Slot"}
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-[11px] text-zinc-500">{team.captain_name} · {team.whatsapp}</p>
                             </div>
                           </div>
@@ -434,6 +451,31 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
                                       {new Date(team.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                                     </span>
                                   </div>
+                                  {team.has_free_slot && (
+                                    <div className="mt-3 pt-2.5 border-t border-zinc-800 space-y-1 text-xs">
+                                      <p className="text-[10px] uppercase tracking-widest text-yellow-500 font-bold mb-1 flex items-center gap-1">
+                                        <Gift className="h-3 w-3" /> Free Slot Breakdown
+                                      </p>
+                                      {team.free_slot_discount !== undefined && (
+                                        <div className="flex justify-between gap-4">
+                                          <span className="text-zinc-500">Free Slot Value</span>
+                                          <span className="text-green-400 font-bold">₹{team.free_slot_discount}</span>
+                                        </div>
+                                      )}
+                                      {team.net_fee !== undefined && (
+                                        <div className="flex justify-between gap-4">
+                                          <span className="text-zinc-500">Net Fee Paid</span>
+                                          <span className="text-white font-bold">₹{team.net_fee}</span>
+                                        </div>
+                                      )}
+                                      {team.free_slot_source_tournament_name && (
+                                        <div className="flex justify-between gap-4">
+                                          <span className="text-zinc-500">Won In</span>
+                                          <span className="text-zinc-300 font-medium truncate max-w-[120px]">{team.free_slot_source_tournament_name}</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </div>
