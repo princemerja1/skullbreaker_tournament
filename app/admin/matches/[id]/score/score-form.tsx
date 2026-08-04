@@ -1405,12 +1405,12 @@ export function ScoreForm({
         });
       }
 
-      setToastMsg("✅ Scores saved successfully!");
+      setToastMsg("🏆 Match Scores Saved & Submitted Successfully!");
     } catch (e) {
-      setToastMsg("❌ Error saving scores!");
+      setToastMsg("❌ Error saving match scores!");
     } finally {
       setIsSaving(false);
-      setTimeout(() => setToastMsg(""), 3000);
+      setTimeout(() => setToastMsg(""), 3500);
     }
   };
 
@@ -1467,18 +1467,6 @@ export function ScoreForm({
             className="bg-zinc-850 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 font-bold uppercase tracking-widest text-xs h-9"
           >
             <Camera className="h-4 w-4 mr-2 text-brand" /> OCR Dashboard (Local)
-          </Button>
-
-          <Button
-            type="button"
-            onClick={async () => {
-              await performAutosave();
-              setToastMsg("🏆 Match Scores Submitted Successfully!");
-              setTimeout(() => setToastMsg(""), 3500);
-            }}
-            className="bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-widest text-xs h-9 border border-brand/50 shadow-[0_0_15px_rgba(244,63,94,0.3)]"
-          >
-            <Check className="h-4 w-4 mr-1.5" /> Submit Match Scores
           </Button>
 
           {matchStatus === 'pending' && (
