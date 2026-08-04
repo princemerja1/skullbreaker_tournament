@@ -43,7 +43,8 @@ export async function verifyPayment(formData: FormData) {
 
   if (action === "approve") {
     // Generate Final Registration ID if it's currently pending
-    if (teamData.registration_id?.startsWith("PENDING-")) {
+    const isPendingReg = !teamData.registration_id || teamData.registration_id.toUpperCase().includes("PENDING");
+    if (isPendingReg) {
       const newSeq = seq + 1;
       const finalRegId = `${slug.toUpperCase()}-${newSeq.toString().padStart(4, '0')}`;
       

@@ -355,7 +355,8 @@ export async function POST(request: Request) {
     let finalRegId = team.registration_id;
 
     // Generate Final Registration ID if it's currently pending
-    if (team.registration_id?.startsWith("PENDING-")) {
+    const isPendingReg = !team.registration_id || team.registration_id.toUpperCase().includes("PENDING");
+    if (isPendingReg) {
       const seq = tournament.registration_seq || 0;
       const newSeq = seq + 1;
       finalRegId = `${tournament.slug.toUpperCase()}-${newSeq.toString().padStart(4, "0")}`;
