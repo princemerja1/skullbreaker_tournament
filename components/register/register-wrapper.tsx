@@ -95,6 +95,10 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
 
         // Check if they won a free slot in the last completed tournament (only if current tournament has a fee > 0)
         let userHasFreeSlot = false;
+        let freeSlotValue = 0;
+        let freeSlotSourceTournamentId: string | undefined = undefined;
+        let freeSlotSourceTournamentName: string | undefined = undefined;
+
         if (entryFee > 0) {
           // Fetch current tournament game type
           const { data: currentTourney } = await supabase
@@ -106,7 +110,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
 
           const { data: lastCompletedTournaments } = await supabase
             .from("tournaments")
-            .select("id, entry_fee, prize_distribution")
+            .select("id, name, entry_fee, prize_distribution")
             .eq("status", "completed")
             .eq("game", currentGame)
             .neq("id", tournamentId)
@@ -200,6 +204,9 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
                   const prizeConfig = prizes[String(rank)];
                   if (prizeConfig && prizeConfig.free_slot) {
                     userHasFreeSlot = true;
+                    freeSlotValue = targetTourney.entry_fee || 0;
+                    freeSlotSourceTournamentId = targetTourney.id;
+                    freeSlotSourceTournamentName = targetTourney.name;
                     break; // Found a qualified free slot, stop checking
                   }
                 }
@@ -221,6 +228,9 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
           players: (prevPlayers || []).filter(p => !p.is_substitute).map(p => ({ player_name: p.player_name })),
           substitute_name: (prevPlayers || []).find(p => p.is_substitute)?.player_name || "",
           has_free_slot: userHasFreeSlot,
+          free_slot_value: freeSlotValue,
+          free_slot_source_tournament_id: freeSlotSourceTournamentId,
+          free_slot_source_tournament_name: freeSlotSourceTournamentName,
         });
       }
     }

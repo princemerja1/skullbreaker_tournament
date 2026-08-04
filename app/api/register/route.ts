@@ -154,6 +154,9 @@ export async function POST(request: Request) {
 
     // Check if they won a free slot in the last completed tournament (only if current tournament has a fee > 0)
     let userHasFreeSlot = false;
+    let freeSlotDiscount = 0;
+    let freeSlotSourceTournamentId: string | null = null;
+
     if (tournament.entry_fee > 0) {
       const { data: lastCompletedTournaments } = await supabase
         .from("tournaments")
@@ -251,6 +254,8 @@ export async function POST(request: Request) {
               const prizeConfig = prizes[String(rank)];
               if (prizeConfig && prizeConfig.free_slot) {
                 userHasFreeSlot = true;
+                freeSlotDiscount = targetTourney.entry_fee || 0;
+                freeSlotSourceTournamentId = targetTourney.id;
                 break; // Found a qualified free slot, stop checking
               }
             }
@@ -264,6 +269,9 @@ export async function POST(request: Request) {
       }
     }
 
+    const netFee = userHasFreeSlot ? Math.max(0, tournament.entry_fee - freeSlotDiscount) : tournament.entry_fee;
+    const isFullyFreeClaim = userHasFreeSlot && netFee === 0;
+
     // Process payment screenshot upload (optional for free tournaments and free slot claims)
     const screenshot = formData.get("screenshot");
     let screenshotUrl: string | null = null;
@@ -273,7 +281,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: screenshotResult.error }, { status: 400 });
       }
       screenshotUrl = screenshotResult.url;
-    } else if (tournament.entry_fee > 0 && !userHasFreeSlot) {
+    } else if (netFee > 0) {
       return NextResponse.json({ error: "Transaction screenshot is required" }, { status: 400 });
     }
 
@@ -308,7 +316,7 @@ export async function POST(request: Request) {
     let paymentStatus = "pending";
     let roomSlot = null;
 
-    if (userHasFreeSlot) {
+    if (isFullyFreeClaim || tournament.entry_fee === 0) {
       paymentStatus = "verified";
       const newSeq = (tournament.registration_seq || 0) + 1;
       finalRegistrationId = `${tournament.slug.toUpperCase()}-${newSeq.toString().padStart(4, '0')}`;
@@ -348,6 +356,10 @@ export async function POST(request: Request) {
         transaction_id: null,
         payment_screenshot_url: screenshotUrl,
         room_slot: roomSlot,
+        has_free_slot: userHasFreeSlot,
+        free_slot_discount: userHasFreeSlot ? freeSlotDiscount : 0,
+        net_fee: netFee,
+        free_slot_source_tournament_id: userHasFreeSlot ? freeSlotSourceTournamentId : null,
       })
       .select("id")
       .single();

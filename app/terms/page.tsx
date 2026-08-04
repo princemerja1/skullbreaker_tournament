@@ -75,7 +75,16 @@ export default function TermsPage() {
 
             <div>
               <h3 className="text-2xl font-teko uppercase tracking-wider text-brand mb-3 flex items-center gap-2">
-                <span className="text-white/20">06.</span> Acceptance of the Rulebook
+                <span className="text-white/20">06.</span> Free Slot & Credit Policy
+              </h3>
+              <p>
+                Free slots earned in completed tournaments provide a non-transferable credit equal to the entry fee of the winning tournament. When registering for a higher fee tournament, the credit is deducted from the entry fee, requiring payment of only the net difference. Credits cannot be redeemed for cash or carried over as unused balance.
+              </p>
+            </div>
+
+            <div>
+              <h3 className="text-2xl font-teko uppercase tracking-wider text-brand mb-3 flex items-center gap-2">
+                <span className="text-white/20">07.</span> Acceptance of the Rulebook
               </h3>
               <p>
                 By submitting a registration and paying the entry fee, you acknowledge that you have read, understood, and agreed to be bound by the official Rulebook and these Terms & Conditions.
