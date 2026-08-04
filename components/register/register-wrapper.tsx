@@ -45,14 +45,22 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      checkUserTeam(session?.user?.id);
+      if (!session) {
+        setLoading(false);
+      } else {
+        checkUserTeam(session.user.id);
+      }
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      checkUserTeam(session?.user?.id);
+      if (!session) {
+        setLoading(false);
+      } else {
+        checkUserTeam(session?.user?.id);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -64,7 +72,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
       return;
     }
 
-    // Check if team already registered by user_id for THIS tournament
+    // Fast check: Check if team already registered by user_id for THIS tournament
     const { data } = await supabase
       .from("tournament_teams")
       .select("id")
@@ -74,8 +82,20 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
 
     if (data) {
       setHasTeam(true);
-    } else {
-      // Fetch most recent registration from ANY other tournament to pre-fill
+      setLoading(false);
+      return;
+    }
+
+    // User is authenticated and has no team for this tournament -> UNBLOCK UI IMMEDIATELY!
+    setHasTeam(false);
+    setLoading(false);
+
+    // Asynchronously fetch previous registration & free slot details in background without blocking initial load
+    loadPreviousRegistrationDetails(userId);
+  }
+
+  async function loadPreviousRegistrationDetails(userId: string) {
+    try {
       const { data: prevTeam } = await supabase
         .from("tournament_teams")
         .select("id, team_name, captain_name, whatsapp, logo_url")
@@ -85,156 +105,144 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         .limit(1)
         .maybeSingle();
 
-      if (prevTeam) {
-        // Fetch players for this previous team
-        const { data: prevPlayers } = await supabase
+      if (!prevTeam) return;
+
+      const [playersRes, freeSlotInfo] = await Promise.all([
+        supabase
           .from("tournament_players")
           .select("player_name, is_substitute")
           .eq("tournament_team_id", prevTeam.id)
-          .order("is_substitute", { ascending: true });
+          .order("is_substitute", { ascending: true }),
+        checkFreeSlotQualification(userId),
+      ]);
 
-        // Check if they won a free slot in the last completed tournament (only if current tournament has a fee > 0)
-        let userHasFreeSlot = false;
-        let freeSlotValue = 0;
-        let freeSlotSourceTournamentId: string | undefined = undefined;
-        let freeSlotSourceTournamentName: string | undefined = undefined;
+      const prevPlayers = playersRes.data || [];
 
-        if (entryFee > 0) {
-          // Fetch current tournament game type
-          const { data: currentTourney } = await supabase
-            .from("tournaments")
-            .select("game")
-            .eq("id", tournamentId)
-            .single();
-          const currentGame = currentTourney?.game;
+      setPreviousRegistration({
+        team_name: prevTeam.team_name,
+        captain_name: prevTeam.captain_name,
+        whatsapp: prevTeam.whatsapp,
+        logo_url: prevTeam.logo_url,
+        players: prevPlayers.filter(p => !p.is_substitute).map(p => ({ player_name: p.player_name })),
+        substitute_name: prevPlayers.find(p => p.is_substitute)?.player_name || "",
+        has_free_slot: freeSlotInfo.userHasFreeSlot,
+        free_slot_value: freeSlotInfo.freeSlotValue,
+        free_slot_source_tournament_id: freeSlotInfo.freeSlotSourceTournamentId,
+        free_slot_source_tournament_name: freeSlotInfo.freeSlotSourceTournamentName,
+      });
+    } catch (err) {
+      console.error("Failed to background-load previous registration details:", err);
+    }
+  }
 
-          const { data: lastCompletedTournaments } = await supabase
-            .from("tournaments")
-            .select("id, name, entry_fee, prize_distribution")
-            .eq("status", "completed")
-            .eq("game", currentGame)
-            .neq("id", tournamentId)
-            .order("created_at", { ascending: false })
-            .limit(10); // Query up to 10 completed tournaments to allow chaining fallbacks
+  async function checkFreeSlotQualification(userId: string) {
+    if (entryFee <= 0) {
+      return { userHasFreeSlot: false, freeSlotValue: 0 };
+    }
 
-          if (lastCompletedTournaments && lastCompletedTournaments.length > 0) {
-            for (const targetTourney of lastCompletedTournaments) {
-              // Optimization check: Did the user even participate with a verified team in this completed tournament?
-              const { data: userParticipation } = await supabase
-                .from("tournament_teams")
-                .select("id")
-                .eq("tournament_id", targetTourney.id)
-                .eq("user_id", userId)
-                .eq("payment_status", "verified")
-                .limit(1);
+    const { data: currentTourney } = await supabase
+      .from("tournaments")
+      .select("game")
+      .eq("id", tournamentId)
+      .single();
+    const currentGame = currentTourney?.game;
+    if (!currentGame) return { userHasFreeSlot: false, freeSlotValue: 0 };
 
-              if (!userParticipation || userParticipation.length === 0) {
-                // User did not participate in this tournament, skip computing leaderboard
-                if (targetTourney.entry_fee > 0) {
-                  break;
-                }
-                continue;
-              }
+    const { data: lastCompletedTournaments } = await supabase
+      .from("tournaments")
+      .select("id, name, entry_fee, prize_distribution")
+      .eq("status", "completed")
+      .eq("game", currentGame)
+      .neq("id", tournamentId)
+      .order("created_at", { ascending: false })
+      .limit(10);
 
-              const { data: matches } = await supabase
-                .from("tournament_matches")
-                .select("id")
-                .eq("tournament_id", targetTourney.id);
-              const matchIds = matches?.map(m => m.id) || [];
+    if (!lastCompletedTournaments || lastCompletedTournaments.length === 0) {
+      return { userHasFreeSlot: false, freeSlotValue: 0 };
+    }
 
-              if (matchIds.length > 0) {
-                const { data: results } = await supabase
-                  .from("match_results")
-                  .select("team_id, kills, points")
-                  .in("match_id", matchIds);
+    for (const targetTourney of lastCompletedTournaments) {
+      const { data: userParticipation } = await supabase
+        .from("tournament_teams")
+        .select("id")
+        .eq("tournament_id", targetTourney.id)
+        .eq("user_id", userId)
+        .eq("payment_status", "verified")
+        .limit(1);
 
-                const { data: lastTeams } = await supabase
-                  .from("tournament_teams")
-                  .select("id, user_id")
-                  .eq("tournament_id", targetTourney.id)
-                  .eq("payment_status", "verified");
+      if (!userParticipation || userParticipation.length === 0) {
+        if (targetTourney.entry_fee > 0) break;
+        continue;
+      }
 
-                const teamStats = new Map();
-                lastTeams?.forEach(team => {
-                  teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
-                });
+      const [{ data: matches }, { data: lastTeams }] = await Promise.all([
+        supabase.from("tournament_matches").select("id").eq("tournament_id", targetTourney.id),
+        supabase.from("tournament_teams").select("id, user_id").eq("tournament_id", targetTourney.id).eq("payment_status", "verified"),
+      ]);
 
-                results?.forEach(result => {
-                  const team = teamStats.get(result.team_id);
-                  if (team) {
-                    team.total_points += result.points;
-                    team.total_kills += result.kills;
-                  }
-                });
+      const matchIds = matches?.map(m => m.id) || [];
+      if (matchIds.length > 0 && lastTeams && lastTeams.length > 0) {
+        const { data: results } = await supabase
+          .from("match_results")
+          .select("team_id, kills, points")
+          .in("match_id", matchIds);
 
-                const sortedWinners = Array.from(teamStats.values())
-                  .filter(t => t.total_points > 0 || t.total_kills > 0)
-                  .sort((a, b) => {
-                    if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-                    return b.total_kills - a.total_kills;
-                  });
+        const teamStats = new Map();
+        lastTeams.forEach(team => {
+          teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+        });
 
-                const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
-                if (userWinnerIndex !== -1) {
-                  const rank = userWinnerIndex + 1;
+        results?.forEach(result => {
+          const team = teamStats.get(result.team_id);
+          if (team) {
+            team.total_points += result.points;
+            team.total_kills += result.kills;
+          }
+        });
 
-                  const rawDist = targetTourney.prize_distribution || {};
-                  const prizes: Record<string, { amount: number; free_slot?: boolean }> = {};
+        const sortedWinners = Array.from(teamStats.values())
+          .filter(t => t.total_points > 0 || t.total_kills > 0)
+          .sort((a, b) => {
+            if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+            return b.total_kills - a.total_kills;
+          });
 
-                  let parsedDist = rawDist;
-                  if (typeof rawDist === "string") {
-                    try {
-                      parsedDist = JSON.parse(rawDist);
-                    } catch {
-                      parsedDist = {};
-                    }
-                  }
-
-                  for (const [rankKey, val] of Object.entries(parsedDist || {})) {
-                    if (typeof val === "number" || typeof val === "string") {
-                      prizes[rankKey] = { amount: Number(val), free_slot: false };
-                    } else if (val && typeof val === "object") {
-                      prizes[rankKey] = {
-                        amount: Number((val as any).amount) || 0,
-                        free_slot: !!(val as any).free_slot,
-                      };
-                    }
-                  }
-
-                  const prizeConfig = prizes[String(rank)];
-                  if (prizeConfig && prizeConfig.free_slot) {
-                    userHasFreeSlot = true;
-                    freeSlotValue = targetTourney.entry_fee || 0;
-                    freeSlotSourceTournamentId = targetTourney.id;
-                    freeSlotSourceTournamentName = targetTourney.name;
-                    break; // Found a qualified free slot, stop checking
-                  }
-                }
-              }
-
-              // Stop traversing completed tournaments if the current one was paid (entry_fee > 0)
-              if (targetTourney.entry_fee > 0) {
-                break;
-              }
+        const userWinnerIndex = sortedWinners.findIndex(w => w.user_id === userId);
+        if (userWinnerIndex !== -1) {
+          const rank = userWinnerIndex + 1;
+          const rawDist = targetTourney.prize_distribution || {};
+          const prizes: Record<string, { amount: number; free_slot?: boolean }> = {};
+          let parsedDist = rawDist;
+          if (typeof rawDist === "string") {
+            try { parsedDist = JSON.parse(rawDist); } catch { parsedDist = {}; }
+          }
+          for (const [rankKey, val] of Object.entries(parsedDist || {})) {
+            if (typeof val === "number" || typeof val === "string") {
+              prizes[rankKey] = { amount: Number(val), free_slot: false };
+            } else if (val && typeof val === "object") {
+              prizes[rankKey] = {
+                amount: Number((val as any).amount) || 0,
+                free_slot: !!(val as any).free_slot,
+              };
             }
           }
-        }
 
-        setPreviousRegistration({
-          team_name: prevTeam.team_name,
-          captain_name: prevTeam.captain_name,
-          whatsapp: prevTeam.whatsapp,
-          logo_url: prevTeam.logo_url,
-          players: (prevPlayers || []).filter(p => !p.is_substitute).map(p => ({ player_name: p.player_name })),
-          substitute_name: (prevPlayers || []).find(p => p.is_substitute)?.player_name || "",
-          has_free_slot: userHasFreeSlot,
-          free_slot_value: freeSlotValue,
-          free_slot_source_tournament_id: freeSlotSourceTournamentId,
-          free_slot_source_tournament_name: freeSlotSourceTournamentName,
-        });
+          const prizeConfig = prizes[String(rank)];
+          if (prizeConfig && prizeConfig.free_slot) {
+            return {
+              userHasFreeSlot: true,
+              freeSlotValue: targetTourney.entry_fee || 0,
+              freeSlotSourceTournamentId: targetTourney.id,
+              freeSlotSourceTournamentName: targetTourney.name,
+            };
+          }
+        }
       }
+
+      if (targetTourney.entry_fee > 0) break;
     }
-    setLoading(false);
+
+    return { userHasFreeSlot: false, freeSlotValue: 0 };
   }
 
   if (loading) {

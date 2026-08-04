@@ -137,6 +137,7 @@ export function RegistrationForm({
     handleSubmit,
     setValue,
     watch,
+    reset,
     formState: { errors },
   } = useForm<RegistrationFormInput>({
     resolver: zodResolver(registrationFormSchema),
@@ -159,6 +160,33 @@ export function RegistrationForm({
       substitute_name: previousRegistration?.substitute_name || "",
     },
   });
+
+  useEffect(() => {
+    if (previousRegistration) {
+      if (previousRegistration.logo_url) {
+        setLogoPreview(previousRegistration.logo_url);
+        setExistingLogoUrl(previousRegistration.logo_url);
+      }
+      reset({
+        accepted_rules: false as unknown as true,
+        team_name: previousRegistration.team_name || "",
+        captain_name: previousRegistration.captain_name || "",
+        whatsapp: previousRegistration.whatsapp || "",
+        players: previousRegistration.players?.length
+          ? [
+              ...previousRegistration.players.slice(0, 4),
+              ...Array.from({ length: Math.max(0, 4 - previousRegistration.players.length) }, () => ({ player_name: "" })),
+            ]
+          : [
+              { player_name: "" },
+              { player_name: "" },
+              { player_name: "" },
+              { player_name: "" },
+            ],
+        substitute_name: previousRegistration.substitute_name || "",
+      });
+    }
+  }, [previousRegistration, reset]);
 
   const acceptedRules = watch("accepted_rules");
 
