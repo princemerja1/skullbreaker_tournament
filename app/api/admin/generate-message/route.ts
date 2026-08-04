@@ -74,11 +74,14 @@ Share the official tournament Team Slot List / Slot Distribution. List every tea
 
 ### 10. messageType = announcement
 Generate an official tournament announcement message announcing open registrations.
-Use this exact layout structure:
+CRITICAL INSTRUCTION FOR ANNOUNCEMENT: On EVERY generation, dynamically vary the surrounding hype copy, opening lines, battle calls, and closing phrases so that no two generated announcement messages sound identical!
+Keep ONLY the exact tournament details, values, and links intact (Title, Game, Entry Fee, Prize Pool, Date, Time, Format, Map Pool, Rules Link, and Registration Link).
+
+Use this layout structure:
 
 *[ORGANIZER_NAME] PRESENTS – [TOURNAMENT_NAME]*
 
-Registration for our latest *[GAME] Tournament – [TOURNAMENT_NAME]* is now open.
+[Vary opening line, e.g. "Registration for our latest *[GAME] Tournament – [TOURNAMENT_NAME]* is now open." / "The battlefield is ready for *[GAME] – [TOURNAMENT_NAME]*! Registrations are now LIVE."]
 
 💰 *Entry Fee:* ₹[ENTRY_FEE] per Squad (or Free)
 🏆 *Prize Pool:* ₹[PRIZE_POOL]
@@ -100,7 +103,7 @@ Registration for our latest *[GAME] Tournament – [TOURNAMENT_NAME]* is now ope
 🔗 Register Now:
 https://www.skullbreaker.in/tournaments/[SLUG]
 
-Gather your squad, secure your slot, and compete for the championship.
+[Vary closing call-to-action line, e.g. "Gather your squad, secure your slot, and compete for the championship." / "Assemble your team, claim your slot, and prove your dominance!"]
 
 *– Team SkullBreaker*
 

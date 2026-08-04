@@ -83,10 +83,14 @@ Do not wrap the response in markdown blocks. Output raw JSON.`;
     }
 
     const json = await response.json();
-    const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+    let text = json.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!text) {
       console.error("Empty content returned from Gemini API");
       return null;
+    }
+
+    if (text.startsWith("```")) {
+      text = text.replace(/^```[a-zA-Z]*\n/, "").replace(/\n```$/, "").trim();
     }
 
     return JSON.parse(text) as OCRResult;
@@ -158,30 +162,13 @@ async function checkEmailConfirmation(candidateIds: string[], amount: number): P
     const lock = await client.getMailboxLock("INBOX");
 
     try {
-      console.log(`Searching emails for candidate IDs: [${candidateIds.join(", ")}], Amount: ₹${amount}`);
-
+      console.log(`Checking recent INBOX emails for candidate IDs: [${candidateIds.join(", ")}], Amount: ₹${amount}`);
+      const status = await client.status("INBOX", { messages: true });
+      const totalMsgs = status.messages || 0;
       let searchResults: number[] = [];
-      try {
-        searchResults = (await client.search({
-          or: [
-            { from: "no-reply@famapp.in" },
-            { from: "no-reply@fampay.in" },
-            { from: "famapp.in" },
-            { from: "fampay.in" }
-          ]
-        })) || [];
-      } catch (e) {
-        searchResults = (await client.search({ from: "no-reply@famapp.in" })) || [];
-      }
-
-      if (!searchResults || searchResults.length === 0) {
-        console.log("No specific FamApp sender match. Searching recent 30 inbox messages...");
-        const status = await client.status("INBOX", { messages: true });
-        const totalMsgs = status.messages || 0;
-        if (totalMsgs > 0) {
-          const start = Math.max(1, totalMsgs - 30);
-          searchResults = Array.from({ length: totalMsgs - start + 1 }, (_, i) => start + i);
-        }
+      if (totalMsgs > 0) {
+        const start = Math.max(1, totalMsgs - 40);
+        searchResults = Array.from({ length: totalMsgs - start + 1 }, (_, i) => start + i);
       }
 
       console.log(`Found ${searchResults.length} emails to inspect.`);
@@ -381,7 +368,8 @@ export async function POST(request: Request) {
     }
 
     // Allocate room slot for BGMI (starts at 5) or Free Fire (starts at 1) if not already set
-    if ((tournament.game === "BGMI" || tournament.game === "Free Fire") && !roomSlot) {
+    const isBgmiOrFF = tournament.game?.toLowerCase()?.includes("bgmi") || tournament.game?.toLowerCase()?.includes("free fire");
+    if (isBgmiOrFF && !roomSlot) {
       const { data: existingTeams } = await supabase
         .from("tournament_teams")
         .select("room_slot")
@@ -390,7 +378,7 @@ export async function POST(request: Request) {
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map((t) => t.room_slot) || []);
-      let nextSlot = tournament.game === "Free Fire" ? 1 : 5;
+      let nextSlot = tournament.game?.toLowerCase()?.includes("free fire") ? 1 : 5;
       while (usedSlots.has(nextSlot)) {
         nextSlot++;
       }

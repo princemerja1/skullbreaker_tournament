@@ -21,7 +21,7 @@ export async function verifyPayment(formData: FormData) {
   // Fetch team and tournament info (needed for both approval/rejection notifications)
   const { data: teamData } = await supabase
     .from("tournament_teams")
-    .select("registration_id, tournament_id, user_id, team_name, tournaments(game, slug, name, registration_seq)")
+    .select("registration_id, tournament_id, user_id, team_name, room_slot, tournaments(game, slug, name, registration_seq)")
     .eq("id", teamId)
     .single();
 
@@ -43,21 +43,26 @@ export async function verifyPayment(formData: FormData) {
       updateData.registration_id = finalRegId;
     }
 
-    if (game === "BGMI" || game === "Free Fire") {
-      // Get all existing room slots for this tournament (only verified teams count)
-      const { data: existingTeams } = await supabase
-        .from("tournament_teams")
-        .select("room_slot")
-        .eq("tournament_id", teamData!.tournament_id)
-        .eq("payment_status", "verified")
-        .not("room_slot", "is", null);
+    const isBgmiOrFF = game?.toLowerCase()?.includes("bgmi") || game?.toLowerCase()?.includes("free fire");
+    if (isBgmiOrFF) {
+      if (teamData?.room_slot) {
+        roomSlot = teamData.room_slot;
+      } else {
+        // Get all existing room slots for this tournament (only verified teams count)
+        const { data: existingTeams } = await supabase
+          .from("tournament_teams")
+          .select("room_slot")
+          .eq("tournament_id", teamData!.tournament_id)
+          .eq("payment_status", "verified")
+          .not("room_slot", "is", null);
 
-      const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
-      let nextSlot = game === "Free Fire" ? 1 : 5;
-      while (usedSlots.has(nextSlot)) {
-        nextSlot++;
+        const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
+        let nextSlot = game?.toLowerCase()?.includes("free fire") ? 1 : 5;
+        while (usedSlots.has(nextSlot)) {
+          nextSlot++;
+        }
+        roomSlot = nextSlot;
       }
-      roomSlot = nextSlot;
     }
   } else {
     // Release the room slot on rejection
@@ -178,10 +183,10 @@ export async function createTournament(formData: FormData) {
 
   let tournamentFormat = format;
   let pointSystem = undefined;
-  if (game === "BGMI") {
+  if (game?.toLowerCase()?.includes("bgmi")) {
     tournamentFormat = "points";
     pointSystem = bgmiPointsDefault;
-  } else if (game === "Free Fire") {
+  } else if (game?.toLowerCase()?.includes("free fire")) {
     tournamentFormat = "points";
     pointSystem = freeFirePointsDefault;
   }
