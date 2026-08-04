@@ -33,7 +33,7 @@ export default function TermsPage() {
                 <span className="text-white/20">01.</span> Participation & Connection Rules
               </h3>
               <p>
-                By participating in Skullbreaker Esports tournaments, all players agree to strictly follow these rules and any instructions provided by tournament admins. Ignorance of the rules is not an excuse. The maximum player level allowed for participants is Level 40. The organization (Org) will not be held responsible for any player's network issues, high ping, lag, or disconnections. Each participant is solely responsible for ensuring their device and connection are stable.
+                By participating in Skullbreaker Esports tournaments, all players agree to strictly follow these rules and any instructions provided by tournament admins. Ignorance of the rules is not an excuse. The organization (Org) will not be held responsible for any player's network issues, high ping, lag, or disconnections. Each participant is solely responsible for ensuring their device and connection are stable.
               </p>
             </div>
 
