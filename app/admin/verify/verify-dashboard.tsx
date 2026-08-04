@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState, useTransition, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { verifyPayment } from "@/app/actions/v2-admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -106,12 +107,15 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
     };
   }, [teams, selectedTournament]);
 
+  const router = useRouter();
+
   function handleAction(teamId: string, action: string) {
     const formData = new FormData();
     formData.set("teamId", teamId);
     formData.set("action", action);
     startTransition(async () => {
       await verifyPayment(formData);
+      router.refresh();
     });
   }
 
