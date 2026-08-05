@@ -90,7 +90,14 @@ export function WinnersOverlay({ data, round, bg = "transparent", overlayStyle =
       
       <OverlayBackground type={bg} />
       
-      <div className="text-center mb-auto pt-12 flex flex-col items-center z-10 scale-[1.1]">
+      <div className="relative z-10 flex flex-col items-center mt-12 scale-[1.1]">
+        <div data-hud-element="title" className="mb-2">
+          <img 
+            src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
+            alt={tournament?.organizations?.name || "Logo"} 
+            className="h-20 max-w-[320px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]" 
+          />
+        </div>
         <h1 data-hud-element="title" className="font-oswald text-8xl md:text-[9rem] font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-4">
           {tournament.name}
         </h1>

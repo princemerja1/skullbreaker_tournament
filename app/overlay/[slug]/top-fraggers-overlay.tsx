@@ -115,7 +115,14 @@ export function TopFraggersOverlay({ data, round, bg = "transparent", overlaySty
       
       <div className="relative z-10 w-full max-w-[2400px] flex flex-col items-center scale-[1.2]">
         
-        {/* Title Section */}
+        {/* Logo & Title Section */}
+        <div data-hud-element="title" className="mb-2">
+          <img 
+            src={data?.tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
+            alt={data?.tournament?.organizations?.name || "Logo"} 
+            className="h-20 max-w-[320px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]" 
+          />
+        </div>
         <h1 data-hud-element="title" className="font-oswald text-8xl md:text-[8rem] font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-16">
           {round}
         </h1>

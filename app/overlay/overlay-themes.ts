@@ -101,7 +101,33 @@ export const themes: Record<string, ThemeColors> = {
   }
 };
 
+export function generateOrgTheme(primaryHex?: string, accentHex?: string): ThemeColors {
+  const primary = primaryHex || "#ef4444";
+  const accent = accentHex || "#f97316";
+
+  // Convert hex to rgb for opacity variants
+  let r = 239, g = 68, b = 68;
+  if (primary.startsWith("#") && primary.length === 7) {
+    r = parseInt(primary.slice(1, 3), 16);
+    g = parseInt(primary.slice(3, 5), 16);
+    b = parseInt(primary.slice(5, 7), 16);
+  }
+
+  return {
+    primary,
+    accent,
+    glow: `rgba(${r}, ${g}, ${b}, 0.5)`,
+    glowLight: `rgba(${r}, ${g}, ${b}, 0.1)`,
+    bgRadial: `rgba(${r}, ${g}, ${b}, 0.25)`,
+    bgOpacity: `rgba(${r}, ${g}, ${b}, 0.2)`,
+    inGameHeader: `rgba(${r}, ${g}, ${b}, 0.9)`,
+  };
+}
+
 export function getTheme(themeName?: string): ThemeColors {
+  if (themeName && themeName.startsWith("#")) {
+    return generateOrgTheme(themeName);
+  }
   const name = (themeName || "red").toLowerCase();
   return themes[name] || themes.red;
 }

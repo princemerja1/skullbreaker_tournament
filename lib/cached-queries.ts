@@ -20,6 +20,34 @@ export const getCachedTournaments = unstable_cache(
   { tags: ["tournaments"], revalidate: 86400 }
 );
 
+export const getCachedTournamentsWithOrgs = unstable_cache(
+  async () => {
+    const supabase = createStaticClient();
+    const { data, error } = await supabase
+      .from("tournaments")
+      .select(`
+        id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format, org_id,
+        organizations (
+          id, name, slug, logo_url, deal_status
+        )
+      `)
+      .not("slug", "like", "%-admin")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      // Fall back to simple tournaments query if join fails (e.g. before migration)
+      return (await getCachedTournaments()).map(t => ({ ...t, org_id: null, organizations: null }));
+    }
+
+    return (data || []).filter(t => 
+      t.org_id === null || 
+      (t.organizations as any)?.deal_status === "active"
+    );
+  },
+  ["tournaments-list-with-orgs"],
+  { tags: ["tournaments", "organizations"], revalidate: 86400 }
+);
+
 export const getCachedTournamentBySlug = (slug: string) => {
   return unstable_cache(
     async () => {

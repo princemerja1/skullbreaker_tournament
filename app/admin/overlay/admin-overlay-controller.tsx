@@ -65,10 +65,6 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
   const [logoDownloadStatus, setLogoDownloadStatus] = useState<string | null>(null);
   const [origin, setOrigin] = useState<string>("");
   const [filterDay, setFilterDay] = useState<string>("all");
-  const [autoCycleRounds, setAutoCycleRounds] = useState<boolean>(false);
-  const [autoCycleTypes, setAutoCycleTypes] = useState<boolean>(false);
-  const [autoCycleMaster, setAutoCycleMaster] = useState<boolean>(false);
-  const [cycleIntervalSeconds, setCycleIntervalSeconds] = useState<number>(8);
 
   useEffect(() => {
     setOrigin(window.location.origin);

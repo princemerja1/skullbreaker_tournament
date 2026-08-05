@@ -20,8 +20,8 @@ export function SiteLayoutWrapper({
     }
   }, []);
   
-  // Hide header and footer for admin dashboard, OBS overlay sources, or if accessing via admin subdomain
-  const hideLayout = pathname?.startsWith("/admin") || pathname?.startsWith("/overlay") || isAdminDomain;
+  // Hide header and footer for admin dashboard, OBS overlay sources, org tenant pages, or if accessing via admin subdomain
+  const hideLayout = pathname?.startsWith("/admin") || pathname?.startsWith("/overlay") || pathname?.startsWith("/o/") || isAdminDomain;
 
   if (hideLayout) {
     return <>{children}</>;

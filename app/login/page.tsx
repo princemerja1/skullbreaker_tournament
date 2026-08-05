@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,9 @@ import { Loader2, Lock } from "lucide-react";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get("redirectTo");
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,7 +32,8 @@ export default function AdminLoginPage() {
       setError(error.message);
       setLoading(false);
     } else {
-      router.push("/admin");
+      router.push(redirectTo || "/admin");
+      router.refresh();
     }
   };
 
@@ -44,17 +48,21 @@ export default function AdminLoginPage() {
           <p className="text-zinc-500 font-sans mt-2 text-center text-sm">Sign in with authorized staff credentials</p>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6 font-sans">
           <Button 
             type="button" 
             variant="outline"
             onClick={async () => {
               setLoading(true);
               const supabase = createBrowserClient();
+              const callbackUrl = redirectTo 
+                ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`
+                : `${window.location.origin}/auth/callback`;
+
               const { error } = await supabase.auth.signInWithOAuth({
                 provider: 'google',
                 options: {
-                  redirectTo: `${window.location.origin}/auth/callback`,
+                  redirectTo: callbackUrl,
                 },
               });
               if (error) {
@@ -83,42 +91,42 @@ export default function AdminLoginPage() {
             </div>
           </div>
 
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div>
-            <label className="block text-xs font-bold tracking-widest text-zinc-400 uppercase mb-2">Email Address</label>
-            <Input 
-              type="email" 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="bg-zinc-900 border-zinc-800 focus-visible:ring-brand text-white"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold tracking-widest text-zinc-400 uppercase mb-2">Password</label>
-            <Input 
-              type="password" 
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="bg-zinc-900 border-zinc-800 focus-visible:ring-brand text-white"
-              required
-            />
-          </div>
-          
-          {error && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded">
-              {error}
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div>
+              <label className="block text-xs font-bold tracking-widest text-zinc-400 uppercase mb-2">Email Address</label>
+              <Input 
+                type="email" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="bg-zinc-900 border-zinc-800 focus-visible:ring-brand text-white"
+                required
+              />
             </div>
-          )}
+            <div>
+              <label className="block text-xs font-bold tracking-widest text-zinc-400 uppercase mb-2">Password</label>
+              <Input 
+                type="password" 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="bg-zinc-900 border-zinc-800 focus-visible:ring-brand text-white"
+                required
+              />
+            </div>
+            
+            {error && (
+              <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded">
+                {error}
+              </div>
+            )}
 
-          <Button 
-            type="submit" 
-            className="w-full bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider h-12"
-            disabled={loading}
-          >
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Authenticate"}
-          </Button>
-        </form>
+            <Button 
+              type="submit" 
+              className="w-full bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider h-12"
+              disabled={loading}
+            >
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Authenticate"}
+            </Button>
+          </form>
         </div>
       </div>
     </div>

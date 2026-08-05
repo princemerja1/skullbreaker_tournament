@@ -132,8 +132,12 @@ export function PointsUpdatingOverlay({
           </div>
 
           <div className="flex items-center gap-3 bg-zinc-900/80 border border-zinc-800 px-6 py-3 rounded-xl font-mono text-zinc-400 text-xl font-bold">
-            <Sparkles className="h-6 w-6 text-yellow-500" />
-            <span>SkullBreaker Esports System</span>
+            {tournament?.organizations?.logo_url ? (
+              <img src={tournament.organizations.logo_url} alt="Org Logo" className="h-7 w-7 object-contain rounded" />
+            ) : (
+              <Sparkles className="h-6 w-6 text-yellow-500" />
+            )}
+            <span>{tournament?.organizations?.name ? `${tournament.organizations.name} System` : "SkullBreaker Esports System"}</span>
           </div>
         </div>
 
