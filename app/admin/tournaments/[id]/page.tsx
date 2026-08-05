@@ -13,6 +13,9 @@ import { TournamentStatusSelector } from "./status-selector";
 import { CreateMatchForm } from "./create-match-form";
 import { TeamDQAction } from "@/components/admin/team-dq-action";
 import { PlayerDQAction } from "@/components/admin/player-dq-action";
+import { VerifyPaymentAction } from "@/components/admin/verify-payment-action";
+import { RealignSlotsAction } from "@/components/admin/realign-slots-action";
+import { UpdateMatchTimeForm, DeleteMatchAction } from "./match-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -168,12 +171,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
               Manage registrations, view screenshots, and assign or align room slots.
             </p>
             {verifiedTeams.length > 0 && (
-              <form action={realignTournamentSlots}>
-                <input type="hidden" name="tournamentId" value={tournament.id} />
-                <Button type="submit" variant="outline" size="sm" className="border-zinc-700 bg-zinc-900 text-white hover:bg-zinc-800 font-bold uppercase tracking-wider text-xs">
-                  Re-align Slots
-                </Button>
-              </form>
+              <RealignSlotsAction tournamentId={tournament.id} />
             )}
           </div>
           <div className="glass-card border border-zinc-800 overflow-hidden">
@@ -248,18 +246,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                         <td className="px-6 py-4 text-right align-top">
                           <div className="flex justify-end items-center gap-2">
                             {team.payment_status === 'pending' && !team.is_disqualified && (
-                              <>
-                                <form action={verifyPayment}>
-                                  <input type="hidden" name="teamId" value={team.id} />
-                                  <input type="hidden" name="action" value="approve" />
-                                  <Button type="submit" size="sm" className="h-8 px-2 bg-green-600 hover:bg-green-500 text-white"><Check className="h-4 w-4"/></Button>
-                                </form>
-                                <form action={verifyPayment}>
-                                  <input type="hidden" name="teamId" value={team.id} />
-                                  <input type="hidden" name="action" value="reject" />
-                                  <Button type="submit" size="sm" className="h-8 px-2 bg-zinc-800 hover:bg-red-600 text-white"><X className="h-4 w-4"/></Button>
-                                </form>
-                              </>
+                              <VerifyPaymentAction teamId={team.id} />
                             )}
 
                             {/* Disqualify / Reinstate Button */}
@@ -309,27 +296,13 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                         Map: <span className="text-brand font-bold">{match.map_name}</span> • Status: {match.status}
                       </p>
                       
-                      <form action={updateMatchTime} className="flex items-center gap-2 max-w-sm">
-                        <input type="hidden" name="match_id" value={match.id} />
-                        <input type="hidden" name="tournament_id" value={id} />
-                        {tournament.is_multiple_days && (
-                          <Input 
-                            type="number" 
-                            name="match_day" 
-                            defaultValue={match.match_day || 1}
-                            className="h-8 text-xs w-16 bg-zinc-950 border-zinc-800 focus:border-brand"
-                            required
-                            min="1"
-                          />
-                        )}
-                        <Input 
-                          type="datetime-local" 
-                          name="scheduled_time" 
-                          defaultValue={match.scheduled_time ? new Date(match.scheduled_time).toISOString().slice(0, 16) : ""}
-                          className="h-8 text-xs w-auto bg-zinc-950 border-zinc-800 focus:border-brand" 
-                        />
-                        <Button type="submit" size="sm" className="h-8 bg-zinc-800 hover:bg-zinc-700 text-white text-xs px-2">Update</Button>
-                      </form>
+                      <UpdateMatchTimeForm
+                        matchId={match.id}
+                        tournamentId={id}
+                        isMultipleDays={!!tournament.is_multiple_days}
+                        defaultMatchDay={match.match_day || 1}
+                        defaultScheduledTime={match.scheduled_time ? new Date(match.scheduled_time).toISOString().slice(0, 16) : ""}
+                      />
                     </div>
                     <div className="flex items-center gap-2">
                       <Link href={`/admin/matches/${match.id}/room`}>
@@ -338,13 +311,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                       <Link href={`/admin/matches/${match.id}/score`}>
                         <Button size="sm" className="bg-brand hover:bg-brand-hover text-white uppercase text-xs font-bold">Scores</Button>
                       </Link>
-                      <form action={deleteMatch}>
-                        <input type="hidden" name="match_id" value={match.id} />
-                        <input type="hidden" name="tournament_id" value={id} />
-                        <Button type="submit" size="sm" variant="destructive" className="bg-red-600/20 text-red-500 hover:bg-red-600 hover:text-white border border-red-600/30">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </form>
+                      <DeleteMatchAction matchId={match.id} tournamentId={id} />
                     </div>
                   </div>
                 ))

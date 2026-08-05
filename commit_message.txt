@@ -1,4 +1,4 @@
-refactor(overlay): integrate ambient glow orbs and high-tech grid into OverlayBackground
+fix(admin): refactor tournament dashboard forms into resilient client components
 
-- Integrated the high-tech ambient glow orbs (`top-glow-orb`, `bottom-glow-orb`) and 64px grid lines into `OverlayBackground` (`app/overlay/[slug]/overlay-background.tsx`).
-- Refactored `PointsUpdatingOverlay` (`app/overlay/[slug]/points-updating-overlay.tsx`) to utilize the updated `OverlayBackground` component.
+- Replaced raw server action form submissions in `TournamentDashboardPage` with interactive client action components (`VerifyPaymentAction`, `RealignSlotsAction`, `UpdateMatchTimeForm`, `DeleteMatchAction`).
+- Added client-side transition management (`useTransition`) and error handling to prevent unhandled `Failed to fetch` runtime errors during Server Action execution.
