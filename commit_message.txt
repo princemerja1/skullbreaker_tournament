@@ -1,3 +1,3 @@
-fix(proxy): exclude /set-password route from subdomain rewrites to ensure set-password page renders directly
+fix(tournaments): use createServiceClient in getCachedTournamentsWithOrgs to bypass RLS and display active external org tournaments on main tournaments feed
 
-- Add isSetPasswordPage exclusion in proxy.ts so /set-password opens the standalone set password form on all org subdomains without rewriting to /o/[orgSlug]/set-password
+- Switch getCachedTournamentsWithOrgs to use createServiceClient so joined organizations deal_status is properly retrieved and active external tournaments appear on /tournaments

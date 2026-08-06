@@ -1,5 +1,5 @@
 import { unstable_cache, revalidateTag } from "next/cache";
-import { createStaticClient } from "@/lib/supabase/server";
+import { createStaticClient, createServiceClient } from "@/lib/supabase/server";
 
 export function purgeCacheTag(tag: string) {
   revalidateTag(tag, { expire: 0 });
@@ -41,7 +41,7 @@ export const getCachedTournaments = safeUnstableCache(
 
 export const getCachedTournamentsWithOrgs = safeUnstableCache(
   async () => {
-    const supabase = createStaticClient();
+    const supabase = createServiceClient();
     const { data, error } = await supabase
       .from("tournaments")
       .select(`
