@@ -1,3 +1,4 @@
-fix(proxy): exclude sw.js and static assets from subdomain proxy rewrites to fix 404 service worker registration error
+fix(auth): update SetPasswordPage and SetPasswordForm to support client-side recovery token listener and prevent SSR redirect loops
 
-- Exclude sw.js, .js, .json, and .webmanifest files in proxy.ts middleware to ensure Service Worker loads cleanly on all subdomains
+- Remove blocking server-side redirect on /set-password
+- Add client-side onAuthStateChange listener to SetPasswordForm to capture hash fragment recovery tokens seamlessly

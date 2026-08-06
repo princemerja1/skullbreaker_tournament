@@ -1,14 +1,41 @@
 "use client";
 
-import { useState } from "react";
-import { setNewPassword } from "@/app/actions/auth-actions";
+import { useState, useEffect } from "react";
+import { createBrowserClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Lock, CheckCircle2, AlertCircle } from "lucide-react";
+import { Lock, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 export function SetPasswordForm() {
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+  const router = useRouter();
+  const supabase = createBrowserClient();
+
+  useEffect(() => {
+    // Listen to Supabase Auth State changes to capture recovery tokens from hash fragment
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session?.user) {
+        setCheckingSession(false);
+      }
+    });
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) {
+        setCheckingSession(false);
+      } else {
+        // Give 2 seconds for hash fragment token parsing before showing session warning
+        setTimeout(() => setCheckingSession(false), 2000);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,12 +52,41 @@ export function SetPasswordForm() {
       return;
     }
 
-    try {
-      await setNewPassword(formData);
-    } catch (err: any) {
-      setError(err.message || "Failed to update password. Please try again.");
+    const { error: updateError } = await supabase.auth.updateUser({ password: pass });
+
+    if (updateError) {
+      console.error("Failed to update password:", updateError);
+      setError(updateError.message || "Failed to update password. Please try again.");
       setLoading(false);
+      return;
     }
+
+    setSuccess(true);
+    setLoading(false);
+
+    // Redirect to login or org admin portal
+    setTimeout(() => {
+      router.push("/login?message=Password_Updated_Successfully");
+    }, 1500);
+  }
+
+  if (checkingSession) {
+    return (
+      <div className="py-8 text-center space-y-3">
+        <Loader2 className="h-8 w-8 text-brand animate-spin mx-auto" />
+        <p className="text-xs text-zinc-400 font-mono">Verifying authentication token...</p>
+      </div>
+    );
+  }
+
+  if (success) {
+    return (
+      <div className="p-6 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-center space-y-3">
+        <CheckCircle2 className="h-10 w-10 text-emerald-400 mx-auto" />
+        <h3 className="text-lg font-bold text-white uppercase tracking-wider">Password Set Successfully!</h3>
+        <p className="text-xs text-zinc-400">Redirecting to login portal...</p>
+      </div>
+    );
   }
 
   return (
@@ -81,7 +137,7 @@ export function SetPasswordForm() {
         disabled={loading}
         className="w-full bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider h-12 gap-2"
       >
-        <CheckCircle2 className="h-4 w-4" />
+        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
         {loading ? "Updating Password..." : "Set Password & Access Portal"}
       </Button>
     </form>
