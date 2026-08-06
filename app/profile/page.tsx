@@ -156,10 +156,10 @@ export default function ProfilePage() {
 
   if (!session) {
     return (
-      <div className="mx-auto max-w-md text-center space-y-6 py-24 pt-40 px-4">
-        <div className="glass-card p-8 border border-zinc-800 bg-zinc-900/50 rounded-xl shadow-2xl">
-          <h2 className="text-2xl font-bold text-white font-orbitron tracking-wider mb-2">Authentication Required</h2>
-          <p className="text-zinc-400 font-sans mb-6 text-sm leading-relaxed">
+      <div className="mx-auto max-w-md text-center space-y-6 py-16 sm:py-24 pt-24 sm:pt-40 px-3 sm:px-4">
+        <div className="glass-card p-5 sm:p-8 border border-zinc-800 bg-zinc-900/50 rounded-xl shadow-2xl">
+          <h2 className="text-xl sm:text-2xl font-bold text-white font-orbitron tracking-wider mb-2">Authentication Required</h2>
+          <p className="text-zinc-400 font-sans mb-6 text-xs sm:text-sm leading-relaxed">
             You must sign in with Google to view and manage your profile, registered teams, and tournament career stats.
           </p>
           <div className="pt-2">
@@ -172,10 +172,10 @@ export default function ProfilePage() {
 
   if (teams.length === 0) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-20 text-center pt-32">
-        <h1 className="text-3xl font-bold uppercase tracking-wider text-white mb-2">My <span className="text-brand">Profile</span></h1>
-        <p className="mt-4 text-zinc-400 font-sans">You haven't registered for any tournaments yet.</p>
-        <Button onClick={() => router.push("/tournaments")} className="mt-6 bg-brand text-white font-bold uppercase tracking-wider">
+      <div className="mx-auto max-w-4xl px-4 py-16 sm:py-20 text-center pt-24 sm:pt-32">
+        <h1 className="text-2xl sm:text-3xl font-bold uppercase tracking-wider text-white mb-2">My <span className="text-brand">Profile</span></h1>
+        <p className="mt-3 text-zinc-400 font-sans text-xs sm:text-sm">You haven't registered for any tournaments yet.</p>
+        <Button onClick={() => router.push("/tournaments")} className="mt-5 bg-brand text-white font-bold uppercase tracking-wider text-xs sm:text-sm py-2.5">
           Browse Tournaments
         </Button>
       </div>
@@ -183,15 +183,16 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 pt-32 animate-fade-in-up">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-8 sm:py-12 pt-20 sm:pt-32 animate-fade-in-up">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 sm:mb-10 gap-3 sm:gap-4">
         <div>
-          <h1 className="text-4xl font-bold uppercase tracking-wider text-white">My <span className="text-brand">Profile</span></h1>
-          <p className="text-zinc-400 font-sans mt-2">Manage your tournament registrations</p>
+          <h1 className="text-2xl sm:text-4xl font-bold uppercase tracking-wider text-white">My <span className="text-brand">Profile</span></h1>
+          <p className="text-zinc-400 font-sans text-xs sm:text-sm mt-1 sm:mt-2">Manage your tournament registrations</p>
         </div>
         <Button
           variant="outline"
-          className="border-zinc-800 text-zinc-300 hover:text-white"
+          size="sm"
+          className="border-zinc-800 text-zinc-300 hover:text-white text-xs font-bold uppercase"
           onClick={() => supabase.auth.signOut()}
         >
           Sign Out
@@ -200,12 +201,12 @@ export default function ProfilePage() {
 
       {/* Game Selector Pills */}
       {uniqueGames.length > 2 && (
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-6">
           {uniqueGames.map(game => (
             <button
               key={game}
               onClick={() => setSelectedGame(game)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all border ${
+              className={`px-3 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all border ${
                 selectedGame === game 
                   ? "bg-brand text-white border-brand shadow-[0_0_10px_rgba(255,70,85,0.3)]" 
                   : "bg-zinc-900/50 text-zinc-400 border-zinc-800 hover:text-white"
@@ -218,99 +219,99 @@ export default function ProfilePage() {
       )}
 
       {/* Career Stats Dashboard */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-        <div className="glass-card p-5 border border-zinc-800 bg-zinc-950/20 rounded-xl relative overflow-hidden">
-          <div className="absolute top-4 right-4 text-zinc-800">
-            <Trophy className="h-8 w-8" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 mb-6 sm:mb-10">
+        <div className="glass-card p-3.5 sm:p-5 border border-zinc-800 bg-zinc-950/20 rounded-xl relative overflow-hidden">
+          <div className="absolute top-3 right-3 sm:top-4 sm:right-4 text-zinc-800">
+            <Trophy className="h-6 w-6 sm:h-8 sm:w-8" />
           </div>
-          <span className="text-xs text-zinc-500 font-bold uppercase tracking-widest block mb-1">
+          <span className="text-[10px] sm:text-xs text-zinc-500 font-bold uppercase tracking-widest block mb-0.5 sm:mb-1 truncate">
             {selectedGame.toUpperCase() === "BGMI" || selectedGame.toUpperCase() === "PUBG" || selectedGame.toUpperCase() === "FREE FIRE" 
-              ? "Chicken Dinners" 
-              : "Tournament Wins"}
+              ? "Dinners" 
+              : "Wins"}
           </span>
-          <span className="text-3xl font-extrabold text-white font-mono tracking-tight">{stats.wins}</span>
-          <span className="text-[10px] text-zinc-400 block mt-2 font-mono">{stats.winRate}% Win Rate</span>
+          <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">{stats.wins}</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-400 block mt-1 sm:mt-2 font-mono">{stats.winRate}% Win Rate</span>
         </div>
 
-        <div className="glass-card p-5 border border-zinc-800 bg-zinc-950/20 rounded-xl relative overflow-hidden">
-          <div className="absolute top-4 right-4 text-zinc-800">
-            <Target className="h-8 w-8" />
+        <div className="glass-card p-3.5 sm:p-5 border border-zinc-800 bg-zinc-950/20 rounded-xl relative overflow-hidden">
+          <div className="absolute top-3 right-3 sm:top-4 sm:right-4 text-zinc-800">
+            <Target className="h-6 w-6 sm:h-8 sm:w-8" />
           </div>
-          <span className="text-xs text-zinc-500 font-bold uppercase tracking-widest block mb-1">
-            {selectedGame === "All Games" ? "Average Placement" : "Total Kills"}
+          <span className="text-[10px] sm:text-xs text-zinc-500 font-bold uppercase tracking-widest block mb-0.5 sm:mb-1 truncate">
+            {selectedGame === "All Games" ? "Avg Place" : "Total Kills"}
           </span>
-          <span className="text-3xl font-extrabold text-white font-mono tracking-tight">
+          <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">
             {selectedGame === "All Games" ? `#${stats.avgPlacement}` : stats.totalKills}
           </span>
-          <span className="text-[10px] text-zinc-400 block mt-2 font-mono">
-            {selectedGame === "All Games" ? "Lower is better" : `${stats.avgKills} Avg Kills / Match`}
+          <span className="text-[9px] sm:text-[10px] text-zinc-400 block mt-1 sm:mt-2 font-mono truncate">
+            {selectedGame === "All Games" ? "Lower is better" : `${stats.avgKills} Kills/Match`}
           </span>
         </div>
 
-        <div className="glass-card p-5 border border-zinc-800 bg-zinc-950/20 rounded-xl relative overflow-hidden">
-          <div className="absolute top-4 right-4 text-zinc-800">
-            <Clock className="h-8 w-8" />
+        <div className="glass-card p-3.5 sm:p-5 border border-zinc-800 bg-zinc-950/20 rounded-xl relative overflow-hidden">
+          <div className="absolute top-3 right-3 sm:top-4 sm:right-4 text-zinc-800">
+            <Clock className="h-6 w-6 sm:h-8 sm:w-8" />
           </div>
-          <span className="text-xs text-zinc-500 font-bold uppercase tracking-widest block mb-1">Matches Played</span>
-          <span className="text-3xl font-extrabold text-white font-mono tracking-tight">{stats.totalMatches}</span>
-          <span className="text-[10px] text-zinc-400 block mt-2 font-mono">
-            {selectedGame === "All Games" ? "Across all games" : `In ${selectedGame}`}
+          <span className="text-[10px] sm:text-xs text-zinc-500 font-bold uppercase tracking-widest block mb-0.5 sm:mb-1 truncate">Matches</span>
+          <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">{stats.totalMatches}</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-400 block mt-1 sm:mt-2 font-mono truncate">
+            {selectedGame === "All Games" ? "All games" : `In ${selectedGame}`}
           </span>
         </div>
 
-        <div className="glass-card p-5 border border-zinc-800 bg-zinc-950/20 rounded-xl relative overflow-hidden">
-          <div className="absolute top-4 right-4 text-zinc-800">
-            <span className="text-2xl font-bold font-teko text-brand">SB</span>
+        <div className="glass-card p-3.5 sm:p-5 border border-zinc-800 bg-zinc-950/20 rounded-xl relative overflow-hidden">
+          <div className="absolute top-3 right-3 sm:top-4 sm:right-4 text-zinc-800">
+            <span className="text-xl sm:text-2xl font-bold font-teko text-brand">SB</span>
           </div>
-          <span className="text-xs text-zinc-500 font-bold uppercase tracking-widest block mb-1">Career Points</span>
-          <span className="text-3xl font-extrabold text-brand font-mono tracking-tight">{stats.totalPoints}</span>
-          <span className="text-[10px] text-zinc-400 block mt-2 font-mono">{stats.avgPoints} Avg Pts / Match</span>
+          <span className="text-[10px] sm:text-xs text-zinc-500 font-bold uppercase tracking-widest block mb-0.5 sm:mb-1 truncate">Points</span>
+          <span className="text-2xl sm:text-3xl font-extrabold text-brand font-mono tracking-tight">{stats.totalPoints}</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-400 block mt-1 sm:mt-2 font-mono truncate">{stats.avgPoints} Pts/Match</span>
         </div>
       </div>
 
-      <Tabs defaultValue="teams" className="space-y-8">
-        <TabsList className="bg-zinc-900 border border-zinc-800">
-          <TabsTrigger value="teams" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase tracking-widest text-xs font-bold">My Teams</TabsTrigger>
-          <TabsTrigger value="history" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase tracking-widest text-xs font-bold">Match History</TabsTrigger>
+      <Tabs defaultValue="teams" className="space-y-6 sm:space-y-8">
+        <TabsList className="bg-zinc-900 border border-zinc-800 w-full grid grid-cols-2">
+          <TabsTrigger value="teams" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase tracking-widest text-[11px] sm:text-xs font-bold py-2">My Teams</TabsTrigger>
+          <TabsTrigger value="history" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase tracking-widest text-[11px] sm:text-xs font-bold py-2">Match History</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="teams" className="space-y-8">
+        <TabsContent value="teams" className="space-y-6 sm:space-y-8">
           {teams.map((team) => (
-            <div key={team.id} className="glass-card border border-zinc-800/80 p-6 md:p-10 rounded-2xl bg-zinc-950/40 relative overflow-hidden transition-all hover:border-zinc-700/80 shadow-2xl">
-              <div className="flex flex-col md:flex-row gap-8 md:gap-10">
+            <div key={team.id} className="glass-card border border-zinc-800/80 p-4 sm:p-6 md:p-10 rounded-2xl bg-zinc-950/40 relative overflow-hidden transition-all hover:border-zinc-700/80 shadow-2xl">
+              <div className="flex flex-col md:flex-row gap-6 md:gap-10">
                 
                 {/* Left Side: Team Information */}
                 <div className="w-full md:w-2/5 flex flex-col justify-between">
-                  <div className="mb-8">
-                    <span className="px-3 py-1 bg-brand/10 border border-brand/30 rounded-full text-xs text-brand font-bold uppercase tracking-wider inline-block mb-3">
+                  <div className="mb-6 sm:mb-8">
+                    <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 bg-brand/10 border border-brand/30 rounded-full text-[10px] sm:text-xs text-brand font-bold uppercase tracking-wider inline-block mb-2 sm:mb-3">
                       {team.tournaments?.game}
                     </span>
-                    <p className="text-zinc-400 font-bold text-sm uppercase tracking-wide mb-1 leading-snug">
+                    <p className="text-zinc-400 font-bold text-xs sm:text-sm uppercase tracking-wide mb-1 leading-snug">
                       {team.tournaments?.name}
                     </p>
-                    <h2 className="text-3xl md:text-4xl font-extrabold text-white uppercase tracking-wide leading-none my-2">
+                    <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white uppercase tracking-wide leading-none my-1.5 sm:my-2">
                       {team.team_name}
                     </h2>
-                    <p className="font-mono text-zinc-500 text-xs tracking-widest mt-1">REG ID: {team.registration_id}</p>
+                    <p className="font-mono text-zinc-500 text-[11px] sm:text-xs tracking-widest mt-1">REG ID: {team.registration_id}</p>
                   </div>
                   
-                  <div className="space-y-3.5">
-                    <div className="flex items-center justify-between p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/80 shadow-inner">
-                      <span className="text-xs text-zinc-400 font-bold uppercase tracking-widest">Status</span>
-                      <span className={`text-sm font-extrabold uppercase tracking-widest ${
+                  <div className="space-y-2.5 sm:space-y-3.5">
+                    <div className="flex items-center justify-between p-3 sm:p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/80 shadow-inner">
+                      <span className="text-[11px] sm:text-xs text-zinc-400 font-bold uppercase tracking-widest">Status</span>
+                      <span className={`text-xs sm:text-sm font-extrabold uppercase tracking-widest ${
                         team.payment_status === 'verified' ? 'text-green-400 drop-shadow-[0_0_8px_rgba(34,197,94,0.2)]' : 'text-yellow-500'
                       }`}>
                         {team.payment_status}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/80 shadow-inner">
-                      <span className="text-xs text-zinc-400 font-bold uppercase tracking-widest">Format</span>
-                      <span className="text-sm text-white font-bold uppercase tracking-wider">{team.tournaments?.format}</span>
+                    <div className="flex items-center justify-between p-3 sm:p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/80 shadow-inner">
+                      <span className="text-[11px] sm:text-xs text-zinc-400 font-bold uppercase tracking-widest">Format</span>
+                      <span className="text-xs sm:text-sm text-white font-bold uppercase tracking-wider">{team.tournaments?.format}</span>
                     </div>
                     {team.room_slot && (
-                      <div className="flex items-center justify-between p-4 bg-brand/10 rounded-xl border border-brand/20 shadow-inner">
-                        <span className="text-xs text-brand font-bold uppercase tracking-widest">Assigned Slot</span>
-                        <span className="text-base text-white font-black uppercase tracking-wider">Slot {team.room_slot}</span>
+                      <div className="flex items-center justify-between p-3 sm:p-4 bg-brand/10 rounded-xl border border-brand/20 shadow-inner">
+                        <span className="text-[11px] sm:text-xs text-brand font-bold uppercase tracking-widest">Assigned Slot</span>
+                        <span className="text-sm sm:text-base text-white font-black uppercase tracking-wider">Slot {team.room_slot}</span>
                       </div>
                     )}
                   </div>
@@ -319,26 +320,26 @@ export default function ProfilePage() {
                 {/* Right Side: Player Roster & Actions */}
                 <div className="w-full md:w-3/5 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-xs font-bold uppercase text-zinc-500 tracking-widest mb-4">Squad Roster</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <h3 className="text-[11px] sm:text-xs font-bold uppercase text-zinc-500 tracking-widest mb-3 sm:mb-4">Squad Roster</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
                       {team.tournament_players?.map((player: any, idx: number) => (
-                        <div key={idx} className="bg-zinc-900/20 border border-zinc-800/60 p-4 rounded-xl hover:border-zinc-700/60 transition-colors">
-                          <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
+                        <div key={idx} className="bg-zinc-900/20 border border-zinc-800/60 p-3 sm:p-4 rounded-xl hover:border-zinc-700/60 transition-colors">
+                          <p className="text-[9px] sm:text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">
                             {player.is_substitute ? "Substitute" : `Player ${idx + 1}`}
                           </p>
-                          <p className="text-white font-extrabold text-base tracking-wide">{player.player_name}</p>
+                          <p className="text-white font-extrabold text-sm sm:text-base tracking-wide truncate">{player.player_name}</p>
                         </div>
                       ))}
                     </div>
                   </div>
 
                   {/* Quick Access Buttons */}
-                  <div className="mt-8 flex flex-wrap gap-3.5 pt-6 border-t border-zinc-900/80">
+                  <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3.5 pt-4 sm:pt-6 border-t border-zinc-900/80">
                     <Button 
                       variant="outline" 
                       size="default" 
                       onClick={() => router.push(`/tournaments/${team.tournaments?.slug}`)}
-                      className="border-zinc-800 text-zinc-300 hover:text-white text-xs uppercase font-extrabold tracking-wider px-5 py-2.5 h-10 hover:bg-zinc-900"
+                      className="w-full sm:w-auto border-zinc-800 text-zinc-300 hover:text-white text-xs uppercase font-extrabold tracking-wider px-4 py-2.5 h-10 hover:bg-zinc-900"
                     >
                       Tournament Details
                     </Button>
@@ -347,7 +348,7 @@ export default function ProfilePage() {
                         variant="outline" 
                         size="default" 
                         onClick={() => router.push(`/tournaments/${team.tournaments?.slug}/leaderboard`)}
-                        className="border-zinc-800 text-zinc-300 hover:text-white text-xs uppercase font-extrabold tracking-wider px-5 py-2.5 h-10 hover:bg-zinc-900 flex items-center gap-2"
+                        className="w-full sm:w-auto border-zinc-800 text-zinc-300 hover:text-white text-xs uppercase font-extrabold tracking-wider px-4 py-2.5 h-10 hover:bg-zinc-900 flex items-center justify-center gap-2"
                       >
                         <Trophy className="h-4 w-4 text-yellow-500" /> Leaderboard
                       </Button>
@@ -357,7 +358,7 @@ export default function ProfilePage() {
                         href={team.tournaments.whatsapp_group_link} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center rounded-md text-xs font-extrabold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-emerald-800/40 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/30 hover:text-emerald-300 h-10 px-5 gap-2 shadow-sm"
+                        className="w-full sm:w-auto inline-flex items-center justify-center rounded-md text-xs font-extrabold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-emerald-800/40 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/30 hover:text-emerald-300 h-10 px-4 gap-2 shadow-sm"
                       >
                         Join WhatsApp Group
                       </a>
@@ -370,39 +371,39 @@ export default function ProfilePage() {
           ))}
         </TabsContent>
 
-        <TabsContent value="history" className="space-y-6">
+        <TabsContent value="history" className="space-y-4 sm:space-y-6">
           {matchHistory.length === 0 ? (
             <div className="text-center py-12 border border-zinc-800 rounded-lg bg-zinc-900/50">
-              <Trophy className="h-12 w-12 text-zinc-700 mx-auto mb-4" />
-              <p className="text-zinc-500 font-sans">No matches played yet.</p>
+              <Trophy className="h-10 w-10 sm:h-12 sm:w-12 text-zinc-700 mx-auto mb-3 sm:mb-4" />
+              <p className="text-zinc-500 font-sans text-xs sm:text-sm">No matches played yet.</p>
             </div>
           ) : (
             matchHistory.map((result) => (
-              <div key={result.id} className="glass-card border border-zinc-800 p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div key={result.id} className="glass-card border border-zinc-800 p-4 sm:p-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 sm:gap-6">
                 <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-xs text-brand font-bold uppercase tracking-widest px-2 py-0.5 border border-brand/30 bg-brand/10">
+                  <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
+                    <span className="text-[10px] sm:text-xs text-brand font-bold uppercase tracking-widest px-2 py-0.5 border border-brand/30 bg-brand/10">
                       {result.tournament_matches?.tournaments?.name}
                     </span>
                   </div>
-                  <h3 className="text-xl font-bold uppercase text-white">{result.tournament_matches?.round_name}</h3>
-                  <p className="text-sm text-zinc-400 font-mono mt-1">Map: {result.tournament_matches?.map_name}</p>
+                  <h3 className="text-lg sm:text-xl font-bold uppercase text-white">{result.tournament_matches?.round_name}</h3>
+                  <p className="text-xs sm:text-sm text-zinc-400 font-mono mt-0.5 sm:mt-1">Map: {result.tournament_matches?.map_name}</p>
                 </div>
                 
-                <div className="flex gap-4">
-                  <div className="text-center p-3 bg-zinc-900/50 rounded-lg border border-zinc-800 min-w-[80px]">
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">Kills</p>
-                    <p className="text-xl font-bold text-white flex items-center justify-center gap-1">
-                      <Target className="h-4 w-4 text-brand" /> {result.kills}
+                <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full md:w-auto">
+                  <div className="text-center p-2.5 sm:p-3 bg-zinc-900/50 rounded-lg border border-zinc-800 min-w-[70px] sm:min-w-[80px]">
+                    <p className="text-[9px] sm:text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Kills</p>
+                    <p className="text-lg sm:text-xl font-bold text-white flex items-center justify-center gap-1">
+                      <Target className="h-3.5 w-3.5 text-brand" /> {result.kills}
                     </p>
                   </div>
-                  <div className="text-center p-3 bg-zinc-900/50 rounded-lg border border-zinc-800 min-w-[80px]">
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">Placement</p>
-                    <p className="text-xl font-bold text-white">#{result.placement}</p>
+                  <div className="text-center p-2.5 sm:p-3 bg-zinc-900/50 rounded-lg border border-zinc-800 min-w-[70px] sm:min-w-[80px]">
+                    <p className="text-[9px] sm:text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Place</p>
+                    <p className="text-lg sm:text-xl font-bold text-white">#{result.placement}</p>
                   </div>
-                  <div className="text-center p-3 bg-brand/10 rounded-lg border border-brand/30 min-w-[80px]">
-                    <p className="text-[10px] text-brand font-bold uppercase tracking-widest mb-1">Points</p>
-                    <p className="text-xl font-bold text-brand">{result.points}</p>
+                  <div className="text-center p-2.5 sm:p-3 bg-brand/10 rounded-lg border border-brand/30 min-w-[70px] sm:min-w-[80px]">
+                    <p className="text-[9px] sm:text-[10px] text-brand font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Points</p>
+                    <p className="text-lg sm:text-xl font-bold text-brand">{result.points}</p>
                   </div>
                 </div>
               </div>

@@ -1,4 +1,5 @@
-style(org): remove background boxes and borders from external organization logo images across headers, hero sections, and card badges
+style(mobile): optimize user profile page responsiveness, career stats grid, tabs, and squad roster
 
-- Remove rounded box containers and dark background colors from external org logos in components/org/org-layout-wrapper.tsx, components/tournaments/tournament-feed-client.tsx, app/o/[orgSlug]/page.tsx, and app/o/[orgSlug]/tournaments/[slug]/page.tsx
-- Use object-contain and drop-shadow styling so transparent PNG logos render cleanly over banners and headers
+- Update app/profile/page.tsx container padding and header typography for mobile screens
+- Make career stats dashboard cards responsive with grid-cols-2 gap-2.5 on small viewports
+- Make tabs list grid-cols-2 full-width and optimize team card roster grid, status badges, and action buttons for mobile
