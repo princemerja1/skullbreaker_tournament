@@ -1,4 +1,3 @@
-fix(auth): update SetPasswordPage and SetPasswordForm to support client-side recovery token listener and prevent SSR redirect loops
+fix(overlay): add isMounted state to AdminOverlayController to prevent React hydration mismatch
 
-- Remove blocking server-side redirect on /set-password
-- Add client-side onAuthStateChange listener to SetPasswordForm to capture hash fragment recovery tokens seamlessly
+- Add isMounted state to synchronize client-side window.location.origin and sidebar state without SSR mismatch

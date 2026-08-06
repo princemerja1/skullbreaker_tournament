@@ -66,11 +66,13 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
   const [isDownloadingLogos, setIsDownloadingLogos] = useState<boolean>(false);
   const [logoDownloadStatus, setLogoDownloadStatus] = useState<string | null>(null);
   const [origin, setOrigin] = useState<string>("");
+  const [isMounted, setIsMounted] = useState<boolean>(false);
   const [filterDay, setFilterDay] = useState<string>("all");
   const [sidebarSearch, setSidebarSearch] = useState<string>("");
   const [sidebarSort, setSidebarSort] = useState<"newest" | "oldest" | "name_asc" | "org_first">("newest");
 
   useEffect(() => {
+    setIsMounted(true);
     setOrigin(window.location.origin);
   }, []);
 
