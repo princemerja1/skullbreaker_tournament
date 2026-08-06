@@ -1,4 +1,4 @@
-fix(auth): point generateOrgAdminResetLink directly to /set-password on org subdomain to prevent Supabase redirect fallback
+fix(org): remove organization header, footer, and floating badge from external org OBS stream overlays
 
-- Update generateOrgAdminResetLink in deals.ts to pass clean /set-password path without query params for redirectTo
-- Redirect user to window.location.origin after successful password setup in SetPasswordForm
+- Create OrgLayoutWrapper component to suppress organization navbars, footers, and floating badges on overlay and admin routes
+- Update app/o/[orgSlug]/layout.tsx to ensure full-bleed background for OBS stream overlays
