@@ -5,7 +5,26 @@ export function purgeCacheTag(tag: string) {
   revalidateTag(tag, { expire: 0 });
 }
 
-export const getCachedTournaments = unstable_cache(
+export function safeUnstableCache<T extends (...args: any[]) => Promise<any>>(
+  fetcher: T,
+  keyParts?: string[],
+  options?: { revalidate?: number | false; tags?: string[] }
+): T {
+  const cachedFetcher = unstable_cache(fetcher, keyParts, options);
+  return (async (...args: Parameters<T>) => {
+    try {
+      return await cachedFetcher(...args);
+    } catch (error: any) {
+      console.warn(
+        `[cached-queries] unstable_cache failed for keys [${keyParts?.join(", ")}], falling back to direct fetch:`,
+        error?.message || error
+      );
+      return await fetcher(...args);
+    }
+  }) as T;
+}
+
+export const getCachedTournaments = safeUnstableCache(
   async () => {
     const supabase = createStaticClient();
     const { data, error } = await supabase
@@ -20,7 +39,7 @@ export const getCachedTournaments = unstable_cache(
   { tags: ["tournaments"], revalidate: 86400 }
 );
 
-export const getCachedTournamentsWithOrgs = unstable_cache(
+export const getCachedTournamentsWithOrgs = safeUnstableCache(
   async () => {
     const supabase = createStaticClient();
     const { data, error } = await supabase
@@ -49,7 +68,7 @@ export const getCachedTournamentsWithOrgs = unstable_cache(
 );
 
 export const getCachedTournamentBySlug = (slug: string) => {
-  return unstable_cache(
+  return safeUnstableCache(
     async () => {
       const supabase = createStaticClient();
       const { data, error } = await supabase
@@ -66,7 +85,7 @@ export const getCachedTournamentBySlug = (slug: string) => {
 };
 
 export const getCachedVerifiedTeams = (tournamentId: string) => {
-  return unstable_cache(
+  return safeUnstableCache(
     async () => {
       const supabase = createStaticClient();
       const { data, error } = await supabase
@@ -84,7 +103,7 @@ export const getCachedVerifiedTeams = (tournamentId: string) => {
 };
 
 export const getCachedMatches = (tournamentId: string) => {
-  return unstable_cache(
+  return safeUnstableCache(
     async () => {
       const supabase = createStaticClient();
       const { data, error } = await supabase
@@ -102,7 +121,7 @@ export const getCachedMatches = (tournamentId: string) => {
 };
 
 export const getCachedTournamentPlayers = (tournamentId: string) => {
-  return unstable_cache(
+  return safeUnstableCache(
     async () => {
       const supabase = createStaticClient();
       // First, get verified teams
@@ -129,7 +148,7 @@ export const getCachedTournamentPlayers = (tournamentId: string) => {
 };
 
 export const getCachedTournamentResults = (tournamentId: string) => {
-  return unstable_cache(
+  return safeUnstableCache(
     async () => {
       const supabase = createStaticClient();
       // 1. Get completed or active match IDs
@@ -168,7 +187,7 @@ export const getCachedTournamentResults = (tournamentId: string) => {
   )();
 };
 
-export const getCachedNews = unstable_cache(
+export const getCachedNews = safeUnstableCache(
   async () => {
     const supabase = createStaticClient();
     const { data, error } = await supabase
@@ -185,7 +204,7 @@ export const getCachedNews = unstable_cache(
 );
 
 export const getCachedContentBySlug = (slug: string) => {
-  return unstable_cache(
+  return safeUnstableCache(
     async () => {
       const supabase = createStaticClient();
       const { data, error } = await supabase

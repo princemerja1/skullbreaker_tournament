@@ -40,7 +40,7 @@ export default function ProfilePage() {
       // Allow mock login bypass in local development
       if (mockUserId && (process.env.NODE_ENV === "development" || isLocal)) {
         setSession({ user: { id: mockUserId, email: "developer-mock@skullbreaker.com" } });
-        fetchTeams(mockUserId);
+        fetchTeams(mockUserId, "developer-mock@skullbreaker.com");
         return;
       }
 
@@ -51,7 +51,7 @@ export default function ProfilePage() {
       }
 
       setSession(session);
-      fetchTeams(session.user.id);
+      fetchTeams(session.user.id, session.user.email);
     }
 
     initialize();
@@ -78,7 +78,7 @@ export default function ProfilePage() {
         return;
       }
       setSession(session);
-      fetchTeams(session.user.id);
+      fetchTeams(session.user.id, session.user.email);
     });
 
     return () => {
@@ -87,9 +87,9 @@ export default function ProfilePage() {
     };
   }, [supabase.auth, router]);
 
-  async function fetchTeams(userId: string) {
+  async function fetchTeams(userId: string, userEmail?: string) {
     try {
-      const data = await getUserProfiles(userId);
+      const data = await getUserProfiles(userId, userEmail);
       setTeams(data || []);
       
       if (data && data.length > 0) {

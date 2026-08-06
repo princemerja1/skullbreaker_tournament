@@ -1,5 +1,5 @@
-fix(admin): resolve recent registrations and matches data fetching in overview dashboard
+fix(profile): resolve PGRST201 PostgREST relationship error for tournament_teams in getUserProfiles
 
-- Switch Admin Overview page to createServiceClient to bypass RLS restrictions for staff operations
-- Fix database column names in Supabase queries (match_time -> scheduled_time, group_name -> round_name)
-- Handle fallback formatting for matches with missing scheduled time or round details
+- Fix PostgREST relationship ambiguity (PGRST201) caused by dual foreign keys on tournament_teams (tournament_id and free_slot_source_tournament_id)
+- Use explicit foreign key alias tournaments:tournaments!tournament_teams_tournament_id_fkey in Supabase select query
+- Ensure user tournament registrations and squad rosters load cleanly on the profile page
