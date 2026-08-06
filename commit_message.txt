@@ -1,4 +1,4 @@
-fix(org-admin): remove External Orgs First sort option from org overlay controller page
+style(mobile): optimize tournaments page mobile responsiveness, touch targets, and grid layout
 
-- Add isOrgAdmin prop to AdminOverlayController and pass isOrgAdmin={true} from app/o/[orgSlug]/admin/overlay/page.tsx
-- Conditionally hide External Orgs First sorting option when viewing organization admin overlay controller
+- Update app/tournaments/page.tsx header typography and padding for mobile viewports
+- Enhance components/tournaments/tournament-feed-client.tsx with responsive filter scroll, touch-friendly search input, responsive card grid, and compact mobile badges
