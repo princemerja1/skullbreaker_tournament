@@ -2,7 +2,8 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
-  const hostname = request.headers.get('host') || ''
+  const rawHostname = request.headers.get('host') || ''
+  const hostname = rawHostname.split(':')[0]
   const url = request.nextUrl.clone()
   const pathname = url.pathname
 
@@ -162,6 +163,42 @@ export async function proxy(request: NextRequest) {
       })
     })
     return response
+  }
+
+  // Handle Organization Subdomains (e.g. thunderbolt.skullbreaker.in -> /o/thunderbolt)
+  const hostParts = hostname.split('.')
+  const isSubdomain = hostParts.length >= 3 && !hostname.startsWith('www.') && !isAdminDomain
+  
+  if (isSubdomain && !isLoginPage && !isAuthPage && !isApiRoute && !isInternalRewrite) {
+    const orgSlug = hostParts[0].toLowerCase()
+    if (!pathname.startsWith(`/o/${orgSlug}`)) {
+      const targetPath = `/o/${orgSlug}${pathname === '/' ? '' : pathname}`
+      url.pathname = targetPath
+      
+      const requestHeaders = new Headers(request.headers)
+      requestHeaders.set('x-internal-rewrite', 'true')
+      requestHeaders.set('x-org-slug', orgSlug)
+      
+      const response = NextResponse.rewrite(url, {
+        request: {
+          headers: requestHeaders,
+        }
+      })
+      
+      supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
+      supabaseResponse.cookies.getAll().forEach(cookie => {
+        response.cookies.set(cookie.name, cookie.value, {
+          path: cookie.path,
+          domain: cookie.domain,
+          expires: cookie.expires,
+          maxAge: cookie.maxAge,
+          secure: cookie.secure,
+          sameSite: cookie.sameSite,
+          httpOnly: cookie.httpOnly,
+        })
+      })
+      return response
+    }
   }
 
   return supabaseResponse

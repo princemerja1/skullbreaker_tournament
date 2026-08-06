@@ -1,5 +1,5 @@
-fix(profile): resolve PGRST201 PostgREST relationship error for tournament_teams in getUserProfiles
+feat(middleware): add middleware.ts to enable Next.js proxy middleware execution for subdomain rewrites
 
-- Fix PostgREST relationship ambiguity (PGRST201) caused by dual foreign keys on tournament_teams (tournament_id and free_slot_source_tournament_id)
-- Use explicit foreign key alias tournaments:tournaments!tournament_teams_tournament_id_fkey in Supabase select query
-- Ensure user tournament registrations and squad rosters load cleanly on the profile page
+- Add root middleware.ts file exporting Next.js middleware handler and route matcher config
+- Connect hostname subdomain rewriter (test.skullbreaker.in -> /o/test) to Next.js execution engine
+- Clean port numbers from request Host header in proxy.ts
