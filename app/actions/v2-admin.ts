@@ -407,15 +407,15 @@ export async function updateTournamentStatus(formData: FormData) {
       .update({ content: "false" })
       .eq("slug", `tournament-${id}-live-stream-active`);
 
-    // Dynamic News Generation Trigger
+    // Dynamic News Generation Trigger (Only for main SkullBreaker tournaments)
     try {
       const { data: tournament } = await supabase
         .from("tournaments")
-        .select("name, game, prize_distribution")
+        .select("name, game, prize_distribution, org_id")
         .eq("id", id)
         .single();
 
-      if (tournament) {
+      if (tournament && !tournament.org_id) {
         const { data: matches } = await supabase
           .from("tournament_matches")
           .select("id")

@@ -14,7 +14,8 @@ import {
   MessageSquare,
   Settings,
   ShieldCheck,
-  ShieldAlert
+  ShieldAlert,
+  Building2
 } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -22,6 +23,7 @@ import { NotificationCenter } from "@/components/layout/notification-center";
 
 const navItems = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
+  { label: "Deals & Orgs", href: "/admin/deals", icon: Building2 },
   { label: "Tournaments", href: "/admin/tournaments", icon: Trophy },
   { label: "Matches", href: "/admin/matches", icon: Gamepad2 },
   { label: "Verify", href: "/admin/verify", icon: ShieldCheck },

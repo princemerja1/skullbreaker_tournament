@@ -158,14 +158,22 @@ export async function POST(request: Request) {
     let freeSlotSourceTournamentId: string | null = null;
 
     if (tournament.entry_fee > 0) {
-      const { data: lastCompletedTournaments } = await supabase
+      let tourneyQuery = supabase
         .from("tournaments")
         .select("id, entry_fee, prize_distribution")
         .eq("status", "completed")
         .eq("game", tournament.game)
-        .neq("id", tournamentId)
+        .neq("id", tournamentId);
+
+      if (tournament.org_id) {
+        tourneyQuery = tourneyQuery.eq("org_id", tournament.org_id);
+      } else {
+        tourneyQuery = tourneyQuery.is("org_id", null);
+      }
+
+      const { data: lastCompletedTournaments } = await tourneyQuery
         .order("created_at", { ascending: false })
-        .limit(10); // Query up to 10 completed tournaments to allow chaining fallbacks
+        .limit(10); // Query up to 10 completed tournaments within the same org scope to allow chaining fallbacks
 
       if (lastCompletedTournaments && lastCompletedTournaments.length > 0) {
         for (const targetTourney of lastCompletedTournaments) {

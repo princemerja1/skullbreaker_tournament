@@ -321,7 +321,15 @@ export function LeaderboardOverlay({ data, round, bg = "transparent", overlaySty
       <OverlayBackground type={bg} />
       
       <div className="relative z-10 w-full max-w-[2200px] flex flex-col items-center mt-8 scale-[1.1]">
-        {/* Title Section */}
+        {/* Logo & Title Section */}
+        <div data-hud-element="title" className="mb-2">
+          <img 
+            src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
+            alt={tournament?.organizations?.name || "Logo"} 
+            className="h-20 max-w-[320px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]" 
+          />
+        </div>
+
         <h1 data-hud-element="title" className="font-oswald text-8xl md:text-[9rem] font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-4">
           OVERALL RANKING
         </h1>

@@ -91,7 +91,11 @@ export function StreamStartOverlay({ data, round, bg = "transparent", overlaySty
           {/* Glassmorphic Tournament Name Badge */}
           <div data-anim="fade-in" className="flex items-center gap-6 bg-zinc-950/40 backdrop-blur-2xl border border-white/15 px-10 py-5 rounded-3xl mb-12 shadow-[0_20px_50px_rgba(0,0,0,0.7)] relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-transparent to-white/5 pointer-events-none" />
-            <Gamepad2 className="h-10 w-10 text-[var(--theme-primary)] animate-pulse" />
+            <img 
+              src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
+              alt={tournament?.organizations?.name || "Logo"} 
+              className="h-12 max-w-[180px] object-contain filter drop-shadow-[0_0_15px_rgba(0,0,0,0.8)]" 
+            />
             <span className="text-[var(--theme-primary)] font-black uppercase tracking-widest text-3xl drop-shadow-[0_0_15px_var(--theme-glow)]">
               {tournament?.name || "Tournament Broadcast"}
             </span>

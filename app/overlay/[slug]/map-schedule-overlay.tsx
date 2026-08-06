@@ -216,11 +216,14 @@ export function MapScheduleOverlay({
       <div className="relative z-10 w-[1600px] max-w-full mx-auto h-full flex flex-col justify-between my-auto">
         {/* Header Title Section */}
         <div className="w-full flex flex-col items-center pt-2">
-          {!isClassic && (
-            <div data-anim="fade-in" className="mb-2">
-              <GameBadge game={tournament?.game} size="md" />
-            </div>
-          )}
+          <div data-anim="fade-in" className="mb-2 flex items-center gap-4">
+            <img 
+              src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
+              alt={tournament?.organizations?.name || "Logo"} 
+              className="h-14 max-w-[200px] object-contain filter drop-shadow-[0_0_15px_rgba(0,0,0,0.8)]" 
+            />
+            {!isClassic && <GameBadge game={tournament?.game} size="md" />}
+          </div>
 
           <h1 data-anim="title" className="font-oswald text-6xl md:text-[6.5rem] font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-400 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-2">
             {isClassic ? "FULL MATCH SCHEDULE" : "TOURNAMENT MATCH ROTATION"}

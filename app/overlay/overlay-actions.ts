@@ -29,7 +29,7 @@ export async function fetchOverlayData(slug: string, roundName?: string) {
 
   const { data: tournament, error: tournamentError } = await supabase
     .from("tournaments")
-    .select("id, name, slug, game, status, banner_url, point_system")
+    .select("id, name, slug, game, status, banner_url, point_system, org_id, organizations (id, name, slug, logo_url, primary_color, accent_color)")
     .eq("slug", slug)
     .single();
 

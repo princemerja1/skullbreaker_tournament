@@ -7,7 +7,7 @@ import { useGSAP } from "@gsap/react";
 gsap.registerPlugin(useGSAP);
 
 export function CountdownOverlay({ data, round = "Overall", bg = "transparent", overlayStyle = "modern" }: { data: any; round?: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
-  const { matches, teams } = data;
+  const { matches, teams, tournament } = data;
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [nextMatch, setNextMatch] = useState<any>(null);
   
@@ -156,8 +156,12 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent", 
         
         {/* Header HUD Block (Top-Left) - Larger Logo & Scaled Timer */}
         <div className="flex items-center gap-7 mb-7 flex-shrink-0">
-          <div data-hud-element="logo" className="relative z-10">
-            <img src="/SkullBreaker.webp" alt="Logo" className="w-56 md:w-72 lg:w-80 object-contain filter drop-shadow-[0_0_25px_rgba(0,0,0,0.85)]" />
+          <div data-hud-element="logo" className="relative z-10 flex items-center justify-center">
+            <img 
+              src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
+              alt={tournament?.organizations?.name || "Logo"} 
+              className="w-56 md:w-72 lg:w-80 h-24 md:h-32 object-contain filter drop-shadow-[0_0_25px_rgba(0,0,0,0.85)]" 
+            />
           </div>
           
           <div data-hud-element="separator" className="w-[4px] h-20 md:h-24 bg-amber-400 opacity-90 origin-center" />

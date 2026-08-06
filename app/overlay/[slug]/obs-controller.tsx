@@ -205,7 +205,8 @@ export function ObsController({ slug }: { slug: string }) {
   const dbGlobalBg = data?.tournament?.point_system?.overlay_bg || "transparent";
   const bg = urlBg || dbOverlayBackgrounds[activeType] || dbGlobalBg || "transparent";
 
-  const themeName = searchParams.get("theme") || data.tournament?.point_system?.overlay_theme || "red";
+  const orgPrimaryColor = data.tournament?.organizations?.primary_color;
+  const themeName = searchParams.get("theme") || data.tournament?.point_system?.overlay_theme || orgPrimaryColor || "red";
   const themeColors = getTheme(themeName);
 
   const urlStyle = searchParams.get("style") as "modern" | "classic" | null;
