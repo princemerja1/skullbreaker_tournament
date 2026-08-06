@@ -1,7 +1,5 @@
-feat(multi-tenant): complete multi-tenant organization system, overlays, and scoreboard management
+fix(admin): resolve recent registrations and matches data fetching in overview dashboard
 
-- Add multi-tenant organization system (/o/[orgSlug]) with custom branding, payment UPI isolation, and toggleable OBS broadcast overlays
-- Match public organization tournament detail UI 1:1 with main platform (/tournaments/sb-clash)
-- Add organization public leaderboard (/o/[orgSlug]/tournaments/[slug]/leaderboard) and match schedule (/o/[orgSlug]/tournaments/[slug]/matches) routes
-- Implement organization match scoreboard management (/o/[orgSlug]/admin/matches/[id]/score) and submitOrgMatchScore action
-- Enable universal OBS overlay URL resolution across custom domains, LAN IPs, and subdomains with real-time theme sync
+- Switch Admin Overview page to createServiceClient to bypass RLS restrictions for staff operations
+- Fix database column names in Supabase queries (match_time -> scheduled_time, group_name -> round_name)
+- Handle fallback formatting for matches with missing scheduled time or round details

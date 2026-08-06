@@ -8,6 +8,7 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
+  fallback: ["system-ui", "arial", "sans-serif"],
 });
 
 const oswald = Oswald({
@@ -15,6 +16,7 @@ const oswald = Oswald({
   subsets: ["latin"],
   display: "swap",
   weight: ["300", "400", "500", "600", "700"],
+  fallback: ["impact", "sans-serif"],
 });
 
 export const metadata: Metadata = {

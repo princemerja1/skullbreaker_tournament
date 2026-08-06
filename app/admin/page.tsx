@@ -1,10 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { Users, Trophy, IndianRupee, Activity } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Basic stats and recent items fetching in parallel
   const [
@@ -24,7 +24,7 @@ export default async function AdminOverviewPage() {
     supabase
       .from("tournament_matches")
       .select("*", { count: "exact", head: true })
-      .eq("status", "pending"),
+      .in("status", ["pending", "active", "live"]),
     supabase
       .from("tournament_teams")
       .select("id, team_name, payment_status, created_at, tournaments(name)")
@@ -32,8 +32,8 @@ export default async function AdminOverviewPage() {
       .limit(5),
     supabase
       .from("tournament_matches")
-      .select("id, match_time, group_name, status, tournaments(name)")
-      .order("match_time", { ascending: true })
+      .select("id, round_name, map_name, status, scheduled_time, created_at, tournaments(name)")
+      .order("created_at", { ascending: false })
       .limit(5)
   ]);
 
@@ -41,7 +41,9 @@ export default async function AdminOverviewPage() {
   const tournamentCount = tournamentCountRes.count;
   const matchCount = matchCountRes.count;
   const recentRegistrations = recentRegistrationsRes.data;
-  const recentMatches = recentMatchesRes.data;  return (
+  const recentMatches = recentMatchesRes.data;
+
+  return (
     <div className="p-6 md:p-10">
       <div className="mb-10">
         <h1 className="text-3xl font-bold uppercase text-white tracking-widest">Dashboard Overview</h1>
@@ -114,7 +116,7 @@ export default async function AdminOverviewPage() {
                 <div key={team.id} className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50">
                   <div>
                     <h4 className="font-bold text-white">{team.team_name}</h4>
-                    <p className="text-xs text-zinc-500">{(team.tournaments as any)?.name}</p>
+                    <p className="text-xs text-zinc-500">{(team.tournaments as any)?.name || "Tournament"}</p>
                   </div>
                   <div>
                     <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded tracking-wider ${
@@ -141,15 +143,21 @@ export default async function AdminOverviewPage() {
               {recentMatches.map((match: any) => (
                 <div key={match.id} className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50">
                   <div>
-                    <h4 className="font-bold text-white">{(match.tournaments as any)?.name} - {match.group_name}</h4>
-                    <p className="text-xs text-zinc-500">
-                      {new Date(match.match_time).toLocaleDateString()} @ {new Date(match.match_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                    <h4 className="font-bold text-white">
+                      {(match.tournaments as any)?.name || "Tournament"}
+                      {(match.round_name || match.map_name) ? ` - ${match.round_name || match.map_name}` : ""}
+                    </h4>
+                    <p className="text-xs text-zinc-500 font-mono">
+                      {match.scheduled_time 
+                        ? `${new Date(match.scheduled_time).toLocaleDateString()} @ ${new Date(match.scheduled_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`
+                        : "Time TBA"
+                      }
                     </p>
                   </div>
                   <div>
                     <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded tracking-wider ${
                       match.status === 'completed' ? 'bg-green-500/10 text-green-500' :
-                      match.status === 'live' ? 'bg-red-500/10 text-red-500' :
+                      match.status === 'live' || match.status === 'active' ? 'bg-red-500/10 text-red-500' :
                       'bg-zinc-800 text-zinc-400'
                     }`}>
                       {match.status || 'pending'}
@@ -167,3 +175,4 @@ export default async function AdminOverviewPage() {
     </div>
   );
 }
+
