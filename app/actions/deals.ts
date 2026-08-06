@@ -254,3 +254,36 @@ export async function removeOrgAdminUser(roleId: string, orgId: string) {
 
   revalidatePath(`/admin/deals/${orgId}`);
 }
+
+export async function generateOrgAdminResetLink(orgId: string, email: string) {
+  await verifySuperAdmin();
+  const serviceClient = createServiceClient();
+
+  const { data: org } = await serviceClient
+    .from("organizations")
+    .select("slug")
+    .eq("id", orgId)
+    .single();
+
+  const orgSlug = org?.slug || "test";
+  const isProd = process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+  const domain = isProd ? `${orgSlug}.skullbreaker.in` : `${orgSlug}.localhost:3000`;
+  const protocol = isProd ? "https" : "http";
+  const redirectTo = `${protocol}://${domain}/auth/callback?next=/set-password`;
+
+  const { data, error } = await serviceClient.auth.admin.generateLink({
+    type: "recovery",
+    email: email.trim().toLowerCase(),
+    options: {
+      redirectTo
+    }
+  });
+
+  if (error || !data?.properties?.action_link) {
+    console.error("Failed to generate password reset link:", error);
+    throw new Error(error?.message || "Failed to generate reset link");
+  }
+
+  return data.properties.action_link;
+}
+

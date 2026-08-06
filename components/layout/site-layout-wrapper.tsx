@@ -11,17 +11,19 @@ export function SiteLayoutWrapper({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [isAdminDomain, setIsAdminDomain] = useState(false);
+  const [isSubdomainOrTenant, setIsSubdomainOrTenant] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const host = window.location.host;
-      setIsAdminDomain(host === "admin.skullbreaker.in" || host.startsWith("admin."));
+      const hostParts = host.split(":")[0].split(".");
+      const isSub = hostParts.length >= 3 && !host.startsWith("www.");
+      setIsSubdomainOrTenant(isSub);
     }
   }, []);
   
-  // Hide header and footer for admin dashboard, OBS overlay sources, org tenant pages, or if accessing via admin subdomain
-  const hideLayout = pathname?.startsWith("/admin") || pathname?.startsWith("/overlay") || pathname?.startsWith("/o/") || isAdminDomain;
+  // Hide header and footer for admin dashboard, OBS overlay sources, org tenant pages, or if accessing via any subdomain
+  const hideLayout = pathname?.startsWith("/admin") || pathname?.startsWith("/overlay") || pathname?.startsWith("/o/") || isSubdomainOrTenant;
 
   if (hideLayout) {
     return <>{children}</>;

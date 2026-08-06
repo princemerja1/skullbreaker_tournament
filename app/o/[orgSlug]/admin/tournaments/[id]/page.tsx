@@ -4,7 +4,7 @@ import { getOrgAdminContext } from "@/lib/org-guard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/utils";
-import { ArrowLeft, Calendar, Trophy, Users, ShieldAlert, Tv, ExternalLink } from "lucide-react";
+import { ArrowLeft, Calendar, Trophy, Users, ShieldAlert, Tv, ExternalLink, Edit2 } from "lucide-react";
 import Link from "next/link";
 import { PrizeDistributionEditor } from "@/app/admin/tournaments/[id]/prize-editor";
 import { TournamentStatusSelector } from "@/app/admin/tournaments/[id]/status-selector";
@@ -114,7 +114,12 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
             <h1 className="text-3xl md:text-4xl font-bold uppercase text-white tracking-widest">{tournament.name}</h1>
           </div>
           
-          <div className="flex flex-col md:flex-row items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/o/${orgSlug}/admin/tournaments/${tournament.id}/edit`}>
+              <Button variant="outline" size="sm" className="border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white font-mono text-xs gap-1.5">
+                <Edit2 className="h-3.5 w-3.5 text-brand" /> Edit Details
+              </Button>
+            </Link>
             <Link href={`/o/${orgSlug}/tournaments/${tournament.slug}`} target="_blank">
               <Button variant="outline" size="sm" className="border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white font-mono text-xs gap-1">
                 Public Page <ExternalLink className="h-3 w-3" />

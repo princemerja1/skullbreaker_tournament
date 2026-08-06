@@ -47,6 +47,8 @@ interface Tournament {
   game: string;
   point_system: any;
   is_multiple_days?: boolean;
+  org_id?: string | null;
+  organizations?: any;
   tournament_teams?: Team[];
   tournament_matches?: Array<{ id: string; round_name: string; map_name: string; match_day: number; created_at?: string }>;
 }
@@ -65,6 +67,8 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
   const [logoDownloadStatus, setLogoDownloadStatus] = useState<string | null>(null);
   const [origin, setOrigin] = useState<string>("");
   const [filterDay, setFilterDay] = useState<string>("all");
+  const [sidebarSearch, setSidebarSearch] = useState<string>("");
+  const [sidebarSort, setSidebarSort] = useState<"newest" | "oldest" | "name_asc" | "org_first">("newest");
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -481,9 +485,38 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
     return overlayBgMap[typeId] || bgStyle || "transparent";
   };
 
-  // Group tournaments into active and completed
-  const activeTournaments = tournaments.filter(t => t.status !== "completed");
-  const completedTournaments = tournaments.filter(t => t.status === "completed");
+  // Group and sort tournaments into active and completed
+  const processedTournaments = useMemo(() => {
+    let result = [...tournaments];
+
+    if (sidebarSearch.trim()) {
+      const q = sidebarSearch.toLowerCase().trim();
+      result = result.filter(t => {
+        const orgName = (Array.isArray(t.organizations) ? t.organizations[0]?.name : t.organizations?.name) || "";
+        return t.name.toLowerCase().includes(q) || t.game.toLowerCase().includes(q) || orgName.toLowerCase().includes(q);
+      });
+    }
+
+    result.sort((a, b) => {
+      if (sidebarSort === "name_asc") {
+        return a.name.localeCompare(b.name);
+      }
+      if (sidebarSort === "org_first") {
+        const aHasOrg = !!(a.org_id || (Array.isArray(a.organizations) ? a.organizations[0] : a.organizations));
+        const bHasOrg = !!(b.org_id || (Array.isArray(b.organizations) ? b.organizations[0] : b.organizations));
+        if (aHasOrg !== bHasOrg) return aHasOrg ? -1 : 1;
+      }
+      if (sidebarSort === "oldest") {
+        return a.id.localeCompare(b.id);
+      }
+      return 0;
+    });
+
+    return result;
+  }, [tournaments, sidebarSearch, sidebarSort]);
+
+  const activeTournaments = processedTournaments.filter(t => t.status !== "completed");
+  const completedTournaments = processedTournaments.filter(t => t.status === "completed");
 
   // Overlay lists details
   const getOverlays = (slug: string) => [
@@ -590,10 +623,34 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
       {/* LEFT SIDEBAR: Tournaments Selector */}
       <div className="xl:col-span-4 flex flex-col gap-6">
         <div className="bg-zinc-950/80 border border-zinc-900 rounded-xl p-5">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-400 mb-4 flex items-center gap-2">
+          <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-400 mb-3 flex items-center gap-2">
             <Radio className="h-4 w-4 text-brand animate-pulse" />
             Select Tournament
           </h2>
+
+          {/* Search & Sort Controls */}
+          <div className="flex flex-col gap-2 mb-4">
+            <input
+              type="text"
+              placeholder="Search tournaments..."
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand font-sans"
+            />
+            <div className="flex items-center justify-between text-xs text-zinc-400">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Sort</span>
+              <select
+                value={sidebarSort}
+                onChange={(e) => setSidebarSort(e.target.value as any)}
+                className="bg-zinc-900 border border-zinc-800 text-zinc-300 text-[10px] font-bold uppercase tracking-wider rounded px-2 py-1 focus:outline-none focus:border-brand"
+              >
+                <option value="newest">Newest First</option>
+                <option value="name_asc">Name (A-Z)</option>
+                <option value="org_first">External Orgs First</option>
+                <option value="oldest">Oldest First</option>
+              </select>
+            </div>
+          </div>
 
           <div className="space-y-4 max-h-[600px] overflow-y-auto pr-1">
             {activeTournaments.length > 0 && (
@@ -611,7 +668,14 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                       }`}
                     >
                       <div className="min-w-0 pr-2">
-                        <h4 className="font-bold text-sm truncate uppercase tracking-wider">{t.name}</h4>
+                        <h4 className="font-bold text-sm truncate uppercase tracking-wider flex items-center gap-1.5">
+                          <span className="truncate">{t.name}</span>
+                          {(Array.isArray(t.organizations) ? t.organizations[0]?.name : t.organizations?.name) && (
+                            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">
+                              {Array.isArray(t.organizations) ? t.organizations[0]?.name : t.organizations?.name}
+                            </span>
+                          )}
+                        </h4>
                         <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold">
                           {t.game} • {t.tournament_teams?.filter(team => team.payment_status === "verified").length || 0} teams
                         </span>
@@ -638,7 +702,14 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
                       }`}
                     >
                       <div className="min-w-0 pr-2">
-                        <h4 className="font-bold text-sm truncate uppercase tracking-wider">{t.name}</h4>
+                        <h4 className="font-bold text-sm truncate uppercase tracking-wider flex items-center gap-1.5">
+                          <span className="truncate">{t.name}</span>
+                          {(Array.isArray(t.organizations) ? t.organizations[0]?.name : t.organizations?.name) && (
+                            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">
+                              {Array.isArray(t.organizations) ? t.organizations[0]?.name : t.organizations?.name}
+                            </span>
+                          )}
+                        </h4>
                         <span className="text-[10px] text-zinc-600 uppercase tracking-widest font-semibold">
                           Completed
                         </span>

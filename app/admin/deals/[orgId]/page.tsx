@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { updateOrgDealStatus, updateOrgDealDetails, addOrgAdminUser, removeOrgAdminUser } from "@/app/actions/deals";
+import { GenerateResetLinkButton } from "@/components/admin/generate-reset-link-button";
 import type { Organization, DealStatus } from "@/types/org";
 
 export const dynamic = "force-dynamic";
@@ -263,12 +264,15 @@ export default async function AdminDealDetailPage({ params }: Props) {
                           <p className="text-sm font-mono text-white">{userEmail}</p>
                           <span className="text-[10px] uppercase font-bold text-brand tracking-widest">{roleItem.role}</span>
                         </div>
-                        <form action={handleRemoveUser}>
-                          <input type="hidden" name="role_id" value={roleItem.id} />
-                          <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-zinc-500 hover:text-red-400">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </form>
+                        <div className="flex items-center gap-3">
+                          <GenerateResetLinkButton orgId={org.id} email={userEmail} />
+                          <form action={handleRemoveUser}>
+                            <input type="hidden" name="role_id" value={roleItem.id} />
+                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-zinc-500 hover:text-red-400">
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </form>
+                        </div>
                       </div>
                     );
                   })

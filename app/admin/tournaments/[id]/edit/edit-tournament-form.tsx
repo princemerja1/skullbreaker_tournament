@@ -45,10 +45,6 @@ export function EditTournamentForm({
               <option value="BGMI">BGMI</option>
               <option value="Valorant">Valorant</option>
               <option value="Free Fire">Free Fire</option>
-              <option value="CODM">Call of Duty: Mobile</option>
-              <option value="Pokemon Unite">Pokemon Unite</option>
-              <option value="CS2">Counter-Strike 2</option>
-              <option value="Other">Other</option>
             </select>
           </div>
           <div>

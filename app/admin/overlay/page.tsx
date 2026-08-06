@@ -6,11 +6,13 @@ export const dynamic = "force-dynamic";
 export default async function AdminOverlayPage() {
   const supabase = createServiceClient();
 
-  // 1. Fetch core SkullBreaker tournaments (where org_id is null)
+  // 1. Fetch ALL tournaments (including external organization tournaments)
   const { data: tournaments, error: tourneyError } = await supabase
     .from("tournaments")
-    .select("id, name, slug, status, game, point_system, is_multiple_days")
-    .is("org_id", null)
+    .select(`
+      id, name, slug, status, game, point_system, is_multiple_days, org_id,
+      organizations ( id, name, slug )
+    `)
     .order("created_at", { ascending: false });
 
   if (tourneyError) {

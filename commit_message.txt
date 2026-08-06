@@ -1,5 +1,9 @@
-feat(middleware): add middleware.ts to enable Next.js proxy middleware execution for subdomain rewrites
+feat(org-admin): implement org home page hero banner link, scoped live stream, org tournament editing, first-time set-password flow, and subdomain-aware auth recovery
 
-- Add root middleware.ts file exporting Next.js middleware handler and route matcher config
-- Connect hostname subdomain rewriter (test.skullbreaker.in -> /o/test) to Next.js execution engine
-- Clean port numbers from request Host header in proxy.ts
+- Add Home Page Hero Banner (direct image URL link) input to org branding settings
+- Scope organization live stream broadcast strictly to org public home page
+- Add tournament details editing for org admins at /o/[orgSlug]/admin/tournaments/[id]/edit
+- Restrict game selection dropdowns to BGMI, Valorant, and Free Fire across all admin forms
+- Remove AI auto-verification checkbox for external org tournaments and set auto_verify: false
+- Add subdomain-preserving Auth callback handler and /set-password creation page
+- Fix Super Admin password reset link generation to construct absolute subdomain redirect URLs

@@ -24,6 +24,7 @@ export async function updateOrgBranding(formData: FormData) {
   const contactPhone = (formData.get("contact_phone") as string || "").trim();
   const websiteUrl = (formData.get("website_url") as string || "").trim();
   const paymentUpiId = (formData.get("payment_upi_id") as string || "").trim();
+  const bannerUrl = (formData.get("banner_url") as string || "").trim();
   
   let logoUrl = adminCtx.org.logo_url;
   const logoFile = formData.get("logo_file");
@@ -42,6 +43,7 @@ export async function updateOrgBranding(formData: FormData) {
     contact_email: contactEmail || null,
     contact_phone: contactPhone || null,
     website_url: websiteUrl || null,
+    banner_url: bannerUrl || null,
     logo_url: logoUrl,
     updated_at: new Date().toISOString(),
   };
@@ -258,3 +260,95 @@ export async function submitOrgMatchScore(formData: FormData) {
 
   redirect(`/o/${orgSlug}/admin/tournaments/${tournament.id}?tab=matches`);
 }
+
+export async function updateOrgTournament(formData: FormData) {
+  const orgSlug = formData.get("org_slug") as string;
+  const adminCtx = await getOrgAdminContext(orgSlug);
+
+  if (!adminCtx.allowed || !adminCtx.org) {
+    throw new Error("Unauthorized: You do not have permission to manage this organization.");
+  }
+
+  const supabase = createServiceClient();
+  
+  const id = formData.get("id") as string;
+  const name = formData.get("name") as string;
+  const game = formData.get("game") as string;
+  const format = formData.get("format") as string;
+  const slug = formData.get("slug") as string;
+  const description = formData.get("description") as string;
+  const entryFee = parseInt(formData.get("entry_fee") as string) || 0;
+  const prizePool = formData.get("prize_pool") as string;
+  const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
+  const startDate = formData.get("start_date") as string;
+  const bannerUrl = formData.get("banner_url") as string;
+  const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
+  const pointSystemRaw = formData.get("point_system") as string;
+  const isMultipleDays = formData.get("is_multiple_days") === "true";
+  // External organization tournaments always use manual verification queue
+  const autoVerify = false;
+  
+  const liveStreamUrl = formData.get("live_stream_url") as string;
+  const isLiveStreamActive = formData.get("is_live_stream_active") === "on";
+  
+  let pointSystem = undefined;
+  if (pointSystemRaw) {
+    try {
+      pointSystem = JSON.parse(pointSystemRaw);
+    } catch (e) {
+      console.error("Invalid JSON for point system");
+      throw new Error("Invalid Point System JSON");
+    }
+  }
+
+  const { error } = await supabase
+    .from("tournaments")
+    .update({
+      name,
+      game,
+      format,
+      slug,
+      description,
+      entry_fee: entryFee,
+      prize_pool: prizePool || null,
+      max_teams: maxTeams,
+      start_date: startDate || null,
+      banner_url: bannerUrl || null,
+      whatsapp_group_link: whatsappGroupLink || null,
+      is_multiple_days: isMultipleDays,
+      auto_verify: false,
+      ...(pointSystem ? { point_system: pointSystem } : {})
+    })
+    .eq("id", id)
+    .eq("org_id", adminCtx.org.id);
+
+  if (error) {
+    console.error("Failed to update org tournament:", error);
+    throw new Error("Failed to update tournament");
+  }
+
+  // Save live stream settings
+  await supabase.from("content").upsert([
+    {
+      slug: `tournament-${id}-live-stream`,
+      type: 'video',
+      title: 'Tournament Live Stream',
+      content: liveStreamUrl || ''
+    },
+    {
+      slug: `tournament-${id}-live-stream-active`,
+      type: 'video',
+      title: 'Tournament Live Stream Active',
+      content: isLiveStreamActive ? 'true' : 'false'
+    }
+  ], { onConflict: 'slug' });
+
+  revalidateTag("tournaments");
+  revalidateTag(`tournament_${slug}`);
+  revalidateTag(`content_tournament-${id}-live-stream`);
+  revalidateTag(`content_tournament-${id}-live-stream-active`);
+
+  revalidatePath(`/o/${orgSlug}/admin`, "layout");
+  redirect(`/o/${orgSlug}/admin/tournaments/${id}`);
+}
+

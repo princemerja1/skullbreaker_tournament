@@ -82,6 +82,29 @@ export default async function OrgBrandingPage({ params }: Props) {
               />
             </div>
 
+            {/* Home Page Hero Banner Image URL */}
+            <div className="space-y-2 border-t border-zinc-800/80 pt-4">
+              <Label htmlFor="banner_url" className="text-zinc-200">Home Page Hero Banner Image (Direct Image URL Link)</Label>
+              <Input
+                id="banner_url"
+                name="banner_url"
+                defaultValue={org.banner_url || ""}
+                placeholder="https://images.unsplash.com/... or https://i.imgur.com/..."
+                className="bg-zinc-950 border-zinc-800 text-white font-mono text-xs"
+              />
+              <p className="text-xs text-zinc-500 font-sans">
+                Paste a direct image link URL. This image will render as the hero backdrop on your organization's public home page.
+              </p>
+              {org.banner_url && (
+                <div className="mt-2 h-28 w-full rounded-lg overflow-hidden border border-zinc-800 relative bg-zinc-950">
+                  <img src={org.banner_url} alt="Banner Preview" className="w-full h-full object-cover opacity-70" />
+                  <span className="absolute bottom-2 right-2 text-[10px] font-mono bg-black/80 text-zinc-300 px-2 py-0.5 rounded border border-zinc-800">
+                    Live Banner Preview
+                  </span>
+                </div>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <ColorPickerInput
                 id="primary_color"

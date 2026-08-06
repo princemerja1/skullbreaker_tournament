@@ -1,11 +1,18 @@
 import Link from "next/link";
 import { getOrgBranding } from "@/lib/org-context";
 import { createServiceClient } from "@/lib/supabase/server";
-import { Trophy, ChevronRight, Users, Calendar, Mail, Phone, Globe } from "lucide-react";
+import { Trophy, ChevronRight, Users, Calendar, Mail, Phone, Globe, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+function getYoutubeVideoId(url: string) {
+  if (!url) return null;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|live\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = url.match(regExp);
+  return (match && match[2].length === 11) ? match[2] : null;
+}
 
 interface Props {
   params: Promise<{ orgSlug: string }>;
@@ -24,13 +31,13 @@ export async function generateMetadata({ params }: Props) {
       title,
       description,
       siteName: `${branding.orgName} - SkullBreaker`,
-      images: branding.logoUrl ? [{ url: branding.logoUrl }] : [],
+      images: branding.bannerUrl ? [{ url: branding.bannerUrl }] : (branding.logoUrl ? [{ url: branding.logoUrl }] : []),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: branding.logoUrl ? [branding.logoUrl] : [],
+      images: branding.bannerUrl ? [branding.bannerUrl] : (branding.logoUrl ? [branding.logoUrl] : []),
     }
   };
 }
@@ -50,10 +57,52 @@ export default async function OrgPublicHomePage({ params }: Props) {
   const tournamentList = tournaments || [];
   const primaryColor = branding.primaryColor;
 
+  // Check for active Live Stream for this organization's tournaments
+  let activeOrgStreamUrl: string | null = null;
+  let activeOrgStreamTitle: string | null = null;
+
+  if (tournamentList.length > 0) {
+    const tournamentIds = tournamentList.map(t => t.id);
+    const slugs = tournamentIds.flatMap(id => [`tournament-${id}-live-stream`, `tournament-${id}-live-stream-active`]);
+    
+    const { data: streamContents } = await supabase
+      .from("content")
+      .select("slug, content")
+      .in("slug", slugs);
+
+    if (streamContents) {
+      for (const t of tournamentList) {
+        const isActive = streamContents.find(c => c.slug === `tournament-${t.id}-live-stream-active`)?.content === "true";
+        const streamUrl = streamContents.find(c => c.slug === `tournament-${t.id}-live-stream`)?.content;
+        if (isActive && streamUrl) {
+          activeOrgStreamUrl = streamUrl;
+          activeOrgStreamTitle = t.name;
+          break;
+        }
+      }
+    }
+  }
+
+  const liveVideoId = getYoutubeVideoId(activeOrgStreamUrl || "");
+
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative py-20 px-4 overflow-hidden border-b border-zinc-900 bg-gradient-to-b from-zinc-950 via-zinc-950 to-[#050505]">
+      <section className="relative py-24 px-4 overflow-hidden border-b border-zinc-900 bg-zinc-950">
+        {/* Background Image / Banner */}
+        {branding.bannerUrl ? (
+          <div className="absolute inset-0 z-0">
+            <img 
+              src={branding.bannerUrl} 
+              alt={`${branding.orgName} Hero Banner`} 
+              className="w-full h-full object-cover opacity-30 scale-105 filter blur-[0.5px]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-zinc-950/60" />
+          </div>
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-b from-zinc-950 via-zinc-950 to-[#050505] z-0" />
+        )}
+
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <div 
             className="h-24 w-24 rounded-2xl bg-zinc-900 mx-auto mb-6 flex items-center justify-center font-bold text-3xl overflow-hidden shadow-2xl border border-zinc-800"
@@ -88,6 +137,32 @@ export default async function OrgPublicHomePage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      {/* Live Stream Broadcast Section (Specific to this Org) */}
+      {liveVideoId && (
+        <section className="py-12 px-4 max-w-7xl mx-auto border-b border-zinc-900">
+          <div className="flex items-center gap-3 mb-6">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+            </span>
+            <h2 className="text-xl md:text-2xl font-bold uppercase tracking-wider text-white flex items-center gap-2">
+              <Radio className="h-5 w-5" style={{ color: primaryColor }} />
+              Live Broadcast: {activeOrgStreamTitle || branding.orgName}
+            </h2>
+          </div>
+
+          <div className="aspect-video w-full max-w-5xl mx-auto rounded-2xl overflow-hidden border border-zinc-800 bg-black shadow-2xl">
+            <iframe
+              src={`https://www.youtube.com/embed/${liveVideoId}?autoplay=1&mute=1`}
+              title={`${branding.orgName} Live Stream`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="w-full h-full border-0"
+            />
+          </div>
+        </section>
+      )}
 
       {/* Active Tournaments Section */}
       <section className="py-16 px-4 max-w-7xl mx-auto">

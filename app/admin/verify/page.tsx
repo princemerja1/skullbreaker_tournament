@@ -6,11 +6,10 @@ export const dynamic = "force-dynamic";
 export default async function AdminVerifyPage() {
   const supabase = createServiceClient();
 
-  // 1. Fetch ONLY SkullBreaker core tournaments (where org_id is null)
+  // 1. Fetch ALL tournaments (including external organization tournaments)
   const { data: tournaments } = await supabase
     .from("tournaments")
-    .select("id, name, game, slug")
-    .is("org_id", null)
+    .select("id, name, game, slug, org_id")
     .order("created_at", { ascending: false });
 
   const sbTournaments = tournaments || [];
