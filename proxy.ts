@@ -112,6 +112,12 @@ export async function proxy(request: NextRequest) {
   // Check if it is an internal rewrite to avoid infinite redirect loops
   const isInternalRewrite = request.headers.get('x-internal-rewrite') === 'true'
 
+  // Exclude static files and sw.js from rewrite logic
+  const isStaticAsset = pathname === '/sw.js' || pathname.endsWith('.js') || pathname.endsWith('.json') || pathname.endsWith('.webmanifest');
+  if (isStaticAsset) {
+    return supabaseResponse;
+  }
+
   // Handle subdomain rewrites/redirects for admin domain
   if (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute) {
     // 1. If path is "/admin" or starts with "/admin/", redirect to remove the prefix (clean URL)
@@ -213,6 +219,6 @@ export const config = {
      * - favicon.ico (favicon file)
      * Feel free to modify this pattern to include more paths.
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

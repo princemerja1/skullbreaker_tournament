@@ -1,9 +1,3 @@
-feat(org-admin): implement org home page hero banner link, scoped live stream, org tournament editing, first-time set-password flow, and subdomain-aware auth recovery
+fix(proxy): exclude sw.js and static assets from subdomain proxy rewrites to fix 404 service worker registration error
 
-- Add Home Page Hero Banner (direct image URL link) input to org branding settings
-- Scope organization live stream broadcast strictly to org public home page
-- Add tournament details editing for org admins at /o/[orgSlug]/admin/tournaments/[id]/edit
-- Restrict game selection dropdowns to BGMI, Valorant, and Free Fire across all admin forms
-- Remove AI auto-verification checkbox for external org tournaments and set auto_verify: false
-- Add subdomain-preserving Auth callback handler and /set-password creation page
-- Fix Super Admin password reset link generation to construct absolute subdomain redirect URLs
+- Exclude sw.js, .js, .json, and .webmanifest files in proxy.ts middleware to ensure Service Worker loads cleanly on all subdomains
