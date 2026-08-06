@@ -1,4 +1,4 @@
-fix(org): remove organization header, footer, and floating badge from external org OBS stream overlays
+fix(org-admin): remove External Orgs First sort option from org overlay controller page
 
-- Create OrgLayoutWrapper component to suppress organization navbars, footers, and floating badges on overlay and admin routes
-- Update app/o/[orgSlug]/layout.tsx to ensure full-bleed background for OBS stream overlays
+- Add isOrgAdmin prop to AdminOverlayController and pass isOrgAdmin={true} from app/o/[orgSlug]/admin/overlay/page.tsx
+- Conditionally hide External Orgs First sorting option when viewing organization admin overlay controller

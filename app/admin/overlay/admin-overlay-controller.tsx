@@ -53,7 +53,13 @@ interface Tournament {
   tournament_matches?: Array<{ id: string; round_name: string; map_name: string; match_day: number; created_at?: string }>;
 }
 
-export function AdminOverlayController({ initialTournaments }: { initialTournaments: Tournament[] }) {
+export function AdminOverlayController({ 
+  initialTournaments,
+  isOrgAdmin = false
+}: { 
+  initialTournaments: Tournament[];
+  isOrgAdmin?: boolean;
+}) {
   const [tournaments, setTournaments] = useState<Tournament[]>(initialTournaments);
   const [selectedId, setSelectedId] = useState<string>(
     initialTournaments.length > 0 ? initialTournaments[0].id : ""
@@ -648,7 +654,7 @@ export function AdminOverlayController({ initialTournaments }: { initialTourname
               >
                 <option value="newest">Newest First</option>
                 <option value="name_asc">Name (A-Z)</option>
-                <option value="org_first">External Orgs First</option>
+                {!isOrgAdmin && <option value="org_first">External Orgs First</option>}
                 <option value="oldest">Oldest First</option>
               </select>
             </div>

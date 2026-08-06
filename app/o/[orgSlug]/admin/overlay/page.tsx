@@ -104,7 +104,7 @@ export default async function OrgAdminOverlayPage({ params }: Props) {
         </p>
       </div>
 
-      <AdminOverlayController initialTournaments={structuredTournaments} />
+      <AdminOverlayController initialTournaments={structuredTournaments} isOrgAdmin={true} />
     </div>
   );
 }
