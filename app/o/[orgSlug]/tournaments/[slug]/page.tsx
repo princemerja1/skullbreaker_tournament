@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ orgSlug: string; slug: string }>;
+  searchParams?: Promise<{ from?: string }>;
 }
 
 function getYoutubeVideoId(url: string) {
@@ -61,8 +62,11 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 
-export default async function OrgTournamentDetailPage({ params }: Props) {
+export default async function OrgTournamentDetailPage({ params, searchParams }: Props) {
   const { orgSlug, slug } = await params;
+  const sParams = (await searchParams) || {};
+  const isFromMain = sParams.from === "main" || sParams.from === "skullbreaker";
+  const fromQuery = isFromMain ? "?from=main" : "";
   const branding = await getOrgBranding(orgSlug);
 
   const supabase = createServiceClient();
@@ -207,10 +211,10 @@ export default async function OrgTournamentDetailPage({ params }: Props) {
         
         <div className="absolute inset-0 max-w-7xl mx-auto px-4 flex flex-col justify-end pb-12 z-10 animate-fade-in-up">
           <Link 
-            href={`/o/${orgSlug}/tournaments`} 
+            href={isFromMain ? "/tournaments" : `/o/${orgSlug}/tournaments`} 
             className="inline-flex items-center text-zinc-400 hover:text-white transition-colors mb-6 text-sm font-bold uppercase tracking-wider font-sans"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back to {branding.orgName} Tournaments
+            <ArrowLeft className="h-4 w-4 mr-2" /> {isFromMain ? "Back to All Tournaments" : `Back to ${branding.orgName} Tournaments`}
           </Link>
           
           <div className="flex flex-wrap items-center gap-3 mb-4">
@@ -559,7 +563,7 @@ export default async function OrgTournamentDetailPage({ params }: Props) {
                   <p className="text-sm text-green-500 font-bold uppercase tracking-widest text-center mb-2">
                     {slotsLeft} Slots Remaining
                   </p>
-                  <Link href={`/o/${orgSlug}/tournaments/${slug}/register`} className="block w-full">
+                  <Link href={`/o/${orgSlug}/tournaments/${slug}/register${fromQuery}`} className="block w-full">
                     <Button 
                       className="w-full h-14 text-white font-bold text-lg uppercase tracking-wider rounded-none hover:opacity-90 transition-opacity"
                       style={{ backgroundColor: branding.primaryColor }}
@@ -602,13 +606,13 @@ export default async function OrgTournamentDetailPage({ params }: Props) {
             <div className="glass-card p-6">
               <h3 className="text-xl font-bold uppercase text-white mb-4">Quick Links</h3>
               <div className="space-y-3">
-                <Link href={`/o/${orgSlug}/tournaments/${slug}/leaderboard`} className="flex items-center justify-between p-3 bg-zinc-900/50 border border-zinc-800 hover:border-brand text-zinc-300 hover:text-white transition-colors group">
+                <Link href={`/o/${orgSlug}/tournaments/${slug}/leaderboard${fromQuery}`} className="flex items-center justify-between p-3 bg-zinc-900/50 border border-zinc-800 hover:border-brand text-zinc-300 hover:text-white transition-colors group">
                   <span className="font-bold uppercase tracking-wider flex items-center gap-2">
                     <Crosshair className="h-4 w-4" style={{ color: branding.primaryColor }} /> Leaderboard
                   </span>
                   <ArrowLeft className="h-4 w-4 rotate-180 group-hover:text-white transition-colors" />
                 </Link>
-                <Link href={`/o/${orgSlug}/tournaments/${slug}/matches`} className="flex items-center justify-between p-3 bg-zinc-900/50 border border-zinc-800 hover:border-brand text-zinc-300 hover:text-white transition-colors group">
+                <Link href={`/o/${orgSlug}/tournaments/${slug}/matches${fromQuery}`} className="flex items-center justify-between p-3 bg-zinc-900/50 border border-zinc-800 hover:border-brand text-zinc-300 hover:text-white transition-colors group">
                   <span className="font-bold uppercase tracking-wider flex items-center gap-2">
                     <Calendar className="h-4 w-4" style={{ color: branding.primaryColor }} /> Match Schedule
                   </span>

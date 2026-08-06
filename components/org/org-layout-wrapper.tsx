@@ -1,7 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
+import { SiteHeader } from "@/components/layout/site-header";
+import { SiteFooter } from "@/components/layout/site-footer";
 import type { OrgBranding } from "@/types/org";
 
 interface OrgLayoutWrapperProps {
@@ -10,14 +13,30 @@ interface OrgLayoutWrapperProps {
   branding: OrgBranding;
 }
 
-export function OrgLayoutWrapper({ children, orgSlug, branding }: OrgLayoutWrapperProps) {
+function OrgLayoutInner({ children, orgSlug, branding }: OrgLayoutWrapperProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   // Hide org header, footer, and floating badge for OBS overlays and admin routes
   const isOverlayOrAdmin = pathname?.includes("/overlay/") || pathname?.includes("/admin");
 
   if (isOverlayOrAdmin) {
     return <>{children}</>;
+  }
+
+  // If user came from main SkullBreaker tournaments feed (?from=main), render SkullBreaker navbar & footer
+  const isFromMain = searchParams.get("from") === "main" || searchParams.get("from") === "skullbreaker";
+
+  if (isFromMain) {
+    return (
+      <div className="min-h-screen bg-[#050505] text-zinc-100 font-sans flex flex-col selection:bg-brand/30 relative">
+        <SiteHeader />
+        <main className="flex-1">
+          {children}
+        </main>
+        <SiteFooter />
+      </div>
+    );
   }
 
   const primaryColor = branding.primaryColor;
@@ -90,5 +109,13 @@ export function OrgLayoutWrapper({ children, orgSlug, branding }: OrgLayoutWrapp
         <span className="font-bold text-zinc-300 group-hover:text-brand">SkullBreaker</span>
       </a>
     </div>
+  );
+}
+
+export function OrgLayoutWrapper(props: OrgLayoutWrapperProps) {
+  return (
+    <Suspense fallback={<>{props.children}</>}>
+      <OrgLayoutInner {...props} />
+    </Suspense>
   );
 }

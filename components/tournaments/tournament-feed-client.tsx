@@ -136,7 +136,7 @@ export function TournamentFeedClient({ initialTournaments }: Props) {
             const org = tournament.organizations;
             const isExternalOrg = !!tournament.org_id && !!org;
             const detailHref = isExternalOrg 
-              ? `/o/${org.slug}/tournaments/${tournament.slug}`
+              ? `/o/${org.slug}/tournaments/${tournament.slug}?from=main`
               : `/tournaments/${tournament.slug}`;
 
             return (

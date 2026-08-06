@@ -1,4 +1,5 @@
-style(mobile): optimize tournaments page mobile responsiveness, touch targets, and grid layout
+fix(navigation): preserve main domain context when navigating to external org tournaments from main SkullBreaker feed
 
-- Update app/tournaments/page.tsx header typography and padding for mobile viewports
-- Enhance components/tournaments/tournament-feed-client.tsx with responsive filter scroll, touch-friendly search input, responsive card grid, and compact mobile badges
+- Update detailHref in tournament-feed-client.tsx to append ?from=main for external org tournament links
+- Update OrgLayoutWrapper to render main SkullBreaker header and footer when ?from=main is present
+- Update OrgTournamentDetailPage back link to direct back to /tournaments ("Back to All Tournaments") when navigated from main feed
