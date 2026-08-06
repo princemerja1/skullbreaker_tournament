@@ -243,7 +243,7 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
               <img 
                 src={branding.logoUrl} 
                 alt={branding.orgName} 
-                className="h-16 w-16 rounded-xl object-cover border border-zinc-700 bg-black/80 p-0.5 shadow-xl" 
+                className="h-16 w-16 object-contain drop-shadow-xl" 
               />
             )}
             <div>

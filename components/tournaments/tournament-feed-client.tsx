@@ -181,11 +181,11 @@ export function TournamentFeedClient({ initialTournaments }: Props) {
                   {isExternalOrg && (
                     <Link 
                       href={`/o/${org.slug}`} 
-                      className="absolute top-3 right-3 sm:top-4 sm:right-4 h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-zinc-950/90 border border-zinc-700 overflow-hidden flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
+                      className="absolute top-3 right-3 sm:top-4 sm:right-4 h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center hover:scale-110 transition-transform drop-shadow-md"
                       title={`Organized by ${org.name}`}
                     >
                       {org.logo_url ? (
-                        <img src={org.logo_url} alt={org.name} className="h-full w-full object-cover" />
+                        <img src={org.logo_url} alt={org.name} className="h-full w-full object-contain" />
                       ) : (
                         <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-brand" />
                       )}

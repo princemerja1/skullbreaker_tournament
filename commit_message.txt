@@ -1,5 +1,4 @@
-fix(navigation): preserve main domain context when navigating to external org tournaments from main SkullBreaker feed
+style(org): remove background boxes and borders from external organization logo images across headers, hero sections, and card badges
 
-- Update detailHref in tournament-feed-client.tsx to append ?from=main for external org tournament links
-- Update OrgLayoutWrapper to render main SkullBreaker header and footer when ?from=main is present
-- Update OrgTournamentDetailPage back link to direct back to /tournaments ("Back to All Tournaments") when navigated from main feed
+- Remove rounded box containers and dark background colors from external org logos in components/org/org-layout-wrapper.tsx, components/tournaments/tournament-feed-client.tsx, app/o/[orgSlug]/page.tsx, and app/o/[orgSlug]/tournaments/[slug]/page.tsx
+- Use object-contain and drop-shadow styling so transparent PNG logos render cleanly over banners and headers

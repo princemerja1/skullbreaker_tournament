@@ -48,10 +48,10 @@ function OrgLayoutInner({ children, orgSlug, branding }: OrgLayoutWrapperProps) 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href={`/o/${orgSlug}`} className="flex items-center gap-3 group">
             <div 
-              className="h-9 w-9 rounded-lg bg-zinc-900 flex items-center justify-center font-bold text-sm overflow-hidden transition-transform group-hover:scale-105"
+              className="h-9 w-9 flex items-center justify-center font-bold text-sm transition-transform group-hover:scale-105"
             >
               {branding.logoUrl ? (
-                <img src={branding.logoUrl} alt={branding.orgName} className="h-full w-full object-cover" />
+                <img src={branding.logoUrl} alt={branding.orgName} className="h-full w-full object-contain" />
               ) : (
                 <span style={{ color: primaryColor }}>{branding.orgName.slice(0, 2).toUpperCase()}</span>
               )}

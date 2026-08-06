@@ -57,7 +57,7 @@ export default async function OrgTournamentsPublicPage({ params }: Props) {
           <img 
             src={branding.logoUrl} 
             alt={branding.orgName} 
-            className="h-16 w-16 rounded-2xl object-cover border border-zinc-800 shadow-xl" 
+            className="h-16 w-16 object-contain drop-shadow-xl" 
           />
         )}
         <div>

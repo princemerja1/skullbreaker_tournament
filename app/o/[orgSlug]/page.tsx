@@ -105,10 +105,10 @@ export default async function OrgPublicHomePage({ params }: Props) {
 
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <div 
-            className="h-24 w-24 rounded-2xl bg-zinc-900 mx-auto mb-6 flex items-center justify-center font-bold text-3xl overflow-hidden shadow-2xl border border-zinc-800"
+            className="h-24 w-24 mx-auto mb-6 flex items-center justify-center font-bold text-3xl drop-shadow-2xl"
           >
             {branding.logoUrl ? (
-              <img src={branding.logoUrl} alt={branding.orgName} className="h-full w-full object-cover" />
+              <img src={branding.logoUrl} alt={branding.orgName} className="h-full w-full object-contain" />
             ) : (
               <span style={{ color: primaryColor }}>{branding.orgName.slice(0, 2).toUpperCase()}</span>
             )}
