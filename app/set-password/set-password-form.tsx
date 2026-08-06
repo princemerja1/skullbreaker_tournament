@@ -64,10 +64,10 @@ export function SetPasswordForm() {
     setSuccess(true);
     setLoading(false);
 
-    // Redirect to login or org admin portal
+    // Redirect to org admin portal or home
     setTimeout(() => {
-      router.push("/login?message=Password_Updated_Successfully");
-    }, 1500);
+      window.location.href = window.location.origin;
+    }, 1200);
   }
 
   if (checkingSession) {

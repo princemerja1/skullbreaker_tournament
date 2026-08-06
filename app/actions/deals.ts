@@ -269,7 +269,8 @@ export async function generateOrgAdminResetLink(orgId: string, email: string) {
   const isProd = process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
   const domain = isProd ? `${orgSlug}.skullbreaker.in` : `${orgSlug}.localhost:3000`;
   const protocol = isProd ? "https" : "http";
-  const redirectTo = `${protocol}://${domain}/auth/callback?next=/set-password`;
+  // Direct clean URL path without query params so Supabase Auth matches exact wildcard domain
+  const redirectTo = `${protocol}://${domain}/set-password`;
 
   const { data, error } = await serviceClient.auth.admin.generateLink({
     type: "recovery",
