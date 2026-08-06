@@ -1,3 +1,3 @@
-fix(tournaments): use createServiceClient in getCachedTournamentsWithOrgs to bypass RLS and display active external org tournaments on main tournaments feed
+perf(images): add unoptimized prop to tournament feed banner images to eliminate 7.3s server timeout and 500 errors from remote CDNs
 
-- Switch getCachedTournamentsWithOrgs to use createServiceClient so joined organizations deal_status is properly retrieved and active external tournaments appear on /tournaments
+- Add unoptimized prop to Next Image component in tournament-feed-client.tsx so external SteamGridDB/Unsplash hero banners load directly in the client browser without server optimization delay
