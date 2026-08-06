@@ -1,3 +1,3 @@
-fix(overlay): add isMounted state to AdminOverlayController to prevent React hydration mismatch
+fix(proxy): exclude /set-password route from subdomain rewrites to ensure set-password page renders directly
 
-- Add isMounted state to synchronize client-side window.location.origin and sidebar state without SSR mismatch
+- Add isSetPasswordPage exclusion in proxy.ts so /set-password opens the standalone set password form on all org subdomains without rewriting to /o/[orgSlug]/set-password
