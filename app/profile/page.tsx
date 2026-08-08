@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { getUserProfiles, getUserMatchHistory } from "@/app/actions/profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Trophy, Clock, Target } from "lucide-react";
+import { Loader2, Trophy, Clock, Target, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime } from "@/lib/utils";
 import { GoogleLogin } from "@/components/auth/google-login";
+import { EditRosterDialog } from "@/components/teams/edit-roster-dialog";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function ProfilePage() {
   const [session, setSession] = useState<any>(null);
   const [teams, setTeams] = useState<any[]>([]);
   const [matchHistory, setMatchHistory] = useState<any[]>([]);
+  const [editingTeam, setEditingTeam] = useState<any | null>(null);
   const supabase = createBrowserClient();
 
   useEffect(() => {
@@ -320,7 +322,19 @@ export default function ProfilePage() {
                 {/* Right Side: Player Roster & Actions */}
                 <div className="w-full md:w-3/5 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-[11px] sm:text-xs font-bold uppercase text-zinc-500 tracking-widest mb-3 sm:mb-4">Squad Roster</h3>
+                    <div className="flex items-center justify-between mb-3 sm:mb-4">
+                      <h3 className="text-[11px] sm:text-xs font-bold uppercase text-zinc-500 tracking-widest">Squad Roster</h3>
+                      {(session?.user?.id === team.user_id || (session?.user?.email && team.captain_name?.toLowerCase() === session.user.email.toLowerCase())) && team.tournaments?.status !== 'completed' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditingTeam(team)}
+                          className="border-zinc-800 text-zinc-300 hover:text-white text-[11px] font-bold uppercase h-7 px-2.5 flex items-center gap-1.5 hover:bg-zinc-900"
+                        >
+                          <Edit className="h-3 w-3 text-brand" /> Edit Roster
+                        </Button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
                       {team.tournament_players?.map((player: any, idx: number) => (
                         <div key={idx} className="bg-zinc-900/20 border border-zinc-800/60 p-3 sm:p-4 rounded-xl hover:border-zinc-700/60 transition-colors">
@@ -411,6 +425,24 @@ export default function ProfilePage() {
           )}
         </TabsContent>
       </Tabs>
+
+      {editingTeam && session?.user && (
+        <EditRosterDialog
+          teamId={editingTeam.id}
+          teamName={editingTeam.team_name}
+          tournamentName={editingTeam.tournaments?.name}
+          userId={session.user.id}
+          userEmail={session.user.email}
+          players={editingTeam.tournament_players || []}
+          isOpen={!!editingTeam}
+          onClose={() => setEditingTeam(null)}
+          onSuccess={() => {
+            if (session?.user?.id) {
+              fetchTeams(session.user.id, session.user.email);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

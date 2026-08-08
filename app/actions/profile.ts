@@ -55,6 +55,7 @@ export async function getUserProfiles(userId: string, userEmail?: string | null)
           whatsapp_group_link
         ),
         tournament_players (
+          id,
           player_name,
           is_substitute
         )
@@ -85,6 +86,7 @@ export async function getUserProfiles(userId: string, userEmail?: string | null)
           whatsapp_group_link
         ),
         tournament_players (
+          id,
           player_name,
           is_substitute
         )
@@ -115,6 +117,91 @@ export async function getUserProfiles(userId: string, userEmail?: string | null)
   result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   return result;
+}
+
+export async function updateTeamRoster(
+  teamId: string,
+  userId: string,
+  userEmail: string | null | undefined,
+  players: { id?: string; player_name: string; is_substitute: boolean }[]
+) {
+  if (!teamId || !userId) {
+    return { success: false, error: "Missing team or user identification." };
+  }
+
+  const supabase = createServiceClient();
+
+  // 1. Fetch team to verify captain ownership and tournament status
+  const { data: team, error: teamErr } = await supabase
+    .from("tournament_teams")
+    .select(`
+      id,
+      user_id,
+      captain_name,
+      tournament_id,
+      tournaments:tournaments!tournament_teams_tournament_id_fkey (
+        status,
+        name
+      )
+    `)
+    .eq("id", teamId)
+    .single();
+
+  if (teamErr || !team) {
+    return { success: false, error: "Team not found." };
+  }
+
+  // 2. Authorization check: Must be team captain (user_id match or captain email match)
+  const isOwnerByUserId = team.user_id && team.user_id === userId;
+  const isOwnerByEmail = userEmail && team.captain_name && team.captain_name.toLowerCase() === userEmail.toLowerCase();
+
+  if (!isOwnerByUserId && !isOwnerByEmail) {
+    return { success: false, error: "Unauthorized: Only the team captain can edit the team roster." };
+  }
+
+  // 3. Tournament status check
+  const tourneyStatus = (team as any).tournaments?.status;
+  if (tourneyStatus === "completed") {
+    return { success: false, error: "Roster cannot be edited for completed tournaments." };
+  }
+
+  // 4. Update / Upsert / Delete players
+  try {
+    for (const p of players) {
+      const name = (p.player_name || "").trim();
+
+      if (p.id) {
+        if (p.is_substitute && !name) {
+          // If substitute player name cleared, delete substitute row
+          await supabase
+            .from("tournament_players")
+            .delete()
+            .eq("id", p.id);
+        } else if (name) {
+          // Update player name
+          await supabase
+            .from("tournament_players")
+            .update({ player_name: name })
+            .eq("id", p.id)
+            .eq("tournament_team_id", teamId);
+        }
+      } else if (name) {
+        // Insert new player
+        await supabase
+          .from("tournament_players")
+          .insert({
+            tournament_team_id: teamId,
+            player_name: name,
+            is_substitute: p.is_substitute,
+          });
+      }
+    }
+
+    return { success: true };
+  } catch (err: any) {
+    console.error("[updateTeamRoster] Failed to update roster:", err);
+    return { success: false, error: err.message || "Failed to update team roster." };
+  }
 }
 
 export async function getUserMatchHistory(teamIds: string[]) {
