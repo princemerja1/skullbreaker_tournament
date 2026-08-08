@@ -144,18 +144,26 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
 
     const { data: currentTourney } = await supabase
       .from("tournaments")
-      .select("game")
+      .select("game, org_id")
       .eq("id", tournamentId)
       .single();
     const currentGame = currentTourney?.game;
     if (!currentGame) return { userHasFreeSlot: false, freeSlotValue: 0 };
 
-    const { data: lastCompletedTournaments } = await supabase
+    let tourneyQuery = supabase
       .from("tournaments")
       .select("id, name, entry_fee, prize_distribution")
       .eq("status", "completed")
-      .eq("game", currentGame)
-      .neq("id", tournamentId)
+      .ilike("game", currentGame.trim())
+      .neq("id", tournamentId);
+
+    if (currentTourney.org_id) {
+      tourneyQuery = tourneyQuery.eq("org_id", currentTourney.org_id);
+    } else {
+      tourneyQuery = tourneyQuery.is("org_id", null);
+    }
+
+    const { data: lastCompletedTournaments } = await tourneyQuery
       .order("created_at", { ascending: false })
       .limit(10);
 
@@ -173,7 +181,20 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         .limit(1);
 
       if (!userParticipation || userParticipation.length === 0) {
-        if (targetTourney.entry_fee > 0) break;
+        continue;
+      }
+
+      // Check if user has already claimed a free slot from this targetTourney in a non-rejected registration
+      const { data: existingClaim } = await supabase
+        .from("tournament_teams")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("free_slot_source_tournament_id", targetTourney.id)
+        .neq("payment_status", "rejected")
+        .limit(1);
+
+      if (existingClaim && existingClaim.length > 0) {
+        // Free slot from this source tournament was already claimed
         continue;
       }
 
@@ -203,7 +224,6 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         });
 
         const sortedWinners = Array.from(teamStats.values())
-          .filter(t => t.total_points > 0 || t.total_kills > 0)
           .sort((a, b) => {
             if (b.total_points !== a.total_points) return b.total_points - a.total_points;
             return b.total_kills - a.total_kills;
@@ -240,8 +260,6 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
           }
         }
       }
-
-      if (targetTourney.entry_fee > 0) break;
     }
 
     return { userHasFreeSlot: false, freeSlotValue: 0 };

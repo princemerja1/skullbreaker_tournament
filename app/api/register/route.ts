@@ -162,7 +162,7 @@ export async function POST(request: Request) {
         .from("tournaments")
         .select("id, entry_fee, prize_distribution")
         .eq("status", "completed")
-        .eq("game", tournament.game)
+        .ilike("game", (tournament.game || "").trim())
         .neq("id", tournamentId);
 
       if (tournament.org_id) {
@@ -188,9 +188,20 @@ export async function POST(request: Request) {
 
           if (!userParticipation || userParticipation.length === 0) {
             // User did not participate in this tournament, skip computing leaderboard
-            if (targetTourney.entry_fee > 0) {
-              break;
-            }
+            continue;
+          }
+
+          // Check if user has already claimed a free slot from this targetTourney in a non-rejected registration
+          const { data: existingClaim } = await supabase
+            .from("tournament_teams")
+            .select("id")
+            .eq("user_id", userId)
+            .eq("free_slot_source_tournament_id", targetTourney.id)
+            .neq("payment_status", "rejected")
+            .limit(1);
+
+          if (existingClaim && existingClaim.length > 0) {
+            // User already claimed free slot from this targetTourney
             continue;
           }
 
@@ -226,7 +237,6 @@ export async function POST(request: Request) {
             });
 
             const sortedWinners = Array.from(teamStats.values())
-              .filter(t => t.total_points > 0 || t.total_kills > 0)
               .sort((a, b) => {
                 if (b.total_points !== a.total_points) return b.total_points - a.total_points;
                 return b.total_kills - a.total_kills;
@@ -267,11 +277,6 @@ export async function POST(request: Request) {
                 break; // Found a qualified free slot, stop checking
               }
             }
-          }
-
-          // Stop traversing completed tournaments if the current one was paid (entry_fee > 0)
-          if (targetTourney.entry_fee > 0) {
-            break;
           }
         }
       }
