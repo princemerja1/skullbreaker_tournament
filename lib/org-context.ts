@@ -12,7 +12,7 @@ export const DEFAULT_SKULLBREAKER_BRANDING: OrgBranding = {
   darkBgColor: "#09090b",
   bannerUrl: null,
   tagline: "Premier Esports & Tournament Platform",
-  paymentUpiId: "9724768500@fam",
+  paymentUpiId: "princemerja@yesfam",
   paymentQrUrl: null,
   socialLinks: {
     youtube: "https://youtube.com/@5kullbreaker",
