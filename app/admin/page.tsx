@@ -1,18 +1,20 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { Users, Trophy, IndianRupee, Activity } from "lucide-react";
+import { PlatformUpiSettings } from "@/components/admin/platform-upi-settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
   const supabase = createServiceClient();
 
-  // Basic stats and recent items fetching in parallel
+  // Basic stats, platform settings, and recent items fetching in parallel
   const [
     pendingCountRes,
     tournamentCountRes,
     matchCountRes,
     recentRegistrationsRes,
-    recentMatchesRes
+    recentMatchesRes,
+    upiContentRes
   ] = await Promise.all([
     supabase
       .from("tournament_teams")
@@ -34,7 +36,12 @@ export default async function AdminOverviewPage() {
       .from("tournament_matches")
       .select("id, round_name, map_name, status, scheduled_time, created_at, tournaments(name)")
       .order("created_at", { ascending: false })
-      .limit(5)
+      .limit(5),
+    supabase
+      .from("content")
+      .select("content")
+      .eq("slug", "platform-upi-id")
+      .maybeSingle()
   ]);
 
   const pendingCount = pendingCountRes.count;
@@ -42,6 +49,7 @@ export default async function AdminOverviewPage() {
   const matchCount = matchCountRes.count;
   const recentRegistrations = recentRegistrationsRes.data;
   const recentMatches = recentMatchesRes.data;
+  const platformUpiId = upiContentRes?.data?.content || "princemerja@yesfam";
 
   return (
     <div className="p-6 md:p-10">
@@ -102,6 +110,11 @@ export default async function AdminOverviewPage() {
           </div>
           <p className="text-xs text-green-500 font-mono">All services operational</p>
         </div>
+      </div>
+
+      {/* Platform Payment UPI Management Card */}
+      <div className="mb-10">
+        <PlatformUpiSettings initialUpiId={platformUpiId} />
       </div>
       
       {/* Detailed Sections */}

@@ -6,11 +6,12 @@ import { GoogleLogin } from "@/components/auth/google-login";
 import { RegistrationForm } from "@/components/register/registration-form";
 import { Loader2 } from "lucide-react";
 
-export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsAvailable, isAdmin }: any) {
+export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsAvailable, isAdmin, customUpiId }: any) {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [hasTeam, setHasTeam] = useState(false);
   const [previousRegistration, setPreviousRegistration] = useState<any>(null);
+  const [platformUpiId, setPlatformUpiId] = useState<string | null>(null);
   const [isAndroidWebView, setIsAndroidWebView] = useState(false);
   const [isIosWebView, setIsIosWebView] = useState(false);
   const supabase = createBrowserClient();
@@ -106,9 +107,19 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         .limit(1)
         .maybeSingle();
 
-      if (!prevTeam) return;
+      if (!prevTeam) {
+        const { data: upiContentRes } = await supabase
+          .from("content")
+          .select("content")
+          .eq("slug", "platform-upi-id")
+          .maybeSingle();
+        if (upiContentRes?.content) {
+          setPlatformUpiId(upiContentRes.content);
+        }
+        return;
+      }
 
-      const [playersRes, freeSlotInfo] = await Promise.all([
+      const [playersRes, freeSlotInfo, upiContentRes] = await Promise.all([
         supabase
           .from("tournament_players")
           .select("player_name, is_substitute")
@@ -116,7 +127,16 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
           .order("is_substitute", { ascending: true })
           .order("created_at", { ascending: true }),
         checkFreeSlotQualification(userId),
+        supabase
+          .from("content")
+          .select("content")
+          .eq("slug", "platform-upi-id")
+          .maybeSingle(),
       ]);
+
+      if (upiContentRes?.data?.content) {
+        setPlatformUpiId(upiContentRes.data.content);
+      }
 
       const prevPlayers = playersRes.data || [];
 
@@ -364,6 +384,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         userId={session.user.id}
         previousRegistration={previousRegistration}
         isAdmin={isAdmin}
+        customUpiId={customUpiId || platformUpiId}
       />
     </div>
   );

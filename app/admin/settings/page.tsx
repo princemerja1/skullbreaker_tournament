@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { LiveStreamSettings } from "@/components/admin/live-stream-settings";
 import { HeroVideoSettings } from "@/components/admin/hero-video-settings";
-import { Settings2, Shield, Palette } from "lucide-react";
+import { PlatformUpiSettings } from "@/components/admin/platform-upi-settings";
+import { Settings2, Shield, Palette, CreditCard } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ export default async function SettingsPage() {
   const [
     liveStreamContentRes,
     liveStreamActiveRes,
-    heroVideoContentRes
+    heroVideoContentRes,
+    upiContentRes
   ] = await Promise.all([
     supabase
       .from("content")
@@ -27,7 +29,12 @@ export default async function SettingsPage() {
       .from("content")
       .select("content")
       .eq("slug", "home-hero-video")
-      .single()
+      .single(),
+    supabase
+      .from("content")
+      .select("content")
+      .eq("slug", "platform-upi-id")
+      .maybeSingle()
   ]);
 
   const liveStreamContent = liveStreamContentRes.data;
@@ -37,6 +44,7 @@ export default async function SettingsPage() {
   const currentLiveLink = liveStreamContent?.content || "";
   const isLiveActive = liveStreamActive?.content === "true";
   const currentHeroVideo = heroVideoContent?.content || "";
+  const currentPlatformUpi = upiContentRes?.data?.content || "princemerja@yesfam";
 
   return (
     <div className="p-6 md:p-10 w-full">
@@ -49,8 +57,17 @@ export default async function SettingsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-8">
-        {/* Media & Integrations */}
+        {/* Payment & UPI Configurations */}
         <section className="space-y-6">
+          <div className="flex items-center gap-2 border-b border-zinc-800 pb-2">
+            <CreditCard className="h-5 w-5 text-zinc-500" />
+            <h2 className="text-lg font-bold uppercase tracking-widest text-zinc-300">Payment & Gateways</h2>
+          </div>
+          <PlatformUpiSettings initialUpiId={currentPlatformUpi} />
+        </section>
+
+        {/* Media & Integrations */}
+        <section className="space-y-6 pt-4">
           <div className="flex items-center gap-2 border-b border-zinc-800 pb-2">
             <Palette className="h-5 w-5 text-zinc-500" />
             <h2 className="text-lg font-bold uppercase tracking-widest text-zinc-300">Media & Content</h2>

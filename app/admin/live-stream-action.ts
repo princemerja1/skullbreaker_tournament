@@ -64,3 +64,35 @@ export async function updateHeroVideoLink(link: string) {
   revalidatePath("/admin");
   return { success: true };
 }
+
+export async function updatePlatformUpiId(upiId: string) {
+  const supabase = createServiceClient();
+  const cleanUpi = (upiId || "").trim();
+
+  if (!cleanUpi) {
+    throw new Error("UPI ID cannot be empty.");
+  }
+
+  const { error } = await supabase
+    .from("content")
+    .upsert(
+      {
+        slug: "platform-upi-id",
+        type: "setting",
+        title: "Platform Payment UPI ID",
+        content: cleanUpi,
+      },
+      { onConflict: "slug" }
+    );
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/admin/settings");
+  revalidatePath("/tournaments");
+
+  return { success: true };
+}
