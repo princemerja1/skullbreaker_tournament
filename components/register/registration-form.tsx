@@ -576,7 +576,7 @@ export function RegistrationForm({
               <div className="w-48 h-48 bg-white p-2 rounded-xl flex items-center justify-center relative overflow-hidden mb-4 shadow-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img 
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${customUpiId || "9724768500@fam"}&pn=${encodeURIComponent(customOrgName || "SkullBreaker Esports")}&am=${effectiveEntryFee}&cu=INR`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${customUpiId || "princemerja@yesfam"}&pn=${encodeURIComponent(customOrgName || "SkullBreaker Esports")}&am=${effectiveEntryFee}&cu=INR`)}`}
                   alt="UPI QR Code" 
                   className="w-full h-full object-contain" 
                 />
@@ -585,7 +585,7 @@ export function RegistrationForm({
                 Amount to pay: <span className="font-bold text-white">{formatCurrency(effectiveEntryFee)}</span>
               </p>
               <p className="text-xs text-zinc-500 font-mono mt-1 text-center">
-                UPI ID: <span className="text-zinc-300 font-bold">{customUpiId || "9724768500@fam"}</span>
+                UPI ID: <span className="text-zinc-300 font-bold">{customUpiId || "princemerja@yesfam"}</span>
               </p>
             </div>
 
