@@ -78,7 +78,7 @@ export async function updatePlatformUpiId(upiId: string) {
     .upsert(
       {
         slug: "platform-upi-id",
-        type: "setting",
+        type: "news",
         title: "Platform Payment UPI ID",
         content: cleanUpi,
       },
