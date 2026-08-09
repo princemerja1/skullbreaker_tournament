@@ -31,7 +31,8 @@ export const getCachedTournaments = safeUnstableCache(
       .from("tournaments")
       .select("id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format")
       .not("slug", "like", "%-admin")
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(30);
     if (error) throw error;
     return data || [];
   },
@@ -51,7 +52,8 @@ export const getCachedTournamentsWithOrgs = safeUnstableCache(
         )
       `)
       .not("slug", "like", "%-admin")
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(30);
 
     if (error) {
       // Fall back to simple tournaments query if join fails (e.g. before migration)
@@ -192,9 +194,10 @@ export const getCachedNews = safeUnstableCache(
     const supabase = createStaticClient();
     const { data, error } = await supabase
       .from("content")
-      .select("*")
+      .select("id, slug, title, content, thumbnail_url, published_at, created_at, type")
       .eq("type", "news")
-      .order("published_at", { ascending: false });
+      .order("published_at", { ascending: false })
+      .limit(10);
 
     if (error) throw error;
     return data || [];
@@ -209,7 +212,7 @@ export const getCachedContentBySlug = (slug: string) => {
       const supabase = createStaticClient();
       const { data, error } = await supabase
         .from("content")
-        .select("*")
+        .select("id, slug, type, title, content, thumbnail_url, published_at, created_at")
         .eq("slug", slug)
         .single();
 

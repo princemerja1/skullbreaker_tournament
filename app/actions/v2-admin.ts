@@ -1653,11 +1653,24 @@ export async function disqualifyTeam(formData: FormData) {
   // Fetch team and player info
   const { data: team, error: teamErr } = await supabase
     .from("tournament_teams")
-    .select("id, user_id, team_name, whatsapp, tournament_id, tournaments(name)")
+    .select("id, user_id, team_name, whatsapp, tournament_id")
     .eq("id", teamId)
     .single();
 
-  if (teamErr || !team) throw new Error("Team not found");
+  if (teamErr || !team) {
+    throw new Error(`Team not found (ID: ${teamId}): ${teamErr?.message || "No matching team record"}`);
+  }
+
+  // Safely fetch tournament name if present
+  let tourneyName = "Tournament";
+  if (team.tournament_id || tournamentId) {
+    const { data: tourney } = await supabase
+      .from("tournaments")
+      .select("name")
+      .eq("id", team.tournament_id || tournamentId)
+      .single();
+    if (tourney?.name) tourneyName = tourney.name;
+  }
 
   const { data: players } = await supabase
     .from("tournament_players")
@@ -1763,7 +1776,6 @@ export async function disqualifyTeam(formData: FormData) {
   if (team.user_id) {
     try {
       const { broadcastNotification } = await import("@/lib/broadcast-notifications");
-      const tourneyName = (team.tournaments as any)?.name || "Tournament";
       await broadcastNotification({
         target: "user",
         userId: team.user_id,
@@ -1777,11 +1789,14 @@ export async function disqualifyTeam(formData: FormData) {
     }
   }
 
-  revalidateTag(`tournament_teams_${tournamentId}`);
-  revalidateTag(`tournament_players_${tournamentId}`);
+  const targetTourneyId = tournamentId || team.tournament_id;
+  if (targetTourneyId) {
+    revalidateTag(`tournament_teams_${targetTourneyId}`);
+    revalidateTag(`tournament_players_${targetTourneyId}`);
+    revalidatePath(`/admin/tournaments/${targetTourneyId}`);
+  }
 
   revalidatePath("/admin", "layout");
-  revalidatePath(`/admin/tournaments/${tournamentId}`);
   revalidatePath("/admin/bans");
 }
 

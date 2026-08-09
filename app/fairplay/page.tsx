@@ -30,10 +30,10 @@ export default function FairPlayPage() {
             
             <div>
               <h3 className="text-2xl font-teko uppercase tracking-wider text-red-400 mb-3 flex items-center gap-2">
-                <span className="text-white/20">01.</span> Anti-Cheat Guidelines
+                <span className="text-white/20">01.</span> Anti-Cheat & Device Guidelines
               </h3>
               <p>
-                Skullbreaker Esports maintains a strict zero-tolerance policy against any form of cheating. The use of third-party software, GFX tools that modify game files, aimbots, wallhacks, or any unauthorized hardware (like emulators, unless explicitly allowed in the tournament rules) will result in an immediate and permanent ban.
+                Skullbreaker Esports maintains a strict zero-tolerance policy against any form of cheating. The use of third-party software, GFX tools that modify game files, aimbots, wallhacks, iPads/tablets (iPads and tablets are strictly prohibited; only mobile phone / smartphone gameplay is allowed), or any unauthorized hardware (like emulators) will result in an immediate and permanent ban.
               </p>
             </div>
 

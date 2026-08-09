@@ -57,7 +57,7 @@ export default function RulesPage() {
               <Shield className="h-5 w-5 text-brand" />
               <h2 className="text-lg font-bold text-white uppercase tracking-wider">Verification & Accounts</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold text-zinc-200">Account Legitimacy</CardTitle>
@@ -75,6 +75,16 @@ export default function RulesPage() {
                 <CardContent>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
                     The In-Game Names (IGNs) and IDs of players in the match lobby must exactly match the registration data submitted. Unregistered accounts will be kicked from the lobby.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Mobile Only Policy</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    iPads, tablets, and emulators are strictly <strong className="text-brand">prohibited</strong>. Only mobile phone / smartphone gameplay is allowed for all participants.
                   </p>
                 </CardContent>
               </Card>
@@ -215,7 +225,7 @@ export default function RulesPage() {
               <Shield className="h-5 w-5 text-brand" />
               <h2 className="text-lg font-bold text-white uppercase tracking-wider">Lobby & Account Rules</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold text-zinc-200">Level Restriction & Time Limit</CardTitle>
@@ -226,6 +236,16 @@ export default function RulesPage() {
                   </p>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
                     If a user&apos;s ID has exceeded the 6-hour daily play limit and the user is participating from a lower rank or alternate ID, you <strong className="text-white">MUST</strong> inform management at least <strong className="text-brand">1 hour before the tournament</strong>.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Device Restriction (No iPad)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    iPads, tablets, and emulators are strictly <strong className="text-brand">banned</strong>. Only mobile phone / smartphone gameplay is allowed. Players using iPads will be disqualified immediately.
                   </p>
                 </CardContent>
               </Card>

@@ -1,5 +1,6 @@
-style(mobile): optimize user profile page responsiveness, career stats grid, tabs, and squad roster
+fix(admin): resolve Team not found error in disqualifyTeam server action
 
-- Update app/profile/page.tsx container padding and header typography for mobile screens
-- Make career stats dashboard cards responsive with grid-cols-2 gap-2.5 on small viewports
-- Make tabs list grid-cols-2 full-width and optimize team card roster grid, status badges, and action buttons for mobile
+- Fix relational join in disqualifyTeam (app/actions/v2-admin.ts) by fetching team directly without postgrest schema join failure
+- Safely query tournament name separately for broadcasting notifications and handle fallback IDs
+- Optimize cached queries payload (lib/cached-queries.ts) to prevent Next.js 2MB unstable_cache limit warnings
+- Enforce iPad/tablet ban rules across rules, fair play, terms, and admin prompt files
