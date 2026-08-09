@@ -20,20 +20,39 @@ slot, and syncs to your Next.js `/api/match-update` webhook in real time.
   resolved by OCR'ing the single big colored team-number digit and looking
   it up directly against `tournament_teams.room_slot`.
 
-## Setup
+## 🚀 1-Click Setup & 1-Click Run (For Quick Setup on Any PC)
+
+This OCR system is fully portable and auto-configures itself for any PC or laptop (NVIDIA GPU RTX 20/30/40 series, GTX series, or CPU fallback).
+
+### 1. One-Click Setup & Model Pre-download
+Double click `setup.bat` (or run in terminal):
+```cmd
+setup.bat
+```
+This automatically:
+- Creates a Python virtual environment (`venv`).
+- Auto-detects the system's NVIDIA GPU / CUDA driver version (`CUDA 12.x`, `CUDA 11.x`, or CPU).
+- Installs optimal `paddlepaddle-gpu` (or CPU `paddlepaddle`), `torch`, and all dependencies.
+- **Pre-downloads all neural network model weights** (PaddleOCR and TrOCR) so the system runs smoothly without download stalls during live streams.
+
+### 2. One-Click Run
+Double click `run.bat` (or run in terminal):
+```cmd
+run.bat
+```
+This activates the virtual environment, loads your `.env` settings, and launches `main.py` live.
+
+### 3. One-Click Web Studio & ROI Calibrator
+Double click `run_web_studio.bat` to launch the interactive Web Studio on `http://localhost:5000`.
+
+---
+
+## Manual Setup (Alternative)
 
 ```bash
 python -m venv venv
 venv\Scripts\activate          # Windows
-pip install -r requirements.txt
-
-# Install ONE PaddlePaddle build matching your GPU's CUDA version
-# (see comments in requirements.txt). On your RTX 4050/4060 laptops,
-# CUDA 12.x is almost certainly right - check with: nvidia-smi
-pip install paddlepaddle-gpu==2.6.1.post120 -f https://www.paddlepaddle.org.cn/whl/windows/mkl/avx/stable.html
-
-cp .env.example .env
-# edit .env: API_BASE_URL, OCR_API_KEY, MATCH_ID, SCRCPY_WINDOW_TITLE
+python setup_env.py
 ```
 
 Launch scrcpy with a predictable window title so the capture module can find

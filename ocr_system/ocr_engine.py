@@ -45,15 +45,14 @@ if sys.platform == "win32":
             except (OSError, ValueError):
                 pass
 
-    # pip-installed nvidia-cudnn-cu11 / nvidia-cublas-cu11 wheels ship their
-    # own DLLs under site-packages - add those too if present.
-    for pkg_name in ("cudnn", "cublas"):
+    # pip-installed nvidia-* wheels ship their own DLLs under site-packages
+    for pkg_name in ("cudnn", "cublas", "cuda_runtime", "cuda_nvrtc"):
         try:
             pkg = __import__(f"nvidia.{pkg_name}", fromlist=[pkg_name])
             bin_dir = Path(pkg.__file__).parent / "bin"
             if bin_dir.exists():
                 os.add_dll_directory(str(bin_dir))
-        except ImportError:
+        except (ImportError, AttributeError, OSError):
             pass
 
 import numpy as np
@@ -72,33 +71,45 @@ _DIGIT_CONFUSION_TABLE = str.maketrans({
 
 class OcrEngine:
     def __init__(self):
-        # 1. Base PaddleOCR instance for tight digit crops & slot resolution
-        self._ocr = PaddleOCR(
-            use_angle_cls=False,   # BGMI UI text is never rotated - skip for speed
-            lang=config.PADDLE_LANG,
-            use_gpu=config.USE_GPU,
-            show_log=False,
-            det_db_box_thresh=0.4,  # slightly lower than default: small crops, thin fonts
-            rec_batch_num=8,
-        )
+        use_gpu = config.USE_GPU
+        base_kwargs = {
+            "use_angle_cls": False,   # BGMI UI text is never rotated - skip for speed
+            "lang": config.PADDLE_LANG,
+            "show_log": False,
+            "det_db_box_thresh": 0.4,  # slightly lower than default: small crops, thin fonts
+            "rec_batch_num": 8,
+        }
+
+        # 1. Base PaddleOCR instance with fail-safe GPU -> CPU fallback
+        if use_gpu:
+            try:
+                self._ocr = PaddleOCR(use_gpu=True, **base_kwargs)
+                print("[ocr_engine] PaddleOCR initialized successfully with GPU acceleration.")
+            except Exception as e:
+                print(f"[ocr_engine] WARNING: GPU initialization failed ({e}). Falling back to CPU mode.")
+                use_gpu = False
+                self._ocr = PaddleOCR(use_gpu=False, **base_kwargs)
+        else:
+            self._ocr = PaddleOCR(use_gpu=False, **base_kwargs)
+            print("[ocr_engine] PaddleOCR initialized in CPU mode.")
 
         # 2. Custom fine-tuned recognition engine for player names
         self._name_ocr = self._ocr
         if config.CUSTOM_REC_MODEL_PATH and os.path.exists(config.CUSTOM_REC_MODEL_PATH):
             custom_kwargs = {
-                "use_angle_cls": False,
-                "lang": config.PADDLE_LANG,
-                "use_gpu": config.USE_GPU,
-                "show_log": False,
-                "det_db_box_thresh": 0.4,
-                "rec_batch_num": 8,
+                **base_kwargs,
+                "use_gpu": use_gpu,
                 "rec_model_dir": config.CUSTOM_REC_MODEL_PATH,
             }
             dict_path = "low_confidence_crops/custom_dict.txt"
             if os.path.exists(dict_path):
                 custom_kwargs["rec_char_dict_path"] = dict_path
-            self._name_ocr = PaddleOCR(**custom_kwargs)
-            print(f"[ocr_engine] Loaded custom fine-tuned model for player names from: {config.CUSTOM_REC_MODEL_PATH}")
+            try:
+                self._name_ocr = PaddleOCR(**custom_kwargs)
+                print(f"[ocr_engine] Loaded custom fine-tuned model for player names from: {config.CUSTOM_REC_MODEL_PATH}")
+            except Exception as e:
+                print(f"[ocr_engine] WARNING: Custom model loading failed ({e}). Falling back to base model.")
+                self._name_ocr = self._ocr
 
     def read_text(self, img_bgr: np.ndarray, det: bool = True) -> str:
         """Returns best-guess text string from a player name crop."""

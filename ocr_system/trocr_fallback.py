@@ -38,10 +38,18 @@ def _ensure_loaded():
 
         _device = "cuda" if (config.USE_GPU and torch.cuda.is_available()) else "cpu"
         _processor = TrOCRProcessor.from_pretrained(config.TROCR_MODEL_NAME)
-        _model = VisionEncoderDecoderModel.from_pretrained(config.TROCR_MODEL_NAME).to(_device)
+        try:
+            _model = VisionEncoderDecoderModel.from_pretrained(config.TROCR_MODEL_NAME).to(_device)
+        except Exception as cuda_err:
+            if _device != "cpu":
+                print(f"[trocr_fallback] CUDA model placement failed ({cuda_err}), falling back to CPU...")
+                _device = "cpu"
+                _model = VisionEncoderDecoderModel.from_pretrained(config.TROCR_MODEL_NAME).to("cpu")
+            else:
+                raise cuda_err
         _model.eval()
 
-        print(f"[trocr_fallback] Loaded on {_device}.")
+        print(f"[trocr_fallback] Loaded successfully on {_device}.")
     except Exception as e:
         print(f"[trocr_fallback] Warning: Could not load PyTorch / transformers model ({e}). "
               f"Skipping TrOCR fallback. Set ENABLE_TROCR_FALLBACK=false in .env if not needed.")
