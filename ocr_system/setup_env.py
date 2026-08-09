@@ -39,6 +39,13 @@ def main():
     print("  Skullbreaker OCR - Automatic Environment Setup  ")
     print("==================================================")
 
+    # 0. Check Python Version compatibility
+    py_major, py_minor = sys.version_info.major, sys.version_info.minor
+    if (py_major, py_minor) >= (3, 13):
+        print(f"\n[WARNING] Python {py_major}.{py_minor} detected!")
+        print("C-extension libraries (PaddlePaddle, PyTorch, OpenCV) do NOT support Python 3.13/3.14 yet.")
+        print(">>> Please install Python 3.10, 3.11, or 3.12 on this PC for full compatibility. <<<\n")
+
     # 1. Upgrade core pip tools
     print("\n--- Step 1: Upgrading pip & build tools ---")
     run_pip(["install", "--upgrade", "pip", "setuptools", "wheel"])
