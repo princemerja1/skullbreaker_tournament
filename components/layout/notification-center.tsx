@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@/lib/supabase/client";
+import { useAuth } from "@/contexts/auth-context";
 import { 
   Bell, 
   Check, 
@@ -38,14 +39,13 @@ interface ToastMessage {
 
 export function NotificationCenter() {
   const router = useRouter();
+  const { user, isSuperAdmin: isAdmin } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const [session, setSession] = useState<any>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [swRegistration, setSwRegistration] = useState<ServiceWorkerRegistration | null>(null);
   const [permissionStatus, setPermissionStatus] = useState<string>("default");
-  const [isAdmin, setIsAdmin] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const supabase = useMemo(() => createBrowserClient(), []);
 
@@ -60,20 +60,32 @@ export function NotificationCenter() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Initialize Service Worker and retrieve native notification permissions
+  // Initialize Service Worker and retrieve native notification permissions after idle
   useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
+    if (typeof window === "undefined") return;
+
+    if ("Notification" in window) {
       setPermissionStatus(Notification.permission);
     }
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js")
-        .then((reg) => {
-          console.log("Service Worker registered successfully:", reg);
-          setSwRegistration(reg);
-        })
-        .catch((err) => {
-          console.error("Service Worker registration failed:", err);
-        });
+
+    const registerSW = () => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .register("/sw.js")
+          .then((reg) => {
+            setSwRegistration(reg);
+          })
+          .catch((err) => {
+            console.error("Service Worker registration failed:", err);
+          });
+      }
+    };
+
+    if ("requestIdleCallback" in window) {
+      (window as any).requestIdleCallback(registerSW, { timeout: 2500 });
+    } else {
+      const timer = setTimeout(registerSW, 1500);
+      return () => clearTimeout(timer);
     }
   }, []);
 
@@ -130,73 +142,16 @@ export function NotificationCenter() {
     }
   };
 
-  // Initialize session and check if user has admin privileges
-  useEffect(() => {
-    let active = true;
-
-    async function initSession() {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!active) return;
-      setSession(session);
-
-      if (session?.user) {
-        // Query if user has an admin role
-        try {
-          const { data: roleData } = await supabase
-            .from("admin_roles")
-            .select("role")
-            .eq("user_id", session.user.id)
-            .maybeSingle();
-            
-          if (active) {
-            setIsAdmin(!!roleData);
-          }
-        } catch (err) {
-          console.error("Error checking admin status:", err);
-        }
-      }
-    }
-
-    initSession();
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!active) return;
-      setSession(session);
-      if (session?.user) {
-        try {
-          const { data: roleData } = await supabase
-            .from("admin_roles")
-            .select("role")
-            .eq("user_id", session.user.id)
-            .maybeSingle();
-            
-          if (active) {
-            setIsAdmin(!!roleData);
-          }
-        } catch (err) {
-          console.error("Error checking admin status:", err);
-        }
-      } else {
-        setIsAdmin(false);
-        setNotifications([]);
-        setUnreadCount(0);
-      }
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, [supabase.auth]);
-
   // Set up real-time transient Broadcast subscriptions when user is authenticated
   useEffect(() => {
-    if (!session?.user) return;
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
 
     // Helper handler for incoming notifications
     const handleIncomingNotification = (payload: any) => {
-      console.log("Realtime broadcast message received:", payload);
       const newNotif = payload.payload as Notification;
       setNotifications(prev => [newNotif, ...prev]);
       setUnreadCount(prev => prev + 1);
@@ -205,8 +160,7 @@ export function NotificationCenter() {
     };
 
     // 1. Subscribe to User-specific notifications
-    const userChannelId = `user-broadcast-alerts-${session.user.id}`;
-    console.log(`Subscribing to User Broadcast Channel: ${userChannelId}`);
+    const userChannelId = `user-broadcast-alerts-${user.id}`;
     const userChannel = supabase.channel(userChannelId)
       .on(
         "broadcast",
@@ -215,15 +169,12 @@ export function NotificationCenter() {
           handleIncomingNotification(payload);
         }
       )
-      .subscribe((status) => {
-        console.log(`User channel subscription status (${userChannelId}):`, status);
-      });
+      .subscribe();
 
     // 2. Subscribe to Admin-wide notifications if user is admin
     let adminChannel: any = null;
     if (isAdmin) {
       const adminChannelId = "admin-broadcast-alerts";
-      console.log(`Subscribing to Admin Broadcast Channel: ${adminChannelId}`);
       adminChannel = supabase.channel(adminChannelId)
         .on(
           "broadcast",
@@ -232,19 +183,16 @@ export function NotificationCenter() {
             handleIncomingNotification(payload);
           }
         )
-        .subscribe((status) => {
-          console.log(`Admin channel subscription status (${adminChannelId}):`, status);
-        });
+        .subscribe();
     }
 
     return () => {
-      console.log("Unsubscribing from Realtime Broadcast channels...");
       supabase.removeChannel(userChannel);
       if (adminChannel) {
         supabase.removeChannel(adminChannel);
       }
     };
-  }, [session?.user?.id, isAdmin, supabase]);
+  }, [user?.id, isAdmin, supabase]);
 
   const triggerToast = (notif: Notification) => {
     const newToast = {
@@ -318,7 +266,7 @@ export function NotificationCenter() {
     }
   };
 
-  if (!session?.user) return null;
+  if (!user) return null;
 
   return (
     <div className="relative" ref={dropdownRef}>

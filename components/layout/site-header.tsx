@@ -5,13 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
 import { NotificationCenter } from "@/components/layout/notification-center";
+import { UserNav } from "@/components/layout/user-nav";
 
 const links = [
   { href: "/rosters", label: "Rosters" },
   { href: "/creators", label: "Creators" },
   { href: "/tournaments", label: "Tournaments" },
   { href: "/news", label: "News" },
-  { href: "/profile", label: "Profile" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -63,11 +63,13 @@ export function SiteHeader() {
         {/* Desktop Actions */}
         <div className="hidden md:flex items-center gap-4">
           <NotificationCenter />
+          <UserNav />
         </div>
 
         {/* Mobile Actions & Menu Toggle */}
-        <div className="flex md:hidden items-center gap-4">
+        <div className="flex md:hidden items-center gap-3">
           <NotificationCenter />
+          <UserNav />
           <button 
             className="p-2 text-zinc-400 hover:text-white transition-colors no-zoom"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -105,7 +107,7 @@ export function SiteHeader() {
                   {link.label}
                 </Link>
               );
-             })}
+            })}
           </nav>
         )}
       </div>

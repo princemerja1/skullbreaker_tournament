@@ -68,6 +68,7 @@ export default async function BrandHomePage() {
             src="https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070&auto=format&fit=crop"
             alt="Skullbreaker Esports Background"
             fill
+            unoptimized
             priority
             fetchPriority="high"
             className="object-cover opacity-30 mix-blend-luminosity"

@@ -59,11 +59,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/admin') ||
     pathname.startsWith('/secret-admin');
 
-  // Check if a Supabase auth cookie exists in the request
-  const hasAuthCookie = request.cookies.getAll().some(c => c.name.includes('sb-') || c.name.includes('supabase'));
-
   let user = null;
-  if (isTargetingAdmin || hasAuthCookie) {
+  if (isTargetingAdmin) {
     const { data } = await supabase.auth.getUser();
     user = data?.user || null;
   }

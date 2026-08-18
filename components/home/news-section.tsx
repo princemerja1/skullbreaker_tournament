@@ -40,6 +40,7 @@ export function NewsSection({ latestNews }: NewsSectionProps) {
                   src={item.thumbnail_url || "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80"}
                   alt={item.title}
                   fill
+                  unoptimized
                   loading="lazy"
                   className="object-cover transition-transform duration-700 group-hover:scale-105"
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 33vw, 400px"
