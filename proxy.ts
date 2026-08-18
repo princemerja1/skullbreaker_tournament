@@ -170,8 +170,17 @@ export async function proxy(request: NextRequest) {
   }
 
   // Handle Organization Subdomains (e.g. thunderbolt.skullbreaker.in -> /o/thunderbolt, org.skullbreaker.in -> /org)
+  const isVercelDomain = hostname.endsWith('.vercel.app');
+  const isSkullbreakerDomain = hostname.endsWith('skullbreaker.in');
+  const isLocalhostDomain = hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1';
+
+  // Subdomains should only be parsed for skullbreaker.in (e.g. org.skullbreaker.in) or local *.localhost, NOT vercel.app deployments
   const hostParts = hostname.split('.')
-  const isSubdomain = hostParts.length >= 3 && !hostname.startsWith('www.') && !isAdminDomain
+  const isSubdomain = 
+    !isVercelDomain && 
+    !isAdminDomain && 
+    !hostname.startsWith('www.') && 
+    ((isSkullbreakerDomain && hostParts.length === 3) || (isLocalhostDomain && hostParts.length >= 2 && hostname !== 'localhost'));
   
   if (isSubdomain && !isLoginPage && !isAuthPage && !isApiRoute && !isSetPasswordPage && !isInternalRewrite) {
     const orgSlug = hostParts[0].toLowerCase()
