@@ -22,8 +22,13 @@ export function SiteLayoutWrapper({
     }
   }, []);
   
-  // Hide header and footer for admin dashboard, OBS overlay sources, org tenant pages, or if accessing via any subdomain
-  const hideLayout = pathname?.startsWith("/admin") || pathname?.startsWith("/overlay") || pathname?.startsWith("/o/") || isSubdomainOrTenant;
+  // Hide header and footer for admin dashboard, OBS overlay sources, org tenant pages, org hub showcase, or if accessing via any subdomain
+  const hideLayout =
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/overlay") ||
+    pathname?.startsWith("/o/") ||
+    pathname?.startsWith("/org") ||
+    isSubdomainOrTenant;
 
   if (hideLayout) {
     return <>{children}</>;

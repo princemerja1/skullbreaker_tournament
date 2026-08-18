@@ -1,191 +1,350 @@
+import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
-import { Users, Trophy, IndianRupee, Activity } from "lucide-react";
+import { Building2, Trophy, IndianRupee, Activity, ExternalLink, Sparkles } from "lucide-react";
 import { PlatformUpiSettings } from "@/components/admin/platform-upi-settings";
+import { AdminAnalyticsKpiGrid } from "@/components/admin/analytics/admin-analytics-kpi-grid";
+import { RevenueFunnelCard } from "@/components/admin/analytics/revenue-funnel-card";
+import { OrgLeaderboardCard, type OrgLeaderboardItem } from "@/components/admin/analytics/org-leaderboard-card";
+import { PlatformIntegrityCard } from "@/components/admin/analytics/platform-integrity-card";
+import { formatCurrency } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
   const supabase = createServiceClient();
 
-  // Basic stats, platform settings, and recent items fetching in parallel
   const [
-    pendingCountRes,
-    tournamentCountRes,
-    matchCountRes,
+    tournamentsRes,
+    allTeamsRes,
+    orgsRes,
+    walletsRes,
+    creditTxRes,
+    bannedRes,
+    matchesRes,
     recentRegistrationsRes,
     recentMatchesRes,
-    upiContentRes
+    upiContentRes,
   ] = await Promise.all([
     supabase
-      .from("tournament_teams")
-      .select("*", { count: "exact", head: true })
-      .eq("payment_status", "pending"),
-    supabase
       .from("tournaments")
-      .select("*", { count: "exact", head: true }),
+      .select("id, name, game, entry_fee, org_id, status, created_at"),
+    supabase
+      .from("tournament_teams")
+      .select("id, tournament_id, payment_status, is_disqualified, created_at"),
+    supabase
+      .from("organizations")
+      .select("id, name, slug, deal_status, is_archived, features, created_at"),
+    supabase
+      .from("org_wallets")
+      .select("org_id, tournament_credits, total_credits_purchased, total_credits_used"),
+    supabase
+      .from("org_credit_transactions")
+      .select("id, org_id, type, amount_inr, status, created_at"),
+    supabase
+      .from("banned_entities")
+      .select("id, is_active"),
     supabase
       .from("tournament_matches")
-      .select("*", { count: "exact", head: true })
-      .in("status", ["pending", "active", "live"]),
+      .select("id, status"),
     supabase
       .from("tournament_teams")
       .select("id, team_name, payment_status, created_at, tournaments(name)")
       .order("created_at", { ascending: false })
-      .limit(5),
+      .limit(6),
     supabase
       .from("tournament_matches")
       .select("id, round_name, map_name, status, scheduled_time, created_at, tournaments(name)")
       .order("created_at", { ascending: false })
-      .limit(5),
+      .limit(6),
     supabase
       .from("content")
       .select("content")
       .eq("slug", "platform-upi-id")
-      .maybeSingle()
+      .maybeSingle(),
   ]);
 
-  const pendingCount = pendingCountRes.count;
-  const tournamentCount = tournamentCountRes.count;
-  const matchCount = matchCountRes.count;
-  const recentRegistrations = recentRegistrationsRes.data;
-  const recentMatches = recentMatchesRes.data;
+  const tournaments = tournamentsRes.data || [];
+  const teams = allTeamsRes.data || [];
+  const orgs = orgsRes.data || [];
+  const wallets = walletsRes.data || [];
+  const creditTx = creditTxRes.data || [];
+  const bannedEntities = bannedRes.data || [];
+  const matches = matchesRes.data || [];
+  const recentRegistrations = recentRegistrationsRes.data || [];
+  const recentMatches = recentMatchesRes.data || [];
   const platformUpiId = upiContentRes?.data?.content || "princemerja@yesfam";
 
+  // Calculations
+  const verifiedTeams = teams.filter((t) => t.payment_status === "verified");
+  const pendingTeams = teams.filter((t) => t.payment_status === "pending");
+  const rejectedTeams = teams.filter((t) => t.payment_status === "rejected");
+  const dqTeams = teams.filter((t) => t.is_disqualified);
+
+  // Gross Volume across verified teams
+  const tourneyFeeMap = new Map(tournaments.map((t) => [t.id, t.entry_fee || 0]));
+  const tourneyOrgMap = new Map(tournaments.map((t) => [t.id, t.org_id]));
+  const tourneyGameMap = new Map(tournaments.map((t) => [t.id, t.game || "Other"]));
+
+  let grossVolume = 0;
+  verifiedTeams.forEach((t) => {
+    grossVolume += tourneyFeeMap.get(t.tournament_id) || 0;
+  });
+
+  // Prepaid packs revenue (completed topups)
+  let prepaidRevenue = 0;
+  creditTx.forEach((tx) => {
+    if (tx.status === "completed" && tx.type === "topup") {
+      prepaidRevenue += Number(tx.amount_inr) || 0;
+    }
+  });
+
+  // Wallet credits in circulation
+  let walletCreditsInCirculation = 0;
+  wallets.forEach((w) => {
+    walletCreditsInCirculation += w.tournament_credits || 0;
+  });
+
+  // Active Orgs
+  const activeOrgs = orgs.filter((o) => o.deal_status === "active" && !o.is_archived);
+  const obsEnabledOrgs = orgs.filter((o) => (o.features as any)?.obs_overlays);
+
+  // Active Matches
+  const activeMatchesCount = matches.filter((m) =>
+    ["pending", "active", "live"].includes(m.status)
+  ).length;
+
+  // Core vs Org Tournaments
+  const coreTournamentsCount = tournaments.filter((t) => !t.org_id).length;
+  const orgTournamentsCount = tournaments.filter((t) => !!t.org_id).length;
+
+  // Game Distribution stats
+  const gameMap = new Map<string, { tourneys: number; teams: number; volume: number }>();
+  tournaments.forEach((t) => {
+    const g = (t.game || "Other").toUpperCase().trim();
+    const cur = gameMap.get(g) || { tourneys: 0, teams: 0, volume: 0 };
+    cur.tourneys += 1;
+    gameMap.set(g, cur);
+  });
+
+  verifiedTeams.forEach((t) => {
+    const g = (tourneyGameMap.get(t.tournament_id) || "Other").toUpperCase().trim();
+    const cur = gameMap.get(g) || { tourneys: 0, teams: 0, volume: 0 };
+    cur.teams += 1;
+    cur.volume += tourneyFeeMap.get(t.tournament_id) || 0;
+    gameMap.set(g, cur);
+  });
+
+  const totalGameVol = grossVolume > 0 ? grossVolume : 1;
+  const gameStats = Array.from(gameMap.entries()).map(([game, data]) => ({
+    game,
+    tournamentsCount: data.tourneys,
+    teamsCount: data.teams,
+    grossVolume: data.volume,
+    percentage: Math.round((data.volume / totalGameVol) * 100) || Math.round((data.tourneys / (tournaments.length || 1)) * 100),
+  })).sort((a, b) => b.grossVolume - a.grossVolume);
+
+  // Org Leaderboard items
+  const walletMap = new Map(wallets.map((w) => [w.org_id, w]));
+  const orgLeaderboard: OrgLeaderboardItem[] = orgs.map((o) => {
+    const orgTourneys = tournaments.filter((t) => t.org_id === o.id);
+    const orgTourneyIds = new Set(orgTourneys.map((t) => t.id));
+    const orgVerifiedTeams = verifiedTeams.filter((t) => orgTourneyIds.has(t.tournament_id));
+    let orgGross = 0;
+    orgVerifiedTeams.forEach((t) => {
+      orgGross += tourneyFeeMap.get(t.tournament_id) || 0;
+    });
+    const w = walletMap.get(o.id);
+
+    return {
+      id: o.id,
+      name: o.name,
+      slug: o.slug,
+      dealStatus: o.deal_status,
+      tournamentsCount: orgTourneys.length,
+      verifiedTeamsCount: orgVerifiedTeams.length,
+      grossVolume: orgGross,
+      availableCredits: w?.tournament_credits ?? 0,
+      totalPurchasedCredits: w?.total_credits_purchased ?? 0,
+    };
+  });
+
   return (
-    <div className="p-6 md:p-10">
-      <div className="mb-10">
-        <h1 className="text-3xl font-bold uppercase text-white tracking-widest">Dashboard Overview</h1>
-        <p className="text-zinc-400 font-sans mt-2">Welcome to the SkullBreaker Esports operations center.</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-        <div className="glass-card p-6 border-t-4 border-t-brand">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Pending Verifications</p>
-              <h3 className="text-3xl font-bold text-white mt-1">{pendingCount || 0}</h3>
-            </div>
-            <div className="p-3 bg-brand/10 rounded-lg">
-              <IndianRupee className="h-5 w-5 text-brand" />
-            </div>
+    <div className="p-6 md:p-10 space-y-8 font-sans">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="bg-brand/10 border border-brand/30 text-brand text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded">
+              Super Admin Operations Center
+            </span>
           </div>
-          <p className="text-xs text-brand font-mono">Requires attention</p>
+          <h1 className="text-3xl font-extrabold uppercase text-white tracking-tight">
+            Platform Analytics & Command Dashboard
+          </h1>
+          <p className="text-zinc-400 font-sans text-xs sm:text-sm">
+            Live metrics across core championships, partner organizations, and ecosystem transactions.
+          </p>
         </div>
 
-        <div className="glass-card p-6 border-t-4 border-t-blue-500">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Total Tournaments</p>
-              <h3 className="text-3xl font-bold text-white mt-1">{tournamentCount || 0}</h3>
-            </div>
-            <div className="p-3 bg-blue-500/10 rounded-lg">
-              <Trophy className="h-5 w-5 text-blue-500" />
-            </div>
-          </div>
-          <p className="text-xs text-zinc-400 font-mono">Active & Past</p>
-        </div>
-
-        <div className="glass-card p-6 border-t-4 border-t-yellow-500">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Pending Matches</p>
-              <h3 className="text-3xl font-bold text-white mt-1">{matchCount || 0}</h3>
-            </div>
-            <div className="p-3 bg-yellow-500/10 rounded-lg">
-              <Activity className="h-5 w-5 text-yellow-500" />
-            </div>
-          </div>
-          <p className="text-xs text-zinc-400 font-mono">Scores to be entered</p>
-        </div>
-
-        <div className="glass-card p-6 border-t-4 border-t-purple-500">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">System Health</p>
-              <h3 className="text-3xl font-bold text-white mt-1">Online</h3>
-            </div>
-            <div className="p-3 bg-purple-500/10 rounded-lg">
-              <Users className="h-5 w-5 text-purple-500" />
-            </div>
-          </div>
-          <p className="text-xs text-green-500 font-mono">All services operational</p>
+        <div className="flex items-center gap-3">
+          <Link href="/admin/deals">
+            <button className="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold uppercase tracking-wider text-zinc-300 hover:text-white hover:border-zinc-700 flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-purple-400" /> Manage {orgs.length} Partner Orgs
+            </button>
+          </Link>
+          <Link href="/admin/verify">
+            <button className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold uppercase tracking-wider shadow-md shadow-brand/20 flex items-center gap-1.5">
+              <Activity className="h-4 w-4" /> Verify Queue ({pendingTeams.length})
+            </button>
+          </Link>
         </div>
       </div>
 
-      {/* Platform Payment UPI Management Card */}
-      <div className="mb-10">
+      {/* 1. Global Multi-KPI Grid */}
+      <AdminAnalyticsKpiGrid
+        grossVolume={grossVolume}
+        prepaidRevenue={prepaidRevenue}
+        totalVerifiedTeams={verifiedTeams.length}
+        totalPendingTeams={pendingTeams.length}
+        totalRejectedTeams={rejectedTeams.length}
+        totalTournaments={tournaments.length}
+        activeOrgsCount={activeOrgs.length}
+        totalOrgsCount={orgs.length}
+        activeMatchesCount={activeMatchesCount}
+        walletCreditsInCirculation={walletCreditsInCirculation}
+      />
+
+      {/* 2. Conversion Funnel & Game Distribution Matrix */}
+      <RevenueFunnelCard
+        totalRegistrations={teams.length}
+        verifiedCount={verifiedTeams.length}
+        pendingCount={pendingTeams.length}
+        rejectedCount={rejectedTeams.length}
+        gameStats={gameStats}
+        coreTournamentsCount={coreTournamentsCount}
+        orgTournamentsCount={orgTournamentsCount}
+      />
+
+      {/* 3. Partner Organizations Leaderboard */}
+      <OrgLeaderboardCard orgs={orgLeaderboard} />
+
+      {/* 4. Platform Integrity & Backlog */}
+      <PlatformIntegrityCard
+        bannedEntitiesCount={bannedEntities.filter((b) => b.is_active).length}
+        pendingVerificationsCount={pendingTeams.length}
+        totalDisqualifiedTeamsCount={dqTeams.length}
+        obsEnabledOrgsCount={obsEnabledOrgs.length}
+        totalOrgsCount={orgs.length}
+      />
+
+      {/* 5. Platform Payment UPI Settings */}
+      <div>
         <PlatformUpiSettings initialUpiId={platformUpiId} />
       </div>
-      
-      {/* Detailed Sections */}
+
+      {/* 6. Recent Registrations & Matches Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        
         {/* Recent Registrations */}
-        <div className="glass-card p-6 border border-zinc-800">
-          <h2 className="text-xl font-bold uppercase text-white tracking-widest mb-6 border-b border-zinc-800 pb-2">Recent Registrations</h2>
-          {recentRegistrations && recentRegistrations.length > 0 ? (
-            <div className="space-y-4">
+        <div className="glass-card p-6 border border-zinc-800 rounded-xl">
+          <div className="flex items-center justify-between mb-4 border-b border-zinc-800 pb-2">
+            <h2 className="text-sm font-bold uppercase text-white tracking-widest">
+              Recent Registrations
+            </h2>
+            <Link href="/admin/verify" className="text-xs font-mono text-brand hover:underline">
+              View All →
+            </Link>
+          </div>
+          {recentRegistrations.length > 0 ? (
+            <div className="space-y-3">
               {recentRegistrations.map((team: any) => (
-                <div key={team.id} className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50">
+                <div
+                  key={team.id}
+                  className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50"
+                >
                   <div>
-                    <h4 className="font-bold text-white">{team.team_name}</h4>
-                    <p className="text-xs text-zinc-500">{(team.tournaments as any)?.name || "Tournament"}</p>
+                    <h4 className="font-bold text-white text-sm">{team.team_name}</h4>
+                    <p className="text-xs text-zinc-500 font-mono">
+                      {(team.tournaments as any)?.name || "Tournament"}
+                    </p>
                   </div>
                   <div>
-                    <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded tracking-wider ${
-                      team.payment_status === 'verified' ? 'bg-green-500/10 text-green-500' :
-                      team.payment_status === 'rejected' ? 'bg-red-500/10 text-red-500' :
-                      'bg-yellow-500/10 text-yellow-500'
-                    }`}>
-                      {team.payment_status || 'pending'}
+                    <span
+                      className={`text-[10px] uppercase font-bold font-mono px-2 py-0.5 rounded tracking-wider border ${
+                        team.payment_status === "verified"
+                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                          : team.payment_status === "rejected"
+                          ? "bg-red-500/10 text-red-400 border-red-500/30"
+                          : "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
+                      }`}
+                    >
+                      {team.payment_status || "pending"}
                     </span>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-zinc-500 font-sans text-sm text-center py-4">No recent registrations.</p>
+            <p className="text-zinc-500 font-sans text-xs text-center py-6">
+              No recent registrations.
+            </p>
           )}
         </div>
 
         {/* Recent Matches */}
-        <div className="glass-card p-6 border border-zinc-800">
-          <h2 className="text-xl font-bold uppercase text-white tracking-widest mb-6 border-b border-zinc-800 pb-2">Upcoming / Recent Matches</h2>
-          {recentMatches && recentMatches.length > 0 ? (
-            <div className="space-y-4">
+        <div className="glass-card p-6 border border-zinc-800 rounded-xl">
+          <div className="flex items-center justify-between mb-4 border-b border-zinc-800 pb-2">
+            <h2 className="text-sm font-bold uppercase text-white tracking-widest">
+              Upcoming / Recent Matches
+            </h2>
+            <Link href="/admin/matches" className="text-xs font-mono text-brand hover:underline">
+              View All →
+            </Link>
+          </div>
+          {recentMatches.length > 0 ? (
+            <div className="space-y-3">
               {recentMatches.map((match: any) => (
-                <div key={match.id} className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50">
+                <div
+                  key={match.id}
+                  className="flex items-center justify-between p-3 bg-zinc-900/50 rounded-lg border border-zinc-800/50"
+                >
                   <div>
-                    <h4 className="font-bold text-white">
+                    <h4 className="font-bold text-white text-sm">
                       {(match.tournaments as any)?.name || "Tournament"}
-                      {(match.round_name || match.map_name) ? ` - ${match.round_name || match.map_name}` : ""}
+                      {match.round_name || match.map_name
+                        ? ` - ${match.round_name || match.map_name}`
+                        : ""}
                     </h4>
                     <p className="text-xs text-zinc-500 font-mono">
-                      {match.scheduled_time 
-                        ? `${new Date(match.scheduled_time).toLocaleDateString()} @ ${new Date(match.scheduled_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`
-                        : "Time TBA"
-                      }
+                      {match.scheduled_time
+                        ? `${new Date(match.scheduled_time).toLocaleDateString()} @ ${new Date(
+                            match.scheduled_time
+                          ).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                        : "Time TBA"}
                     </p>
                   </div>
                   <div>
-                    <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded tracking-wider ${
-                      match.status === 'completed' ? 'bg-green-500/10 text-green-500' :
-                      match.status === 'live' || match.status === 'active' ? 'bg-red-500/10 text-red-500' :
-                      'bg-zinc-800 text-zinc-400'
-                    }`}>
-                      {match.status || 'pending'}
+                    <span
+                      className={`text-[10px] uppercase font-bold font-mono px-2 py-0.5 rounded tracking-wider border ${
+                        match.status === "completed"
+                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                          : match.status === "live" || match.status === "active"
+                          ? "bg-red-500/10 text-red-400 border-red-500/30"
+                          : "bg-zinc-800 text-zinc-400 border-zinc-700"
+                      }`}
+                    >
+                      {match.status || "pending"}
                     </span>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-zinc-500 font-sans text-sm text-center py-4">No matches scheduled.</p>
+            <p className="text-zinc-500 font-sans text-xs text-center py-6">
+              No matches scheduled.
+            </p>
           )}
         </div>
-
       </div>
     </div>
   );
 }
-

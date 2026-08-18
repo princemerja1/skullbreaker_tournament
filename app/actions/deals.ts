@@ -63,6 +63,12 @@ export async function createOrgDeal(formData: FormData) {
   const tagline = (formData.get("tagline") as string || "").trim();
   const dealNotes = (formData.get("deal_notes") as string || "").trim();
 
+  const billingCycle = (formData.get("billing_cycle") as string || "free").trim();
+  const commissionRate = parseFloat(formData.get("commission_rate") as string || "0");
+  const maxTournaments = parseInt(formData.get("max_tournaments") as string || "10", 10);
+  const maxTeamsPerTournament = parseInt(formData.get("max_teams_per_tournament") as string || "100", 10);
+  const obsOverlays = formData.get("obs_overlays") === "true";
+
   if (!name || !slug) {
     throw new Error("Organization name and slug are required.");
   }
@@ -78,6 +84,16 @@ export async function createOrgDeal(formData: FormData) {
     throw new Error(`Slug "${slug}" is already taken. Please choose another.`);
   }
 
+  const initialFeatures = {
+    obs_overlays: obsOverlays,
+    custom_branding: true,
+    live_streaming: true,
+    ban_system: true,
+    custom_domain: false,
+    max_tournaments: isNaN(maxTournaments) ? 10 : maxTournaments,
+    max_teams_per_tournament: isNaN(maxTeamsPerTournament) ? 100 : maxTeamsPerTournament,
+  };
+
   // 1. Create Organization in pending state
   const { data: org, error: orgError } = await serviceClient
     .from("organizations")
@@ -89,6 +105,9 @@ export async function createOrgDeal(formData: FormData) {
       tagline: tagline || null,
       deal_notes: dealNotes || null,
       deal_status: "pending",
+      billing_cycle: billingCycle,
+      commission_rate: isNaN(commissionRate) ? 0 : commissionRate,
+      features: initialFeatures,
       created_by: currentUser.id,
     }])
     .select()
@@ -287,4 +306,157 @@ export async function generateOrgAdminResetLink(orgId: string, email: string) {
 
   return data.properties.action_link;
 }
+
+export async function updateOrgQuotasAndFeatures(formData: FormData) {
+  const superAdmin = await verifySuperAdmin();
+  const serviceClient = createServiceClient();
+
+  const orgId = formData.get("org_id") as string;
+  const maxTournaments = parseInt(formData.get("max_tournaments") as string || "10", 10);
+  const maxTeamsPerTournament = parseInt(formData.get("max_teams_per_tournament") as string || "100", 10);
+  const obsOverlays = formData.get("obs_overlays") === "true";
+  const customBranding = formData.get("custom_branding") === "true";
+  const liveStreaming = formData.get("live_streaming") === "true";
+  const banSystem = formData.get("ban_system") === "true";
+  const customDomain = formData.get("custom_domain") === "true";
+
+  const dealExpiresAt = (formData.get("deal_expires_at") as string || "").trim();
+  const commissionRate = parseFloat(formData.get("commission_rate") as string || "0");
+  const billingCycle = (formData.get("billing_cycle") as string || "free").trim();
+
+  const { data: currentOrg } = await serviceClient
+    .from("organizations")
+    .select("slug, features")
+    .eq("id", orgId)
+    .single();
+
+  const currentFeatures = (currentOrg?.features as Record<string, any>) || {};
+  const updatedFeatures = {
+    ...currentFeatures,
+    max_tournaments: isNaN(maxTournaments) ? 10 : maxTournaments,
+    max_teams_per_tournament: isNaN(maxTeamsPerTournament) ? 100 : maxTeamsPerTournament,
+    obs_overlays: obsOverlays,
+    custom_branding: customBranding,
+    live_streaming: liveStreaming,
+    ban_system: banSystem,
+    custom_domain: customDomain,
+  };
+
+  const updatePayload: Record<string, any> = {
+    features: updatedFeatures,
+    commission_rate: isNaN(commissionRate) ? 0 : commissionRate,
+    billing_cycle: billingCycle,
+    deal_expires_at: dealExpiresAt ? new Date(dealExpiresAt).toISOString() : null,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = await serviceClient
+    .from("organizations")
+    .update(updatePayload)
+    .eq("id", orgId);
+
+  if (error) {
+    console.error("Failed to update org quotas and features:", error);
+    throw new Error(`Failed to update settings: ${error.message}`);
+  }
+
+  // Audit log
+  try {
+    const { logOrgAudit } = await import("@/lib/org-audit");
+    await logOrgAudit(orgId, superAdmin.id, "superadmin_quota_features_updated", {
+      features: updatedFeatures,
+      commission_rate: commissionRate,
+      billing_cycle: billingCycle,
+    });
+  } catch (e) {
+    console.error("Audit log error:", e);
+  }
+
+  if (currentOrg?.slug) {
+    revalidatePath(`/o/${currentOrg.slug}`);
+    revalidatePath(`/o/${currentOrg.slug}/admin`);
+  }
+  revalidatePath("/admin/deals");
+  revalidatePath(`/admin/deals/${orgId}`);
+}
+
+export async function archiveOrDeleteOrg(formData: FormData) {
+  const superAdmin = await verifySuperAdmin();
+  const serviceClient = createServiceClient();
+
+  const orgId = formData.get("org_id") as string;
+  const action = formData.get("action") as "archive" | "unarchive" | "delete";
+
+  const { data: org } = await serviceClient
+    .from("organizations")
+    .select("id, name, slug")
+    .eq("id", orgId)
+    .single();
+
+  if (!org) throw new Error("Organization not found.");
+
+  if (action === "archive") {
+    await serviceClient
+      .from("organizations")
+      .update({ is_archived: true, deal_status: "suspended", updated_at: new Date().toISOString() })
+      .eq("id", orgId);
+    
+    revalidatePath("/admin/deals");
+    revalidatePath(`/admin/deals/${orgId}`);
+  } else if (action === "unarchive") {
+    await serviceClient
+      .from("organizations")
+      .update({ is_archived: false, deal_status: "active", updated_at: new Date().toISOString() })
+      .eq("id", orgId);
+    
+    revalidatePath("/admin/deals");
+    revalidatePath(`/admin/deals/${orgId}`);
+  } else if (action === "delete") {
+    // Check if there are tournaments with active registrations
+    const { count: tourneyCount } = await serviceClient
+      .from("tournaments")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", orgId);
+
+    if ((tourneyCount || 0) > 0) {
+      throw new Error(`Cannot permanently delete organization with ${tourneyCount} existing tournaments. Archive the organization instead.`);
+    }
+
+    const { error: delError } = await serviceClient
+      .from("organizations")
+      .delete()
+      .eq("id", orgId);
+
+    if (delError) {
+      console.error("Failed to delete organization:", delError);
+      throw new Error(`Failed to delete org: ${delError.message}`);
+    }
+
+    revalidatePath("/admin/deals");
+    redirect("/admin/deals");
+  }
+}
+
+export async function reassignTournamentOrg(formData: FormData) {
+  await verifySuperAdmin();
+  const serviceClient = createServiceClient();
+
+  const tournamentId = formData.get("tournament_id") as string;
+  const targetOrgId = (formData.get("target_org_id") as string || "").trim() || null;
+
+  const { error } = await serviceClient
+    .from("tournaments")
+    .update({ org_id: targetOrgId, updated_at: new Date().toISOString() })
+    .eq("id", tournamentId);
+
+  if (error) {
+    console.error("Failed to reassign tournament:", error);
+    throw new Error(`Failed to reassign tournament: ${error.message}`);
+  }
+
+  revalidatePath("/admin/tournaments");
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath("/admin/deals");
+}
+
 

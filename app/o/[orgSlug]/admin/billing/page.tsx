@@ -1,0 +1,76 @@
+import { notFound } from "next/navigation";
+import { getOrgAdminContext } from "@/lib/org-guard";
+import { createServiceClient } from "@/lib/supabase/server";
+import { OrgBillingClient } from "@/components/org/billing/org-billing-client";
+import { CreditCard } from "lucide-react";
+import type { OrgWallet, OrgCreditTransaction, PrepaidPlan } from "@/types/org";
+
+export const dynamic = "force-dynamic";
+
+interface Props {
+  params: Promise<{ orgSlug: string }>;
+}
+
+export default async function OrgBillingPage({ params }: Props) {
+  const { orgSlug } = await params;
+  const adminCtx = await getOrgAdminContext(orgSlug);
+
+  if (!adminCtx.allowed || !adminCtx.org) {
+    notFound();
+  }
+
+  const supabase = createServiceClient();
+
+  const [walletRes, plansRes, transactionsRes, upiContentRes] = await Promise.all([
+    supabase
+      .from("org_wallets")
+      .select("*")
+      .eq("org_id", adminCtx.org.id)
+      .maybeSingle(),
+    supabase
+      .from("prepaid_plans")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("org_credit_transactions")
+      .select("*")
+      .eq("org_id", adminCtx.org.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("content")
+      .select("content")
+      .eq("slug", "platform-upi-id")
+      .maybeSingle(),
+  ]);
+
+  const wallet = (walletRes.data as OrgWallet) || null;
+  const plans = (plansRes.data as PrepaidPlan[]) || [];
+  const transactions = (transactionsRes.data as OrgCreditTransaction[]) || [];
+  const platformUpiId = upiContentRes?.data?.content || "princemerja@yesfam";
+
+  return (
+    <div className="p-6 md:p-10 max-w-6xl mx-auto font-sans space-y-8">
+      <div>
+        <div className="flex items-center gap-3 mb-1">
+          <CreditCard className="h-8 w-8 text-brand" />
+          <h1 className="text-3xl font-bold uppercase tracking-widest text-white">
+            Billing & Tournament Credits
+          </h1>
+        </div>
+        <p className="text-zinc-400 font-sans text-sm">
+          Manage your organization's prepaid tournament passes, credit balance, and payment receipts.
+        </p>
+      </div>
+
+      <OrgBillingClient
+        orgSlug={orgSlug}
+        wallet={wallet}
+        plans={plans}
+        transactions={transactions}
+        platformUpiId={platformUpiId}
+      />
+    </div>
+  );
+}

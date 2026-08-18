@@ -6,14 +6,17 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/utils";
 import { ArrowLeft, Calendar, Trophy, Users, ShieldAlert, Tv, ExternalLink, Edit2 } from "lucide-react";
 import Link from "next/link";
-import { PrizeDistributionEditor } from "@/app/admin/tournaments/[id]/prize-editor";
-import { TournamentStatusSelector } from "@/app/admin/tournaments/[id]/status-selector";
-import { CreateMatchForm } from "@/app/admin/tournaments/[id]/create-match-form";
+import { OrgPrizeDistributionEditor } from "./org-prize-editor";
+import { OrgTournamentStatusSelector } from "./org-status-selector";
+import { OrgCreateMatchForm } from "./org-create-match-form";
 import { TeamDQAction } from "@/components/admin/team-dq-action";
 import { PlayerDQAction } from "@/components/admin/player-dq-action";
 import { VerifyPaymentAction } from "@/components/admin/verify-payment-action";
 import { RealignSlotsAction } from "@/components/admin/realign-slots-action";
-import { UpdateMatchTimeForm, DeleteMatchAction } from "@/app/admin/tournaments/[id]/match-actions";
+import { OrgUpdateMatchTimeForm, OrgDeleteMatchAction } from "./org-match-actions";
+
+import { TournamentAnalyticsTab } from "@/components/admin/tournament-analytics/tournament-analytics-tab";
+import { BarChart3 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +37,7 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
   // Fetch Tournament belonging to this organization
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("id, name, game, status, max_teams, prize_pool, start_date, description, prize_distribution, is_multiple_days, slug, org_id")
+    .select("id, name, game, status, max_teams, prize_pool, entry_fee, cost_of_organising, start_date, description, prize_distribution, is_multiple_days, slug, org_id")
     .eq("id", id)
     .eq("org_id", adminCtx.org.id)
     .single();
@@ -62,6 +65,26 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
       .select("id, tournament_team_id, player_name, is_substitute, is_disqualified, tournament_teams!inner(tournament_id)")
       .eq("tournament_teams.tournament_id", id)
   ]);
+
+  const matchIds = (matches || []).map((m) => m.id);
+
+  const [matchResultsRes, matchPlayerResultsRes] = await Promise.all([
+    matchIds.length > 0
+      ? supabase
+          .from("match_results")
+          .select("id, match_id, team_id, placement, kills, points")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] }),
+    matchIds.length > 0
+      ? supabase
+          .from("match_player_results")
+          .select("id, match_id, player_id, kills, damage")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const matchResults = matchResultsRes.data || [];
+  const matchPlayerResults = matchPlayerResultsRes.data || [];
 
   const sortedMatches = matches ? [...matches].sort((a, b) => {
     if (tournament.is_multiple_days) {
@@ -125,19 +148,20 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
                 Public Page <ExternalLink className="h-3 w-3" />
               </Button>
             </Link>
-            <TournamentStatusSelector 
+            <OrgTournamentStatusSelector 
               tournamentId={tournament.id} 
               currentStatus={tournament.status} 
-              tournamentName={tournament.name}
-              game={tournament.game}
             />
           </div>
         </div>
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="bg-zinc-900/50 border border-zinc-800 mb-8 p-1">
+        <TabsList className="bg-zinc-900/50 border border-zinc-800 mb-8 p-1 flex overflow-x-auto scrollbar-none">
           <TabsTrigger value="overview" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">Overview</TabsTrigger>
+          <TabsTrigger value="analytics" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest gap-1.5">
+            <BarChart3 className="h-3.5 w-3.5" /> Analytics & Intelligence
+          </TabsTrigger>
           <TabsTrigger value="teams" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">
             Teams ({teams?.length || 0})
             {pendingTeams.length > 0 && <span className="ml-2 bg-red-500 text-white px-1.5 py-0.5 rounded text-[10px]">{pendingTeams.length}</span>}
@@ -179,9 +203,21 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
           </div>
         </TabsContent>
 
+        {/* ANALYTICS & INTELLIGENCE TAB */}
+        <TabsContent value="analytics" className="space-y-6">
+          <TournamentAnalyticsTab
+            tournament={tournament as any}
+            teams={teams || []}
+            players={players || []}
+            matches={matches || []}
+            matchResults={matchResults}
+            matchPlayerResults={matchPlayerResults}
+          />
+        </TabsContent>
+
         {/* SETTINGS TAB */}
         <TabsContent value="settings" className="space-y-6">
-          <PrizeDistributionEditor tournamentId={tournament.id} initialDistribution={tournament.prize_distribution} />
+          <OrgPrizeDistributionEditor tournamentId={tournament.id} initialDistribution={tournament.prize_distribution} />
         </TabsContent>
 
         {/* TEAMS TAB */}
@@ -312,7 +348,7 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
         <TabsContent value="matches" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-1">
-              <CreateMatchForm 
+              <OrgCreateMatchForm 
                 tournamentId={tournament.id} 
                 game={tournament.game}
                 isMultipleDays={!!tournament.is_multiple_days} 
@@ -343,7 +379,7 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
                             Scores / Scoreboard
                           </Button>
                         </Link>
-                        <DeleteMatchAction tournamentId={tournament.id} matchId={m.id} />
+                        <OrgDeleteMatchAction tournamentId={tournament.id} matchId={m.id} />
                       </div>
                     </div>
 
@@ -352,7 +388,7 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
                       <div>Room Pass: <span className="text-white font-bold">{m.room_pass || 'TBA'}</span></div>
                     </div>
 
-                    <UpdateMatchTimeForm 
+                    <OrgUpdateMatchTimeForm 
                       matchId={m.id} 
                       tournamentId={tournament.id} 
                       isMultipleDays={!!tournament.is_multiple_days}

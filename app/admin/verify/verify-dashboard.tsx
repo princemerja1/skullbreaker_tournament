@@ -28,6 +28,8 @@ type Tournament = {
   name: string;
   game: string;
   slug: string;
+  org_id?: string | null;
+  organizations?: { id: string; name: string; slug: string } | { id: string; name: string; slug: string }[] | null;
 };
 
 type Team = {
@@ -66,14 +68,40 @@ interface VerifyDashboardProps {
 }
 
 export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDashboardProps) {
+  const [selectedOrg, setSelectedOrg] = useState("all");
   const [selectedTournament, setSelectedTournament] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const uniqueOrgs = useMemo(() => {
+    const orgMap = new Map<string, { id: string; name: string }>();
+    tournaments.forEach((t) => {
+      const org = Array.isArray(t.organizations) ? t.organizations[0] : t.organizations;
+      if (org?.id && org?.name) {
+        orgMap.set(org.id, { id: org.id, name: org.name });
+      }
+    });
+    return Array.from(orgMap.values());
+  }, [tournaments]);
+
+  const filteredTournaments = useMemo(() => {
+    if (selectedOrg === "all") return tournaments;
+    if (selectedOrg === "core") return tournaments.filter((t) => !t.org_id && !(t.organizations as any)?.id);
+    return tournaments.filter((t) => t.org_id === selectedOrg || (t.organizations as any)?.id === selectedOrg);
+  }, [tournaments, selectedOrg]);
+
   const filteredTeams = useMemo(() => {
     return teams.filter(team => {
+      // Org filter
+      if (selectedOrg === "core") {
+        if (team.tournament?.org_id || (team.tournament?.organizations as any)?.id) return false;
+      } else if (selectedOrg !== "all") {
+        if (team.tournament?.org_id !== selectedOrg && (team.tournament?.organizations as any)?.id !== selectedOrg) return false;
+      }
+
+      // Tournament filter
       if (selectedTournament !== "all" && team.tournament_id !== selectedTournament) return false;
       
       const isAiVerified = team.verified_by?.includes("AI") || team.transaction_id?.includes("AI Verified");
@@ -94,10 +122,19 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
       }
       return true;
     });
-  }, [teams, selectedTournament, selectedStatus, searchQuery]);
+  }, [teams, selectedOrg, selectedTournament, selectedStatus, searchQuery]);
 
   const counts = useMemo(() => {
-    const base = selectedTournament === "all" ? teams : teams.filter(t => t.tournament_id === selectedTournament);
+    const base = teams.filter((team) => {
+      if (selectedOrg === "core") {
+        if (team.tournament?.org_id || (team.tournament?.organizations as any)?.id) return false;
+      } else if (selectedOrg !== "all") {
+        if (team.tournament?.org_id !== selectedOrg && (team.tournament?.organizations as any)?.id !== selectedOrg) return false;
+      }
+      if (selectedTournament !== "all" && team.tournament_id !== selectedTournament) return false;
+      return true;
+    });
+
     return {
       total: base.length,
       pending: base.filter(t => t.payment_status === "pending").length,
@@ -105,7 +142,7 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
       rejected: base.filter(t => t.payment_status === "rejected").length,
       freeSlot: base.filter(t => t.has_free_slot).length,
     };
-  }, [teams, selectedTournament]);
+  }, [teams, selectedOrg, selectedTournament]);
 
   const router = useRouter();
 
@@ -186,6 +223,24 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
         </div>
 
         <div className="flex-1 flex flex-col md:flex-row gap-3">
+          {/* Organization Filter */}
+          <select
+            value={selectedOrg}
+            onChange={(e) => {
+              setSelectedOrg(e.target.value);
+              setSelectedTournament("all");
+            }}
+            className="w-full md:w-44 h-10 bg-zinc-900 border border-zinc-800 rounded px-3 text-xs font-mono text-brand focus:outline-none focus:border-brand/50 transition-colors"
+          >
+            <option value="all">🏢 All Organizations</option>
+            <option value="core">💀 SkullBreaker Core</option>
+            {uniqueOrgs.map((org) => (
+              <option key={org.id} value={org.id}>
+                {org.name}
+              </option>
+            ))}
+          </select>
+
           {/* Tournament Filter */}
           <select
             value={selectedTournament}
@@ -193,7 +248,7 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
             className="flex-1 h-10 bg-zinc-900 border border-zinc-800 rounded px-3 text-sm text-zinc-200 font-sans focus:outline-none focus:border-brand/50 transition-colors"
           >
             <option value="all">All Tournaments</option>
-            {tournaments.map(t => (
+            {filteredTournaments.map(t => (
               <option key={t.id} value={t.id}>
                 {t.name} ({t.game})
               </option>

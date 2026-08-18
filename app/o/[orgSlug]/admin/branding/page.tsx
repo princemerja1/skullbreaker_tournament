@@ -145,18 +145,36 @@ export default async function OrgBrandingPage({ params }: Props) {
             </div>
 
             {/* Payment & UPI Settings */}
-            <div className="space-y-2 border-t border-zinc-800/80 pt-4">
-              <Label htmlFor="payment_upi_id" className="text-zinc-200">Custom Payment UPI ID (For Team Entry Fee QR Code)</Label>
-              <Input
-                id="payment_upi_id"
-                name="payment_upi_id"
-                defaultValue={org.payment_upi_id || ""}
-                placeholder="e.g. thunderbolt@upi or 9876543210@paytm"
-                className="bg-zinc-950 border-zinc-800 text-white font-mono"
-              />
-              <p className="text-xs text-zinc-500 font-sans">
-                Teams registering for your tournaments will see a QR code generated for this UPI ID. Payments go directly to your account, and team submissions land in your <strong>Verify Payments</strong> queue for manual verification.
-              </p>
+            <div className="space-y-4 border-t border-zinc-800/80 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="payment_upi_id" className="text-zinc-200">Custom Payment UPI ID (For Team Entry Fee QR Code)</Label>
+                <Input
+                  id="payment_upi_id"
+                  name="payment_upi_id"
+                  defaultValue={org.payment_upi_id || ""}
+                  placeholder="e.g. thunderbolt@upi or 9876543210@paytm"
+                  className="bg-zinc-950 border-zinc-800 text-white font-mono"
+                />
+                <p className="text-xs text-zinc-500 font-sans">
+                  Teams registering for your tournaments will see a QR code generated for this UPI ID. Payments go directly to your account, and team submissions land in your <strong>Verify Payments</strong> queue for manual verification.
+                </p>
+              </div>
+
+              <div className="space-y-2 pt-2">
+                <Label className="text-zinc-200">Payment QR Code Image (Optional)</Label>
+                <div className="flex items-center gap-4">
+                  {org.payment_qr_url && (
+                    <img src={org.payment_qr_url} alt="Payment QR" className="h-20 w-20 object-contain border border-zinc-800 rounded-lg bg-white p-1" />
+                  )}
+                  <div>
+                    <Label htmlFor="payment_qr_file" className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 bg-zinc-900 border border-zinc-700 text-xs text-zinc-300 rounded hover:text-white font-mono">
+                      <Upload className="h-3.5 w-3.5" /> Upload QR Image (PNG / WEBP)
+                      <input id="payment_qr_file" name="payment_qr_file" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" />
+                    </Label>
+                    <p className="text-[10px] text-zinc-500 mt-1">Upload a custom payment QR code image instead of auto-generated UPI QR</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -168,6 +186,53 @@ export default async function OrgBrandingPage({ params }: Props) {
                 placeholder="https://thunderboltesports.com"
                 className="bg-zinc-950 border-zinc-800 text-white font-mono"
               />
+            </div>
+
+            {/* Social Media Links */}
+            <div className="space-y-4 border-t border-zinc-800/80 pt-4">
+              <Label className="text-zinc-200 text-sm font-bold uppercase tracking-wider block">Social Media Links</Label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="social_youtube" className="text-zinc-400 text-xs">YouTube Channel URL</Label>
+                  <Input
+                    id="social_youtube"
+                    name="social_youtube"
+                    defaultValue={(org.social_links as any)?.youtube || ""}
+                    placeholder="https://youtube.com/@yourchannel"
+                    className="bg-zinc-950 border-zinc-800 text-white font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="social_instagram" className="text-zinc-400 text-xs">Instagram URL</Label>
+                  <Input
+                    id="social_instagram"
+                    name="social_instagram"
+                    defaultValue={(org.social_links as any)?.instagram || ""}
+                    placeholder="https://instagram.com/yourpage"
+                    className="bg-zinc-950 border-zinc-800 text-white font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="social_discord" className="text-zinc-400 text-xs">Discord Invite URL</Label>
+                  <Input
+                    id="social_discord"
+                    name="social_discord"
+                    defaultValue={(org.social_links as any)?.discord || ""}
+                    placeholder="https://discord.gg/yourserver"
+                    className="bg-zinc-950 border-zinc-800 text-white font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="social_twitter" className="text-zinc-400 text-xs">Twitter / X URL</Label>
+                  <Input
+                    id="social_twitter"
+                    name="social_twitter"
+                    defaultValue={(org.social_links as any)?.twitter || ""}
+                    placeholder="https://x.com/yourhandle"
+                    className="bg-zinc-950 border-zinc-800 text-white font-mono text-xs"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="pt-4 flex items-center justify-end border-t border-zinc-800">

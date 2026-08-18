@@ -1,0 +1,60 @@
+"use client";
+
+import { useState } from "react";
+import { OrgWalletOverview } from "./org-wallet-overview";
+import { PrepaidPlansGrid } from "./prepaid-plans-grid";
+import { TopUpModal } from "./topup-modal";
+import { CreditLedgerTable } from "./credit-ledger-table";
+import type { OrgWallet, OrgCreditTransaction, PrepaidPlan } from "@/types/org";
+
+interface OrgBillingClientProps {
+  orgSlug: string;
+  wallet: OrgWallet | null;
+  plans: PrepaidPlan[];
+  transactions: OrgCreditTransaction[];
+  platformUpiId: string;
+}
+
+export function OrgBillingClient({
+  orgSlug,
+  wallet,
+  plans,
+  transactions,
+  platformUpiId,
+}: OrgBillingClientProps) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<PrepaidPlan | null>(null);
+
+  const handleSelectPlan = (plan: PrepaidPlan) => {
+    setSelectedPlan(plan);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenGeneralTopUp = () => {
+    const defaultPlan = plans.find((p) => p.id === "pro_pack") || plans[0] || null;
+    setSelectedPlan(defaultPlan);
+    setIsModalOpen(true);
+  };
+
+  return (
+    <div className="space-y-8 font-sans">
+      {/* Wallet Balance Hero */}
+      <OrgWalletOverview wallet={wallet} onOpenTopUp={handleOpenGeneralTopUp} />
+
+      {/* Available Plans */}
+      <PrepaidPlansGrid plans={plans} onSelectPlan={handleSelectPlan} />
+
+      {/* Credit History Ledger */}
+      <CreditLedgerTable transactions={transactions} />
+
+      {/* Scan & Pay Modal */}
+      <TopUpModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        orgSlug={orgSlug}
+        selectedPlan={selectedPlan}
+        platformUpiId={platformUpiId}
+      />
+    </div>
+  );
+}

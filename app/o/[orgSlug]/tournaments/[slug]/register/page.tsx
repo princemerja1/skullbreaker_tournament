@@ -94,6 +94,7 @@ export default async function OrgRegisterPage({ params }: Props) {
         userId={user.id}
         customUpiId={branding.paymentUpiId}
         customOrgName={branding.orgName}
+        customOrgSlug={orgSlug}
       />
     </div>
   );

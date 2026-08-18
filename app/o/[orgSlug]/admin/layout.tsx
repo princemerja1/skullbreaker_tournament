@@ -13,6 +13,9 @@ import {
 } from "lucide-react";
 import { OrgAdminSignOutButton } from "@/components/org/org-admin-signout";
 
+import { hasOrgPermission } from "@/lib/org-permissions";
+import { OrgAdminNav } from "@/components/org/org-admin-nav";
+
 interface Props {
   children: React.ReactNode;
   params: Promise<{ orgSlug: string }>;
@@ -60,16 +63,36 @@ export default async function OrgAdminLayout({ children, params }: Props) {
 
   const hasOverlayFeature = !!(org.features as any)?.obs_overlays;
 
-  const navItems = [
-    { label: "Dashboard", href: `/o/${orgSlug}/admin`, icon: LayoutDashboard },
-    { label: "Tournaments", href: `/o/${orgSlug}/admin/tournaments`, icon: Trophy },
-    { label: "Verify Payments", href: `/o/${orgSlug}/admin/verify`, icon: ShieldCheck },
-    { label: "Branding", href: `/o/${orgSlug}/admin/branding`, icon: Palette },
+  const navItems: Array<{ label: string; href: string; iconName: "dashboard" | "team" | "tournaments" | "verify" | "branding" | "activity" | "overlay" | "policies" | "billing" }> = [
+    { label: "Dashboard", href: `/o/${orgSlug}/admin`, iconName: "dashboard" },
   ];
 
-  if (hasOverlayFeature) {
-    navItems.push({ label: "OBS Overlays", href: `/o/${orgSlug}/admin/overlay`, icon: Tv });
+  if (hasOrgPermission(adminCtx.role, "manage_team")) {
+    navItems.push({ label: "Team", href: `/o/${orgSlug}/admin/team`, iconName: "team" });
   }
+
+  if (hasOrgPermission(adminCtx.role, "manage_tournaments")) {
+    navItems.push({ label: "Tournaments", href: `/o/${orgSlug}/admin/tournaments`, iconName: "tournaments" });
+  }
+
+  navItems.push({ label: "Verify Payments", href: `/o/${orgSlug}/admin/verify`, iconName: "verify" });
+
+  navItems.push({ label: "Billing & Credits", href: `/o/${orgSlug}/admin/billing`, iconName: "billing" });
+
+  if (hasOrgPermission(adminCtx.role, "manage_branding")) {
+    navItems.push({ label: "Branding", href: `/o/${orgSlug}/admin/branding`, iconName: "branding" });
+    navItems.push({ label: "Policies", href: `/o/${orgSlug}/admin/policies`, iconName: "policies" });
+  }
+
+  navItems.push({ label: "Activity Log", href: `/o/${orgSlug}/admin/activity`, iconName: "activity" });
+
+  if (hasOverlayFeature && hasOrgPermission(adminCtx.role, "manage_overlays")) {
+    navItems.push({ label: "OBS Overlays", href: `/o/${orgSlug}/admin/overlay`, iconName: "overlay" });
+  }
+
+  const displayRole = adminCtx.role === "superadmin" ? "SuperAdmin" :
+    adminCtx.role === "org_owner" ? "Org Owner" :
+    adminCtx.role === "org_moderator" ? "Org Moderator" : "Org Admin";
 
   return (
     <div className="min-h-screen bg-black flex flex-col md:flex-row relative font-sans">
@@ -87,25 +110,11 @@ export default async function OrgAdminLayout({ children, params }: Props) {
           </div>
           <div className="min-w-0">
             <h2 className="font-bold text-white text-sm leading-tight truncate">{org.name}</h2>
-            <span className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest block">Org Admin</span>
+            <span className="text-[10px] text-brand font-mono uppercase tracking-widest block">{displayRole}</span>
           </div>
         </div>
 
-        <nav className="flex-1 flex flex-col p-4 gap-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-3 px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white hover:bg-zinc-900 rounded-lg transition-colors group"
-              >
-                <Icon className="h-4 w-4 group-hover:text-brand transition-colors" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <OrgAdminNav items={navItems} />
 
         {/* User profile & sign out */}
         <div className="p-4 border-t border-zinc-900 space-y-2">

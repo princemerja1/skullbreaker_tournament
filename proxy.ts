@@ -172,13 +172,44 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  // Handle Organization Subdomains (e.g. thunderbolt.skullbreaker.in -> /o/thunderbolt)
+  // Handle Organization Subdomains (e.g. thunderbolt.skullbreaker.in -> /o/thunderbolt, org.skullbreaker.in -> /org)
   const hostParts = hostname.split('.')
   const isSubdomain = hostParts.length >= 3 && !hostname.startsWith('www.') && !isAdminDomain
   
   if (isSubdomain && !isLoginPage && !isAuthPage && !isApiRoute && !isSetPasswordPage && !isInternalRewrite) {
     const orgSlug = hostParts[0].toLowerCase()
-    if (!pathname.startsWith(`/o/${orgSlug}`)) {
+
+    if (orgSlug === 'org') {
+      // org.skullbreaker.in -> /org B2B Showcase & Prepaid Hub
+      if (pathname === '/' || !pathname.startsWith('/org')) {
+        const targetPath = `/org${pathname === '/' ? '' : pathname}`
+        url.pathname = targetPath
+        
+        const requestHeaders = new Headers(request.headers)
+        requestHeaders.set('x-internal-rewrite', 'true')
+        requestHeaders.set('x-is-org-hub', 'true')
+        
+        const response = NextResponse.rewrite(url, {
+          request: {
+            headers: requestHeaders,
+          }
+        })
+        
+        supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
+        supabaseResponse.cookies.getAll().forEach(cookie => {
+          response.cookies.set(cookie.name, cookie.value, {
+            path: cookie.path,
+            domain: cookie.domain,
+            expires: cookie.expires,
+            maxAge: cookie.maxAge,
+            secure: cookie.secure,
+            sameSite: cookie.sameSite,
+            httpOnly: cookie.httpOnly,
+          })
+        })
+        return response
+      }
+    } else if (!pathname.startsWith(`/o/${orgSlug}`)) {
       const targetPath = `/o/${orgSlug}${pathname === '/' ? '' : pathname}`
       url.pathname = targetPath
       

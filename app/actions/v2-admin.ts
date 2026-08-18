@@ -142,6 +142,7 @@ export async function createTournament(formData: FormData) {
   const description = formData.get("description") as string;
   const entryFee = parseInt(formData.get("entry_fee") as string) || 0;
   const prizePool = formData.get("prize_pool") as string;
+  const costOfOrganising = parseFloat(formData.get("cost_of_organising") as string) || 0;
   const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
   const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
@@ -205,6 +206,7 @@ export async function createTournament(formData: FormData) {
       description,
       entry_fee: entryFee,
       prize_pool: prizePool || null,
+      cost_of_organising: costOfOrganising,
       max_teams: maxTeams,
       start_date: startDate || null,
       banner_url: bannerUrl || null,
@@ -284,6 +286,7 @@ export async function updateTournament(formData: FormData) {
   const description = formData.get("description") as string;
   const entryFee = parseInt(formData.get("entry_fee") as string) || 0;
   const prizePool = formData.get("prize_pool") as string;
+  const costOfOrganising = parseFloat(formData.get("cost_of_organising") as string) || 0;
   const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
   const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
@@ -315,6 +318,7 @@ export async function updateTournament(formData: FormData) {
       description,
       entry_fee: entryFee,
       prize_pool: prizePool || null,
+      cost_of_organising: costOfOrganising,
       max_teams: maxTeams,
       start_date: startDate || null,
       banner_url: bannerUrl || null,
@@ -1287,6 +1291,23 @@ export async function bulkSubmitMatchScores(formData: FormData) {
     .single();
 
   if (match) {
+    try {
+      const channel = supabase.channel(`live-leaderboard-${match.tournament_id}`);
+      await channel.send({
+        type: 'broadcast',
+        event: 'score-update',
+        payload: { matchId, tournamentId: match.tournament_id, timestamp: Date.now() },
+      });
+      const overlayChannel = supabase.channel('overlay-updates');
+      await overlayChannel.send({
+        type: 'broadcast',
+        event: 'overlay-update',
+        payload: { matchId, tournamentId: match.tournament_id, timestamp: Date.now() },
+      });
+    } catch (e) {
+      console.error("Failed to broadcast leaderboard update:", e);
+    }
+
     revalidateTag(`tournament_matches_${match.tournament_id}`);
     revalidateTag(`tournament_results_${match.tournament_id}`);
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);

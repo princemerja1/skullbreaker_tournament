@@ -6,7 +6,7 @@ import { GoogleLogin } from "@/components/auth/google-login";
 import { RegistrationForm } from "@/components/register/registration-form";
 import { Loader2 } from "lucide-react";
 
-export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsAvailable, isAdmin, customUpiId }: any) {
+export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsAvailable, isAdmin, customUpiId, customOrgName, customOrgSlug }: any) {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [hasTeam, setHasTeam] = useState(false);
@@ -385,6 +385,8 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         previousRegistration={previousRegistration}
         isAdmin={isAdmin}
         customUpiId={customUpiId || platformUpiId}
+        customOrgName={customOrgName}
+        customOrgSlug={customOrgSlug}
       />
     </div>
   );

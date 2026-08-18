@@ -23,7 +23,19 @@ export function TournamentManagementTable({ tournaments }: { tournaments: Tourna
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name_asc" | "name_desc" | "status" | "entry_fee">("newest");
   const [filterType, setFilterType] = useState<"all" | "core" | "org">("all");
+  const [selectedOrgId, setSelectedOrgId] = useState<string>("all");
   const [filterGame, setFilterGame] = useState<string>("all");
+
+  const uniqueOrgs = useMemo(() => {
+    const orgMap = new Map<string, { id: string; name: string }>();
+    tournaments.forEach((t) => {
+      const org = Array.isArray(t.organizations) ? t.organizations[0] : t.organizations;
+      if (org?.id && org?.name) {
+        orgMap.set(org.id, { id: org.id, name: org.name });
+      }
+    });
+    return Array.from(orgMap.values());
+  }, [tournaments]);
 
   const uniqueGames = useMemo(() => {
     const set = new Set<string>();
@@ -55,6 +67,11 @@ export function TournamentManagementTable({ tournaments }: { tournaments: Tourna
       result = result.filter((t) => !t.org_id && !(t as any).organizations?.id);
     } else if (filterType === "org") {
       result = result.filter((t) => !!t.org_id || !!(t as any).organizations?.id);
+    }
+
+    // Specific Org filter
+    if (selectedOrgId !== "all") {
+      result = result.filter((t) => t.org_id === selectedOrgId || (t.organizations as any)?.id === selectedOrgId);
     }
 
     // Game filter
@@ -133,6 +150,20 @@ export function TournamentManagementTable({ tournaments }: { tournaments: Tourna
               External Orgs
             </button>
           </div>
+
+          {/* Specific Org Filter */}
+          {uniqueOrgs.length > 0 && (
+            <select
+              value={selectedOrgId}
+              onChange={(e) => setSelectedOrgId(e.target.value)}
+              className="bg-zinc-900 border border-zinc-800 text-brand text-xs font-bold uppercase tracking-wider rounded-lg px-3 py-2 focus:outline-none focus:border-brand"
+            >
+              <option value="all">🏢 All Partner Orgs</option>
+              {uniqueOrgs.map((org) => (
+                <option key={org.id} value={org.id}>{org.name}</option>
+              ))}
+            </select>
+          )}
 
           {/* Game Filter */}
           {uniqueGames.length > 1 && (
