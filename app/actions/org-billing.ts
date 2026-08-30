@@ -285,3 +285,37 @@ export async function adminManualCreditAdjustment(orgId: string, creditsDelta: n
   }
   revalidatePath(`/admin/deals/${orgId}`);
 }
+
+/**
+ * Public lookup for B2B applicants to check deal status by email or slug
+ */
+export async function checkOrgApplicationStatus(query: string) {
+  const serviceClient = createServiceClient();
+  const cleaned = (query || "").trim().toLowerCase();
+
+  if (!cleaned) {
+    throw new Error("Please enter your organization slug or contact email.");
+  }
+
+  const { data: org } = await serviceClient
+    .from("organizations")
+    .select("name, slug, deal_status, created_at, contact_email")
+    .or(`slug.eq.${cleaned},contact_email.ilike.${cleaned}`)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!org) {
+    return { found: false, message: `No organization application found for "${query}".` };
+  }
+
+  return {
+    found: true,
+    name: org.name,
+    slug: org.slug,
+    dealStatus: org.deal_status,
+    createdAt: org.created_at,
+    contactEmail: org.contact_email,
+  };
+}
+

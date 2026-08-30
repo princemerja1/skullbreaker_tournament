@@ -373,6 +373,116 @@ export async function updateTournament(formData: FormData) {
   redirect(`/admin/tournaments/${id}`);
 }
 
+export async function deleteTournament(formData: FormData) {
+  const supabase = createServiceClient();
+  const tournamentId = formData.get("tournament_id") as string;
+  const allowWithVerifiedTeams = formData.get("force_delete") === "true";
+
+  if (!tournamentId) throw new Error("Tournament ID is required.");
+
+  const { data: tournament, error: tourneyError } = await supabase
+    .from("tournaments")
+    .select("id, name, slug, org_id")
+    .eq("id", tournamentId)
+    .single();
+
+  if (tourneyError || !tournament) {
+    throw new Error("Tournament not found.");
+  }
+
+  // Check verified registrations count
+  const { count: verifiedCount } = await supabase
+    .from("tournament_teams")
+    .select("id", { count: "exact", head: true })
+    .eq("tournament_id", tournamentId)
+    .eq("payment_status", "verified");
+
+  if (verifiedCount && verifiedCount > 0 && !allowWithVerifiedTeams) {
+    throw new Error(`Cannot delete tournament with ${verifiedCount} verified teams. Please reject registrations first or confirm force delete.`);
+  }
+
+  // Clean up matches and results
+  const { data: matches } = await supabase.from("tournament_matches").select("id").eq("tournament_id", tournamentId);
+  const matchIds = (matches || []).map((m) => m.id);
+
+  if (matchIds.length > 0) {
+    await supabase.from("match_player_results").delete().in("match_id", matchIds);
+    await supabase.from("match_results").delete().in("match_id", matchIds);
+    await supabase.from("tournament_matches").delete().eq("tournament_id", tournamentId);
+  }
+
+  // Clean up players and teams
+  const { data: teams } = await supabase.from("tournament_teams").select("id").eq("tournament_id", tournamentId);
+  const teamIds = (teams || []).map((t) => t.id);
+
+  if (teamIds.length > 0) {
+    await supabase.from("tournament_players").delete().in("tournament_team_id", teamIds);
+    await supabase.from("tournament_teams").delete().eq("tournament_id", tournamentId);
+  }
+
+  // Delete live stream content items
+  await supabase.from("content").delete().in("slug", [
+    `tournament-${tournamentId}-live-stream`,
+    `tournament-${tournamentId}-live-stream-active`
+  ]);
+
+  // Delete tournament
+  const { error: delError } = await supabase.from("tournaments").delete().eq("id", tournamentId);
+  if (delError) {
+    console.error("Failed to delete tournament:", delError);
+    throw new Error(`Failed to delete tournament: ${delError.message}`);
+  }
+
+  // If this tournament belonged to an external org, refund 1 credit
+  if (tournament.org_id) {
+    const { data: wallet } = await supabase
+      .from("org_wallets")
+      .select("tournament_credits, total_credits_used")
+      .eq("org_id", tournament.org_id)
+      .maybeSingle();
+
+    if (wallet) {
+      await supabase
+        .from("org_wallets")
+        .update({
+          tournament_credits: wallet.tournament_credits + 1,
+          total_credits_used: Math.max(0, wallet.total_credits_used - 1),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("org_id", tournament.org_id);
+
+      await supabase.from("org_credit_transactions").insert([{
+        org_id: tournament.org_id,
+        type: "tournament_refund",
+        credits_delta: 1,
+        amount_inr: 0,
+        status: "completed",
+        notes: `Super Admin refunded 1 credit on tournament deletion (ID: ${tournamentId})`,
+        tournament_id: null,
+      }]);
+    }
+  }
+
+  // Google Indexing removal
+  if (tournament.slug) {
+    const urls = [
+      `https://www.skullbreaker.in/tournaments/${tournament.slug}`,
+      `https://www.skullbreaker.in/tournaments/${tournament.slug}/matches`,
+      `https://www.skullbreaker.in/tournaments/${tournament.slug}/leaderboard`,
+      `https://www.skullbreaker.in/tournaments/${tournament.slug}/register`,
+    ];
+    notifyGoogleIndexingBatch(urls.map((u) => ({ url: u, type: "URL_DELETED" }))).catch((err) => {
+      console.error("[Google Indexing] Failed to submit tournament URLs in deleteTournament:", err);
+    });
+  }
+
+  revalidateTag("tournaments");
+  revalidateTag(`tournament_${tournament.slug}`);
+  revalidatePath("/admin/tournaments");
+  revalidatePath("/tournaments");
+  redirect("/admin/tournaments");
+}
+
 export async function updateTournamentStatus(formData: FormData) {
   const supabase = createServiceClient();
   const id = formData.get("id") as string;

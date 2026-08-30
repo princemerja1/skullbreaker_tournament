@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/terms',
     '/privacy',
     '/refund',
+    '/org/status',
   ]
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((path) => ({

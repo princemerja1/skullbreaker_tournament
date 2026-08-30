@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Sparkles, ArrowRight, CheckCircle2, X, Loader2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { applyForOrgDeal } from "@/app/actions/org-billing";
-import { X, Sparkles, Building2, CheckCircle2, Loader2, ArrowRight } from "lucide-react";
 
 interface OrgApplicationModalProps {
   isOpen: boolean;
@@ -63,13 +64,21 @@ export function OrgApplicationModal({
             <p className="text-xs text-zinc-400 font-sans max-w-sm mx-auto leading-relaxed">
               Your organization deal has been registered. Our operations team will review your application and activate your portal within <span className="text-brand font-bold">2–4 hours</span>.
             </p>
-            <div className="pt-4">
+            <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Button
                 onClick={onClose}
-                className="bg-brand text-white font-bold uppercase tracking-wider text-xs px-8"
+                variant="outline"
+                className="border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white text-xs font-bold uppercase tracking-wider px-6"
               >
                 Close & Return
               </Button>
+              <Link href="/org/status">
+                <Button
+                  className="bg-brand text-white font-bold uppercase tracking-wider text-xs px-6 gap-1.5"
+                >
+                  <Clock className="h-3.5 w-3.5" /> Track Status Live
+                </Button>
+              </Link>
             </div>
           </div>
         ) : (

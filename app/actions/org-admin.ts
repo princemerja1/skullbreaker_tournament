@@ -959,3 +959,102 @@ export async function updateOrgPolicy(formData: FormData) {
   revalidatePath(`/o/${orgSlug}/${policyType === 'anti_cheat' ? 'fair-play' : policyType}`);
 }
 
+export async function disqualifyOrgTeam(formData: FormData) {
+  const teamId = formData.get("team_id") as string;
+  const tournamentId = formData.get("tournament_id") as string;
+  const reason = (formData.get("reason") as string || "").trim();
+
+  const supabase = createServiceClient();
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("id, org_id, slug, organizations!inner(slug)")
+    .eq("id", tournamentId)
+    .single();
+
+  if (!tournament) throw new Error("Tournament not found");
+  const orgSlug = (tournament as any).organizations?.slug;
+
+  const adminCtx = await getOrgAdminContext(orgSlug);
+  if (!adminCtx.allowed || !adminCtx.org || adminCtx.org.id !== tournament.org_id) {
+    throw new Error("Unauthorized: You do not have permission to manage this organization.");
+  }
+
+  if (!hasOrgPermission(adminCtx.role, "manage_tournaments")) {
+    throw new Error("Forbidden: You do not have permission to disqualify teams.");
+  }
+
+  const { error } = await supabase
+    .from("tournament_teams")
+    .update({
+      is_disqualified: true,
+      disqualification_reason: reason || "Disqualified by organization admin",
+    })
+    .eq("id", teamId)
+    .eq("tournament_id", tournamentId);
+
+  if (error) {
+    console.error("Failed to disqualify team:", error);
+    throw new Error("Failed to disqualify team");
+  }
+
+  await logOrgAudit(adminCtx.org.id, adminCtx.user?.id, "team_disqualified", {
+    team_id: teamId,
+    tournament_id: tournamentId,
+    reason: reason || "No reason provided",
+  });
+
+  revalidateTag(`tournament_results_${tournamentId}`);
+  revalidateTag("tournaments");
+  revalidatePath(`/o/${orgSlug}/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/o/${orgSlug}/tournaments/${tournament.slug}`);
+  revalidatePath(`/o/${orgSlug}/tournaments/${tournament.slug}/leaderboard`);
+}
+
+export async function reinstateOrgTeam(formData: FormData) {
+  const teamId = formData.get("team_id") as string;
+  const tournamentId = formData.get("tournament_id") as string;
+
+  const supabase = createServiceClient();
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("id, org_id, slug, organizations!inner(slug)")
+    .eq("id", tournamentId)
+    .single();
+
+  if (!tournament) throw new Error("Tournament not found");
+  const orgSlug = (tournament as any).organizations?.slug;
+
+  const adminCtx = await getOrgAdminContext(orgSlug);
+  if (!adminCtx.allowed || !adminCtx.org || adminCtx.org.id !== tournament.org_id) {
+    throw new Error("Unauthorized: You do not have permission to manage this organization.");
+  }
+
+  if (!hasOrgPermission(adminCtx.role, "manage_tournaments")) {
+    throw new Error("Forbidden: You do not have permission to reinstate teams.");
+  }
+
+  const { error } = await supabase
+    .from("tournament_teams")
+    .update({
+      is_disqualified: false,
+      disqualification_reason: null,
+    })
+    .eq("id", teamId)
+    .eq("tournament_id", tournamentId);
+
+  if (error) {
+    console.error("Failed to reinstate team:", error);
+    throw new Error("Failed to reinstate team");
+  }
+
+  await logOrgAudit(adminCtx.org.id, adminCtx.user?.id, "team_reinstated", {
+    team_id: teamId,
+    tournament_id: tournamentId,
+  });
+
+  revalidateTag(`tournament_results_${tournamentId}`);
+  revalidateTag("tournaments");
+  revalidatePath(`/o/${orgSlug}/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/o/${orgSlug}/tournaments/${tournament.slug}`);
+  revalidatePath(`/o/${orgSlug}/tournaments/${tournament.slug}/leaderboard`);
+}

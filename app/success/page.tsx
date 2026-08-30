@@ -4,6 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createServiceClient } from "@/lib/supabase/server";
 import { LiveVerification } from "@/components/register/live-verification";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Registration Confirmed | SkullBreaker Esports",
+  description: "Tournament registration received. View your team registration ID, room slot details, and official WhatsApp group.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 interface SuccessPageProps {
   searchParams: Promise<{

@@ -2,6 +2,16 @@ import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { ObsController } from "./obs-controller";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "OBS Live Stream Overlay | SkullBreaker Esports",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 export const dynamic = "force-dynamic";
 
 export default async function OverlayPage({ params }: { params: Promise<{ slug: string }> }) {

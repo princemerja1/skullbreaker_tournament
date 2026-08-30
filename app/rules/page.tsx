@@ -11,10 +11,20 @@ import {
   Gift,
 } from "lucide-react";
 
-export const metadata = {
-  title: "Official Rules | Skullbreaker Esports",
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Official Esports Rules & Tournament Regulations | SkullBreaker Esports",
+  description:
+    "Review official tournament rules, competitive point matrices, anti-cheat regulations, and match code of conduct for BGMI, Free Fire, and Valorant on SkullBreaker Esports.",
   alternates: {
     canonical: "/rules",
+  },
+  openGraph: {
+    title: "Official Esports Rules & Tournament Regulations | SkullBreaker Esports",
+    description: "Official rules, point systems, and fair-play regulations for SkullBreaker esports tournaments.",
+    url: "https://www.skullbreaker.in/rules",
+    siteName: "SkullBreaker Esports",
   },
 };
 

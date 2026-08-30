@@ -15,10 +15,21 @@ import { OrgAdminSignOutButton } from "@/components/org/org-admin-signout";
 
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { OrgAdminNav } from "@/components/org/org-admin-nav";
+import type { Metadata } from "next";
 
 interface Props {
   children: React.ReactNode;
   params: Promise<{ orgSlug: string }>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "Organization Admin Portal | SkullBreaker Esports",
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
 }
 
 export default async function OrgAdminLayout({ children, params }: Props) {

@@ -1,10 +1,20 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollText } from "lucide-react";
 
-export const metadata = {
-  title: "Terms & Conditions | Skullbreaker Esports",
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Terms & Conditions | SkullBreaker Esports",
+  description:
+    "Read the terms, conditions, player eligibility requirements, and platform rules for participating in tournaments hosted on SkullBreaker Esports.",
   alternates: {
     canonical: "/terms",
+  },
+  openGraph: {
+    title: "Terms & Conditions | SkullBreaker Esports",
+    description: "Terms and conditions for players and teams on SkullBreaker Esports.",
+    url: "https://www.skullbreaker.in/terms",
+    siteName: "SkullBreaker Esports",
   },
 };
 

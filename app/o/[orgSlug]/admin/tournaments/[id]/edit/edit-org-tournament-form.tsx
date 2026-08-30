@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Save } from "lucide-react";
 import { TournamentBannerField } from "@/components/admin/tournament-banner-field";
+import { OrgDeleteTournamentModal } from "@/components/org/org-delete-tournament-modal";
 
 interface EditOrgTournamentFormProps {
   orgSlug: string;
@@ -150,7 +151,13 @@ export function EditOrgTournamentForm({
         </div>
       </div>
 
-      <div className="pt-6 border-t border-zinc-900 flex justify-end">
+      <div className="pt-6 border-t border-zinc-900 flex items-center justify-between">
+        <OrgDeleteTournamentModal
+          tournamentId={tournament.id}
+          tournamentName={tournament.name}
+          orgSlug={orgSlug}
+          triggerVariant="danger-btn"
+        />
         <Button type="submit" className="bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider">
           <Save className="h-4 w-4 mr-2" /> Save Changes
         </Button>

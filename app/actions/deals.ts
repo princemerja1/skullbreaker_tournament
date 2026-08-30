@@ -136,7 +136,7 @@ export async function createOrgDeal(formData: FormData) {
 }
 
 export async function updateOrgDealStatus(orgId: string, status: DealStatus) {
-  await verifySuperAdmin();
+  const superAdmin = await verifySuperAdmin();
   const serviceClient = createServiceClient();
 
   const { error } = await serviceClient
@@ -147,6 +147,36 @@ export async function updateOrgDealStatus(orgId: string, status: DealStatus) {
   if (error) {
     console.error("Failed to update org deal status:", error);
     throw new Error("Failed to update deal status.");
+  }
+
+  // When activating a deal, auto-assign the org's contact_email as org_owner
+  if (status === "active") {
+    const { data: org } = await serviceClient
+      .from("organizations")
+      .select("contact_email, slug")
+      .eq("id", orgId)
+      .single();
+
+    if (org?.contact_email) {
+      const ownerUser = await findUserByEmail(org.contact_email);
+      if (ownerUser) {
+        // Check if any owner already exists for this org
+        const { data: existingOwners } = await serviceClient
+          .from("org_admin_roles")
+          .select("id")
+          .eq("org_id", orgId)
+          .eq("role", "org_owner");
+
+        if (!existingOwners || existingOwners.length === 0) {
+          await serviceClient.from("org_admin_roles").upsert([{
+            org_id: orgId,
+            user_id: ownerUser.id,
+            role: "org_owner",
+            invited_by: superAdmin.id,
+          }], { onConflict: "org_id,user_id" });
+        }
+      }
+    }
   }
 
   revalidatePath("/admin/deals");

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getOrgAdminContext } from "@/lib/org-guard";
 import { createServiceClient } from "@/lib/supabase/server";
-import { Trophy, Users, ShieldCheck, Plus, ArrowRight, ExternalLink } from "lucide-react";
+import { Trophy, Users, ShieldCheck, Plus, ArrowRight, ExternalLink, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OrgOnboardingChecklist } from "@/components/org/org-onboarding-checklist";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,16 @@ export default async function OrgAdminDashboardPage({ params }: Props) {
   const tournamentList = tournaments || [];
   const tournamentIds = tournamentList.map(t => t.id);
 
+  // Fetch wallet balance
+  const { data: walletData } = await supabase
+    .from("org_wallets")
+    .select("tournament_credits, total_credits_used")
+    .eq("org_id", org.id)
+    .maybeSingle();
+
+  const walletCredits = walletData?.tournament_credits ?? 0;
+  const creditsUsed = walletData?.total_credits_used ?? 0;
+
   // Fetch teams registered for this org's tournaments
   let teamsCount = 0;
   let pendingVerificationsCount = 0;
@@ -43,6 +54,12 @@ export default async function OrgAdminDashboardPage({ params }: Props) {
     pendingVerificationsCount = pendingTeamsRes.count || 0;
     recentTeams = recentTeamsRes.data || [];
   }
+
+  // Fetch staff count for checklist
+  const { count: staffCount } = await supabase
+    .from("org_admin_roles")
+    .select("*", { count: "exact", head: true })
+    .eq("org_id", org.id);
 
   const primaryColor = org.primary_color || "#ef4444";
 
@@ -69,8 +86,20 @@ export default async function OrgAdminDashboardPage({ params }: Props) {
         </div>
       </div>
 
+      {/* Onboarding / Setup Checklist */}
+      <OrgOnboardingChecklist
+        orgSlug={orgSlug}
+        orgName={org.name}
+        primaryColor={primaryColor}
+        hasLogo={!!org.logo_url}
+        hasPaymentSetup={!!(org.payment_upi_id || org.payment_qr_url)}
+        hasTournament={tournamentList.length > 0}
+        hasCustomPolicies={false}
+        hasTeamMembers={(staffCount || 0) > 1}
+      />
+
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
         <div className="glass-card p-6 border-t-4" style={{ borderTopColor: primaryColor }}>
           <div className="flex justify-between items-start mb-2">
             <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">My Tournaments</p>
@@ -96,6 +125,20 @@ export default async function OrgAdminDashboardPage({ params }: Props) {
           {pendingVerificationsCount > 0 && (
             <Link href={`/o/${orgSlug}/admin/verify`} className="text-xs text-yellow-400 font-mono mt-2 inline-block hover:underline">
               Review payments →
+            </Link>
+          )}
+        </div>
+
+        <div className="glass-card p-6 border-t-4 border-t-emerald-500">
+          <div className="flex justify-between items-start mb-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Tournament Credits</p>
+            <CreditCard className="h-5 w-5 text-emerald-500" />
+          </div>
+          <h3 className="text-3xl font-bold text-white">{walletCredits}</h3>
+          <p className="text-[11px] text-zinc-500 font-mono mt-1">{creditsUsed} used total</p>
+          {walletCredits <= 1 && (
+            <Link href={`/o/${orgSlug}/admin/billing`} className="text-xs text-emerald-400 font-mono mt-2 inline-block hover:underline">
+              {walletCredits === 0 ? "Buy credits →" : "Top up →"}
             </Link>
           )}
         </div>

@@ -1,10 +1,20 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { CircleDollarSign } from "lucide-react";
 
-export const metadata = {
-  title: "Refund Policy | Skullbreaker Esports",
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Refund & Cancellation Policy | SkullBreaker Esports",
+  description:
+    "Learn about SkullBreaker Esports's cancellation and refund guidelines for tournament entry fees and prepaid organizer credit passes.",
   alternates: {
     canonical: "/refund",
+  },
+  openGraph: {
+    title: "Refund & Cancellation Policy | SkullBreaker Esports",
+    description: "Refund and cancellation guidelines for SkullBreaker tournament participants and organizations.",
+    url: "https://www.skullbreaker.in/refund",
+    siteName: "SkullBreaker Esports",
   },
 };
 

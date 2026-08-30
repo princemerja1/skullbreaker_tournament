@@ -5,6 +5,32 @@ import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { getCachedNews, getCachedContentBySlug } from "@/lib/cached-queries";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "SkullBreaker Esports • Premier Tournaments & Gaming Platform",
+  description:
+    "India's premier esports tournament platform and gaming organization. Compete in high-stakes BGMI, Free Fire and Valorant tournaments with automated scoring and instant payouts.",
+  alternates: {
+    canonical: "https://www.skullbreaker.in",
+  },
+  openGraph: {
+    title: "SkullBreaker Esports • Premier Tournaments & Gaming Platform",
+    description:
+      "Compete in premier BGMI, Free Fire, and Valorant esports tournaments with live points tables and fast UPI payouts.",
+    url: "https://www.skullbreaker.in",
+    siteName: "SkullBreaker Esports",
+    images: [{ url: "https://www.skullbreaker.in/og-image.jpg", width: 1200, height: 630, alt: "SkullBreaker Esports" }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SkullBreaker Esports • Premier Tournaments & Gaming Platform",
+    description: "Compete in premier BGMI, Free Fire, and Valorant esports tournaments with live standings.",
+    images: ["https://www.skullbreaker.in/og-image.jpg"],
+  },
+};
+
 export const revalidate = 60;
 
 function getYoutubeVideoId(url: string) {

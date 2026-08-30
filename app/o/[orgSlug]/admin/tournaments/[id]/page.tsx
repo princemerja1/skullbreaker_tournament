@@ -9,7 +9,7 @@ import Link from "next/link";
 import { OrgPrizeDistributionEditor } from "./org-prize-editor";
 import { OrgTournamentStatusSelector } from "./org-status-selector";
 import { OrgCreateMatchForm } from "./org-create-match-form";
-import { TeamDQAction } from "@/components/admin/team-dq-action";
+import { OrgTeamDQAction } from "@/components/org/org-team-dq-action";
 import { PlayerDQAction } from "@/components/admin/player-dq-action";
 import { VerifyPaymentAction } from "@/components/admin/verify-payment-action";
 import { RealignSlotsAction } from "@/components/admin/realign-slots-action";
@@ -17,6 +17,8 @@ import { OrgUpdateMatchTimeForm, OrgDeleteMatchAction } from "./org-match-action
 
 import { TournamentAnalyticsTab } from "@/components/admin/tournament-analytics/tournament-analytics-tab";
 import { BarChart3 } from "lucide-react";
+import { hasOrgPermission } from "@/lib/org-permissions";
+import { OrgDeleteTournamentModal } from "@/components/org/org-delete-tournament-modal";
 
 export const dynamic = "force-dynamic";
 
@@ -108,6 +110,7 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
     return 0;
   });
 
+  const canDelete = hasOrgPermission(adminCtx.role, "delete_tournament");
   const hasOverlayFeature = !!(adminCtx.org?.features as any)?.obs_overlays;
 
   return (
@@ -148,6 +151,15 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
                 Public Page <ExternalLink className="h-3 w-3" />
               </Button>
             </Link>
+            {canDelete && (
+              <OrgDeleteTournamentModal
+                tournamentId={tournament.id}
+                tournamentName={tournament.name}
+                orgSlug={orgSlug}
+                verifiedCount={verifiedTeams.length}
+                triggerVariant="button"
+              />
+            )}
             <OrgTournamentStatusSelector 
               tournamentId={tournament.id} 
               currentStatus={tournament.status} 
@@ -218,6 +230,28 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
         {/* SETTINGS TAB */}
         <TabsContent value="settings" className="space-y-6">
           <OrgPrizeDistributionEditor tournamentId={tournament.id} initialDistribution={tournament.prize_distribution} />
+
+          {canDelete && (
+            <div className="glass-card p-6 border border-red-900/40 bg-red-950/10 rounded-xl space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-base font-bold uppercase tracking-wider text-red-400">
+                    Danger Zone
+                  </h3>
+                  <p className="text-xs text-zinc-400 font-sans mt-1">
+                    Delete this tournament and refund 1 tournament pass back to your organization credit wallet.
+                  </p>
+                </div>
+                <OrgDeleteTournamentModal
+                  tournamentId={tournament.id}
+                  tournamentName={tournament.name}
+                  orgSlug={orgSlug}
+                  verifiedCount={verifiedTeams.length}
+                  triggerVariant="danger-btn"
+                />
+              </div>
+            </div>
+          )}
         </TabsContent>
 
         {/* TEAMS TAB */}
@@ -321,11 +355,12 @@ export default async function OrgAdminTournamentDashboardPage({ params }: Props)
                             teamId={team.id}
                           />
                           <div className="pt-2 border-t border-zinc-900 flex justify-end">
-                            <TeamDQAction
+                            <OrgTeamDQAction
                               tournamentId={tournament.id}
                               teamId={team.id}
                               teamName={team.team_name}
                               isDisqualified={!!team.is_disqualified}
+                              disqualificationReason={team.disqualification_reason}
                             />
                           </div>
                         </td>

@@ -3,9 +3,19 @@ import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { ObsController } from "@/app/overlay/[slug]/obs-controller";
 
+import type { Metadata } from "next";
+
 interface Props {
   params: Promise<{ orgSlug: string; slug: string }>;
 }
+
+export const metadata: Metadata = {
+  title: "OBS Live Stream Overlay | Organization Portal",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export const dynamic = "force-dynamic";
 

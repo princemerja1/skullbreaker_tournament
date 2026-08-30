@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Sparkles, ArrowRight, Shield, Zap } from "lucide-react";
+import { Check, Sparkles, ArrowRight, Shield, Zap, RotateCcw, IndianRupee, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
 
@@ -17,13 +17,13 @@ const PREPAID_PLANS = [
     credits: 2,
     badge: "Community",
     isPopular: false,
-    maxTeams: "64 Teams / Event",
+    maxTeams: "Up to 64 Teams",
     features: [
-      "2 Official Tournament Credits",
-      "Dedicated Subdomain (yourorg.skullbreaker.in)",
-      "Direct UPI & QR Payment Collection",
-      "Standard Rulebook & Policy Customization",
-      "Player Verification & Blacklist Engine",
+      "2 Tournament Passes (Credits)",
+      "Your Subdomain (yourorg.skullbreaker.in)",
+      "100% Direct UPI & QR Payments",
+      "Automated Points Standings Engine",
+      "Anti-Cheat Blacklist Screening",
       "Credits Never Expire",
     ],
   },
@@ -35,14 +35,14 @@ const PREPAID_PLANS = [
     credits: 5,
     badge: "Most Popular",
     isPopular: true,
-    maxTeams: "128 Teams / Event",
+    maxTeams: "Up to 128 Teams",
     features: [
-      "5 Official Tournament Credits",
+      "5 Tournament Passes (Credits)",
       "All Starter Pass Features",
-      "Broadcast-Ready OBS Live Overlays",
-      "Live Stream Embeds & Dynamic Graphics",
-      "Up to 128 Teams per Tournament",
-      "Priority Verification Support",
+      "Live OBS Broadcast Overlays",
+      "Live Stream Embeds & MVP Highlights",
+      "Multi-Day Tournament Support",
+      "Fast 24/7 Organizer Support",
       "Credits Never Expire",
     ],
   },
@@ -54,14 +54,14 @@ const PREPAID_PLANS = [
     credits: 10,
     badge: "Best Value",
     isPopular: false,
-    maxTeams: "256 Teams / Event",
+    maxTeams: "Up to 256 Teams",
     features: [
-      "10 Official Tournament Credits",
+      "10 Tournament Passes (Credits)",
       "All Pro Series Features",
-      "Custom Subdomain + Apex Domain Support",
-      "Up to 256 Teams per Tournament",
-      "Unlimited Moderator Accounts & Audit Log",
-      "Dedicated Account Manager on WhatsApp",
+      "Apex Custom Domain Ready",
+      "Staff & Moderator Permission Roles",
+      "Audit Logs & Financial Analytics",
+      "Dedicated WhatsApp Account Manager",
       "Credits Never Expire",
     ],
   },
@@ -70,34 +70,34 @@ const PREPAID_PLANS = [
     name: "Custom Enterprise",
     price: null,
     perEvent: "Custom Volume Pricing",
-    credits: "Custom",
-    badge: "Enterprise",
+    credits: "Tailored",
+    badge: "For Brands & Colleges",
     isPopular: false,
-    maxTeams: "500+ Teams / Event",
+    maxTeams: "500+ Teams",
     features: [
-      "Custom Bulk Tournament Credits",
-      "Full White-Label & Apex Custom Domain",
-      "Tailored OBS Stream Overlays & Themes",
-      "Dedicated High-Capacity Servers",
-      "Multi-Game & Bracket Formats",
-      "VIP 24/7 Phone & WhatsApp Ops Support",
+      "Bulk Tournament Credits",
+      "Custom Graphic Themes for Broadcast",
+      "Collegiate Festival Sponsorship Tech",
+      "Multi-Stage Group & Knockout Brackets",
+      "Custom Contract & Invoice Billing",
+      "VIP Dedicated Ops Engineer",
     ],
   },
 ];
 
 export function OrgPricingSection({ onSelectPlan }: OrgPricingSectionProps) {
   return (
-    <section id="prepaid-pricing" className="py-16 px-4 max-w-7xl mx-auto font-sans">
-      <div className="text-center max-w-2xl mx-auto mb-12">
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-400 uppercase tracking-widest font-mono mb-3">
+    <section id="prepaid-pricing" className="py-20 px-4 max-w-7xl mx-auto font-sans space-y-12">
+      <div className="text-center max-w-2xl mx-auto space-y-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-400 uppercase tracking-widest font-mono">
           <Zap className="h-3.5 w-3.5" />
-          <span>Pay As You Go • Flexible Pricing</span>
+          <span>Pay As You Go • No Monthly Lock-in</span>
         </div>
         <h2 className="text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-white">
-          Transparent Prepaid Tournament Passes
+          Honest, Transparent Pricing
         </h2>
-        <p className="text-zinc-400 text-sm mt-2">
-          Purchase tournament credits upfront or request a custom enterprise quote. Your purchased credits never expire.
+        <p className="text-zinc-400 text-sm">
+          Pay only when you host. No forced monthly subscriptions, no hidden platform cuts from player entry fees.
         </p>
       </div>
 
@@ -142,7 +142,7 @@ export function OrgPricingSection({ onSelectPlan }: OrgPricingSectionProps) {
                     )}
                   </div>
                   <p className="text-[11px] text-brand font-mono font-bold mt-1">
-                    {plan.perEvent} {plan.price !== null ? `(${plan.credits} Tournaments)` : ""}
+                    {plan.perEvent} {plan.price !== null ? `(${plan.credits} Passes)` : ""}
                   </p>
                 </div>
 
@@ -167,12 +167,51 @@ export function OrgPricingSection({ onSelectPlan }: OrgPricingSectionProps) {
                       : "bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700"
                   }`}
                 >
-                  {plan.id === "custom_pack" ? "Request Custom Deal" : `Get ${plan.name}`}
+                  {plan.id === "custom_pack" ? "Request Custom Quote" : `Choose ${plan.name}`}
                 </Button>
               </div>
             </div>
           );
         })}
+      </div>
+
+      {/* Credit Policy Reassurance Box */}
+      <div className="glass-card p-6 rounded-2xl border border-zinc-800 bg-zinc-950/40 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-zinc-300 font-sans">
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
+            <RotateCcw className="h-4 w-4" />
+          </div>
+          <div>
+            <h4 className="font-bold text-white uppercase text-xs">Deleted Tournament Refund</h4>
+            <p className="text-zinc-400 mt-0.5 leading-relaxed">
+              If an event is cancelled before match day, 1 credit is instantly returned to your wallet.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400 shrink-0">
+            <Clock className="h-4 w-4" />
+          </div>
+          <div>
+            <h4 className="font-bold text-white uppercase text-xs">No Expiration Dates</h4>
+            <p className="text-zinc-400 mt-0.5 leading-relaxed">
+              Your purchased passes stay in your wallet forever until you decide to host an event.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400 shrink-0">
+            <IndianRupee className="h-4 w-4" />
+          </div>
+          <div>
+            <h4 className="font-bold text-white uppercase text-xs">0% Entry Fee Commission</h4>
+            <p className="text-zinc-400 mt-0.5 leading-relaxed">
+              Keep 100% of every rupee paid by participating players directly into your bank.
+            </p>
+          </div>
+        </div>
       </div>
     </section>
   );

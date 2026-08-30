@@ -19,6 +19,7 @@ import { UpdateMatchTimeForm, DeleteMatchAction } from "./match-actions";
 
 import { TournamentAnalyticsTab } from "@/components/admin/tournament-analytics/tournament-analytics-tab";
 import { BarChart3 } from "lucide-react";
+import { DeleteTournamentModal } from "@/components/admin/delete-tournament-modal";
 
 export const dynamic = "force-dynamic";
 
@@ -124,12 +125,18 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             <h1 className="text-3xl md:text-4xl font-bold uppercase text-white tracking-widest">{tournament.name}</h1>
           </div>
           
-          <div className="flex flex-col md:flex-row items-center gap-4">
+          <div className="flex flex-col md:flex-row items-center gap-3">
             <Link href={`/admin/tournaments/${tournament.id}/edit`}>
               <Button variant="outline" size="sm" className="border-zinc-700 bg-zinc-900 text-white hover:bg-zinc-800 font-bold uppercase tracking-wider text-xs">
                 Edit Details
               </Button>
             </Link>
+            <DeleteTournamentModal
+              tournamentId={tournament.id}
+              tournamentName={tournament.name}
+              verifiedCount={verifiedTeams.length}
+              triggerVariant="button"
+            />
             <TournamentStatusSelector 
               tournamentId={tournament.id} 
               currentStatus={tournament.status} 
@@ -371,6 +378,34 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             matches={sortedMatches || []} 
             teams={verifiedTeams || []} 
           />
+        </TabsContent>
+
+        {/* SETTINGS TAB */}
+        <TabsContent value="settings" className="space-y-6">
+          <PrizeDistributionEditor
+            tournamentId={tournament.id}
+            initialDistribution={tournament.prize_distribution}
+          />
+
+          {/* Danger Zone */}
+          <div className="glass-card p-6 border border-red-900/40 bg-red-950/10 rounded-xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold uppercase tracking-wider text-red-400">
+                  Danger Zone
+                </h3>
+                <p className="text-xs text-zinc-400 font-sans mt-1">
+                  Permanently delete this tournament, its scheduled matches, player stats, and associated records.
+                </p>
+              </div>
+              <DeleteTournamentModal
+                tournamentId={tournament.id}
+                tournamentName={tournament.name}
+                verifiedCount={verifiedTeams.length}
+                triggerVariant="danger-btn"
+              />
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
     </div>

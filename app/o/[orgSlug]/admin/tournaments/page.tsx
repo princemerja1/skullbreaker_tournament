@@ -3,6 +3,8 @@ import { getOrgAdminContext } from "@/lib/org-guard";
 import { createServiceClient } from "@/lib/supabase/server";
 import { Trophy, Plus, ExternalLink, Calendar, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { hasOrgPermission } from "@/lib/org-permissions";
+import { OrgDeleteTournamentModal } from "@/components/org/org-delete-tournament-modal";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,7 @@ export default async function OrgTournamentsPage({ params }: Props) {
 
   const list = tournaments || [];
   const primaryColor = org.primary_color || "#ef4444";
+  const canDelete = hasOrgPermission(adminCtx.role, "delete_tournament");
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto font-sans">
@@ -103,6 +106,14 @@ export default async function OrgTournamentsPage({ params }: Props) {
                       Manage →
                     </Button>
                   </Link>
+                  {canDelete && (
+                    <OrgDeleteTournamentModal
+                      tournamentId={t.id}
+                      tournamentName={t.name}
+                      orgSlug={orgSlug}
+                      triggerVariant="icon"
+                    />
+                  )}
                 </div>
               </div>
             </div>

@@ -1,6 +1,17 @@
 import { KeyRound } from "lucide-react";
 import { SetPasswordForm } from "./set-password-form";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Set Password | SkullBreaker Esports",
+  description: "Set a new secure password for your SkullBreaker organization admin or player account.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 export const dynamic = "force-dynamic";
 
 export default function SetPasswordPage() {

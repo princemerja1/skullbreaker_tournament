@@ -5,6 +5,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Plus, Edit2, Settings2, Search, ArrowUpDown, Filter, ShieldCheck, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { DeleteTournamentModal } from "@/components/admin/delete-tournament-modal";
 
 interface TournamentItem {
   id: string;
@@ -253,10 +254,15 @@ export function TournamentManagementTable({ tournaments }: { tournaments: Tourna
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Link href={`/admin/tournaments/${tournament.id}`}>
-                            <Button variant="outline" size="sm" className="h-8 w-8 p-0 bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white hover:border-zinc-500">
+                            <Button variant="outline" size="sm" className="h-8 w-8 p-0 bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white hover:border-zinc-500" title="Manage Tournament">
                               <Settings2 className="h-4 w-4" />
                             </Button>
                           </Link>
+                          <DeleteTournamentModal
+                            tournamentId={tournament.id}
+                            tournamentName={tournament.name}
+                            triggerVariant="icon"
+                          />
                         </div>
                       </td>
                     </tr>
