@@ -94,9 +94,11 @@ export async function applyForOrgDeal(formData: FormData) {
     org_id: org.id,
     tournament_credits: 1,
     total_credits_purchased: 1,
-  }]).maybeSingle();
+  }]);
 
+  revalidatePath("/admin");
   revalidatePath("/admin/deals");
+  revalidatePath("/org/status");
   return { success: true, orgId: org.id };
 }
 

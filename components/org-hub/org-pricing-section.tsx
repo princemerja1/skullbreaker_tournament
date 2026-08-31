@@ -72,7 +72,7 @@ export function OrgPricingSection({ onSelectPlan }: OrgPricingSectionProps) {
   const selectedTier = CREDIT_TIERS.find((t) => t.credits === selectedCredits) || CREDIT_TIERS[2];
 
   return (
-    <section id="prepaid-pricing" className="py-16 sm:py-24 px-3 sm:px-4 max-w-6xl mx-auto font-sans space-y-10 sm:space-y-14">
+    <div className="py-16 sm:py-24 px-3 sm:px-4 max-w-6xl mx-auto font-sans space-y-10 sm:space-y-14">
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-2.5 sm:space-y-3">
         <span className="text-xs font-semibold text-brand uppercase tracking-wider">
@@ -242,6 +242,6 @@ export function OrgPricingSection({ onSelectPlan }: OrgPricingSectionProps) {
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

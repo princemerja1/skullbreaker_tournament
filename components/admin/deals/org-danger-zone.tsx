@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { archiveOrDeleteOrg } from "@/app/actions/deals";
@@ -15,6 +16,7 @@ interface OrgDangerZoneProps {
 
 export function OrgDangerZone({ orgId, orgName, isArchived, tournamentsCount }: OrgDangerZoneProps) {
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
   const handleAction = (action: "archive" | "unarchive" | "delete") => {
     let confirmMsg = "";
@@ -34,6 +36,9 @@ export function OrgDangerZone({ orgId, orgName, isArchived, tournamentsCount }: 
         formData.append("org_id", orgId);
         formData.append("action", action);
         await archiveOrDeleteOrg(formData);
+        if (action === "delete") {
+          router.push("/admin/deals");
+        }
       } catch (err: any) {
         alert("Action failed: " + (err?.message || "Error"));
       }

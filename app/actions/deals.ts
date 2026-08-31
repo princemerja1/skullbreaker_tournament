@@ -487,8 +487,9 @@ export async function archiveOrDeleteOrg(formData: FormData) {
     revalidatePath(`/admin/deals/${orgId}`);
   } else if (action === "delete") {
     await deleteOrganizationPermanently(orgId);
-    redirect("/admin/deals");
+    return { success: true, action: "delete" };
   }
+  return { success: true, action };
 }
 
 export async function reassignTournamentOrg(formData: FormData) {

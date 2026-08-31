@@ -12,7 +12,7 @@ import { OrgPricingSection } from "./org-pricing-section";
 import { OrgApplicationModal } from "./org-application-modal";
 import { OrgFaqSection } from "./org-faq-section";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Clock, Heart, Shield, MessageSquare } from "lucide-react";
+import { ArrowRight, Clock, Heart, Shield, MessageSquare, Menu, X } from "lucide-react";
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -56,16 +56,27 @@ export function OrgHubClient({
 }: OrgHubClientProps) {
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState("5_credits");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleOpenApplyModal = (planId = "5_credits") => {
     setSelectedPlanId(planId);
     setIsApplyModalOpen(true);
+    setIsMobileMenuOpen(false);
+  };
+
+  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
+    e.preventDefault();
+    setIsMobileMenuOpen(false);
+    const elem = document.getElementById(targetId);
+    if (elem) {
+      elem.scrollIntoView({ behavior: "smooth" });
+    }
   };
 
   const cleanPhone = whatsappNumber.replace(/[^0-9]/g, "");
 
   return (
-    <div className="min-h-screen bg-[#07080a] text-white font-sans selection:bg-brand selection:text-white relative overflow-hidden">
+    <div className="min-h-screen bg-[#07080a] text-white font-sans selection:bg-brand selection:text-white relative overflow-hidden scroll-smooth">
       {/* Background Ambience Layer: Subtle Dots & Atmospheric Gradient Glows */}
       <div className="fixed inset-0 pointer-events-none -z-10">
         {/* Dot Matrix Pattern */}
@@ -90,30 +101,52 @@ export function OrgHubClient({
           </Link>
         </div>
 
+        {/* Desktop Navigation Links */}
         <nav className="hidden lg:flex items-center gap-7 text-xs font-semibold text-zinc-400">
-          <a href="#interactive-preview" className="hover:text-white transition-colors">
+          <a
+            href="#demo"
+            onClick={(e) => handleScroll(e, "demo")}
+            className="hover:text-white transition-colors"
+          >
             Demo
           </a>
-          <a href="#who-is-this-for" className="hover:text-white transition-colors">
+          <a
+            href="#who-is-this-for"
+            onClick={(e) => handleScroll(e, "who-is-this-for")}
+            className="hover:text-white transition-colors"
+          >
             Who It's For
           </a>
-          <a href="#features" className="hover:text-white transition-colors">
+          <a
+            href="#features"
+            onClick={(e) => handleScroll(e, "features")}
+            className="hover:text-white transition-colors"
+          >
             Features
           </a>
-          <a href="#prepaid-pricing" className="hover:text-white transition-colors">
+          <a
+            href="#pricing"
+            onClick={(e) => handleScroll(e, "pricing")}
+            className="hover:text-white transition-colors"
+          >
             Pricing
           </a>
-          <a href="#faqs" className="hover:text-white transition-colors">
+          <a
+            href="#faqs"
+            onClick={(e) => handleScroll(e, "faqs")}
+            className="hover:text-white transition-colors"
+          >
             FAQ
           </a>
         </nav>
 
+        {/* Right CTA Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link href="/org/status">
+          <Link href="/org/status" className="hidden sm:inline-flex">
             <Button
               size="sm"
               variant="outline"
-              className="border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:text-white text-xs font-medium rounded-xl hidden sm:inline-flex gap-1.5 h-9"
+              className="border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:text-white text-xs font-medium rounded-xl gap-1.5 h-9"
             >
               <Clock className="h-3.5 w-3.5 text-zinc-400" /> Application Status
             </Button>
@@ -125,8 +158,72 @@ export function OrgHubClient({
           >
             Launch Portal
           </Button>
+
+          {/* Mobile Menu Toggle Button */}
+          <button
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="lg:hidden p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors"
+            aria-label="Toggle navigation menu"
+          >
+            {isMobileMenuOpen ? <X className="h-5 w-5 text-brand" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </header>
+
+      {/* Mobile Navigation Dropdown Menu */}
+      {isMobileMenuOpen && (
+        <div className="fixed top-16 left-0 right-0 z-30 bg-[#090a0f]/95 backdrop-blur-xl border-b border-zinc-800 p-5 space-y-4 lg:hidden animate-in slide-in-from-top-4 font-sans shadow-2xl">
+          <nav className="flex flex-col space-y-3 text-sm font-semibold text-zinc-300">
+            <a
+              href="#demo"
+              onClick={(e) => handleScroll(e, "demo")}
+              className="p-2.5 rounded-xl hover:bg-zinc-900 hover:text-white transition-colors"
+            >
+              Interactive Demo
+            </a>
+            <a
+              href="#who-is-this-for"
+              onClick={(e) => handleScroll(e, "who-is-this-for")}
+              className="p-2.5 rounded-xl hover:bg-zinc-900 hover:text-white transition-colors"
+            >
+              Who It's For (Colleges, Clans, Cafes)
+            </a>
+            <a
+              href="#features"
+              onClick={(e) => handleScroll(e, "features")}
+              className="p-2.5 rounded-xl hover:bg-zinc-900 hover:text-white transition-colors"
+            >
+              Feature Suite & Workflow
+            </a>
+            <a
+              href="#pricing"
+              onClick={(e) => handleScroll(e, "pricing")}
+              className="p-2.5 rounded-xl hover:bg-zinc-900 hover:text-white transition-colors text-brand font-bold"
+            >
+              Pricing (₹150 - ₹200 / Event)
+            </a>
+            <a
+              href="#faqs"
+              onClick={(e) => handleScroll(e, "faqs")}
+              className="p-2.5 rounded-xl hover:bg-zinc-900 hover:text-white transition-colors"
+            >
+              Frequently Asked Questions
+            </a>
+          </nav>
+
+          <div className="pt-3 border-t border-zinc-800 space-y-2">
+            <Link href="/org/status" className="block w-full">
+              <Button
+                variant="outline"
+                className="w-full border-zinc-800 bg-zinc-900/80 text-zinc-300 text-xs font-semibold h-10 rounded-xl justify-center gap-2"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <Clock className="h-4 w-4 text-zinc-400" /> Track Application Status
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Main Sections */}
       <main>
@@ -138,38 +235,38 @@ export function OrgHubClient({
 
         <SectionDivider />
 
-        {/* 3. Old Way vs. SkullBreaker Way Comparison */}
-        <div className="bg-zinc-950/30">
+        {/* 3. Old Way vs. SkullBreaker Way Comparison (Features Target) */}
+        <section id="features" className="scroll-mt-20 bg-zinc-950/30">
           <OrgComparisonSection onOpenApplyModal={() => handleOpenApplyModal("5_credits")} />
-        </div>
+        </section>
 
         <SectionDivider />
 
         {/* 4. Interactive Live Portal Preview */}
-        <div id="interactive-preview">
+        <section id="demo" className="scroll-mt-20">
           <OrgInteractivePreview />
-        </div>
+        </section>
 
         <SectionDivider />
 
         {/* 5. Target Personas (Colleges, Clans, Cafes, Casters) */}
-        <div id="who-is-this-for" className="bg-zinc-950/30">
+        <section id="who-is-this-for" className="scroll-mt-20 bg-zinc-950/30">
           <OrgPersonasSection />
-        </div>
+        </section>
 
         <SectionDivider />
 
-        {/* 6. Features & 3-Step Process */}
-        <div id="features">
+        {/* 6. 3-Step Process & Capabilities Suite */}
+        <section id="workflow" className="scroll-mt-20">
           <OrgFeaturesGrid />
-        </div>
+        </section>
 
         <SectionDivider />
 
         {/* 7. Transparent Prepaid Pricing */}
-        <div id="prepaid-pricing" className="bg-zinc-950/30">
+        <section id="pricing" className="scroll-mt-20 bg-zinc-950/30">
           <OrgPricingSection onSelectPlan={(planId) => handleOpenApplyModal(planId)} />
-        </div>
+        </section>
 
         <SectionDivider />
 
@@ -196,16 +293,16 @@ export function OrgHubClient({
         <SectionDivider />
 
         {/* 9. FAQ Section */}
-        <div id="faqs">
+        <section id="faqs" className="scroll-mt-20">
           <OrgFaqSection whatsappNumber={whatsappNumber} />
-        </div>
+        </section>
 
         {/* 10. Bottom High-Conversion CTA Banner */}
         <section className="py-16 sm:py-24 px-3 sm:px-4 max-w-5xl mx-auto text-center">
           <div className="rounded-3xl p-6 sm:p-10 md:p-16 border border-brand/30 bg-gradient-to-b from-brand/10 via-zinc-950/90 to-[#07080a] space-y-4 sm:space-y-6 shadow-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 px-3.5 py-1 text-[11px] sm:text-xs text-zinc-300 font-medium">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              <span>Flat ₹200 / Event • 0% Platform Commission</span>
+              <span>Flat ₹150 - ₹200 / Event • 0% Platform Commission</span>
             </div>
             <h2 className="text-2xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight leading-tight">
               Ready to launch your <br />
@@ -292,22 +389,38 @@ export function OrgHubClient({
             </h5>
             <ul className="space-y-2 text-xs text-zinc-400">
               <li>
-                <a href="#interactive-preview" className="hover:text-white transition-colors">
+                <a
+                  href="#demo"
+                  onClick={(e) => handleScroll(e, "demo")}
+                  className="hover:text-white transition-colors"
+                >
                   Interactive Demo
                 </a>
               </li>
               <li>
-                <a href="#who-is-this-for" className="hover:text-white transition-colors">
+                <a
+                  href="#who-is-this-for"
+                  onClick={(e) => handleScroll(e, "who-is-this-for")}
+                  className="hover:text-white transition-colors"
+                >
                   Target Organizers
                 </a>
               </li>
               <li>
-                <a href="#features" className="hover:text-white transition-colors">
+                <a
+                  href="#features"
+                  onClick={(e) => handleScroll(e, "features")}
+                  className="hover:text-white transition-colors"
+                >
                   Feature Suite
                 </a>
               </li>
               <li>
-                <a href="#prepaid-pricing" className="hover:text-white transition-colors">
+                <a
+                  href="#pricing"
+                  onClick={(e) => handleScroll(e, "pricing")}
+                  className="hover:text-white transition-colors"
+                >
                   Prepaid Hosting Passes
                 </a>
               </li>
