@@ -147,7 +147,7 @@ export function TournamentFeedClient({ initialTournaments }: Props) {
               >
                 {/* Card Banner Header */}
                 <div className="aspect-video relative overflow-hidden bg-zinc-900 border-b border-zinc-800">
-                  <Link href={detailHref}>
+                  <Link href={detailHref} className="relative block w-full h-full">
                     {tournament.banner_url ? (
                       <Image 
                         src={tournament.banner_url}

@@ -33,6 +33,7 @@ export async function applyForOrgDeal(formData: FormData) {
   const contactPhone = (formData.get("contact_phone") as string || "").trim();
   const planId = (formData.get("plan_id") as string || "pro_pack").trim();
   const gameFocus = (formData.get("game_focus") as string || "").trim();
+  const customNotes = (formData.get("custom_notes") as string || "").trim();
 
   if (!name || !slug || !contactEmail || !contactPhone) {
     throw new Error("All required fields must be filled.");
@@ -65,6 +66,10 @@ export async function applyForOrgDeal(formData: FormData) {
     max_teams_per_tournament: plan?.max_teams_per_tournament || 128,
   };
 
+  const dealNotesText = customNotes
+    ? `Applied online via org.skullbreaker.in for plan: ${planId}. Primary focus: ${gameFocus}. Custom Notes: ${customNotes}`
+    : `Applied online via org.skullbreaker.in for plan: ${planId}. Primary focus: ${gameFocus}`;
+
   const { data: org, error } = await serviceClient
     .from("organizations")
     .insert([{
@@ -73,7 +78,7 @@ export async function applyForOrgDeal(formData: FormData) {
       contact_email: contactEmail,
       contact_phone: contactPhone,
       deal_status: "pending",
-      deal_notes: `Applied online via org.skullbreaker.in for plan: ${planId}. Primary focus: ${gameFocus}`,
+      deal_notes: dealNotesText,
       features: initialFeatures,
     }])
     .select()

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calculator, IndianRupee, TrendingUp, Sparkles, CheckCircle2 } from "lucide-react";
+import { Calculator, CheckCircle2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 export function OrgRoiCalculator() {
@@ -17,19 +17,19 @@ export function OrgRoiCalculator() {
   const netEarnings = monthlyGrossRevenue - monthlyPlatformCost;
 
   return (
-    <section className="py-16 px-4 max-w-5xl mx-auto font-sans">
-      <div className="glass-card p-8 md:p-12 rounded-2xl border border-zinc-800 bg-zinc-950/60 relative overflow-hidden">
+    <section className="py-20 px-4 max-w-5xl mx-auto font-sans">
+      <div className="p-8 md:p-12 rounded-2xl border border-zinc-800 bg-zinc-950/60 relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-zinc-800 pb-6">
-          <div>
-            <div className="flex items-center gap-2 text-brand text-xs font-bold uppercase tracking-widest font-mono mb-1">
-              <Calculator className="h-4 w-4" /> Organizer ROI Calculator
-            </div>
-            <h3 className="text-2xl sm:text-3xl font-extrabold uppercase text-white tracking-wide">
-              Calculate Your Revenue & Margins
+          <div className="space-y-1">
+            <span className="text-xs font-semibold text-brand uppercase tracking-wider flex items-center gap-1.5">
+              <Calculator className="h-4 w-4" /> Revenue Estimator
+            </span>
+            <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Estimate your monthly tournament earnings
             </h3>
           </div>
-          <div className="text-xs text-zinc-400 font-mono">
-            Based on the <span className="text-brand font-bold">Pro Series Pack</span> (₹440 / tournament)
+          <div className="text-xs text-zinc-400">
+            Based on <span className="text-brand font-semibold">Pro Series Pass</span> (₹440 / event)
           </div>
         </div>
 
@@ -37,10 +37,10 @@ export function OrgRoiCalculator() {
           {/* Sliders Area */}
           <div className="lg:col-span-7 space-y-6">
             {/* Entry Fee Slider */}
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-zinc-400 uppercase font-bold">Team Entry Fee</span>
-                <span className="text-white font-bold text-sm">₹{entryFee} / squad</span>
+            <div className="space-y-2.5">
+              <div className="flex justify-between text-xs sm:text-sm">
+                <span className="text-zinc-400 font-medium">Team Entry Fee</span>
+                <span className="text-white font-bold">₹{entryFee} / squad</span>
               </div>
               <input
                 type="range"
@@ -51,7 +51,7 @@ export function OrgRoiCalculator() {
                 onChange={(e) => setEntryFee(parseInt(e.target.value) || 0)}
                 className="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-brand"
               />
-              <div className="flex justify-between text-[10px] text-zinc-600 font-mono">
+              <div className="flex justify-between text-[11px] text-zinc-500 font-medium">
                 <span>Free (₹0)</span>
                 <span>₹500</span>
                 <span>₹1,000</span>
@@ -59,10 +59,10 @@ export function OrgRoiCalculator() {
             </div>
 
             {/* Teams Count Slider */}
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-zinc-400 uppercase font-bold">Teams Per Tournament</span>
-                <span className="text-white font-bold text-sm">{teamCount} Squads</span>
+            <div className="space-y-2.5">
+              <div className="flex justify-between text-xs sm:text-sm">
+                <span className="text-zinc-400 font-medium">Participating Teams</span>
+                <span className="text-white font-bold">{teamCount} Squads</span>
               </div>
               <input
                 type="range"
@@ -73,7 +73,7 @@ export function OrgRoiCalculator() {
                 onChange={(e) => setTeamCount(parseInt(e.target.value) || 12)}
                 className="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-brand"
               />
-              <div className="flex justify-between text-[10px] text-zinc-600 font-mono">
+              <div className="flex justify-between text-[11px] text-zinc-500 font-medium">
                 <span>12 Teams</span>
                 <span>64 Teams</span>
                 <span>128 Teams</span>
@@ -81,10 +81,10 @@ export function OrgRoiCalculator() {
             </div>
 
             {/* Monthly Tournaments Slider */}
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-zinc-400 uppercase font-bold">Tournaments Hosted Per Month</span>
-                <span className="text-white font-bold text-sm">{tournamentsPerMonth} Events</span>
+            <div className="space-y-2.5">
+              <div className="flex justify-between text-xs sm:text-sm">
+                <span className="text-zinc-400 font-medium">Events Hosted Per Month</span>
+                <span className="text-white font-bold">{tournamentsPerMonth} Events</span>
               </div>
               <input
                 type="range"
@@ -95,7 +95,7 @@ export function OrgRoiCalculator() {
                 onChange={(e) => setTournamentsPerMonth(parseInt(e.target.value) || 1)}
                 className="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-brand"
               />
-              <div className="flex justify-between text-[10px] text-zinc-600 font-mono">
+              <div className="flex justify-between text-[11px] text-zinc-500 font-medium">
                 <span>1 Event</span>
                 <span>10 Events</span>
                 <span>20 Events</span>
@@ -104,30 +104,30 @@ export function OrgRoiCalculator() {
           </div>
 
           {/* Revenue Breakdown Result Card */}
-          <div className="lg:col-span-5 bg-zinc-900/90 border border-zinc-800 rounded-xl p-6 text-center space-y-4">
+          <div className="lg:col-span-5 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-6 text-center space-y-4">
             <div>
-              <p className="text-xs uppercase font-bold tracking-widest text-zinc-500 font-mono">
-                Monthly Net Revenue
+              <p className="text-xs uppercase font-semibold tracking-wider text-zinc-400">
+                Estimated Net Earnings
               </p>
-              <h4 className="text-3xl sm:text-4xl font-extrabold text-emerald-400 font-mono mt-1">
+              <h4 className="text-3xl sm:text-4xl font-extrabold text-emerald-400 mt-1">
                 {formatCurrency(netEarnings)}
               </h4>
-              <p className="text-[11px] text-zinc-400 font-sans mt-0.5">
-                After deducting platform infrastructure costs
+              <p className="text-xs text-zinc-500 mt-0.5">
+                After platform hosting costs
               </p>
             </div>
 
-            <div className="divide-y divide-zinc-800/80 text-xs font-mono pt-2">
-              <div className="py-2 flex justify-between text-zinc-400">
-                <span>Gross Entry Volume:</span>
-                <span className="text-white font-bold">{formatCurrency(monthlyGrossRevenue)}</span>
+            <div className="divide-y divide-zinc-800/80 text-xs pt-2">
+              <div className="py-2.5 flex justify-between text-zinc-400">
+                <span>Gross Entry Collections:</span>
+                <span className="text-white font-semibold">{formatCurrency(monthlyGrossRevenue)}</span>
               </div>
-              <div className="py-2 flex justify-between text-zinc-400">
-                <span>Flat Platform Fee:</span>
-                <span className="text-brand font-bold">-{formatCurrency(monthlyPlatformCost)}</span>
+              <div className="py-2.5 flex justify-between text-zinc-400">
+                <span>Flat Hosting Pass:</span>
+                <span className="text-brand font-semibold">-{formatCurrency(monthlyPlatformCost)}</span>
               </div>
-              <div className="py-2 flex justify-between text-zinc-300">
-                <span>Your Profit Margin:</span>
+              <div className="py-2.5 flex justify-between text-zinc-300">
+                <span>Retention Margin:</span>
                 <span className="text-emerald-400 font-bold">
                   {monthlyGrossRevenue > 0
                     ? `${Math.round((netEarnings / monthlyGrossRevenue) * 100)}%`
@@ -137,9 +137,9 @@ export function OrgRoiCalculator() {
             </div>
 
             <div className="pt-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 font-mono">
+              <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                Direct UPI: Funds land directly in your account
+                Direct UPI: 100% received in your bank
               </span>
             </div>
           </div>

@@ -1,135 +1,149 @@
 "use client";
 
-import { XCircle, CheckCircle2, Flame, ArrowRight } from "lucide-react";
+import { XCircle, CheckCircle2, ArrowRight, ShieldCheck, Zap, IndianRupee, Globe, Users, Trophy, Tv, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+const COMPARISON_ROWS = [
+  {
+    category: "Team Registrations & Rosters",
+    icon: Users,
+    manual: "Messy Google Forms with frequent typos in in-game IDs, missing substitute player details, and manual slot counting.",
+    skullbreaker: "Structured squad registration with validated player IDs, captain contact details, and automated slot limit capping.",
+  },
+  {
+    category: "Payment Verification & UPI",
+    icon: IndianRupee,
+    manual: "Hundreds of WhatsApp screenshot slips at 1 AM. Manually matching bank SMS alerts while captains spam for confirmation.",
+    skullbreaker: "Centralized 1-click verification queue. Payments land directly in your UPI; receipts and UTRs are queued for quick review.",
+  },
+  {
+    category: "Room Credentials & Slot Allotment",
+    icon: Lock,
+    manual: "Copy-pasting slot lists across WhatsApp groups. Unregistered teams hijack lobby slots and leak room passwords.",
+    skullbreaker: "System assigns verified teams to dedicated slot numbers. Room IDs and passwords are organized securely for captains.",
+  },
+  {
+    category: "Scoring & Points Calculation",
+    icon: Zap,
+    manual: "30 to 45 minutes of manual Excel math after every match. Frequent calculation disputes with participating teams.",
+    skullbreaker: "Instant points calculator for BGMI and Free Fire. Enter kills and placements to publish official standings in seconds.",
+  },
+  {
+    category: "Live Stream Broadcast Graphics",
+    icon: Tv,
+    manual: "Static Photoshop images that require manual editing and re-uploading between every round on stream.",
+    skullbreaker: "Animated OBS Studio browser overlays. Stream live standings, match schedules, and MVP fragger popups in real time.",
+  },
+  {
+    category: "Anti-Cheat & Player Integrity",
+    icon: ShieldCheck,
+    manual: "Known cheaters and toxic players easily rejoin scrims by changing their WhatsApp names or Discord handles.",
+    skullbreaker: "Platform-wide anti-cheat registry checks rosters against banned player databases to keep your lobbies competitive.",
+  },
+  {
+    category: "Brand Presence & Trust",
+    icon: Globe,
+    manual: "Anonymous tournament links with no dedicated home, no rulebook archives, and zero long-term brand equity.",
+    skullbreaker: "Your own branded subdomain (yourname.skullbreaker.in) with custom logos, theme colors, and permanent match history.",
+  },
+  {
+    category: "Staff Delegation & Permissions",
+    icon: Trophy,
+    manual: "Sharing master account passwords with casters, scorekeepers, and moderators, creating security risks.",
+    skullbreaker: "Role-based staff invitations (Org Owner, Admin, Moderator) so team members can enter scores and manage lobbies safely.",
+  },
+];
 
 export function OrgComparisonSection({ onOpenApplyModal }: { onOpenApplyModal: () => void }) {
   return (
-    <section className="py-20 px-4 max-w-6xl mx-auto font-sans">
-      <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-        <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-400 uppercase tracking-widest font-mono">
-          <Flame className="h-3.5 w-3.5" />
-          <span>Real Talk for Tournament Hosts</span>
-        </div>
-        <h2 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white leading-tight">
-          Stop Hosting Tournaments Like It's <span className="text-zinc-500 line-through">2018</span>
+    <section className="py-24 px-4 max-w-6xl mx-auto font-sans space-y-14">
+      {/* Header */}
+      <div className="text-center max-w-3xl mx-auto space-y-3">
+        <span className="text-xs font-semibold text-brand uppercase tracking-wider">
+          Why Upgrade Your Workflow
+        </span>
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight">
+          Manual Scrims vs. SkullBreaker Operations
         </h2>
-        <p className="text-zinc-400 text-sm sm:text-base font-sans leading-relaxed">
-          If you've ever spent hours matching UPI transactions at 1 AM or arguing over point table calculations in Discord, you know the pain. Here's how SkullBreaker fixes it:
+        <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
+          See why tournament organizers, gaming clans, and college festivals switch from chaotic Google Forms to dedicated white-label infrastructure.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
-        {/* The Old Exhausting Way */}
-        <div className="glass-card rounded-2xl p-6 sm:p-8 border border-red-900/40 bg-gradient-to-b from-red-950/20 via-zinc-950 to-zinc-950 flex flex-col justify-between space-y-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-red-900/30 pb-4">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-red-400">
-                The Old Chaotic Way
-              </span>
-              <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-red-500/10 text-red-400 border border-red-500/20">
-                4+ Hours of Stress
-              </span>
-            </div>
-
-            <h3 className="text-xl font-bold uppercase text-white tracking-wide">
-              Spreadsheets, WhatsApp DMs & Late-Night Arguments
-            </h3>
-
-            <ul className="space-y-3.5 text-xs text-zinc-300 font-sans">
-              <li className="flex items-start gap-3">
-                <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Messy Google Forms:</strong> Players type incorrect IGNs, wrong character IDs, and leave out substitute names.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Chasing Fake UPI Screenshots:</strong> Manually checking bank apps while 40 captains spam your WhatsApp for slot numbers.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Manual Calculator Math:</strong> 45-minute delay after each match figuring out placement + kill points while players complain.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Zero Identity:</strong> Players think you are just a random Discord bot with no brand credibility.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Clunky Stream Graphics:</strong> Static Photoshop images that look outdated on YouTube live streams.
-                </span>
-              </li>
-            </ul>
+      {/* Comparison Grid Table */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 overflow-hidden shadow-2xl">
+        {/* Table Column Headers */}
+        <div className="grid grid-cols-1 md:grid-cols-12 border-b border-zinc-800 bg-zinc-900/90 text-xs font-semibold uppercase tracking-wider">
+          <div className="md:col-span-4 p-4 sm:p-5 text-zinc-400">
+            Tournament Operation Area
           </div>
-
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-900/40 text-red-300 text-xs text-center font-mono">
-            Result: Burnout, organizer fatigue, and delayed matches.
+          <div className="md:col-span-4 p-4 sm:p-5 text-zinc-400 border-t md:border-t-0 md:border-l border-zinc-800 flex items-center gap-2">
+            <XCircle className="h-4 w-4 text-zinc-500 shrink-0" />
+            <span>Traditional Manual Way</span>
+          </div>
+          <div className="md:col-span-4 p-4 sm:p-5 text-white bg-brand/10 border-t md:border-t-0 md:border-l border-zinc-800 flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            <span>The SkullBreaker Way</span>
           </div>
         </div>
 
-        {/* The SkullBreaker Way */}
-        <div className="glass-card rounded-2xl p-6 sm:p-8 border-2 border-brand shadow-2xl shadow-brand/10 bg-gradient-to-b from-brand/10 via-zinc-950 to-zinc-950 flex flex-col justify-between space-y-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-brand/30 pb-4">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand">
-                The SkullBreaker Way
-              </span>
-              <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-brand text-white shadow-md shadow-brand/30">
-                100% Automated
-              </span>
-            </div>
+        {/* Rows */}
+        <div className="divide-y divide-zinc-800/60 text-xs sm:text-sm">
+          {COMPARISON_ROWS.map((row, idx) => {
+            const Icon = row.icon;
+            return (
+              <div
+                key={idx}
+                className="grid grid-cols-1 md:grid-cols-12 hover:bg-zinc-900/40 transition-colors"
+              >
+                {/* Category Header */}
+                <div className="md:col-span-4 p-4 sm:p-5 flex items-start gap-3 bg-zinc-950/40">
+                  <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 shrink-0 mt-0.5">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-white text-xs sm:text-sm">
+                      {row.category}
+                    </h4>
+                  </div>
+                </div>
 
-            <h3 className="text-xl font-bold uppercase text-white tracking-wide">
-              Professional, White-Label Esports Operations
-            </h3>
+                {/* Manual Method */}
+                <div className="md:col-span-4 p-4 sm:p-5 text-zinc-400 leading-relaxed border-t md:border-t-0 md:border-l border-zinc-800/80">
+                  <div className="flex items-start gap-2">
+                    <XCircle className="h-4 w-4 text-zinc-500 shrink-0 mt-0.5 md:hidden" />
+                    <span>{row.manual}</span>
+                  </div>
+                </div>
 
-            <ul className="space-y-3.5 text-xs text-zinc-200 font-sans">
-              <li className="flex items-start gap-3">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Your Own Branded Domain:</strong> Share <code className="text-brand font-mono">yourbrand.skullbreaker.in</code> with your custom logo, banners, and rules.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Direct 100% UPI to Your Bank:</strong> Players scan your UPI QR code directly. We take 0% cut from your entry fees.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Instant Standings & OCR:</strong> Automated BGMI & Free Fire scoring calculator. Generate official leaderboards in 10 seconds.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Broadcast-Ready OBS Overlays:</strong> Real-time animated stream overlays showing live standings, MVP fraggers, and match schedules.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Fair Play & Blacklist:</strong> Platform-wide anti-cheat registry prevents known banned players and toxic cheaters from registering.
-                </span>
-              </li>
-            </ul>
+                {/* Skullbreaker Method */}
+                <div className="md:col-span-4 p-4 sm:p-5 text-zinc-200 leading-relaxed bg-brand/5 border-t md:border-t-0 md:border-l border-zinc-800/80">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5 md:hidden" />
+                    <span className="font-medium text-white">{row.skullbreaker}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer CTA inside comparison box */}
+        <div className="p-6 bg-zinc-900/70 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-center sm:text-left space-y-0.5">
+            <h4 className="text-sm font-bold text-white">
+              Ready to upgrade your tournament operations?
+            </h4>
+            <p className="text-xs text-zinc-400">
+              Claim your organization subdomain and launch your first event in minutes.
+            </p>
           </div>
 
           <Button
             onClick={onOpenApplyModal}
-            className="w-full bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider text-xs h-11 shadow-lg shadow-brand/20 gap-2"
+            className="w-full sm:w-auto bg-brand hover:bg-brand-hover text-white font-semibold text-xs px-6 h-10 rounded-xl shadow-md shadow-brand/20 gap-2 shrink-0"
           >
-            Upgrade Your Org Today <ArrowRight className="h-4 w-4" />
+            Launch Your Portal <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       </div>
