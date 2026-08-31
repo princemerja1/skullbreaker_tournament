@@ -326,3 +326,53 @@ export async function checkOrgApplicationStatus(query: string) {
   };
 }
 
+/**
+ * Update Organization GST and Legal Billing Profile (Tax invoices)
+ */
+export async function updateOrgBillingInfo(formData: FormData) {
+  const orgSlug = formData.get("org_slug") as string;
+  const adminCtx = await getOrgAdminContext(orgSlug);
+
+  if (!adminCtx.allowed || !adminCtx.org) {
+    throw new Error("Unauthorized: You do not have permission to manage this organization.");
+  }
+
+  const legalName = (formData.get("legal_name") as string || "").trim();
+  const buyerGstin = (formData.get("buyer_gstin") as string || "").trim().toUpperCase();
+  const billingAddress = (formData.get("billing_address") as string || "").trim();
+  const buyerState = (formData.get("buyer_state") as string || "").trim();
+  const contactEmail = (formData.get("contact_email") as string || "").trim();
+  const contactPhone = (formData.get("contact_phone") as string || "").trim();
+
+  const serviceClient = createServiceClient();
+
+  const currentFeatures = (adminCtx.org.features as Record<string, any>) || {};
+  const updatedFeatures = {
+    ...currentFeatures,
+    billing_info: {
+      legal_name: legalName || null,
+      buyer_gstin: buyerGstin || null,
+      billing_address: billingAddress || null,
+      buyer_state: buyerState || null,
+    },
+  };
+
+  const { error } = await serviceClient
+    .from("organizations")
+    .update({
+      contact_email: contactEmail || adminCtx.org.contact_email,
+      contact_phone: contactPhone || adminCtx.org.contact_phone,
+      features: updatedFeatures,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", adminCtx.org.id);
+
+  if (error) {
+    console.error("Failed to update billing info:", error);
+    throw new Error("Failed to update billing information.");
+  }
+
+  revalidatePath(`/o/${orgSlug}/admin/billing`);
+  return { success: true };
+}
+

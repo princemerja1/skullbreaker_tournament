@@ -138,39 +138,46 @@ export function generateGSTInvoiceData(
   const credits = Math.max(transaction.credits_delta, 1);
   const unitPrice = Math.round((taxableAmount / credits) * 100) / 100;
 
-  return {
-    invoiceNumber,
-    invoiceDate: txDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
-    paymentDate: txDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
-    paymentMethod: (transaction as any).payment_method || "UPI / Direct Bank Transfer",
-    utrNumber: transaction.payment_utr || "N/A",
-    status: transaction.status === "completed" ? "PAID" : transaction.status.toUpperCase(),
+    const billingInfo = ((org.features as any)?.billing_info) || {};
+    const buyerLegalName = org.legal_name || billingInfo.legal_name || org.name;
+    const buyerGstin = org.buyer_gstin || billingInfo.buyer_gstin || "Unregistered / Consumer";
+    const buyerBillingAddress = org.billing_address || billingInfo.billing_address || "Campus / Clan Esports Headquarters";
+    const buyerState = org.buyer_state || billingInfo.buyer_state || "All India";
+    const isGujaratState = buyerState.toLowerCase().includes("gujarat") || (org.buyer_state || "").toLowerCase().includes("gujarat");
 
-    seller: {
-      name: "SkullBreaker Esports India",
-      brand: "SkullBreaker Tournament Platform",
-      address: "Plot 14, High-Tech Gaming Hub, SG Highway",
-      cityStateZip: "Ahmedabad, Gujarat - 380054",
-      country: "India",
-      gstin: "24AABCS1429B1Z8",
-      pan: "AABCS1429B",
-      sacCode: "998439", // Other online game / software services
-      email: "billing@skullbreaker.in",
-      phone: "+91 97247 68500",
-      website: "https://org.skullbreaker.in",
-    },
+    return {
+      invoiceNumber,
+      invoiceDate: txDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      paymentDate: txDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      paymentMethod: (transaction as any).payment_method || "UPI / Direct Bank Transfer",
+      utrNumber: transaction.payment_utr || "N/A",
+      status: transaction.status === "completed" ? "PAID" : transaction.status.toUpperCase(),
 
-    buyer: {
-      orgName: org.name,
-      legalName: org.legal_name || org.name,
-      subdomain: `${org.slug}.skullbreaker.in`,
-      contactEmail: org.contact_email || "N/A",
-      contactPhone: org.contact_phone || "N/A",
-      gstin: org.buyer_gstin || "Unregistered / Consumer",
-      billingAddress: org.billing_address || "Campus / Clan Esports Headquarters",
-      state: org.buyer_state || "All India",
-      stateCode: isGujarat ? "24" : "99",
-    },
+      seller: {
+        name: "SkullBreaker Esports India",
+        brand: "SkullBreaker Tournament Platform",
+        address: "Plot 14, High-Tech Gaming Hub, SG Highway",
+        cityStateZip: "Ahmedabad, Gujarat - 380054",
+        country: "India",
+        gstin: "24AABCS1429B1Z8",
+        pan: "AABCS1429B",
+        sacCode: "998439", // Other online game / software services
+        email: "billing@skullbreaker.in",
+        phone: "+91 97247 68500",
+        website: "https://org.skullbreaker.in",
+      },
+
+      buyer: {
+        orgName: org.name,
+        legalName: buyerLegalName,
+        subdomain: `${org.slug}.skullbreaker.in`,
+        contactEmail: org.contact_email || "N/A",
+        contactPhone: org.contact_phone || "N/A",
+        gstin: buyerGstin,
+        billingAddress: buyerBillingAddress,
+        state: buyerState,
+        stateCode: isGujaratState ? "24" : "99",
+      },
 
     items: [
       {

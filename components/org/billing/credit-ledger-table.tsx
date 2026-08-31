@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Activity, CheckCircle2, Clock3, XCircle, FileText, Download } from "lucide-react";
+import { Activity, CheckCircle2, Clock3, XCircle, FileText, Download, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GSTInvoiceModal } from "./gst-invoice-modal";
 import { generateGSTInvoiceData, type GSTInvoiceData } from "@/lib/invoice-generator";
@@ -17,13 +17,34 @@ export function CreditLedgerTable({ transactions, org }: CreditLedgerTableProps)
   const [selectedInvoice, setSelectedInvoice] = useState<GSTInvoiceData | null>(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
 
-  const handleOpenInvoice = (tx: OrgCreditTransaction) => {
-    const fallbackOrg = org || {
-      name: "Partner Organization",
-      slug: "org",
-    };
+  const fallbackOrg = org || {
+    name: "Partner Organization",
+    slug: "org",
+  };
 
+  const handleOpenInvoice = (tx: OrgCreditTransaction) => {
     const invoiceData = generateGSTInvoiceData(tx, fallbackOrg);
+    setSelectedInvoice(invoiceData);
+    setIsInvoiceOpen(true);
+  };
+
+  const handleOpenSampleInvoice = () => {
+    const sampleTx: OrgCreditTransaction = {
+      id: "sample-preview-001",
+      org_id: org?.id || "org-preview",
+      type: "topup",
+      credits_delta: 5,
+      amount_inr: 1500,
+      plan_id: "pro_pack",
+      payment_utr: "523498172034",
+      payment_screenshot_url: null,
+      status: "completed",
+      notes: "Pro Tournament Pack Top-Up",
+      tournament_id: null,
+      performed_by: null,
+      created_at: new Date().toISOString(),
+    };
+    const invoiceData = generateGSTInvoiceData(sampleTx, fallbackOrg);
     setSelectedInvoice(invoiceData);
     setIsInvoiceOpen(true);
   };
@@ -32,10 +53,27 @@ export function CreditLedgerTable({ transactions, org }: CreditLedgerTableProps)
     return (
       <div className="glass-card border border-zinc-800 rounded-xl p-8 text-center font-sans">
         <Activity className="h-8 w-8 text-zinc-600 mx-auto mb-2" />
-        <h4 className="text-sm font-bold uppercase text-white tracking-wider">No Transactions Yet</h4>
-        <p className="text-xs text-zinc-500 font-sans mt-1">
-          Your wallet credit top-ups and tournament usage will appear here.
+        <h4 className="text-sm font-bold uppercase text-white tracking-wider">No Transactions Recorded Yet</h4>
+        <p className="text-xs text-zinc-500 font-sans mt-1 max-w-md mx-auto">
+          Your wallet credit top-ups and tournament usage will appear here. Tax invoices are automatically generated for every top-up.
         </p>
+        <div className="mt-4">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleOpenSampleInvoice}
+            className="h-8 px-3 bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:border-brand text-xs font-mono rounded-xl gap-1.5"
+          >
+            <Eye className="h-3.5 w-3.5 text-brand" />
+            Preview Sample GST Tax Invoice
+          </Button>
+        </div>
+
+        <GSTInvoiceModal
+          isOpen={isInvoiceOpen}
+          onClose={() => setIsInvoiceOpen(false)}
+          invoice={selectedInvoice}
+        />
       </div>
     );
   }
@@ -47,7 +85,15 @@ export function CreditLedgerTable({ transactions, org }: CreditLedgerTableProps)
           <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
             <Activity className="h-4 w-4 text-brand" /> Credits & Top-Up History
           </h3>
-          <span className="text-[10px] text-zinc-500 font-mono">{transactions.length} records</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleOpenSampleInvoice}
+              className="text-[11px] font-mono text-zinc-400 hover:text-brand transition-colors flex items-center gap-1"
+            >
+              <Eye className="h-3 w-3" /> Sample Invoice
+            </button>
+            <span className="text-[10px] text-zinc-500 font-mono">{transactions.length} records</span>
+          </div>
         </div>
 
         <div className="overflow-x-auto">

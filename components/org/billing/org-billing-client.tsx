@@ -5,6 +5,7 @@ import { OrgWalletOverview } from "./org-wallet-overview";
 import { PrepaidPlansGrid } from "./prepaid-plans-grid";
 import { TopUpModal } from "./topup-modal";
 import { CreditLedgerTable } from "./credit-ledger-table";
+import { OrgBillingProfileForm } from "./org-billing-profile-form";
 import type { OrgWallet, OrgCreditTransaction, PrepaidPlan, Organization } from "@/types/org";
 
 interface OrgBillingClientProps {
@@ -45,6 +46,9 @@ export function OrgBillingClient({
 
       {/* Available Plans */}
       <PrepaidPlansGrid plans={plans} onSelectPlan={handleSelectPlan} />
+
+      {/* Organization GST & Billing Profile */}
+      <OrgBillingProfileForm orgSlug={orgSlug} org={org} />
 
       {/* Credit History Ledger with GST Tax Invoices */}
       <CreditLedgerTable transactions={transactions} org={org} />
