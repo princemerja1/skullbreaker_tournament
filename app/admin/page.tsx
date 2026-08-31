@@ -200,6 +200,28 @@ export default async function AdminOverviewPage() {
         </div>
       </div>
 
+      {/* Pending Org Applications Quick Alert Banner */}
+      {orgs.filter((o) => o.deal_status === "pending" && !o.is_archived).length > 0 && (
+        <div className="p-4 rounded-xl border border-yellow-500/30 bg-yellow-950/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-3">
+            <span className="h-3 w-3 rounded-full bg-yellow-400 animate-pulse shrink-0" />
+            <div>
+              <h4 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                {orgs.filter((o) => o.deal_status === "pending" && !o.is_archived).length} New Organization Application(s) Awaiting Review
+              </h4>
+              <p className="text-xs text-zinc-400">
+                New organizer applications have been submitted from org.skullbreaker.in and are pending your review/activation.
+              </p>
+            </div>
+          </div>
+          <Link href="/admin/deals" className="shrink-0 w-full sm:w-auto">
+            <button className="w-full sm:w-auto px-4 py-2 bg-yellow-500 hover:bg-yellow-400 text-black text-xs font-bold uppercase tracking-wider rounded-lg shadow font-mono">
+              Review Applications →
+            </button>
+          </Link>
+        </div>
+      )}
+
       {/* 1. Global Multi-KPI Grid */}
       <AdminAnalyticsKpiGrid
         grossVolume={grossVolume}

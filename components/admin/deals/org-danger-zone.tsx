@@ -23,7 +23,7 @@ export function OrgDangerZone({ orgId, orgName, isArchived, tournamentsCount }: 
     } else if (action === "unarchive") {
       confirmMsg = `Restore "${orgName}" to active status?`;
     } else if (action === "delete") {
-      confirmMsg = `DANGER: Are you sure you want to PERMANENTLY delete "${orgName}"? This action cannot be undone!`;
+      confirmMsg = `DANGER: Are you sure you want to PERMANENTLY delete "${orgName}"?\n\nThis will completely purge this organization, wallets, and configs from the database. This action cannot be undone!`;
     }
 
     if (!window.confirm(confirmMsg)) return;
@@ -86,16 +86,14 @@ export function OrgDangerZone({ orgId, orgName, isArchived, tournamentsCount }: 
               Permanently Delete Organization
             </h4>
             <p className="text-xs text-zinc-400 mt-0.5">
-              {tournamentsCount > 0
-                ? `Cannot delete while ${tournamentsCount} tournaments exist. Archive the organization instead.`
-                : "Permanently delete this organization, admin roles, and custom policies. This cannot be undone."}
+              Permanently delete this organization, wallets, and custom policies from the database. This cannot be undone.
             </p>
           </div>
           <Button
             type="button"
-            disabled={isPending || tournamentsCount > 0}
+            disabled={isPending}
             onClick={() => handleAction("delete")}
-            className="bg-red-950/80 hover:bg-red-900 text-red-400 border border-red-800 font-bold uppercase tracking-wider text-xs gap-2 shrink-0 disabled:opacity-40"
+            className="bg-red-950/80 hover:bg-red-900 text-red-400 border border-red-800 font-bold uppercase tracking-wider text-xs gap-2 shrink-0"
           >
             {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
             Delete Org

@@ -96,3 +96,35 @@ export async function updatePlatformUpiId(upiId: string) {
 
   return { success: true };
 }
+
+export async function updatePlatformWhatsApp(phone: string) {
+  const supabase = createServiceClient();
+  const cleanPhone = (phone || "").replace(/[^0-9]/g, "").trim();
+
+  if (!cleanPhone) {
+    throw new Error("WhatsApp number cannot be empty.");
+  }
+
+  const { error } = await supabase
+    .from("content")
+    .upsert(
+      {
+        slug: "platform-whatsapp-number",
+        type: "news",
+        title: "Platform WhatsApp Support Number",
+        content: cleanPhone,
+      },
+      { onConflict: "slug" }
+    );
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  revalidatePath("/org");
+  revalidatePath("/admin");
+  revalidatePath("/admin/settings");
+
+  return { success: true };
+}
+

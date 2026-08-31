@@ -13,13 +13,13 @@ const COMPARISON_ROWS = [
   {
     category: "Payment Verification & UPI",
     icon: IndianRupee,
-    manual: "Hundreds of WhatsApp screenshot slips at 1 AM. Manually matching bank SMS alerts while captains spam for confirmation.",
+    manual: "Sorting through dozens of payment screenshot slips in DMs and manually matching bank SMS alerts late at night.",
     skullbreaker: "Centralized 1-click verification queue. Payments land directly in your UPI; receipts and UTRs are queued for quick review.",
   },
   {
     category: "Room Credentials & Slot Allotment",
     icon: Lock,
-    manual: "Copy-pasting slot lists across WhatsApp groups. Unregistered teams hijack lobby slots and leak room passwords.",
+    manual: "Copy-pasting slot lists manually in text channels where unverified teams hijack lobby slots or leak room credentials.",
     skullbreaker: "System assigns verified teams to dedicated slot numbers. Room IDs and passwords are organized securely for captains.",
   },
   {
@@ -37,7 +37,7 @@ const COMPARISON_ROWS = [
   {
     category: "Anti-Cheat & Player Integrity",
     icon: ShieldCheck,
-    manual: "Known cheaters and toxic players easily rejoin scrims by changing their WhatsApp names or Discord handles.",
+    manual: "Known cheaters and toxic players easily rejoin scrims by changing their alias names or numbers.",
     skullbreaker: "Platform-wide anti-cheat registry checks rosters against banned player databases to keep your lobbies competitive.",
   },
   {
@@ -56,32 +56,32 @@ const COMPARISON_ROWS = [
 
 export function OrgComparisonSection({ onOpenApplyModal }: { onOpenApplyModal: () => void }) {
   return (
-    <section className="py-24 px-4 max-w-6xl mx-auto font-sans space-y-14">
+    <section className="py-16 sm:py-24 px-3 sm:px-4 max-w-6xl mx-auto font-sans space-y-8 sm:space-y-14">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-3">
+      <div className="text-center max-w-3xl mx-auto space-y-2.5 sm:space-y-3">
         <span className="text-xs font-semibold text-brand uppercase tracking-wider">
           Why Upgrade Your Workflow
         </span>
-        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight">
+        <h2 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight">
           Manual Scrims vs. SkullBreaker Operations
         </h2>
-        <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
-          See why tournament organizers, gaming clans, and college festivals switch from chaotic Google Forms to dedicated white-label infrastructure.
+        <p className="text-zinc-400 text-xs sm:text-sm md:text-base leading-relaxed px-2">
+          See why tournament organizers, gaming clans, and college festivals upgrade from manual forms and spreadsheets to dedicated white-label infrastructure.
         </p>
       </div>
 
       {/* Comparison Grid Table */}
       <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 overflow-hidden shadow-2xl">
-        {/* Table Column Headers */}
-        <div className="grid grid-cols-1 md:grid-cols-12 border-b border-zinc-800 bg-zinc-900/90 text-xs font-semibold uppercase tracking-wider">
+        {/* Table Column Headers (Desktop) */}
+        <div className="hidden md:grid md:grid-cols-12 border-b border-zinc-800 bg-zinc-900/90 text-xs font-semibold uppercase tracking-wider">
           <div className="md:col-span-4 p-4 sm:p-5 text-zinc-400">
             Tournament Operation Area
           </div>
-          <div className="md:col-span-4 p-4 sm:p-5 text-zinc-400 border-t md:border-t-0 md:border-l border-zinc-800 flex items-center gap-2">
+          <div className="md:col-span-4 p-4 sm:p-5 text-zinc-400 border-l border-zinc-800 flex items-center gap-2">
             <XCircle className="h-4 w-4 text-zinc-500 shrink-0" />
             <span>Traditional Manual Way</span>
           </div>
-          <div className="md:col-span-4 p-4 sm:p-5 text-white bg-brand/10 border-t md:border-t-0 md:border-l border-zinc-800 flex items-center gap-2">
+          <div className="md:col-span-4 p-4 sm:p-5 text-white bg-brand/10 border-l border-zinc-800 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
             <span>The SkullBreaker Way</span>
           </div>
@@ -94,33 +94,38 @@ export function OrgComparisonSection({ onOpenApplyModal }: { onOpenApplyModal: (
             return (
               <div
                 key={idx}
-                className="grid grid-cols-1 md:grid-cols-12 hover:bg-zinc-900/40 transition-colors"
+                className="grid grid-cols-1 md:grid-cols-12 hover:bg-zinc-900/40 transition-colors p-4 sm:p-5 md:p-0 gap-3 md:gap-0"
               >
                 {/* Category Header */}
-                <div className="md:col-span-4 p-4 sm:p-5 flex items-start gap-3 bg-zinc-950/40">
-                  <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 shrink-0 mt-0.5">
+                <div className="md:col-span-4 md:p-5 flex items-center md:items-start gap-3 bg-zinc-950/40">
+                  <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 shrink-0">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-white text-xs sm:text-sm">
+                    <h4 className="font-bold text-white text-sm">
                       {row.category}
                     </h4>
                   </div>
                 </div>
 
-                {/* Manual Method */}
-                <div className="md:col-span-4 p-4 sm:p-5 text-zinc-400 leading-relaxed border-t md:border-t-0 md:border-l border-zinc-800/80">
-                  <div className="flex items-start gap-2">
-                    <XCircle className="h-4 w-4 text-zinc-500 shrink-0 mt-0.5 md:hidden" />
-                    <span>{row.manual}</span>
+                {/* Mobile Comparative Cards Container */}
+                <div className="md:contents space-y-2 md:space-y-0">
+                  {/* Manual Method */}
+                  <div className="md:col-span-4 md:p-5 text-zinc-400 leading-relaxed md:border-l md:border-zinc-800/80 p-3 rounded-xl bg-zinc-900/30 md:bg-transparent border border-zinc-800/50 md:border-none">
+                    <div className="flex items-start gap-2">
+                      <span className="md:hidden text-[11px] font-bold text-zinc-500 uppercase shrink-0 mt-0.5">
+                        Manual:
+                      </span>
+                      <span>{row.manual}</span>
+                    </div>
                   </div>
-                </div>
 
-                {/* Skullbreaker Method */}
-                <div className="md:col-span-4 p-4 sm:p-5 text-zinc-200 leading-relaxed bg-brand/5 border-t md:border-t-0 md:border-l border-zinc-800/80">
-                  <div className="flex items-start gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5 md:hidden" />
-                    <span className="font-medium text-white">{row.skullbreaker}</span>
+                  {/* Skullbreaker Method */}
+                  <div className="md:col-span-4 md:p-5 text-zinc-200 leading-relaxed bg-brand/5 md:border-l md:border-zinc-800/80 p-3 rounded-xl border border-brand/20 md:border-none">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <span className="font-medium text-white">{row.skullbreaker}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -129,12 +134,12 @@ export function OrgComparisonSection({ onOpenApplyModal }: { onOpenApplyModal: (
         </div>
 
         {/* Footer CTA inside comparison box */}
-        <div className="p-6 bg-zinc-900/70 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-4 sm:p-6 bg-zinc-900/70 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left space-y-0.5">
-            <h4 className="text-sm font-bold text-white">
+            <h4 className="text-xs sm:text-sm font-bold text-white">
               Ready to upgrade your tournament operations?
             </h4>
-            <p className="text-xs text-zinc-400">
+            <p className="text-[11px] sm:text-xs text-zinc-400">
               Claim your organization subdomain and launch your first event in minutes.
             </p>
           </div>

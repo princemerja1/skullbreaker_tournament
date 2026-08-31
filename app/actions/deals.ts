@@ -410,6 +410,50 @@ export async function updateOrgQuotasAndFeatures(formData: FormData) {
   revalidatePath(`/admin/deals/${orgId}`);
 }
 
+export async function deleteOrganizationPermanently(orgId: string) {
+  await verifySuperAdmin();
+  const serviceClient = createServiceClient();
+
+  const { data: org } = await serviceClient
+    .from("organizations")
+    .select("id, name, slug")
+    .eq("id", orgId)
+    .single();
+
+  if (!org) throw new Error("Organization not found.");
+
+  // Unlink tournaments associated with this org
+  await serviceClient
+    .from("tournaments")
+    .update({ org_id: null })
+    .eq("org_id", orgId);
+
+  // Cascade delete dependent child records
+  await serviceClient.from("org_credit_transactions").delete().eq("org_id", orgId);
+  await serviceClient.from("org_wallets").delete().eq("org_id", orgId);
+  await serviceClient.from("org_admin_roles").delete().eq("org_id", orgId);
+  await serviceClient.from("org_policies").delete().eq("org_id", orgId);
+  await serviceClient.from("org_audit_log").delete().eq("org_id", orgId);
+
+  // Delete the organization itself
+  const { error: delError } = await serviceClient
+    .from("organizations")
+    .delete()
+    .eq("id", orgId);
+
+  if (delError) {
+    console.error("Failed to delete organization:", delError);
+    throw new Error(`Failed to delete organization: ${delError.message}`);
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/deals");
+  revalidatePath("/org");
+  revalidatePath("/org/status");
+
+  return { success: true };
+}
+
 export async function archiveOrDeleteOrg(formData: FormData) {
   const superAdmin = await verifySuperAdmin();
   const serviceClient = createServiceClient();
@@ -442,27 +486,7 @@ export async function archiveOrDeleteOrg(formData: FormData) {
     revalidatePath("/admin/deals");
     revalidatePath(`/admin/deals/${orgId}`);
   } else if (action === "delete") {
-    // Check if there are tournaments with active registrations
-    const { count: tourneyCount } = await serviceClient
-      .from("tournaments")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId);
-
-    if ((tourneyCount || 0) > 0) {
-      throw new Error(`Cannot permanently delete organization with ${tourneyCount} existing tournaments. Archive the organization instead.`);
-    }
-
-    const { error: delError } = await serviceClient
-      .from("organizations")
-      .delete()
-      .eq("id", orgId);
-
-    if (delError) {
-      console.error("Failed to delete organization:", delError);
-      throw new Error(`Failed to delete org: ${delError.message}`);
-    }
-
-    revalidatePath("/admin/deals");
+    await deleteOrganizationPermanently(orgId);
     redirect("/admin/deals");
   }
 }

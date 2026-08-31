@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Sparkles, Plus, Zap } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
 import type { PrepaidPlan } from "@/types/org";
@@ -8,9 +8,12 @@ import type { PrepaidPlan } from "@/types/org";
 interface PrepaidPlansGridProps {
   plans: PrepaidPlan[];
   onSelectPlan: (plan: PrepaidPlan) => void;
+  supportPhone?: string;
 }
 
-export function PrepaidPlansGrid({ plans, onSelectPlan }: PrepaidPlansGridProps) {
+export function PrepaidPlansGrid({ plans, onSelectPlan, supportPhone = "919724768500" }: PrepaidPlansGridProps) {
+  const cleanPhone = (supportPhone || "919724768500").replace(/[^0-9]/g, "");
+
   return (
     <div className="space-y-4 font-sans">
       <div>
@@ -22,9 +25,8 @@ export function PrepaidPlansGrid({ plans, onSelectPlan }: PrepaidPlansGridProps)
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {plans.map((plan) => {
-          const perTournament = plan.tournament_credits > 0 ? Math.round(plan.price_inr / plan.tournament_credits) : 0;
           const isPopular = plan.id === "pro_pack";
           const isCustom = plan.id === "custom_pack" || plan.price_inr === 0;
 
@@ -53,38 +55,43 @@ export function PrepaidPlansGrid({ plans, onSelectPlan }: PrepaidPlansGridProps)
                 </div>
               )}
 
-              <div>
-                <div className="flex justify-between items-start mb-3">
-                  <div>
-                    <h4 className="text-base font-bold uppercase tracking-wide text-white">
-                      {plan.name}
-                    </h4>
-                    <p className="text-[11px] text-zinc-500 font-mono">
-                      Up to {plan.max_teams_per_tournament} teams / event
-                    </p>
-                  </div>
-                  <span className="bg-brand/10 text-brand px-2 py-0.5 rounded text-xs font-mono font-bold">
-                    {plan.tournament_credits > 0 ? `+${plan.tournament_credits} Credits` : "Custom Credits"}
+              <div className="space-y-4">
+                <div>
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 block mb-1">
+                    Hosting Pass
                   </span>
-                </div>
-
-                <div className="mb-4 border-b border-zinc-800/80 pb-4">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
-                    {plan.price_inr > 0 ? formatCurrency(plan.price_inr) : "Custom"}
-                  </span>
-                  <p className="text-[11px] text-brand font-mono font-bold mt-0.5">
-                    {plan.price_inr > 0 ? `₹${perTournament} / tournament` : "Tailored Enterprise Pricing"}
+                  <h3 className="text-xl font-bold uppercase tracking-wider text-white">
+                    {plan.name}
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-1 font-sans">
+                    Tournament hosting pass for competitive organizers
                   </p>
                 </div>
 
-                <ul className="space-y-2 mb-6 text-xs text-zinc-300">
+                <div className="pt-2 border-t border-zinc-800/80">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-3xl font-extrabold text-white">
+                      {plan.price_inr ? formatCurrency(plan.price_inr) : "Custom"}
+                    </span>
+                    {plan.price_inr > 0 && (
+                      <span className="text-xs text-zinc-500 font-mono">one-time</span>
+                    )}
+                  </div>
+                  <p className="text-xs font-mono text-brand mt-0.5">
+                    {plan.tournament_credits > 0
+                      ? `${plan.tournament_credits} Tournament Credits`
+                      : "Tailored Volume"}
+                  </p>
+                </div>
+
+                <ul className="space-y-2 text-xs text-zinc-300 font-sans pt-2 border-t border-zinc-800/80">
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                    <span>{plan.tournament_credits > 0 ? `${plan.tournament_credits} Tournament Credits` : "Custom Tournament Credit Allocation"}</span>
+                    <span>Branded Subdomain</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                    <span>100% Direct UPI QR Payments</span>
+                    <span>Direct UPI (0% Fee)</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
@@ -97,10 +104,10 @@ export function PrepaidPlansGrid({ plans, onSelectPlan }: PrepaidPlansGridProps)
                 </ul>
               </div>
 
-              <div>
+              <div className="pt-4">
                 {isCustom ? (
                   <a
-                    href="https://wa.me/919724768500?text=Hi%20SuperAdmin,%20we%20need%20a%20Custom%20Tournament%20Credits%20quote%20for%20our%20organization."
+                    href={`https://wa.me/${cleanPhone}?text=Hi%20SuperAdmin,%20we%20need%20a%20Custom%20Tournament%20Credits%20quote%20for%20our%20organization.`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full inline-flex items-center justify-center font-bold uppercase tracking-wider text-xs h-9 bg-purple-600 hover:bg-purple-500 text-white rounded-md"
@@ -116,7 +123,7 @@ export function PrepaidPlansGrid({ plans, onSelectPlan }: PrepaidPlansGridProps)
                         : "bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700"
                     }`}
                   >
-                    Buy {plan.name}
+                    Purchase Credits
                   </Button>
                 )}
               </div>
