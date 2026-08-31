@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Inter, Oswald } from "next/font/google";
 import { SiteLayoutWrapper } from "@/components/layout/site-layout-wrapper";
 import { AuthProvider } from "@/contexts/auth-context";
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import "./globals.css";
 
 const inter = Inter({
@@ -22,6 +24,12 @@ const oswald = Oswald({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.skullbreaker.in"),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "SkullBreaker",
+  },
   alternates: {
     canonical: "/",
   },
@@ -256,6 +264,7 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  themeColor: "#07080a",
 };
 
 export default async function RootLayout({
@@ -305,6 +314,8 @@ export default async function RootLayout({
           <SiteLayoutWrapper>
             <main className="flex-1">{children}</main>
           </SiteLayoutWrapper>
+          <PwaInstallPrompt />
+          <ServiceWorkerRegister />
         </AuthProvider>
       </body>
     </html>

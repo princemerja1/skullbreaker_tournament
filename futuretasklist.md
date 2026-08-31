@@ -57,7 +57,7 @@ This document tracks upcoming features, enhancements, integrations, and complian
 ---
 
 ## 8. Mobile App & PWA (Progressive Web App)
-- [ ] **Installable Mobile PWA**: Allow organizers and players to install the portal as a home-screen app with offline caching and native push notifications for room credentials.
+- [x] **Installable Mobile PWA**: Allow organizers and players to install the portal as a home-screen app with offline caching and native push notifications for room credentials. (Completed)
 
 ---
 

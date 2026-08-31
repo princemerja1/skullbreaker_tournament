@@ -1,0 +1,58 @@
+import { MetadataRoute } from "next";
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: "SkullBreaker Esports Platform",
+    short_name: "SkullBreaker",
+    description: "The premier esports organization and tournament platform. Play BGMI, Free Fire, and Valorant tournaments.",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#07080a",
+    theme_color: "#07080a",
+    orientation: "portrait",
+    categories: ["games", "entertainment", "sports"],
+    icons: [
+      {
+        src: "/SB.webp?v=2",
+        sizes: "192x192",
+        type: "image/webp",
+        purpose: "any",
+      },
+      {
+        src: "/SkullBreaker.webp",
+        sizes: "512x512",
+        type: "image/webp",
+        purpose: "any",
+      },
+      {
+        src: "/SkullBreaker.webp",
+        sizes: "512x512",
+        type: "image/webp",
+        purpose: "maskable",
+      },
+    ],
+    shortcuts: [
+      {
+        name: "Tournaments Feed",
+        short_name: "Tournaments",
+        description: "Browse live and upcoming championships",
+        url: "/tournaments",
+        icons: [{ src: "/SB.webp?v=2", sizes: "192x192" }],
+      },
+      {
+        name: "My Profile & Matches",
+        short_name: "My Matches",
+        description: "View your verified tournament slots and room credentials",
+        url: "/profile",
+        icons: [{ src: "/SB.webp?v=2", sizes: "192x192" }],
+      },
+      {
+        name: "Organizer Hub",
+        short_name: "Host Scrims",
+        description: "Launch white-label tournament portal for your clan or college",
+        url: "/org",
+        icons: [{ src: "/SB.webp?v=2", sizes: "192x192" }],
+      },
+    ],
+  };
+}
