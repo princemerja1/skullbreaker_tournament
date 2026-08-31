@@ -20,12 +20,13 @@ export function GSTInvoiceModal({ isOpen, onClose, invoice }: GSTInvoiceModalPro
     setMounted(true);
   }, []);
 
-  // Lock body scroll and listen for Escape key
+  // Lock body scroll, manage printing class, and listen for Escape key
   useEffect(() => {
     if (!isOpen) return;
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.body.classList.add("printing-invoice-active");
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -37,6 +38,7 @@ export function GSTInvoiceModal({ isOpen, onClose, invoice }: GSTInvoiceModalPro
 
     return () => {
       document.body.style.overflow = originalOverflow;
+      document.body.classList.remove("printing-invoice-active");
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -49,6 +51,7 @@ export function GSTInvoiceModal({ isOpen, onClose, invoice }: GSTInvoiceModalPro
 
   const modalContent = (
     <div
+      id="gst-invoice-portal-root"
       className="fixed inset-0 z-[9999] overflow-y-auto bg-black/90 flex items-start justify-center p-3 sm:p-6 font-sans print:p-0 print:bg-white print:static print:overflow-visible"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -57,10 +60,12 @@ export function GSTInvoiceModal({ isOpen, onClose, invoice }: GSTInvoiceModalPro
       }}
     >
       {/* Modal Wrapper */}
-      <div className="relative w-full max-w-4xl my-6 sm:my-10 bg-white text-zinc-900 border border-zinc-300 rounded-2xl shadow-2xl overflow-hidden print:border-none print:shadow-none print:w-full print:max-w-none print:rounded-none print:my-0">
-        
+      <div
+        id="gst-invoice-printable-card"
+        className="relative w-full max-w-4xl my-6 sm:my-10 bg-white text-zinc-900 border border-zinc-300 rounded-2xl shadow-2xl overflow-hidden print:border-none print:shadow-none print:w-full print:max-w-none print:rounded-none print:my-0"
+      >
         {/* Top Control Bar (Hidden in Print) */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-900 text-white print:hidden sticky top-0 z-20 shadow-sm">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-900 text-white print:hidden no-print sticky top-0 z-20 shadow-sm">
           <div className="flex items-center gap-2.5">
             <FileText className="h-5 w-5 text-brand" />
             <div>
@@ -91,7 +96,7 @@ export function GSTInvoiceModal({ isOpen, onClose, invoice }: GSTInvoiceModalPro
         </div>
 
         {/* Paper Invoice Canvas (Clean High-Contrast White Background for Crisp Accuracy) */}
-        <div className="p-6 sm:p-10 space-y-7 bg-white text-zinc-900 print:p-6 print:space-y-5">
+        <div className="p-6 sm:p-10 space-y-7 bg-white text-zinc-900 print:p-4 print:space-y-4">
           
           {/* Header Row */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b-2 border-zinc-900 pb-5">

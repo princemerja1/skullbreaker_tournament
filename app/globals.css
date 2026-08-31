@@ -151,3 +151,67 @@ a,
   touch-action: manipulation;
   font-size: 16px !important;
 }
+
+/* =========================================================================
+   GST TAX INVOICE PRINT OPTIMIZATION
+   ========================================================================= */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm;
+  }
+
+  /* When printing an invoice modal, hide the entire background webpage */
+  body.printing-invoice-active > *:not(#gst-invoice-portal-root),
+  body.printing-invoice-active header,
+  body.printing-invoice-active footer,
+  body.printing-invoice-active nav,
+  body.printing-invoice-active aside,
+  body.printing-invoice-active main,
+  .no-print {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  body.printing-invoice-active {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #gst-invoice-portal-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  #gst-invoice-printable-card {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Clean table borders for print */
+  #gst-invoice-printable-card table,
+  #gst-invoice-printable-card th,
+  #gst-invoice-printable-card td {
+    border-color: #d1d5db !important;
+    color: #000000 !important;
+  }
+}
+
