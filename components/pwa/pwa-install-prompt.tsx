@@ -28,9 +28,7 @@ export function PwaInstallPrompt() {
 
     // 2. Check dismissal cooldown in localStorage
     const dismissedUntil = localStorage.getItem("skb_pwa_dismissed_until");
-    if (dismissedUntil && Date.now() < parseInt(dismissedUntil, 10)) {
-      return;
-    }
+    const isCooldownActive = dismissedUntil && Date.now() < parseInt(dismissedUntil, 10);
 
     // 3. Detect iOS Safari
     const userAgent = window.navigator.userAgent.toLowerCase();
@@ -39,27 +37,46 @@ export function PwaInstallPrompt() {
 
     if (isAppleDevice && isSafari && !isRunningStandalone) {
       setIsIOS(true);
-      const timer = setTimeout(() => setShowPrompt(true), 3000);
-      return () => clearTimeout(timer);
+      if (!isCooldownActive) {
+        const timer = setTimeout(() => setShowPrompt(true), 3000);
+        return () => clearTimeout(timer);
+      }
     }
 
     // 4. Listen for Chrome / Android / Edge install prompt
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
-      // Wait 2.5 seconds after page load before showing prompt
-      setTimeout(() => setShowPrompt(true), 2500);
+      if (!isCooldownActive) {
+        setTimeout(() => setShowPrompt(true), 2500);
+      }
+    };
+
+    // 5. Allow manual re-triggering from anywhere via custom event (e.g. Footer, Profile, Navbar)
+    const handleManualTrigger = () => {
+      localStorage.removeItem("skb_pwa_dismissed_until");
+      setShowPrompt(true);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("open-pwa-install", handleManualTrigger);
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("open-pwa-install", handleManualTrigger);
     };
   }, []);
 
   const handleInstallClick = async () => {
-    if (!deferredPrompt) return;
+    if (!deferredPrompt) {
+      if (isIOS) {
+        alert("To install on iOS:\n1. Tap the Share button in Safari toolbar\n2. Scroll down & select 'Add to Home Screen'");
+        return;
+      }
+      // If browser doesn't support programmatic prompt, notify user
+      alert("To install SkullBreaker:\nTap your browser's menu (3 dots) and select 'Install app' or 'Add to Home screen'.");
+      return;
+    }
 
     await deferredPrompt.prompt();
     const choiceResult = await deferredPrompt.userChoice;
@@ -68,7 +85,6 @@ export function PwaInstallPrompt() {
       setShowPrompt(false);
       setDeferredPrompt(null);
     } else {
-      // User dismissed prompt, snooze for 7 days
       dismissForDays(7);
     }
   };
@@ -117,10 +133,13 @@ export function PwaInstallPrompt() {
 
         <div className="flex items-center gap-1.5 shrink-0">
           {isIOS ? (
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-brand bg-brand/10 border border-brand/30 px-2.5 py-1.5 rounded-xl">
+            <button
+              onClick={handleInstallClick}
+              className="flex items-center gap-1 text-[11px] font-semibold text-brand bg-brand/10 hover:bg-brand/20 border border-brand/30 px-2.5 py-1.5 rounded-xl transition-colors"
+            >
               <Share2 className="h-3.5 w-3.5" />
               <span>Share → Add</span>
-            </div>
+            </button>
           ) : (
             <Button
               size="sm"
