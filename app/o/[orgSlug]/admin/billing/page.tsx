@@ -7,6 +7,53 @@ import type { OrgWallet, OrgCreditTransaction, PrepaidPlan } from "@/types/org";
 
 export const dynamic = "force-dynamic";
 
+export const CANONICAL_PREPAID_PLANS: PrepaidPlan[] = [
+  {
+    id: "1_credit",
+    name: "1 Tournament Credit",
+    price_inr: 200,
+    tournament_credits: 1,
+    max_teams_per_tournament: 64,
+    badge_text: "Single Event Pass",
+    features: { obs_overlays: true, custom_branding: true, live_streaming: true, ban_system: true },
+    is_active: true,
+    sort_order: 1,
+  },
+  {
+    id: "3_credits",
+    name: "3 Tournament Credits",
+    price_inr: 600,
+    tournament_credits: 3,
+    max_teams_per_tournament: 100,
+    badge_text: "Weekend Cup Series",
+    features: { obs_overlays: true, custom_branding: true, live_streaming: true, ban_system: true },
+    is_active: true,
+    sort_order: 2,
+  },
+  {
+    id: "5_credits",
+    name: "5 Tournament Credits",
+    price_inr: 750,
+    tournament_credits: 5,
+    max_teams_per_tournament: 128,
+    badge_text: "Most Popular • Save 25%",
+    features: { obs_overlays: true, custom_branding: true, live_streaming: true, ban_system: true },
+    is_active: true,
+    sort_order: 3,
+  },
+  {
+    id: "10_credits",
+    name: "10 Tournament Credits",
+    price_inr: 1500,
+    tournament_credits: 10,
+    max_teams_per_tournament: 256,
+    badge_text: "Best Value • Save 25%",
+    features: { obs_overlays: true, custom_branding: true, live_streaming: true, ban_system: true },
+    is_active: true,
+    sort_order: 4,
+  },
+];
+
 interface Props {
   params: Promise<{ orgSlug: string }>;
 }
@@ -46,7 +93,9 @@ export default async function OrgBillingPage({ params }: Props) {
   ]);
 
   const wallet = (walletRes.data as OrgWallet) || null;
-  const plans = (plansRes.data as PrepaidPlan[]) || [];
+  // Use canonical updated pricing tiers matching the main org landing page
+  const dbPlans = (plansRes.data as PrepaidPlan[]) || [];
+  const plans = dbPlans.length >= 4 && dbPlans.some(p => p.id === "5_credits") ? dbPlans : CANONICAL_PREPAID_PLANS;
   const transactions = (transactionsRes.data as OrgCreditTransaction[]) || [];
   const platformUpiId = upiContentRes?.data?.content || "princemerja@yesfam";
 
@@ -60,7 +109,7 @@ export default async function OrgBillingPage({ params }: Props) {
           </h1>
         </div>
         <p className="text-zinc-400 font-sans text-sm">
-          Manage your organization's prepaid tournament passes, credit balance, and payment receipts.
+          Manage your organization's prepaid tournament passes, credit balance, GST profile, and tax invoices.
         </p>
       </div>
 
