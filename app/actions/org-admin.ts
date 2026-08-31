@@ -175,7 +175,9 @@ export async function createOrgTournament(formData: FormData) {
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const isMultipleDays = formData.get("is_multiple_days") === "true";
-  const autoVerify = false;
+  const autoVerify = formData.get("auto_verify") !== null
+    ? (formData.get("auto_verify") === "on" || formData.get("auto_verify") === "true")
+    : true;
 
   if (!slug.startsWith(`${orgSlug}-`)) {
     slug = `${orgSlug}-${slug}`;
@@ -425,7 +427,9 @@ export async function updateOrgTournament(formData: FormData) {
       banner_url: bannerUrl || null,
       whatsapp_group_link: whatsappGroupLink || null,
       is_multiple_days: isMultipleDays,
-      auto_verify: false,
+      auto_verify: formData.get("auto_verify") !== null
+        ? (formData.get("auto_verify") === "on" || formData.get("auto_verify") === "true")
+        : true,
       ...(pointSystem ? { point_system: pointSystem } : {})
     })
     .eq("id", id)
