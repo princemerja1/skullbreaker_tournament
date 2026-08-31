@@ -55,17 +55,17 @@ export function CreditLedgerTable({ transactions, org }: CreditLedgerTableProps)
         <Activity className="h-8 w-8 text-zinc-600 mx-auto mb-2" />
         <h4 className="text-sm font-bold uppercase text-white tracking-wider">No Transactions Recorded Yet</h4>
         <p className="text-xs text-zinc-500 font-sans mt-1 max-w-md mx-auto">
-          Your wallet credit top-ups and tournament usage will appear here. Tax invoices are automatically generated for every top-up.
+          Your wallet credit top-ups and tournament usage will appear here. Downloadable payment receipts are generated for every completed top-up.
         </p>
         <div className="mt-4">
           <Button
             size="sm"
             variant="outline"
             onClick={handleOpenSampleInvoice}
-            className="h-8 px-3 bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:border-brand text-xs font-mono rounded-xl gap-1.5"
+            className="h-8 px-3 bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:border-brand text-xs font-mono rounded-xl gap-1.5 cursor-pointer"
           >
             <Eye className="h-3.5 w-3.5 text-brand" />
-            Preview Sample GST Tax Invoice
+            Preview Sample Payment Receipt
           </Button>
         </div>
 
@@ -88,9 +88,9 @@ export function CreditLedgerTable({ transactions, org }: CreditLedgerTableProps)
           <div className="flex items-center gap-3">
             <button
               onClick={handleOpenSampleInvoice}
-              className="text-[11px] font-mono text-zinc-400 hover:text-brand transition-colors flex items-center gap-1"
+              className="text-[11px] font-mono text-zinc-400 hover:text-brand transition-colors flex items-center gap-1 cursor-pointer"
             >
-              <Eye className="h-3 w-3" /> Sample Invoice
+              <Eye className="h-3 w-3" /> Sample Receipt
             </button>
             <span className="text-[10px] text-zinc-500 font-mono">{transactions.length} records</span>
           </div>
@@ -106,7 +106,7 @@ export function CreditLedgerTable({ transactions, org }: CreditLedgerTableProps)
                 <th className="p-3">Status</th>
                 <th className="p-3">Reference / Notes</th>
                 <th className="p-3">Date</th>
-                <th className="p-3 text-right">Tax Invoice</th>
+                <th className="p-3 text-right">Receipt</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/60 font-sans">
@@ -168,11 +168,11 @@ export function CreditLedgerTable({ transactions, org }: CreditLedgerTableProps)
                           size="sm"
                           variant="outline"
                           onClick={() => handleOpenInvoice(tx)}
-                          className="h-7 px-2.5 bg-zinc-900 border-zinc-700 text-zinc-200 hover:text-white hover:border-brand text-[11px] font-mono rounded-lg gap-1 shadow-sm"
-                          title="View and download GST Tax Invoice"
+                          className="h-7 px-2.5 bg-zinc-900 border-zinc-700 text-zinc-200 hover:text-white hover:border-brand text-[11px] font-mono rounded-lg gap-1 shadow-sm cursor-pointer"
+                          title="View and download Payment Receipt"
                         >
                           <FileText className="h-3 w-3 text-brand" />
-                          <span>GST Receipt</span>
+                          <span>Receipt</span>
                         </Button>
                       ) : (
                         <span className="text-[11px] text-zinc-600 font-mono">—</span>

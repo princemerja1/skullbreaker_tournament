@@ -28,7 +28,7 @@ export function OrgBillingProfileForm({ orgSlug, org }: OrgBillingProfileFormPro
     startTransition(async () => {
       try {
         await updateOrgBillingInfo(formData);
-        setSuccessMsg("✅ Billing profile and GST details updated successfully!");
+        setSuccessMsg("✅ Billing profile updated successfully! All receipts will use these details.");
         setTimeout(() => setSuccessMsg(""), 4000);
       } catch (err: any) {
         alert("Failed to save billing profile: " + (err?.message || "Error"));
@@ -43,15 +43,15 @@ export function OrgBillingProfileForm({ orgSlug, org }: OrgBillingProfileFormPro
           <div className="flex items-center gap-2.5">
             <Building2 className="h-5 w-5 text-brand" />
             <CardTitle className="text-white text-base uppercase tracking-wider">
-              GST & Official Billing Profile
+              Organization Billing Profile & Receipt Info
             </CardTitle>
           </div>
           <span className="text-[10px] font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded">
-            Auto-applied to all Tax Invoices
+            Auto-applied to all Receipts
           </span>
         </div>
         <CardDescription className="text-zinc-400 text-xs">
-          Provide your official college, gaming cafe, or company registered details to generate compliant GST Tax Invoices for accounts and tax filings.
+          Provide your official college, gaming cafe, or clan registered name and address for expense reimbursement and digital payment receipts.
         </CardDescription>
       </CardHeader>
 
@@ -67,34 +67,34 @@ export function OrgBillingProfileForm({ orgSlug, org }: OrgBillingProfileFormPro
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="legal_name" className="text-zinc-300 text-xs font-semibold">
-                Legal Entity / Organization Name
+                Official Entity / Organization Name
               </Label>
               <Input
                 id="legal_name"
                 name="legal_name"
                 defaultValue={billingInfo.legal_name || org?.name || ""}
-                placeholder="e.g. SRM Institute Esports Committee / GodLike Gaming Pvt Ltd"
+                placeholder="e.g. SRM Institute Esports Committee / GodLike Esports"
                 className="bg-zinc-950 border-zinc-800 text-white text-xs h-9 rounded-xl font-sans"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="buyer_gstin" className="text-zinc-300 text-xs font-semibold">
-                Client GSTIN Number (Optional)
+              <Label htmlFor="buyer_state" className="text-zinc-300 text-xs font-semibold">
+                State / Region
               </Label>
               <Input
-                id="buyer_gstin"
-                name="buyer_gstin"
-                defaultValue={billingInfo.buyer_gstin || ""}
-                placeholder="e.g. 24AABCS1429B1Z8 (Leave blank if unregistered)"
-                className="bg-zinc-950 border-zinc-800 text-white text-xs h-9 rounded-xl font-mono uppercase"
+                id="buyer_state"
+                name="buyer_state"
+                defaultValue={billingInfo.buyer_state || "Gujarat"}
+                placeholder="e.g. Gujarat, Maharashtra, Delhi"
+                className="bg-zinc-950 border-zinc-800 text-white text-xs h-9 rounded-xl font-sans"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="billing_address" className="text-zinc-300 text-xs font-semibold">
-              Registered Billing Address
+              Billing Address / Campus Location
             </Label>
             <Input
               id="billing_address"
@@ -105,23 +105,10 @@ export function OrgBillingProfileForm({ orgSlug, org }: OrgBillingProfileFormPro
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="buyer_state" className="text-zinc-300 text-xs font-semibold">
-                State / Place of Supply
-              </Label>
-              <Input
-                id="buyer_state"
-                name="buyer_state"
-                defaultValue={billingInfo.buyer_state || "Gujarat"}
-                placeholder="e.g. Gujarat, Maharashtra, Delhi"
-                className="bg-zinc-950 border-zinc-800 text-white text-xs h-9 rounded-xl font-sans"
-              />
-            </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="contact_email" className="text-zinc-300 text-xs font-semibold">
-                Accounts / Billing Email
+                Accounts / Contact Email
               </Label>
               <Input
                 id="contact_email"
@@ -151,7 +138,7 @@ export function OrgBillingProfileForm({ orgSlug, org }: OrgBillingProfileFormPro
             <Button
               type="submit"
               disabled={isPending}
-              className="bg-brand hover:bg-brand-hover text-white text-xs font-bold uppercase tracking-wider h-9 px-5 rounded-xl shadow-md shadow-brand/20 gap-1.5"
+              className="bg-brand hover:bg-brand-hover text-white text-xs font-bold uppercase tracking-wider h-9 px-5 rounded-xl shadow-md shadow-brand/20 gap-1.5 cursor-pointer"
             >
               {isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
