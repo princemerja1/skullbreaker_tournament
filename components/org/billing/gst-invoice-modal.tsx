@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Printer, Download, X, Building2, CheckCircle2, ShieldCheck, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { GSTInvoiceData } from "@/lib/invoice-generator";
@@ -12,19 +14,53 @@ interface GSTInvoiceModalProps {
 }
 
 export function GSTInvoiceModal({ isOpen, onClose, invoice }: GSTInvoiceModalProps) {
-  if (!isOpen || !invoice) return null;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Lock body scroll and listen for Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!mounted || !isOpen || !invoice) return null;
 
   const handlePrint = () => {
     window.print();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/85 backdrop-blur-md flex items-start justify-center p-3 sm:p-6 font-sans print:p-0 print:bg-white print:static print:overflow-visible">
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-black/90 flex items-start justify-center p-3 sm:p-6 font-sans print:p-0 print:bg-white print:static print:overflow-visible"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
       {/* Modal Wrapper */}
-      <div className="relative w-full max-w-4xl my-auto bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden print:border-none print:shadow-none print:w-full print:max-w-none print:rounded-none print:bg-white print:my-0">
+      <div className="relative w-full max-w-4xl my-6 sm:my-10 bg-white text-zinc-900 border border-zinc-300 rounded-2xl shadow-2xl overflow-hidden print:border-none print:shadow-none print:w-full print:max-w-none print:rounded-none print:my-0">
         
         {/* Top Control Bar (Hidden in Print) */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-900/90 print:hidden sticky top-0 z-10 backdrop-blur">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-900 text-white print:hidden sticky top-0 z-20 shadow-sm">
           <div className="flex items-center gap-2.5">
             <FileText className="h-5 w-5 text-brand" />
             <div>
@@ -40,16 +76,16 @@ export function GSTInvoiceModal({ isOpen, onClose, invoice }: GSTInvoiceModalPro
             <Button
               size="sm"
               onClick={handlePrint}
-              className="bg-brand hover:bg-brand-hover text-white text-xs font-bold gap-1.5 h-8.5 rounded-xl shadow-md shadow-brand/20 font-mono"
+              className="bg-brand hover:bg-brand-hover text-white text-xs font-bold gap-1.5 h-8.5 rounded-xl shadow-md shadow-brand/20 font-mono cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" /> Print / Save as PDF
             </Button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
               aria-label="Close invoice modal"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
           </div>
         </div>
@@ -238,4 +274,6 @@ export function GSTInvoiceModal({ isOpen, onClose, invoice }: GSTInvoiceModalPro
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 }
