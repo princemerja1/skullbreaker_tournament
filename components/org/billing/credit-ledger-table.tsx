@@ -1,12 +1,33 @@
-import { Activity, Clock, Plus, Minus, CheckCircle2, Clock3, XCircle } from "lucide-react";
-import type { OrgCreditTransaction } from "@/types/org";
+"use client";
+
+import { useState } from "react";
+import { Activity, CheckCircle2, Clock3, XCircle, FileText, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { GSTInvoiceModal } from "./gst-invoice-modal";
+import { generateGSTInvoiceData, type GSTInvoiceData } from "@/lib/invoice-generator";
 import { formatCurrency } from "@/lib/utils";
+import type { OrgCreditTransaction, Organization } from "@/types/org";
 
 interface CreditLedgerTableProps {
   transactions: OrgCreditTransaction[];
+  org?: Organization;
 }
 
-export function CreditLedgerTable({ transactions }: CreditLedgerTableProps) {
+export function CreditLedgerTable({ transactions, org }: CreditLedgerTableProps) {
+  const [selectedInvoice, setSelectedInvoice] = useState<GSTInvoiceData | null>(null);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+
+  const handleOpenInvoice = (tx: OrgCreditTransaction) => {
+    const fallbackOrg = org || {
+      name: "Partner Organization",
+      slug: "org",
+    };
+
+    const invoiceData = generateGSTInvoiceData(tx, fallbackOrg);
+    setSelectedInvoice(invoiceData);
+    setIsInvoiceOpen(true);
+  };
+
   if (!transactions || transactions.length === 0) {
     return (
       <div className="glass-card border border-zinc-800 rounded-xl p-8 text-center font-sans">
@@ -20,82 +41,110 @@ export function CreditLedgerTable({ transactions }: CreditLedgerTableProps) {
   }
 
   return (
-    <div className="glass-card border border-zinc-800 rounded-xl overflow-hidden font-sans">
-      <div className="p-4 bg-zinc-950/60 border-b border-zinc-800 flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
-          <Activity className="h-4 w-4 text-brand" /> Credits & Top-Up History
-        </h3>
-        <span className="text-[10px] text-zinc-500 font-mono">{transactions.length} records</span>
+    <>
+      <div className="glass-card border border-zinc-800 rounded-xl overflow-hidden font-sans shadow-lg">
+        <div className="p-4 bg-zinc-950/60 border-b border-zinc-800 flex items-center justify-between">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
+            <Activity className="h-4 w-4 text-brand" /> Credits & Top-Up History
+          </h3>
+          <span className="text-[10px] text-zinc-500 font-mono">{transactions.length} records</span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse font-sans text-xs">
+            <thead>
+              <tr className="border-b border-zinc-800 bg-zinc-900/40 text-[11px] uppercase tracking-wider text-zinc-400 font-mono">
+                <th className="p-3">Type</th>
+                <th className="p-3">Credits</th>
+                <th className="p-3">Amount</th>
+                <th className="p-3">Status</th>
+                <th className="p-3">Reference / Notes</th>
+                <th className="p-3">Date</th>
+                <th className="p-3 text-right">Tax Invoice</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-800/60 font-sans">
+              {transactions.map((tx) => {
+                const isPositive = tx.credits_delta > 0;
+                const hasInvoice = tx.status === "completed" && tx.amount_inr > 0;
+
+                return (
+                  <tr key={tx.id} className="hover:bg-zinc-900/30 transition-colors">
+                    <td className="p-3">
+                      <span className="font-mono uppercase font-bold text-zinc-300">
+                        {tx.type.replace("_", " ")}
+                      </span>
+                    </td>
+
+                    <td className="p-3 font-mono font-bold">
+                      <span
+                        className={`inline-flex items-center gap-1 ${
+                          isPositive ? "text-emerald-400" : "text-brand"
+                        }`}
+                      >
+                        {isPositive ? `+${tx.credits_delta}` : tx.credits_delta} Credits
+                      </span>
+                    </td>
+
+                    <td className="p-3 font-mono text-zinc-300">
+                      {tx.amount_inr > 0 ? formatCurrency(tx.amount_inr) : "—"}
+                    </td>
+
+                    <td className="p-3">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] uppercase font-mono font-bold border ${
+                          tx.status === "completed"
+                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                            : tx.status === "pending"
+                            ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
+                            : "bg-red-500/10 text-red-400 border-red-500/20"
+                        }`}
+                      >
+                        {tx.status === "completed" && <CheckCircle2 className="h-3 w-3" />}
+                        {tx.status === "pending" && <Clock3 className="h-3 w-3" />}
+                        {tx.status === "rejected" && <XCircle className="h-3 w-3" />}
+                        {tx.status}
+                      </span>
+                    </td>
+
+                    <td className="p-3 font-mono text-[11px] text-zinc-400 max-w-xs truncate">
+                      {tx.payment_utr ? `UTR: ${tx.payment_utr} • ` : ""}
+                      {tx.notes || "—"}
+                    </td>
+
+                    <td className="p-3 font-mono text-[11px] text-zinc-500 whitespace-nowrap">
+                      {new Date(tx.created_at).toLocaleDateString()}
+                    </td>
+
+                    <td className="p-3 text-right">
+                      {hasInvoice ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleOpenInvoice(tx)}
+                          className="h-7 px-2.5 bg-zinc-900 border-zinc-700 text-zinc-200 hover:text-white hover:border-brand text-[11px] font-mono rounded-lg gap-1 shadow-sm"
+                          title="View and download GST Tax Invoice"
+                        >
+                          <FileText className="h-3 w-3 text-brand" />
+                          <span>GST Receipt</span>
+                        </Button>
+                      ) : (
+                        <span className="text-[11px] text-zinc-600 font-mono">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse font-sans text-xs">
-          <thead>
-            <tr className="border-b border-zinc-800 bg-zinc-900/40 text-[11px] uppercase tracking-wider text-zinc-400 font-mono">
-              <th className="p-3">Type</th>
-              <th className="p-3">Credits</th>
-              <th className="p-3">Amount</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Reference / Notes</th>
-              <th className="p-3 text-right">Date</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-800/60 font-sans">
-            {transactions.map((tx) => {
-              const isPositive = tx.credits_delta > 0;
-              return (
-                <tr key={tx.id} className="hover:bg-zinc-900/30 transition-colors">
-                  <td className="p-3">
-                    <span className="font-mono uppercase font-bold text-zinc-300">
-                      {tx.type.replace("_", " ")}
-                    </span>
-                  </td>
-
-                  <td className="p-3 font-mono font-bold">
-                    <span
-                      className={`inline-flex items-center gap-1 ${
-                        isPositive ? "text-emerald-400" : "text-brand"
-                      }`}
-                    >
-                      {isPositive ? `+${tx.credits_delta}` : tx.credits_delta} Credits
-                    </span>
-                  </td>
-
-                  <td className="p-3 font-mono text-zinc-300">
-                    {tx.amount_inr > 0 ? formatCurrency(tx.amount_inr) : "—"}
-                  </td>
-
-                  <td className="p-3">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] uppercase font-mono font-bold border ${
-                        tx.status === "completed"
-                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                          : tx.status === "pending"
-                          ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
-                          : "bg-red-500/10 text-red-400 border-red-500/20"
-                      }`}
-                    >
-                      {tx.status === "completed" && <CheckCircle2 className="h-3 w-3" />}
-                      {tx.status === "pending" && <Clock3 className="h-3 w-3" />}
-                      {tx.status === "rejected" && <XCircle className="h-3 w-3" />}
-                      {tx.status}
-                    </span>
-                  </td>
-
-                  <td className="p-3 font-mono text-[11px] text-zinc-400 max-w-xs truncate">
-                    {tx.payment_utr ? `UTR: ${tx.payment_utr} • ` : ""}
-                    {tx.notes || "—"}
-                  </td>
-
-                  <td className="p-3 text-right font-mono text-[11px] text-zinc-500 whitespace-nowrap">
-                    {new Date(tx.created_at).toLocaleDateString()}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <GSTInvoiceModal
+        isOpen={isInvoiceOpen}
+        onClose={() => setIsInvoiceOpen(false)}
+        invoice={selectedInvoice}
+      />
+    </>
   );
 }

@@ -22,23 +22,40 @@ import {
   verifyCreditTopUpRequest,
 } from "@/app/actions/org-billing";
 import { formatCurrency } from "@/lib/utils";
-import type { OrgWallet, OrgCreditTransaction } from "@/types/org";
+import { GSTInvoiceModal } from "@/components/org/billing/gst-invoice-modal";
+import { generateGSTInvoiceData, type GSTInvoiceData } from "@/lib/invoice-generator";
+import type { OrgWallet, OrgCreditTransaction, Organization } from "@/types/org";
+import { FileText } from "lucide-react";
 
 interface OrgWalletAdminCardProps {
   orgId: string;
   wallet: OrgWallet | null;
   transactions: OrgCreditTransaction[];
+  org?: Organization;
 }
 
 export function OrgWalletAdminCard({
   orgId,
   wallet,
   transactions,
+  org,
 }: OrgWalletAdminCardProps) {
   const [isPending, startTransition] = useTransition();
   const [deltaCredits, setDeltaCredits] = useState<number>(5);
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState("");
+  const [selectedInvoice, setSelectedInvoice] = useState<GSTInvoiceData | null>(null);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+
+  const handleOpenInvoice = (tx: OrgCreditTransaction) => {
+    const fallbackOrg = org || {
+      name: "Partner Organization",
+      slug: "org",
+    };
+    const invoiceData = generateGSTInvoiceData(tx, fallbackOrg);
+    setSelectedInvoice(invoiceData);
+    setIsInvoiceOpen(true);
+  };
 
   const pendingTransactions = transactions.filter((t) => t.status === "pending");
 
@@ -251,13 +268,14 @@ export function OrgWalletAdminCard({
                   <th className="p-3">Amount</th>
                   <th className="p-3">Status</th>
                   <th className="p-3">Notes / Ref</th>
-                  <th className="p-3 text-right">Date</th>
+                  <th className="p-3">Date</th>
+                  <th className="p-3 text-right">Invoice</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60 font-sans">
                 {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-4 text-center text-zinc-500 font-mono text-xs">
+                    <td colSpan={7} className="p-4 text-center text-zinc-500 font-mono text-xs">
                       No credit history recorded yet.
                     </td>
                   </tr>
@@ -292,8 +310,22 @@ export function OrgWalletAdminCard({
                         {tx.payment_utr ? `UTR: ${tx.payment_utr} • ` : ""}
                         {tx.notes || "—"}
                       </td>
-                      <td className="p-3 text-right font-mono text-[11px] text-zinc-500">
+                      <td className="p-3 font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                         {new Date(tx.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="p-3 text-right">
+                        {tx.status === "completed" && tx.amount_inr > 0 ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenInvoice(tx)}
+                            className="h-6.5 px-2 bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:border-brand text-[10px] font-mono rounded"
+                          >
+                            <FileText className="h-3 w-3 text-brand mr-1" /> GST Receipt
+                          </Button>
+                        ) : (
+                          <span className="text-zinc-600 text-[10px] font-mono">—</span>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -303,6 +335,12 @@ export function OrgWalletAdminCard({
           </div>
         </CardContent>
       </Card>
+
+      <GSTInvoiceModal
+        isOpen={isInvoiceOpen}
+        onClose={() => setIsInvoiceOpen(false)}
+        invoice={selectedInvoice}
+      />
     </div>
   );
 }

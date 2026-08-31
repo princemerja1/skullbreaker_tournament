@@ -38,12 +38,11 @@ This document tracks upcoming features, enhancements, integrations, and complian
 ## 5. Financial, Prize Pool & Business Tools
 - [ ] **Automated Prize Distribution Calculator**: Automated payout splits (e.g., 50% 1st, 30% 2nd, 20% 3rd + ₹500 Top Fragger) with digital payout receipts for winners.
 - [ ] **Dynamic Tournament ROI & Profit Simulator**: Interactive tool for organizers to simulate ticket prices, entry fees, prize pools, and hosting costs.
-- [ ] **Commercial Invoices & GST Receipts**: In-app generation of downloadable GST-compliant tax invoices for registered colleges, gaming cafes, and corporate brand campaigns.
+- [x] **Commercial Invoices & GST Receipts**: In-app generation of downloadable GST-compliant tax invoices for registered colleges, gaming cafes, and corporate brand campaigns. (Completed)
 
 ---
 
 ## 6. Anti-Cheat, Fair Play & Platform Integrity
-- [ ] **Cross-Organization Shared Blacklist**: Platform-wide database tracking confirmed hackers, toxic players, and payment fraudsters across all tenant organizations.
 - [ ] **Community Dispute & Video Evidence Queue**: Formal ticket submission queue where captains can submit timestamped screen recordings of suspicious gameplay for admin review.
 - [ ] **BGMI Character ID & Device Fingerprint Verification**: Validate player character IDs against known esports blacklists before confirming slot allotment.
 

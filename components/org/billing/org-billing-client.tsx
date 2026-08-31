@@ -5,7 +5,7 @@ import { OrgWalletOverview } from "./org-wallet-overview";
 import { PrepaidPlansGrid } from "./prepaid-plans-grid";
 import { TopUpModal } from "./topup-modal";
 import { CreditLedgerTable } from "./credit-ledger-table";
-import type { OrgWallet, OrgCreditTransaction, PrepaidPlan } from "@/types/org";
+import type { OrgWallet, OrgCreditTransaction, PrepaidPlan, Organization } from "@/types/org";
 
 interface OrgBillingClientProps {
   orgSlug: string;
@@ -13,6 +13,7 @@ interface OrgBillingClientProps {
   plans: PrepaidPlan[];
   transactions: OrgCreditTransaction[];
   platformUpiId: string;
+  org?: Organization;
 }
 
 export function OrgBillingClient({
@@ -21,6 +22,7 @@ export function OrgBillingClient({
   plans,
   transactions,
   platformUpiId,
+  org,
 }: OrgBillingClientProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PrepaidPlan | null>(null);
@@ -44,8 +46,8 @@ export function OrgBillingClient({
       {/* Available Plans */}
       <PrepaidPlansGrid plans={plans} onSelectPlan={handleSelectPlan} />
 
-      {/* Credit History Ledger */}
-      <CreditLedgerTable transactions={transactions} />
+      {/* Credit History Ledger with GST Tax Invoices */}
+      <CreditLedgerTable transactions={transactions} org={org} />
 
       {/* Scan & Pay Modal */}
       <TopUpModal

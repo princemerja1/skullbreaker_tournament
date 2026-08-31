@@ -70,6 +70,7 @@ export default async function OrgBillingPage({ params }: Props) {
         plans={plans}
         transactions={transactions}
         platformUpiId={platformUpiId}
+        org={adminCtx.org}
       />
     </div>
   );
