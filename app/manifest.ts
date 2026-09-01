@@ -2,14 +2,20 @@ import { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "SkullBreaker Esports Platform",
     short_name: "SkullBreaker",
     description: "The premier esports organization and tournament platform. Play BGMI, Free Fire, and Valorant tournaments.",
     start_url: "/",
+    scope: "/",
     display: "standalone",
+    display_override: ["standalone", "window-controls-overlay", "minimal-ui"],
     background_color: "#07080a",
     theme_color: "#07080a",
     orientation: "portrait",
+    lang: "en",
+    dir: "ltr",
+    prefer_related_applications: false,
     categories: ["games", "entertainment", "sports"],
     icons: [
       {
@@ -41,6 +47,22 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "512x512",
         type: "image/webp",
         purpose: "any",
+      },
+    ],
+    screenshots: [
+      {
+        src: "/screenshot-wide.png",
+        sizes: "1280x720",
+        type: "image/png",
+        form_factor: "wide",
+        label: "SkullBreaker Esports Desktop Portal",
+      },
+      {
+        src: "/screenshot-mobile.png",
+        sizes: "1080x1920",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "SkullBreaker Mobile Match Hub",
       },
     ],
     shortcuts: [
