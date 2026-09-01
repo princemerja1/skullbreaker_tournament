@@ -37,6 +37,7 @@ export function LiveActionSection({
             src={`https://img.youtube.com/vi/${liveVideoId}/maxresdefault.jpg`}
             alt="Live stream thumbnail"
             fill
+            unoptimized
             loading="lazy"
             className="object-cover transition-transform duration-700 group-hover:scale-105"
             sizes="(max-width: 1024px) 100vw, 1024px"

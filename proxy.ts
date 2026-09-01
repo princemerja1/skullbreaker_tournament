@@ -59,11 +59,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/admin') ||
     pathname.startsWith('/secret-admin');
 
-  // Check if a Supabase auth cookie exists in the request
-  const hasAuthCookie = request.cookies.getAll().some(c => c.name.includes('sb-') || c.name.includes('supabase'));
-
   let user = null;
-  if (isTargetingAdmin || hasAuthCookie) {
+  if (isTargetingAdmin) {
     const { data } = await supabase.auth.getUser();
     user = data?.user || null;
   }
@@ -172,13 +169,53 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  // Handle Organization Subdomains (e.g. thunderbolt.skullbreaker.in -> /o/thunderbolt)
+  // Handle Organization Subdomains (e.g. thunderbolt.skullbreaker.in -> /o/thunderbolt, org.skullbreaker.in -> /org)
+  const isVercelDomain = hostname.endsWith('.vercel.app');
+  const isSkullbreakerDomain = hostname.endsWith('skullbreaker.in');
+  const isLocalhostDomain = hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1';
+
+  // Subdomains should only be parsed for skullbreaker.in (e.g. org.skullbreaker.in) or local *.localhost, NOT vercel.app deployments
   const hostParts = hostname.split('.')
-  const isSubdomain = hostParts.length >= 3 && !hostname.startsWith('www.') && !isAdminDomain
+  const isSubdomain = 
+    !isVercelDomain && 
+    !isAdminDomain && 
+    !hostname.startsWith('www.') && 
+    ((isSkullbreakerDomain && hostParts.length === 3) || (isLocalhostDomain && hostParts.length >= 2 && hostname !== 'localhost'));
   
   if (isSubdomain && !isLoginPage && !isAuthPage && !isApiRoute && !isSetPasswordPage && !isInternalRewrite) {
     const orgSlug = hostParts[0].toLowerCase()
-    if (!pathname.startsWith(`/o/${orgSlug}`)) {
+
+    if (orgSlug === 'org') {
+      // org.skullbreaker.in -> /org B2B Showcase & Prepaid Hub
+      if (pathname === '/' || !pathname.startsWith('/org')) {
+        const targetPath = `/org${pathname === '/' ? '' : pathname}`
+        url.pathname = targetPath
+        
+        const requestHeaders = new Headers(request.headers)
+        requestHeaders.set('x-internal-rewrite', 'true')
+        requestHeaders.set('x-is-org-hub', 'true')
+        
+        const response = NextResponse.rewrite(url, {
+          request: {
+            headers: requestHeaders,
+          }
+        })
+        
+        supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
+        supabaseResponse.cookies.getAll().forEach(cookie => {
+          response.cookies.set(cookie.name, cookie.value, {
+            path: cookie.path,
+            domain: cookie.domain,
+            expires: cookie.expires,
+            maxAge: cookie.maxAge,
+            secure: cookie.secure,
+            sameSite: cookie.sameSite,
+            httpOnly: cookie.httpOnly,
+          })
+        })
+        return response
+      }
+    } else if (!pathname.startsWith(`/o/${orgSlug}`)) {
       const targetPath = `/o/${orgSlug}${pathname === '/' ? '' : pathname}`
       url.pathname = targetPath
       

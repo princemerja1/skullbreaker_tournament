@@ -1,10 +1,20 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Shield } from "lucide-react";
 
-export const metadata = {
-  title: "Privacy Policy | Skullbreaker Esports",
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy | SkullBreaker Esports",
+  description:
+    "Learn how SkullBreaker Esports collects, stores, and protects your gamer profile data, contact details, and payment verifications securely.",
   alternates: {
     canonical: "/privacy",
+  },
+  openGraph: {
+    title: "Privacy Policy | SkullBreaker Esports",
+    description: "Learn how SkullBreaker Esports protects your personal data and gaming identity.",
+    url: "https://www.skullbreaker.in/privacy",
+    siteName: "SkullBreaker Esports",
   },
 };
 

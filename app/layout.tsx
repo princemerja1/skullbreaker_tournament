@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, Oswald } from "next/font/google";
 import { SiteLayoutWrapper } from "@/components/layout/site-layout-wrapper";
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { AuthProvider } from "@/contexts/auth-context";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,6 +24,12 @@ const oswald = Oswald({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.skullbreaker.in"),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "SkullBreaker",
+  },
   alternates: {
     canonical: "/",
   },
@@ -255,6 +264,7 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  themeColor: "#07080a",
 };
 
 export default async function RootLayout({
@@ -281,15 +291,32 @@ export default async function RootLayout({
       lang="en"
       className={`${inter.variable} ${oswald.variable} dark h-full`}
     >
+      <head>
+        {/* TCP/TLS Connection Warm-up and DNS Prefetching */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://img.youtube.com" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        {process.env.NEXT_PUBLIC_SUPABASE_URL && (
+          <>
+            <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={process.env.NEXT_PUBLIC_SUPABASE_URL} />
+          </>
+        )}
+      </head>
       <body className="min-h-full flex flex-col text-zinc-100 font-sans selection:bg-brand/30 selection:text-brand-hover antialiased">
         <SpeedInsights/>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <SiteLayoutWrapper>
-          <main className="flex-1">{children}</main>
-        </SiteLayoutWrapper>
+        <AuthProvider>
+          <SiteLayoutWrapper>
+            <main className="flex-1">{children}</main>
+          </SiteLayoutWrapper>
+          <PwaInstallPrompt />
+          <ServiceWorkerRegister />
+        </AuthProvider>
       </body>
     </html>
   );

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Save } from "lucide-react";
 import { TournamentBannerField } from "@/components/admin/tournament-banner-field";
+import { DeleteTournamentModal } from "@/components/admin/delete-tournament-modal";
 
 interface EditTournamentFormProps {
   tournament: any;
@@ -77,7 +78,7 @@ export function EditTournamentForm({
           <Textarea name="description" defaultValue={tournament.description || ""} placeholder="Tournament details, rules, and schedules..." rows={4} />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Entry Fee (₹)</label>
             <Input type="number" name="entry_fee" defaultValue={tournament.entry_fee} placeholder="0 for Free" required />
@@ -85,6 +86,10 @@ export function EditTournamentForm({
           <div>
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Prize Pool</label>
             <Input type="text" name="prize_pool" defaultValue={tournament.prize_pool || ""} placeholder="e.g. ₹1,00,000" />
+          </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Organising Cost (₹)</label>
+            <Input type="number" name="cost_of_organising" defaultValue={tournament.cost_of_organising || 0} placeholder="e.g. 5000" />
           </div>
           <div>
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Max Teams</label>
@@ -152,7 +157,12 @@ export function EditTournamentForm({
         </div>
       </div>
 
-      <div className="pt-6 border-t border-zinc-900 flex justify-end">
+      <div className="pt-6 border-t border-zinc-900 flex items-center justify-between">
+        <DeleteTournamentModal
+          tournamentId={tournament.id}
+          tournamentName={tournament.name}
+          triggerVariant="danger-btn"
+        />
         <Button type="submit" className="bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wider">
           <Save className="h-4 w-4 mr-2" /> Save Changes
         </Button>

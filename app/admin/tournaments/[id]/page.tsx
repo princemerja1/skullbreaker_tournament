@@ -17,6 +17,10 @@ import { VerifyPaymentAction } from "@/components/admin/verify-payment-action";
 import { RealignSlotsAction } from "@/components/admin/realign-slots-action";
 import { UpdateMatchTimeForm, DeleteMatchAction } from "./match-actions";
 
+import { TournamentAnalyticsTab } from "@/components/admin/tournament-analytics/tournament-analytics-tab";
+import { BarChart3 } from "lucide-react";
+import { DeleteTournamentModal } from "@/components/admin/delete-tournament-modal";
+
 export const dynamic = "force-dynamic";
 
 export default async function TournamentDashboardPage({ params }: { params: Promise<{ id: string }> }) {
@@ -27,7 +31,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
   // Fetch Tournament
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("id, name, game, status, max_teams, prize_pool, start_date, description, prize_distribution, is_multiple_days")
+    .select("id, name, slug, game, status, max_teams, prize_pool, entry_fee, cost_of_organising, start_date, description, prize_distribution, is_multiple_days")
     .eq("id", id)
     .single();
 
@@ -54,6 +58,26 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
       .select("id, tournament_team_id, player_name, is_substitute, is_disqualified, tournament_teams!inner(tournament_id)")
       .eq("tournament_teams.tournament_id", id)
   ]);
+
+  const matchIds = (matches || []).map((m) => m.id);
+
+  const [matchResultsRes, matchPlayerResultsRes] = await Promise.all([
+    matchIds.length > 0
+      ? supabase
+          .from("match_results")
+          .select("id, match_id, team_id, placement, kills, points")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] }),
+    matchIds.length > 0
+      ? supabase
+          .from("match_player_results")
+          .select("id, match_id, player_id, kills, damage")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const matchResults = matchResultsRes.data || [];
+  const matchPlayerResults = matchPlayerResultsRes.data || [];
 
   // Sort matches by day and then by scheduled_time (nulls last)
   const sortedMatches = matches ? [...matches].sort((a, b) => {
@@ -101,12 +125,18 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             <h1 className="text-3xl md:text-4xl font-bold uppercase text-white tracking-widest">{tournament.name}</h1>
           </div>
           
-          <div className="flex flex-col md:flex-row items-center gap-4">
+          <div className="flex flex-col md:flex-row items-center gap-3">
             <Link href={`/admin/tournaments/${tournament.id}/edit`}>
               <Button variant="outline" size="sm" className="border-zinc-700 bg-zinc-900 text-white hover:bg-zinc-800 font-bold uppercase tracking-wider text-xs">
                 Edit Details
               </Button>
             </Link>
+            <DeleteTournamentModal
+              tournamentId={tournament.id}
+              tournamentName={tournament.name}
+              verifiedCount={verifiedTeams.length}
+              triggerVariant="button"
+            />
             <TournamentStatusSelector 
               tournamentId={tournament.id} 
               currentStatus={tournament.status} 
@@ -118,8 +148,11 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="bg-zinc-900/50 border border-zinc-800 mb-8 p-1">
+        <TabsList className="bg-zinc-900/50 border border-zinc-800 mb-8 p-1 flex overflow-x-auto scrollbar-none">
           <TabsTrigger value="overview" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">Overview</TabsTrigger>
+          <TabsTrigger value="analytics" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest gap-1.5">
+            <BarChart3 className="h-3.5 w-3.5" /> Analytics & Intelligence
+          </TabsTrigger>
           <TabsTrigger value="teams" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">
             Teams ({teams?.length || 0})
             {pendingTeams.length > 0 && <span className="ml-2 bg-red-500 text-white px-1.5 py-0.5 rounded text-[10px]">{pendingTeams.length}</span>}
@@ -157,6 +190,18 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             <h3 className="text-sm font-bold uppercase tracking-widest text-zinc-500 mb-4">Description</h3>
             <p className="text-zinc-300 font-sans whitespace-pre-wrap">{tournament.description || "No description provided."}</p>
           </div>
+        </TabsContent>
+
+        {/* ANALYTICS & INTELLIGENCE TAB */}
+        <TabsContent value="analytics" className="space-y-6">
+          <TournamentAnalyticsTab
+            tournament={tournament as any}
+            teams={teams || []}
+            players={players || []}
+            matches={matches || []}
+            matchResults={matchResults}
+            matchPlayerResults={matchPlayerResults}
+          />
         </TabsContent>
 
         {/* SETTINGS TAB */}
@@ -333,6 +378,34 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             matches={sortedMatches || []} 
             teams={verifiedTeams || []} 
           />
+        </TabsContent>
+
+        {/* SETTINGS TAB */}
+        <TabsContent value="settings" className="space-y-6">
+          <PrizeDistributionEditor
+            tournamentId={tournament.id}
+            initialDistribution={tournament.prize_distribution}
+          />
+
+          {/* Danger Zone */}
+          <div className="glass-card p-6 border border-red-900/40 bg-red-950/10 rounded-xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold uppercase tracking-wider text-red-400">
+                  Danger Zone
+                </h3>
+                <p className="text-xs text-zinc-400 font-sans mt-1">
+                  Permanently delete this tournament, its scheduled matches, player stats, and associated records.
+                </p>
+              </div>
+              <DeleteTournamentModal
+                tournamentId={tournament.id}
+                tournamentName={tournament.name}
+                verifiedCount={verifiedTeams.length}
+                triggerVariant="danger-btn"
+              />
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
     </div>

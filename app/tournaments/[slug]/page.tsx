@@ -105,7 +105,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // 60 seconds ISR cache with on-demand tag revalidation
 
 export default async function TournamentDetailsPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;

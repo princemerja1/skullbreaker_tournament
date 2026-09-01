@@ -94,6 +94,7 @@ export interface Tournament {
   status: TournamentStatus;
   entry_fee: number;
   prize_pool: string | null;
+  cost_of_organising?: number | null;
   max_teams: number;
   start_date: string | null;
   end_date: string | null;

@@ -45,3 +45,62 @@ export async function setNewPassword(formData: FormData) {
 
   redirect("/profile");
 }
+
+export async function getUserRoleContext() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { user: null, isSuperAdmin: false, orgRoles: [] };
+  }
+
+  const serviceClient = createServiceClient();
+  const [{ data: superAdminRole }, { data: orgRoles }] = await Promise.all([
+    serviceClient
+      .from("admin_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    serviceClient
+      .from("org_admin_roles")
+      .select("org_id, role, organization:organizations(id, name, slug, logo_url)")
+      .eq("user_id", user.id),
+  ]);
+
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      user_metadata: user.user_metadata,
+    },
+    isSuperAdmin: !!superAdminRole,
+    orgRoles: (orgRoles || []).map((r: any) => ({
+      orgId: r.org_id,
+      role: r.role,
+      orgSlug: r.organization?.slug || "",
+      orgName: r.organization?.name || "Organization",
+      orgLogo: r.organization?.logo_url || null,
+    })),
+  };
+}
+
+export async function sendPasswordResetLink(formData: FormData) {
+  const email = (formData.get("email") as string)?.trim();
+  if (!email || !email.includes("@")) {
+    return { success: false, error: "Please enter a valid email address." };
+  }
+
+  const supabase = await createClient();
+  const origin = process.env.NEXT_PUBLIC_APP_URL || "https://www.skullbreaker.in";
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=/set-password`,
+  });
+
+  if (error) {
+    console.error("Failed to send password reset email:", error);
+    return { success: false, error: error.message };
+  }
+
+  return { success: true };
+}

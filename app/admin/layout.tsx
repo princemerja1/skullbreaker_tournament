@@ -3,6 +3,15 @@ import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
 import { AdminLayoutClient } from "./admin-layout-client";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Admin Command Center | SkullBreaker Esports",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();

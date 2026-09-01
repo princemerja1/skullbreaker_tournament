@@ -252,6 +252,91 @@ export default async function OrgPublicHomePage({ params }: Props) {
           </div>
         )}
       </section>
+
+      {/* Connect & Contact Section */}
+      <section className="py-16 px-4 max-w-7xl mx-auto border-t border-zinc-900">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="glass-card p-6 border border-zinc-800 rounded-xl space-y-4">
+            <h3 className="text-lg font-bold uppercase tracking-wider text-white flex items-center gap-2">
+              About {branding.orgName}
+            </h3>
+            {branding.tagline && (
+              <p className="text-sm text-zinc-300 font-sans">{branding.tagline}</p>
+            )}
+            <div className="space-y-2 text-xs font-mono text-zinc-400 pt-2">
+              {branding.contactEmail && (
+                <div className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-brand" />
+                  <a href={`mailto:${branding.contactEmail}`} className="hover:text-white underline">{branding.contactEmail}</a>
+                </div>
+              )}
+              {branding.contactPhone && (
+                <div className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-brand" />
+                  <a href={`tel:${branding.contactPhone}`} className="hover:text-white">{branding.contactPhone}</a>
+                </div>
+              )}
+              {branding.websiteUrl && (
+                <div className="flex items-center gap-2">
+                  <Globe className="h-4 w-4 text-brand" />
+                  <a href={branding.websiteUrl} target="_blank" rel="noreferrer" className="hover:text-white underline">{branding.websiteUrl}</a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="glass-card p-6 border border-zinc-800 rounded-xl space-y-4">
+            <h3 className="text-lg font-bold uppercase tracking-wider text-white">
+              Official Social Channels
+            </h3>
+            <p className="text-xs text-zinc-400 font-sans">
+              Follow {branding.orgName} on social platforms for live tournament updates and community announcements.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              {branding.socialLinks.youtube && (
+                <a 
+                  href={branding.socialLinks.youtube} 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="px-4 py-2 bg-red-600/10 border border-red-600/30 text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold font-mono rounded-lg transition-colors flex items-center gap-2"
+                >
+                  YouTube
+                </a>
+              )}
+              {branding.socialLinks.instagram && (
+                <a 
+                  href={branding.socialLinks.instagram} 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="px-4 py-2 bg-pink-600/10 border border-pink-600/30 text-pink-400 hover:bg-pink-600 hover:text-white text-xs font-bold font-mono rounded-lg transition-colors flex items-center gap-2"
+                >
+                  Instagram
+                </a>
+              )}
+              {branding.socialLinks.discord && (
+                <a 
+                  href={branding.socialLinks.discord} 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="px-4 py-2 bg-indigo-600/10 border border-indigo-600/30 text-indigo-400 hover:bg-indigo-600 hover:text-white text-xs font-bold font-mono rounded-lg transition-colors flex items-center gap-2"
+                >
+                  Discord
+                </a>
+              )}
+              {branding.socialLinks.twitter && (
+                <a 
+                  href={branding.socialLinks.twitter} 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="px-4 py-2 bg-sky-600/10 border border-sky-600/30 text-sky-400 hover:bg-sky-600 hover:text-white text-xs font-bold font-mono rounded-lg transition-colors flex items-center gap-2"
+                >
+                  Twitter / X
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

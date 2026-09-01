@@ -9,7 +9,7 @@ export default async function AdminVerifyPage() {
   // 1. Fetch ALL tournaments (including external organization tournaments)
   const { data: tournaments } = await supabase
     .from("tournaments")
-    .select("id, name, game, slug, org_id")
+    .select("id, name, game, slug, org_id, organizations ( id, name, slug )")
     .order("created_at", { ascending: false });
 
   const sbTournaments = tournaments || [];

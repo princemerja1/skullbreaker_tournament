@@ -6,8 +6,9 @@ export const revalidate = 86400 // Revalidate sitemap daily (24 hours)
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://www.skullbreaker.in'
+  const orgHubUrl = 'https://org.skullbreaker.in'
 
-  // Define static routes
+  // Define static routes for main platform
   const staticPaths = [
     '',
     '/tournaments',
@@ -22,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/terms',
     '/privacy',
     '/refund',
+    '/org/status',
   ]
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
@@ -31,17 +33,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === '' ? 1.0 : 0.8,
   }))
 
+  // 0. Dedicated Org B2B SaaS Hub & Subdomain entries
+  sitemapEntries.push({
+    url: orgHubUrl,
+    lastModified: new Date(),
+    changeFrequency: 'daily',
+    priority: 0.95,
+  })
+
+  sitemapEntries.push({
+    url: `${baseUrl}/org`,
+    lastModified: new Date(),
+    changeFrequency: 'daily',
+    priority: 0.9,
+  })
+
   try {
     const supabase = createServiceClient()
 
-    // 1. Fetch Tournaments
+    // 1. Fetch Tournaments (both core and partner orgs)
     const { data: tournaments } = await supabase
       .from('tournaments')
-      .select('slug, updated_at')
+      .select('slug, updated_at, org_id')
       .not('slug', 'like', '%-admin')
 
     if (tournaments) {
-      // Admin-only tournaments (slugs ending with "-admin") are excluded at the query level
       tournaments.forEach((t) => {
         const lastMod = t.updated_at ? new Date(t.updated_at) : new Date()
         
@@ -79,7 +95,44 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })
     }
 
-    // 2. Fetch News / Content
+    // 2. Fetch Active Partner Organizations
+    const { data: orgs } = await supabase
+      .from('organizations')
+      .select('slug, updated_at')
+      .eq('deal_status', 'active')
+      .eq('is_archived', false)
+
+    if (orgs) {
+      orgs.forEach((o) => {
+        const lastMod = o.updated_at ? new Date(o.updated_at) : new Date()
+        
+        // Tenant subdomain entry
+        sitemapEntries.push({
+          url: `https://${o.slug}.skullbreaker.in`,
+          lastModified: lastMod,
+          changeFrequency: 'daily',
+          priority: 0.85,
+        })
+
+        // Tenant hub page
+        sitemapEntries.push({
+          url: `${baseUrl}/o/${o.slug}`,
+          lastModified: lastMod,
+          changeFrequency: 'daily',
+          priority: 0.8,
+        })
+
+        // Tenant tournaments list
+        sitemapEntries.push({
+          url: `${baseUrl}/o/${o.slug}/tournaments`,
+          lastModified: lastMod,
+          changeFrequency: 'daily',
+          priority: 0.75,
+        })
+      })
+    }
+
+    // 3. Fetch News / Content
     const { data: news } = await supabase
       .from('content')
       .select('slug, updated_at')

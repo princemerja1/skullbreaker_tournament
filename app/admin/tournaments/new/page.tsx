@@ -144,7 +144,7 @@ export default function NewTournamentPage() {
             <Textarea name="description" placeholder="Tournament details, rules, and schedules..." rows={4} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Entry Fee (₹)</label>
               <Input type="number" name="entry_fee" placeholder="0 for Free" required defaultValue="0" />
@@ -152,6 +152,10 @@ export default function NewTournamentPage() {
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Prize Pool</label>
               <Input type="text" name="prize_pool" placeholder="e.g. ₹1,00,000" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Organising Cost (₹)</label>
+              <Input type="number" name="cost_of_organising" placeholder="e.g. 5000" defaultValue="0" />
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Max Teams</label>

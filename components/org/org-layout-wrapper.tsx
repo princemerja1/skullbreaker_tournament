@@ -13,9 +13,13 @@ interface OrgLayoutWrapperProps {
   branding: OrgBranding;
 }
 
+import { useState } from "react";
+import { Menu, X } from "lucide-react";
+
 function OrgLayoutInner({ children, orgSlug, branding }: OrgLayoutWrapperProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Hide org header, footer, and floating badge for OBS overlays and admin routes
   const isOverlayOrAdmin = pathname?.includes("/overlay/") || pathname?.includes("/admin");
@@ -56,14 +60,16 @@ function OrgLayoutInner({ children, orgSlug, branding }: OrgLayoutWrapperProps) 
                 <span style={{ color: primaryColor }}>{branding.orgName.slice(0, 2).toUpperCase()}</span>
               )}
             </div>
-            <span className="font-bold text-white text-base uppercase tracking-wider group-hover:text-zinc-200 transition-colors">
+            <span className="font-bold text-white text-base uppercase tracking-wider group-hover:text-zinc-200 transition-colors truncate max-w-[200px] sm:max-w-none">
               {branding.orgName}
             </span>
           </Link>
 
-          <nav className="flex items-center gap-6 text-xs font-bold uppercase tracking-wider font-mono text-zinc-400">
+          {/* Desktop Nav */}
+          <nav className="hidden md:flex items-center gap-6 text-xs font-bold uppercase tracking-wider font-mono text-zinc-400">
             <Link href={`/o/${orgSlug}`} className="hover:text-white transition-colors">Home</Link>
             <Link href={`/o/${orgSlug}/tournaments`} className="hover:text-white transition-colors">Tournaments</Link>
+            <Link href={`/o/${orgSlug}/rules`} className="hover:text-white transition-colors">Rules</Link>
             <Link 
               href={`/o/${orgSlug}/tournaments`}
               className="px-3.5 py-1.5 rounded text-white font-bold transition-all hover:opacity-90 shadow-md"
@@ -72,7 +78,51 @@ function OrgLayoutInner({ children, orgSlug, branding }: OrgLayoutWrapperProps) 
               Register Now
             </Link>
           </nav>
+
+          {/* Mobile Hamburger Button */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="md:hidden text-zinc-400 hover:text-white p-2"
+            aria-label="Toggle menu"
+          >
+            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
         </div>
+
+        {/* Mobile Dropdown Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-b border-zinc-900 bg-zinc-950 p-4 space-y-3 font-mono text-xs font-bold uppercase tracking-wider animate-in slide-in-from-top-2">
+            <Link 
+              href={`/o/${orgSlug}`} 
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2 text-zinc-300 hover:text-white"
+            >
+              Home
+            </Link>
+            <Link 
+              href={`/o/${orgSlug}/tournaments`} 
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2 text-zinc-300 hover:text-white"
+            >
+              Tournaments
+            </Link>
+            <Link 
+              href={`/o/${orgSlug}/rules`} 
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2 text-zinc-300 hover:text-white"
+            >
+              Rules & Regulations
+            </Link>
+            <Link 
+              href={`/o/${orgSlug}/tournaments`}
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 text-center rounded text-white font-bold"
+              style={{ backgroundColor: primaryColor }}
+            >
+              Register Now
+            </Link>
+          </div>
+        )}
       </header>
 
       {/* Main Page Content */}
@@ -82,8 +132,21 @@ function OrgLayoutInner({ children, orgSlug, branding }: OrgLayoutWrapperProps) 
 
       {/* Minimal Org Footer */}
       <footer className="border-t border-zinc-900 bg-zinc-950 py-8 px-4 text-center">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-zinc-500">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-mono text-zinc-500">
           <p>© {new Date().getFullYear()} {branding.orgName}. All rights reserved.</p>
+          
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px]">
+            <Link href={`/o/${orgSlug}/rules`} className="hover:text-white transition-colors">Rules</Link>
+            <span>•</span>
+            <Link href={`/o/${orgSlug}/fair-play`} className="hover:text-white transition-colors">Fair Play</Link>
+            <span>•</span>
+            <Link href={`/o/${orgSlug}/terms`} className="hover:text-white transition-colors">Terms</Link>
+            <span>•</span>
+            <Link href={`/o/${orgSlug}/privacy`} className="hover:text-white transition-colors">Privacy</Link>
+            <span>•</span>
+            <Link href={`/o/${orgSlug}/refund`} className="hover:text-white transition-colors">Refund</Link>
+          </div>
+
           <div className="flex items-center gap-2">
             <span>Powered by</span>
             <a href="https://skullbreaker.in" target="_blank" rel="noreferrer" className="font-bold text-white hover:text-brand transition-colors">

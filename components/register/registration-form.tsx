@@ -47,6 +47,7 @@ interface RegistrationFormProps {
   isAdmin?: boolean;
   customUpiId?: string | null;
   customOrgName?: string | null;
+  customOrgSlug?: string | null;
 }
 
 async function convertImageToPngWithWhiteBackground(file: File): Promise<File> {
@@ -94,6 +95,7 @@ export function RegistrationForm({
   isAdmin,
   customUpiId,
   customOrgName,
+  customOrgSlug,
 }: RegistrationFormProps) {
   const router = useRouter();
   const hasClaimableFreeSlot = !!previousRegistration?.has_free_slot;
@@ -642,10 +644,10 @@ export function RegistrationForm({
               className="text-sm text-zinc-300"
             >
               I agree to the{" "}
-              <a href="/rules" target="_blank" className="text-brand hover:underline">Rulebook</a>,{" "}
-              <a href="/terms" target="_blank" className="text-brand hover:underline">Terms & Conditions</a>,{" "}
-              <a href="/privacy" target="_blank" className="text-brand hover:underline">Privacy Policy</a>, and{" "}
-              <a href="/refund" target="_blank" className="text-brand hover:underline">Refund Policy</a>.
+              <a href={customOrgSlug ? `/o/${customOrgSlug}/rules` : "/rules"} target="_blank" className="text-brand hover:underline">Rulebook</a>,{" "}
+              <a href={customOrgSlug ? `/o/${customOrgSlug}/terms` : "/terms"} target="_blank" className="text-brand hover:underline">Terms & Conditions</a>,{" "}
+              <a href={customOrgSlug ? `/o/${customOrgSlug}/privacy` : "/privacy"} target="_blank" className="text-brand hover:underline">Privacy Policy</a>, and{" "}
+              <a href={customOrgSlug ? `/o/${customOrgSlug}/refund` : "/refund"} target="_blank" className="text-brand hover:underline">Refund Policy</a>.
             </label>
             {errors.accepted_rules && (
               <p className="text-sm text-red-400">

@@ -5,6 +5,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Plus, Edit2, Settings2, Search, ArrowUpDown, Filter, ShieldCheck, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { DeleteTournamentModal } from "@/components/admin/delete-tournament-modal";
 
 interface TournamentItem {
   id: string;
@@ -23,7 +24,19 @@ export function TournamentManagementTable({ tournaments }: { tournaments: Tourna
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name_asc" | "name_desc" | "status" | "entry_fee">("newest");
   const [filterType, setFilterType] = useState<"all" | "core" | "org">("all");
+  const [selectedOrgId, setSelectedOrgId] = useState<string>("all");
   const [filterGame, setFilterGame] = useState<string>("all");
+
+  const uniqueOrgs = useMemo(() => {
+    const orgMap = new Map<string, { id: string; name: string }>();
+    tournaments.forEach((t) => {
+      const org = Array.isArray(t.organizations) ? t.organizations[0] : t.organizations;
+      if (org?.id && org?.name) {
+        orgMap.set(org.id, { id: org.id, name: org.name });
+      }
+    });
+    return Array.from(orgMap.values());
+  }, [tournaments]);
 
   const uniqueGames = useMemo(() => {
     const set = new Set<string>();
@@ -55,6 +68,11 @@ export function TournamentManagementTable({ tournaments }: { tournaments: Tourna
       result = result.filter((t) => !t.org_id && !(t as any).organizations?.id);
     } else if (filterType === "org") {
       result = result.filter((t) => !!t.org_id || !!(t as any).organizations?.id);
+    }
+
+    // Specific Org filter
+    if (selectedOrgId !== "all") {
+      result = result.filter((t) => t.org_id === selectedOrgId || (t.organizations as any)?.id === selectedOrgId);
     }
 
     // Game filter
@@ -133,6 +151,20 @@ export function TournamentManagementTable({ tournaments }: { tournaments: Tourna
               External Orgs
             </button>
           </div>
+
+          {/* Specific Org Filter */}
+          {uniqueOrgs.length > 0 && (
+            <select
+              value={selectedOrgId}
+              onChange={(e) => setSelectedOrgId(e.target.value)}
+              className="bg-zinc-900 border border-zinc-800 text-brand text-xs font-bold uppercase tracking-wider rounded-lg px-3 py-2 focus:outline-none focus:border-brand"
+            >
+              <option value="all">🏢 All Partner Orgs</option>
+              {uniqueOrgs.map((org) => (
+                <option key={org.id} value={org.id}>{org.name}</option>
+              ))}
+            </select>
+          )}
 
           {/* Game Filter */}
           {uniqueGames.length > 1 && (
@@ -222,10 +254,15 @@ export function TournamentManagementTable({ tournaments }: { tournaments: Tourna
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Link href={`/admin/tournaments/${tournament.id}`}>
-                            <Button variant="outline" size="sm" className="h-8 w-8 p-0 bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white hover:border-zinc-500">
+                            <Button variant="outline" size="sm" className="h-8 w-8 p-0 bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white hover:border-zinc-500" title="Manage Tournament">
                               <Settings2 className="h-4 w-4" />
                             </Button>
                           </Link>
+                          <DeleteTournamentModal
+                            tournamentId={tournament.id}
+                            tournamentName={tournament.name}
+                            triggerVariant="icon"
+                          />
                         </div>
                       </td>
                     </tr>

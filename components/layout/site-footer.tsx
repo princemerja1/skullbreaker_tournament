@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 
 export function SiteFooter() {
   const contactsEnv =
@@ -62,6 +63,7 @@ export function SiteFooter() {
             <h4 className="text-white font-orbitron font-bold uppercase tracking-wider mb-2">Tournament</h4>
             <Link href="/rules" className="hover:text-brand transition-colors">Official Rulebook</Link>
             <Link href="/fairplay" className="hover:text-brand transition-colors">Fair Play & Anti-Cheat</Link>
+            <InstallAppButton />
           </div>
 
           <div className="flex flex-col gap-3 text-zinc-400">

@@ -801,77 +801,85 @@ export function AdminOverlayController({
                 </div>
               </div>
 
-              {/* Day filter selector if tournament is multi-day */}
-              {selectedTournament.is_multiple_days && (
-                <div className="mb-6 p-4 bg-zinc-950 border border-zinc-900 rounded-lg max-w-xs animate-fade-in">
-                  <label className="block text-[10px] text-zinc-500 uppercase tracking-widest font-bold mb-2">
-                    Filter Matches by Day
-                  </label>
-                  <select
-                    value={filterDay}
-                    onChange={(e) => setFilterDay(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-850 rounded p-2.5 text-xs text-white focus:outline-none focus:border-brand font-sans"
-                  >
-                    <option value="all">All Days</option>
-                    {uniqueDays.map((dayNum) => (
-                      <option key={dayNum} value={String(dayNum)}>
-                        Day {dayNum}
-                      </option>
-                    ))}
-                  </select>
+              {/* Broadcast Round & Match Selector Dropdown Menu */}
+              <div className="p-5 bg-zinc-950/80 border border-zinc-900 rounded-xl space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <label className="text-xs text-white uppercase tracking-wider font-bold block">
+                      Active Broadcast Match / Round
+                    </label>
+                    <p className="text-[11px] text-zinc-400 font-sans mt-0.5">
+                      Changing this dropdown immediately updates all connected OBS Browser Sources in real-time.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono uppercase text-zinc-500 font-bold">Currently Active:</span>
+                    <span className="px-2.5 py-1 rounded bg-brand/10 border border-brand/30 text-brand text-xs font-mono font-bold">
+                      {currentRound === "Overall" ? "Overall Standings" : currentRound}
+                    </span>
+                  </div>
                 </div>
-              )}
 
-              {/* Broadcast Round Selector Badge Group */}
-              <div className="mb-2">
-                <label className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold mb-3 block">
-                  Select Active Broadcast Round (Click to change OBS overlays instantly)
-                </label>
-
-                <div className="flex flex-wrap gap-2.5">
-                  <button
-                    onClick={() => handleRoundChange("Overall")}
-                    className={`px-4 py-2.5 rounded-lg border text-xs font-bold uppercase tracking-wider transition-all ${
-                      currentRound === "Overall"
-                        ? "bg-brand/10 border-brand text-brand glow-brand font-extrabold"
-                        : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
-                    }`}
-                  >
-                    Overall Standings (All Days)
-                  </button>
-
-                  {selectedTournament.is_multiple_days && filterDay !== "all" && (
-                    <button
-                      onClick={() => handleRoundChange(`Overall - Day ${filterDay}`)}
-                      className={`px-4 py-2.5 rounded-lg border text-xs font-bold uppercase tracking-wider transition-all ${
-                        currentRound === `Overall - Day ${filterDay}`
-                          ? "bg-brand/10 border-brand text-brand glow-brand font-extrabold"
-                          : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
-                      }`}
-                    >
-                      Overall Standings (Day {filterDay})
-                    </button>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  {selectedTournament.is_multiple_days && (
+                    <div className="sm:col-span-4">
+                      <label className="block text-[10px] text-zinc-500 uppercase tracking-widest font-bold mb-1.5">
+                        Filter By Day
+                      </label>
+                      <select
+                        value={filterDay}
+                        onChange={(e) => setFilterDay(e.target.value)}
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-brand font-sans"
+                      >
+                        <option value="all">All Days</option>
+                        {uniqueDays.map((dayNum) => (
+                          <option key={dayNum} value={String(dayNum)}>
+                            Day {dayNum}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   )}
 
-                  {filteredMatchesForSelector.map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => handleRoundChange(m.round_name)}
-                      className={`px-4 py-2.5 rounded-lg border text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-                        currentRound === m.round_name
-                          ? "bg-brand/10 border-brand text-brand glow-brand font-extrabold"
-                          : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700"
-                      }`}
+                  <div className={selectedTournament.is_multiple_days ? "sm:col-span-8" : "sm:col-span-12"}>
+                    <label className="block text-[10px] text-zinc-500 uppercase tracking-widest font-bold mb-1.5">
+                      Select Match / Standings View
+                    </label>
+                    <select
+                      value={currentRound}
+                      onChange={(e) => handleRoundChange(e.target.value)}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-brand font-mono font-bold cursor-pointer hover:border-zinc-700 transition-colors"
                     >
-                      <span>{m.round_name}</span>
-                      <span className="text-[9px] text-zinc-500 font-mono font-normal">({m.map_name})</span>
-                    </button>
-                  ))}
+                      <optgroup label="Overall Standings">
+                        <option value="Overall">🏆 Overall Standings (All Days & Matches)</option>
+                        {selectedTournament.is_multiple_days && filterDay !== "all" && (
+                          <option value={`Overall - Day ${filterDay}`}>
+                            📅 Overall Standings (Day {filterDay} Only)
+                          </option>
+                        )}
+                        {selectedTournament.is_multiple_days && filterDay === "all" && uniqueDays.map(d => (
+                          <option key={`day-${d}`} value={`Overall - Day ${d}`}>
+                            📅 Overall Standings (Day {d})
+                          </option>
+                        ))}
+                      </optgroup>
+
+                      {filteredMatchesForSelector.length > 0 && (
+                        <optgroup label="Individual Match Rounds">
+                          {filteredMatchesForSelector.map((m) => (
+                            <option key={m.id} value={m.round_name}>
+                              🎮 {m.round_name} {m.map_name ? `(${m.map_name})` : ""} {m.match_day ? `[Day ${m.match_day}]` : ""}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
+                  </div>
                 </div>
 
                 {isPending && (
-                  <p className="text-[10px] text-brand/80 mt-2 animate-pulse uppercase tracking-wider font-bold">
-                    Saving state to database...
+                  <p className="text-[10px] text-brand/90 animate-pulse uppercase tracking-wider font-bold font-mono">
+                    Broadcasting live update to OBS stream overlays...
                   </p>
                 )}
               </div>
