@@ -16,6 +16,9 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "en",
     dir: "ltr",
     prefer_related_applications: false,
+    launch_handler: {
+      client_mode: "navigate-existing",
+    },
     categories: ["games", "entertainment", "sports"],
     icons: [
       {
@@ -35,18 +38,6 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
-      },
-      {
-        src: "/SB.webp?v=2",
-        sizes: "192x192",
-        type: "image/webp",
-        purpose: "any",
-      },
-      {
-        src: "/SkullBreaker.webp",
-        sizes: "512x512",
-        type: "image/webp",
-        purpose: "any",
       },
     ],
     screenshots: [
@@ -71,21 +62,21 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: "Tournaments",
         description: "Browse live and upcoming championships",
         url: "/tournaments",
-        icons: [{ src: "/SB.webp?v=2", sizes: "192x192" }],
+        icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
       {
         name: "My Profile & Matches",
         short_name: "My Matches",
         description: "View your verified tournament slots and room credentials",
         url: "/profile",
-        icons: [{ src: "/SB.webp?v=2", sizes: "192x192" }],
+        icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
       {
         name: "Organizer Hub",
         short_name: "Host Scrims",
         description: "Launch white-label tournament portal for your clan or college",
         url: "/org",
-        icons: [{ src: "/SB.webp?v=2", sizes: "192x192" }],
+        icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
     ],
   };

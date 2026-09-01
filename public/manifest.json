@@ -13,6 +13,9 @@
   "lang": "en",
   "dir": "ltr",
   "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "categories": ["games", "entertainment", "sports"],
   "icons": [
     {
@@ -32,18 +35,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/SB.webp?v=2",
-      "sizes": "192x192",
-      "type": "image/webp",
-      "purpose": "any"
-    },
-    {
-      "src": "/SkullBreaker.webp",
-      "sizes": "512x512",
-      "type": "image/webp",
-      "purpose": "any"
     }
   ],
   "screenshots": [
@@ -67,19 +58,40 @@
       "name": "Tournaments Feed",
       "short_name": "Tournaments",
       "description": "Browse live and upcoming championships",
-      "url": "/tournaments"
+      "url": "/tournaments",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "My Profile & Matches",
       "short_name": "My Matches",
       "description": "View your verified tournament slots and room credentials",
-      "url": "/profile"
+      "url": "/profile",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Organizer Hub",
       "short_name": "Host Scrims",
       "description": "Launch white-label tournament portal for your clan or college",
-      "url": "/org"
+      "url": "/org",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
