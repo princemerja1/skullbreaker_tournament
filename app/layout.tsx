@@ -232,6 +232,9 @@ export const metadata: Metadata = {
   verification: {
     google: "UBhSzVqcQlRDH5LCOqPImXNlJTU9rsuwqSsmF30HmOI",
     yandex: "6d95268ad266e799",
+    other: {
+      "strix-verification": "strix-verify-2145baae88101b28f2e783b64b8ade6e",
+    },
   },
   openGraph: {
     title: "SkullBreaker Esports",
@@ -292,7 +295,6 @@ export default async function RootLayout({
       className={`${inter.variable} ${oswald.variable} dark h-full`}
     >
       <head>
-        <meta name="strix-verification" content="strix-verify-2145baae88101b28f2e783b64b8ade6e">
         {/* TCP/TLS Connection Warm-up and DNS Prefetching */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
