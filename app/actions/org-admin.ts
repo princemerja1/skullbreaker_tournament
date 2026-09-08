@@ -269,6 +269,10 @@ export async function createOrgTournament(formData: FormData) {
   }
 
   revalidateTag("tournaments");
+  revalidatePath("/tournaments");
+  revalidatePath("/");
+  revalidatePath(`/o/${orgSlug}`);
+  revalidatePath(`/o/${orgSlug}/tournaments`);
   revalidatePath(`/o/${orgSlug}/admin/tournaments`);
   redirect(`/o/${orgSlug}/admin/tournaments`);
 }
@@ -462,6 +466,13 @@ export async function updateOrgTournament(formData: FormData) {
   revalidateTag(`content_tournament-${id}-live-stream`);
   revalidateTag(`content_tournament-${id}-live-stream-active`);
 
+  revalidatePath("/tournaments");
+  revalidatePath("/");
+  revalidatePath(`/o/${orgSlug}`);
+  revalidatePath(`/o/${orgSlug}/tournaments`);
+  if (slug) {
+    revalidatePath(`/o/${orgSlug}/tournaments/${slug}`);
+  }
   revalidatePath(`/o/${orgSlug}/admin`, "layout");
   redirect(`/o/${orgSlug}/admin/tournaments/${id}`);
 }

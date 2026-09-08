@@ -271,6 +271,8 @@ export async function createTournament(formData: FormData) {
   revalidateTag("tournaments");
   revalidateTag("news");
 
+  revalidatePath("/tournaments");
+  revalidatePath("/");
   revalidatePath("/admin/tournaments");
   redirect("/admin/tournaments");
 }
@@ -369,6 +371,11 @@ export async function updateTournament(formData: FormData) {
   revalidateTag(`content_tournament-${id}-live-stream`);
   revalidateTag(`content_tournament-${id}-live-stream-active`);
 
+  revalidatePath("/tournaments");
+  revalidatePath("/");
+  if (slug) {
+    revalidatePath(`/tournaments/${slug}`);
+  }
   revalidatePath("/admin", "layout");
   redirect(`/admin/tournaments/${id}`);
 }

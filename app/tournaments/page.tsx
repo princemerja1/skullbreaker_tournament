@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 86400; // Revalidate daily (24 hours)
+export const revalidate = 60; // Revalidate every minute
 
 export default async function TournamentsPage() {
   const allTournaments = await getCachedTournamentsWithOrgs();

@@ -43,7 +43,7 @@ export default function TermsPage() {
                 <span className="text-white/20">01.</span> Participation & Connection Rules
               </h3>
               <p>
-                By participating in Skullbreaker Esports tournaments, all players agree to strictly follow these rules and any instructions provided by tournament admins. Ignorance of the rules is not an excuse. iPads and tablets are strictly prohibited—only mobile phone (smartphone) gameplay is allowed. The organization (Org) will not be held responsible for any player's network issues, high ping, lag, or disconnections. Each participant is solely responsible for ensuring their device and connection are stable.
+                By participating in Skullbreaker Esports tournaments, all players agree to strictly follow these rules and any instructions provided by tournament admins. All participants must be 18 years of age or older at the time of registration—participation by minors is strictly prohibited. Ignorance of the rules is not an excuse. iPads and tablets are strictly prohibited—only mobile phone (smartphone) gameplay is allowed. The organization (Org) will not be held responsible for any player's network issues, high ping, lag, or disconnections. Each participant is solely responsible for ensuring their device and connection are stable.
               </p>
             </div>
 
@@ -70,7 +70,7 @@ export default function TermsPage() {
                 <span className="text-white/20">04.</span> Disqualification Rights
               </h3>
               <p>
-                We reserve the right to disqualify any team or individual player without a refund if they are found to be using unauthorized software, abusing bugs, sharing accounts, colluding with other teams, or displaying toxic behavior towards other participants or staff members.
+                We reserve the right to disqualify any team or individual player without a refund if they are found to be using unauthorized software, abusing bugs, sharing accounts, colluding with other teams, failing to meet the minimum age requirement of 18+, or displaying toxic behavior towards other participants or staff members.
               </p>
             </div>
 
@@ -79,7 +79,7 @@ export default function TermsPage() {
                 <span className="text-white/20">05.</span> Payout Conditions
               </h3>
               <p>
-                Prize money will be processed within 3 to 7 working days after the conclusion of the tournament and final verification of the leaderboards. Payouts will be sent only to the registered team captain's provided payment details. Proper ID verification may be required for significant payouts to prevent fraud.
+                Prize money will be processed within 3 to 7 working days after the conclusion of the tournament and final verification of the leaderboards. Payouts will be sent only to the registered team captain's provided payment details. Government ID verification (proving age 18+ and identity) is mandatory before processing prize payouts to prevent fraud and maintain compliance.
               </p>
             </div>
 

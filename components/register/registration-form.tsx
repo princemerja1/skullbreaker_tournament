@@ -643,7 +643,7 @@ export function RegistrationForm({
               htmlFor="accept_rules"
               className="text-sm text-zinc-300"
             >
-              I agree to the{" "}
+              I confirm that all team members are <strong className="text-white">18+ years of age</strong> and agree to the{" "}
               <a href={customOrgSlug ? `/o/${customOrgSlug}/rules` : "/rules"} target="_blank" className="text-brand hover:underline">Rulebook</a>,{" "}
               <a href={customOrgSlug ? `/o/${customOrgSlug}/terms` : "/terms"} target="_blank" className="text-brand hover:underline">Terms & Conditions</a>,{" "}
               <a href={customOrgSlug ? `/o/${customOrgSlug}/privacy` : "/privacy"} target="_blank" className="text-brand hover:underline">Privacy Policy</a>, and{" "}

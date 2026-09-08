@@ -37,7 +37,7 @@ export const getCachedTournaments = safeUnstableCache(
     return data || [];
   },
   ["tournaments-list"],
-  { tags: ["tournaments"], revalidate: 86400 }
+  { tags: ["tournaments"], revalidate: 60 }
 );
 
 export const getCachedTournamentsWithOrgs = safeUnstableCache(
@@ -66,7 +66,7 @@ export const getCachedTournamentsWithOrgs = safeUnstableCache(
     );
   },
   ["tournaments-list-with-orgs"],
-  { tags: ["tournaments", "organizations"], revalidate: 86400 }
+  { tags: ["tournaments", "organizations"], revalidate: 60 }
 );
 
 export const getCachedTournamentBySlug = (slug: string) => {

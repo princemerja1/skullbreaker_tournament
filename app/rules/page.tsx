@@ -67,7 +67,17 @@ export default function RulesPage() {
               <Shield className="h-5 w-5 text-brand" />
               <h2 className="text-lg font-bold text-white uppercase tracking-wider">Verification & Accounts</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-zinc-200">Age Requirement (18+)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    All participants must be at least <strong className="text-brand">18 years of age</strong> at the time of tournament registration. Participation by minors is strictly prohibited. Age proof may be required for prize claims.
+                  </p>
+                </CardContent>
+              </Card>
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold text-zinc-200">Account Legitimacy</CardTitle>
