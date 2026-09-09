@@ -204,11 +204,6 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
           />
         </TabsContent>
 
-        {/* SETTINGS TAB */}
-        <TabsContent value="settings" className="space-y-6">
-          <PrizeDistributionEditor tournamentId={tournament.id} initialDistribution={tournament.prize_distribution} />
-        </TabsContent>
-
         {/* TEAMS TAB */}
         <TabsContent value="teams">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
