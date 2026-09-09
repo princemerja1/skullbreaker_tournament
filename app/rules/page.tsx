@@ -252,7 +252,7 @@ export default function RulesPage() {
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    Maximum allowed player level is <strong className="text-brand">Level 40</strong>. Accounts exceeding level 40 will be automatically kicked from the match room. No exceptions.
+                    Minimum required player level is <strong className="text-brand">Level 40+</strong>. Only players with a level of 40 or higher can participate. Accounts below Level 40 will be automatically kicked from the match room. No exceptions.
                   </p>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
                     If a user&apos;s ID has exceeded the 6-hour daily play limit and the user is participating from a lower rank or alternate ID, you <strong className="text-white">MUST</strong> inform management at least <strong className="text-brand">1 hour before the tournament</strong>.
