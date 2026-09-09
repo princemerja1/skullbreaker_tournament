@@ -52,12 +52,12 @@ export default function RulesPage() {
           <TabsTrigger value="bgmi" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase tracking-widest text-xs font-bold flex-1 py-2.5">
             BGMI
           </TabsTrigger>
-          <TabsTrigger value="valorant" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase tracking-widest text-xs font-bold flex-1 py-2.5">
+          {/* <TabsTrigger value="valorant" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase tracking-widest text-xs font-bold flex-1 py-2.5">
             Valorant
           </TabsTrigger>
           <TabsTrigger value="freefire" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase tracking-widest text-xs font-bold flex-1 py-2.5">
             Free Fire
-          </TabsTrigger>
+          </TabsTrigger> */}
         </TabsList>
 
         {/* GENERAL RULES */}
