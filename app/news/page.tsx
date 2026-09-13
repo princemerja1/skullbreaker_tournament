@@ -14,7 +14,12 @@ export const metadata: Metadata = {
 export const revalidate = 86400; // 24 hours ISR cache with on-demand tag revalidation
 
 export default async function NewsPage() {
-  const newsItems = await getCachedNews();
+  let newsItems: any[] = [];
+  try {
+    newsItems = await getCachedNews();
+  } catch (err: any) {
+    console.error("[news] Failed to fetch news during build:", err?.message || err);
+  }
 
   return (
     <div className="min-h-screen pt-24 pb-24 px-4 font-sans">

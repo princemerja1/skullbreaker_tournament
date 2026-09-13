@@ -316,7 +316,7 @@ export default function RulesPage() {
               <AlertTriangle className="h-5 w-5 text-brand" />
               <h2 className="text-lg font-bold text-white uppercase tracking-wider">Banned Mechanics</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <Card className="border-zinc-800 bg-zinc-950/40 hover:border-brand/40 transition">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold text-zinc-200">Items Restrictions</CardTitle>
@@ -334,6 +334,16 @@ export default function RulesPage() {
                 <CardContent>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
                     Using self-revive kits or auto-revives results in immediate match disqualification. Opposing squads may receive up to 6 points compensation for hacker/glitch wipes.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-red-500/30 bg-red-500/5 hover:border-red-500/50 transition">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold text-red-400">Mortal Gun — Strictly Prohibited</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    Mortal Gun is <strong className="text-red-400">strictly prohibited</strong> throughout the tournament. If any player is found using the Mortal Gun during a match, a penalty of <strong className="text-red-400">−5 points</strong> will be applied to the player/team. All participants are required to follow this rule, and the Tournament Organizers&apos; decision will be final.
                   </p>
                 </CardContent>
               </Card>
