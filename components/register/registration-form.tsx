@@ -360,7 +360,11 @@ export function RegistrationForm({
         tournament_id: tournamentId,
         team_id: registerJson.teamId || "",
       });
-      router.push(`/success?${params.toString()}`);
+      if (customOrgSlug) {
+        params.set("org_slug", customOrgSlug);
+      }
+      const successPath = customOrgSlug ? `/o/${customOrgSlug}/success` : "/success";
+      router.push(`${successPath}?${params.toString()}`);
     } catch {
       setSubmitError("Something went wrong. Please try again.");
       setIsSubmitting(false);

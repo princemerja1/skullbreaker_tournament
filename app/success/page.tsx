@@ -23,6 +23,7 @@ interface SuccessPageProps {
     status?: string;
     tournament_id?: string;
     team_id?: string;
+    org_slug?: string;
   }>;
 }
 
@@ -33,8 +34,8 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
         <p className="text-zinc-400">Invalid or missing registration details.</p>
-        <Link href="/" className="mt-6 inline-block">
-          <Button>Go Home</Button>
+        <Link href={params.org_slug ? `/o/${params.org_slug}` : "/"} className="mt-6 inline-block">
+          <Button>{params.org_slug ? "Back to Organization" : "Go Home"}</Button>
         </Link>
       </div>
     );
@@ -42,11 +43,13 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
 
   let whatsappGroupLink = null;
   let autoVerify = true;
+  let orgSlug = params.org_slug || null;
+
   if (params.tournament_id) {
     const supabase = createServiceClient();
     const { data } = await supabase
       .from("tournaments")
-      .select("whatsapp_group_link, auto_verify")
+      .select("whatsapp_group_link, auto_verify, org_id, organizations(slug)")
       .eq("id", params.tournament_id)
       .single();
     
@@ -54,6 +57,9 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
       whatsappGroupLink = data.whatsapp_group_link;
       if (data.auto_verify === false) {
         autoVerify = false;
+      }
+      if (!orgSlug && (data as any).organizations?.slug) {
+        orgSlug = (data as any).organizations.slug;
       }
     }
   }
@@ -68,6 +74,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
           teamName={params.team_name || ""}
           whatsappGroupLink={whatsappGroupLink}
           autoVerify={autoVerify}
+          orgSlug={orgSlug}
         />
       ) : (
         <Card className="border-green-500/30">
@@ -114,11 +121,11 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
               <Link href="/profile">
                 <Button className="bg-brand hover:bg-brand-hover text-white">View My Profile</Button>
               </Link>
-              <Link href="/tournaments">
+              <Link href={orgSlug ? `/o/${orgSlug}/tournaments` : "/tournaments"}>
                 <Button variant="outline">View Tournaments</Button>
               </Link>
-              <Link href="/">
-                <Button variant="secondary">Home</Button>
+              <Link href={orgSlug ? `/o/${orgSlug}` : "/"}>
+                <Button variant="secondary">{orgSlug ? "Org Home" : "Home"}</Button>
               </Link>
             </div>
           </CardContent>

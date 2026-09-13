@@ -25,6 +25,7 @@ export async function proxy(request: NextRequest) {
   const isAuthPage = pathname.startsWith('/auth')
   const isApiRoute = pathname.startsWith('/api')
   const isSetPasswordPage = pathname.startsWith('/set-password')
+  const isSuccessPage = pathname.startsWith('/success')
 
   // Initialize standard supabaseResponse to handle cookie refreshes
   let supabaseResponse = NextResponse.next({
@@ -55,7 +56,7 @@ export async function proxy(request: NextRequest) {
 
   // Determine if this request is trying to access admin panel routes
   const isTargetingAdmin =
-    (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute && !isSetPasswordPage) ||
+    (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute && !isSetPasswordPage && !isSuccessPage) ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/secret-admin');
 
@@ -117,7 +118,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Handle subdomain rewrites/redirects for admin domain
-  if (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute && !isSetPasswordPage) {
+  if (isAdminDomain && !isLoginPage && !isAuthPage && !isApiRoute && !isSetPasswordPage && !isSuccessPage) {
     // 1. If path is "/admin" or starts with "/admin/", redirect to remove the prefix (clean URL)
     if (!isInternalRewrite && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
       const cleanPath = pathname === '/admin' ? '/' : pathname.slice(6) // Remove '/admin' prefix

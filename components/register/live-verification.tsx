@@ -12,6 +12,7 @@ interface LiveVerificationProps {
   teamName: string;
   whatsappGroupLink: string | null;
   autoVerify?: boolean;
+  orgSlug?: string | null;
 }
 
 export function LiveVerification({
@@ -21,6 +22,7 @@ export function LiveVerification({
   teamName,
   whatsappGroupLink,
   autoVerify = true,
+  orgSlug = null,
 }: LiveVerificationProps) {
   const [status, setStatus] = useState<"verifying" | "verified" | "manual" | "error">(
     initialStatus === "verified" ? "verified" : (autoVerify ? "verifying" : "manual")
@@ -237,12 +239,12 @@ export function LiveVerification({
             )}
 
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-center pt-2">
-              <Link href="/profile" className="flex-1">
+              <Link href={orgSlug ? `/o/${orgSlug}` : "/profile"} className="flex-1">
                 <Button className="w-full bg-brand hover:bg-brand-hover text-white text-xs uppercase tracking-wider font-bold">
-                  View Profile
+                  {orgSlug ? "Org Home" : "View Profile"}
                 </Button>
               </Link>
-              <Link href="/tournaments" className="flex-1">
+              <Link href={orgSlug ? `/o/${orgSlug}/tournaments` : "/tournaments"} className="flex-1">
                 <Button variant="outline" className="w-full text-xs uppercase tracking-wider font-bold">
                   Tournaments
                 </Button>
@@ -299,14 +301,14 @@ export function LiveVerification({
             )}
 
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-center pt-2">
-              <Link href="/profile" className="flex-1">
+              <Link href={orgSlug ? `/o/${orgSlug}` : "/profile"} className="flex-1">
                 <Button className="w-full bg-brand hover:bg-brand-hover text-white text-xs uppercase tracking-wider font-bold">
-                  View Profile
+                  {orgSlug ? "Org Home" : "View Profile"}
                 </Button>
               </Link>
-              <Link href="/" className="flex-1">
+              <Link href={orgSlug ? `/o/${orgSlug}/tournaments` : "/"} className="flex-1">
                 <Button variant="secondary" className="w-full text-xs uppercase tracking-wider font-bold">
-                  Go Home
+                  {orgSlug ? "Tournaments" : "Go Home"}
                 </Button>
               </Link>
             </div>
