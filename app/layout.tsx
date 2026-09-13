@@ -18,7 +18,7 @@ const oswald = Oswald({
   variable: "--font-oswald",
   subsets: ["latin"],
   display: "swap",
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "700"],
   fallback: ["impact", "sans-serif"],
 });
 

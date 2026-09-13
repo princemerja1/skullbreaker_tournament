@@ -54,21 +54,21 @@ export function SiteFooter() {
 
           <div className="flex flex-col gap-3 text-zinc-400">
             <h4 className="text-white font-orbitron font-bold uppercase tracking-wider mb-2">Policies</h4>
-            <Link href="/terms" className="hover:text-brand transition-colors">Terms & Conditions</Link>
-            <Link href="/privacy" className="hover:text-brand transition-colors">Privacy Policy</Link>
-            <Link href="/refund" className="hover:text-brand transition-colors">Refund & Cancellation</Link>
+            <Link href="/terms" prefetch={false} className="hover:text-brand transition-colors">Terms & Conditions</Link>
+            <Link href="/privacy" prefetch={false} className="hover:text-brand transition-colors">Privacy Policy</Link>
+            <Link href="/refund" prefetch={false} className="hover:text-brand transition-colors">Refund & Cancellation</Link>
           </div>
 
           <div className="flex flex-col gap-3 text-zinc-400">
             <h4 className="text-white font-orbitron font-bold uppercase tracking-wider mb-2">Tournament</h4>
-            <Link href="/rules" className="hover:text-brand transition-colors">Official Rulebook</Link>
-            <Link href="/fairplay" className="hover:text-brand transition-colors">Fair Play & Anti-Cheat</Link>
+            <Link href="/rules" prefetch={false} className="hover:text-brand transition-colors">Official Rulebook</Link>
+            <Link href="/fairplay" prefetch={false} className="hover:text-brand transition-colors">Fair Play & Anti-Cheat</Link>
             <InstallAppButton />
           </div>
 
           <div className="flex flex-col gap-3 text-zinc-400">
             <h4 className="text-white font-orbitron font-bold uppercase tracking-wider mb-2">Support</h4>
-            <Link href="/contact" className="hover:text-brand transition-colors">Contact Support</Link>
+            <Link href="/contact" prefetch={false} className="hover:text-brand transition-colors">Contact Support</Link>
             <p className="text-xs">
               Contacts:{" "}
               {contacts.map((c, i) => (

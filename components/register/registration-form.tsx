@@ -21,6 +21,7 @@ import {
   type RegistrationFormInput,
 } from "@/lib/validators";
 import { formatCurrency } from "@/lib/utils";
+import { compressImageClient } from "@/lib/client-image-compression";
 import { AdminUserSearch, type AdminUserSearchTeam } from "@/components/admin/admin-user-search";
 
 
@@ -310,9 +311,16 @@ export function RegistrationForm({
       setSubmitError("Screenshot must be under 10 MB");
       return;
     }
-    setScreenshotFile(file);
-    setScreenshotPreview(URL.createObjectURL(file));
-    setSubmitError(null);
+    try {
+      const compressed = await compressImageClient(file, 1024, 0.75);
+      setScreenshotFile(compressed);
+      setScreenshotPreview(URL.createObjectURL(compressed));
+      setSubmitError(null);
+    } catch {
+      setScreenshotFile(file);
+      setScreenshotPreview(URL.createObjectURL(file));
+      setSubmitError(null);
+    }
   }
 
   async function onSubmit(data: RegistrationFormInput) {
@@ -365,9 +373,17 @@ export function RegistrationForm({
 
     try {
       const formData = new FormData();
-      if (logoFile) formData.append("logo", logoFile);
-      else if (existingLogoUrl) formData.append("existing_logo_url", existingLogoUrl);
-      if (screenshotFile) formData.append("screenshot", screenshotFile);
+      if (logoFile) {
+        const compressedLogo = await compressImageClient(logoFile, 800, 0.8);
+        formData.append("logo", compressedLogo);
+      } else if (existingLogoUrl) {
+        formData.append("existing_logo_url", existingLogoUrl);
+      }
+
+      if (screenshotFile) {
+        const compressedScreenshot = await compressImageClient(screenshotFile, 1024, 0.75);
+        formData.append("screenshot", compressedScreenshot);
+      }
       formData.append("data", JSON.stringify(data));
       formData.append("user_id", submissionUserId);
       formData.append("tournament_id", tournamentId);

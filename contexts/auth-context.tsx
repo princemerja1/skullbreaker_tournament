@@ -72,9 +72,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
       setUser(currentSession?.user || null);
+      setLoading(false);
 
       if (currentSession?.user) {
-        await loadRoleContext(currentSession.user.id);
+        loadRoleContext(currentSession.user.id).catch(() => {});
       } else {
         setIsSuperAdmin(false);
         setOrgRoles([]);
@@ -82,7 +83,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (err) {
       console.error("[AuthProvider] refreshAuth error:", err);
-    } finally {
       setLoading(false);
     }
   }, [loadRoleContext]);
@@ -96,18 +96,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Listen for realtime auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user || null);
+      setLoading(false);
 
       if (newSession?.user) {
-        await loadRoleContext(newSession.user.id);
+        loadRoleContext(newSession.user.id).catch(() => {});
       } else {
         setIsSuperAdmin(false);
         setOrgRoles([]);
         lastFetchedUserIdRef.current = null;
       }
-      setLoading(false);
     });
 
     return () => {
