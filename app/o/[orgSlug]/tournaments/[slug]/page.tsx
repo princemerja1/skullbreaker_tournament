@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrgBranding } from "@/lib/org-context";
 import { createServiceClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDateTime, extractWhatsAppLink } from "@/lib/utils";
+import { formatCurrency, formatDateTime, extractWhatsAppLink, getPlacementPoints } from "@/lib/utils";
 import { ArrowLeft, Users, Calendar, Trophy, IndianRupee, Map as MapIcon, Crosshair, FileText, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -137,7 +137,7 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
 
     const teamStats = new Map();
     verifiedTeams?.forEach(team => {
-      teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+      teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0, total_placement_points: 0 });
     });
 
     results?.forEach(result => {
@@ -145,6 +145,7 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
       if (team) {
         team.total_points += result.points;
         team.total_kills += result.kills;
+        team.total_placement_points += getPlacementPoints(result.placement || 0);
       }
     });
 
@@ -152,6 +153,7 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
       .filter(t => t.total_points > 0 || t.total_kills > 0)
       .sort((a, b) => {
         if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+        if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
         return b.total_kills - a.total_kills;
       })
       .slice(0, 4);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { getPlacementPoints } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -43,12 +44,12 @@ export async function GET(request: Request) {
         
       const { data: results } = await supabase
         .from("match_results")
-        .select("team_id, kills, points")
+        .select("team_id, kills, points, placement")
         .in("match_id", matchIds);
         
       const teamStats = new Map();
       teams?.forEach(team => {
-        teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+        teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0, total_placement_points: 0 });
       });
 
       results?.forEach(result => {
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
         if (team) {
           team.total_points += result.points;
           team.total_kills += result.kills;
+          team.total_placement_points += getPlacementPoints(result.placement || 0);
         }
       });
 
@@ -63,6 +65,7 @@ export async function GET(request: Request) {
         .filter(t => t.total_points > 0 || t.total_kills > 0)
         .sort((a, b) => {
           if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+          if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
           return b.total_kills - a.total_kills;
         });
 

@@ -44,7 +44,7 @@ export function TournamentGameplayCard({
     completedMatchesCount > 0 ? Math.round(totalKills / completedMatchesCount) : 0;
 
   const topTeams = [...teamStats]
-    .sort((a, b) => b.totalPoints - a.totalPoints || b.totalKills - a.totalKills)
+    .sort((a, b) => b.totalPoints - a.totalPoints || a.avgPlacement - b.avgPlacement || b.totalKills - a.totalKills)
     .slice(0, 5);
 
   const topPlayers = [...playerStats]

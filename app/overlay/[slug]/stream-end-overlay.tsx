@@ -7,6 +7,8 @@ import { OverlayBackground } from "./overlay-background";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
+import { getPlacementPoints } from "@/lib/utils";
+
 gsap.registerPlugin(useGSAP);
 
 export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle = "modern" }: { data: any; round: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
@@ -17,7 +19,7 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
   const leaderboard = useMemo(() => {
     const teamStats = new Map();
     teams.forEach((team: any) => {
-      teamStats.set(team.id, { ...team, total_kills: 0, total_points: 0, matches_played: 0 });
+      teamStats.set(team.id, { ...team, total_kills: 0, total_points: 0, total_pos_pts: 0, matches_played: 0 });
     });
 
     const filteredMatches = round === "Overall"
@@ -33,6 +35,7 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
       if (team) {
         team.total_kills += result.kills;
         team.total_points += result.points;
+        team.total_pos_pts += getPlacementPoints(result.placement || 0);
         team.matches_played += 1;
       }
     });
@@ -41,6 +44,7 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
       .filter(team => team.matches_played > 0 || round.startsWith("Overall"))
       .sort((a, b) => {
         if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+        if (b.total_pos_pts !== a.total_pos_pts) return b.total_pos_pts - a.total_pos_pts;
         return b.total_kills - a.total_kills;
       });
   }, [teams, matches, matchResults, round]);

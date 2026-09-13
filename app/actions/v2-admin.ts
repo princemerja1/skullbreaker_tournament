@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { uploadTeamLogo } from "@/lib/registration";
 import { notifyGoogleIndexing, notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
-import { extractWhatsAppLink } from "@/lib/utils";
+import { extractWhatsAppLink, getPlacementPoints } from "@/lib/utils";
 
 // 1. Verifications
 export async function verifyPayment(formData: FormData) {
@@ -554,12 +554,12 @@ export async function updateTournamentStatus(formData: FormData) {
             
           const { data: results } = await supabase
             .from("match_results")
-            .select("team_id, kills, points")
+            .select("team_id, kills, points, placement")
             .in("match_id", matchIds);
             
           const teamStats = new Map();
           teams?.forEach(team => {
-            teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0 });
+            teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0, total_placement_points: 0 });
           });
 
           results?.forEach(result => {
@@ -567,6 +567,7 @@ export async function updateTournamentStatus(formData: FormData) {
             if (team) {
               team.total_points += result.points;
               team.total_kills += result.kills;
+              team.total_placement_points += getPlacementPoints(result.placement || 0);
             }
           });
 
@@ -574,6 +575,7 @@ export async function updateTournamentStatus(formData: FormData) {
             .filter(t => t.total_points > 0 || t.total_kills > 0)
             .sort((a, b) => {
               if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+              if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
               return b.total_kills - a.total_kills;
             });
 

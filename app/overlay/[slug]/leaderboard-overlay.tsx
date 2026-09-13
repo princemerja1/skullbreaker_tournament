@@ -122,6 +122,7 @@ export function LeaderboardOverlay({ data, round, bg = "transparent", overlaySty
     return Array.from(teamStats.values())
       .sort((a, b) => {
         if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+        if ((b.total_pos_pts || 0) !== (a.total_pos_pts || 0)) return (b.total_pos_pts || 0) - (a.total_pos_pts || 0);
         return b.total_kills - a.total_kills;
       })
       .slice(0, 16); // Top 16

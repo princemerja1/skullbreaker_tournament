@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Flip } from "gsap/Flip";
 import { RankChangeIndicator } from "./rank-change-indicator";
+import { getPlacementPoints } from "@/lib/utils";
 
 gsap.registerPlugin(useGSAP, Flip);
 
@@ -19,6 +20,7 @@ export function InGameLeaderboard({ data, round, overlayStyle = "modern" }: { da
         ...team,
         total_kills: 0,
         total_points: 0,
+        total_pos_pts: 0,
         matches_played: 0,
       });
     });
@@ -37,6 +39,7 @@ export function InGameLeaderboard({ data, round, overlayStyle = "modern" }: { da
       if (team) {
         team.total_kills += result.kills;
         team.total_points += result.points;
+        team.total_pos_pts += getPlacementPoints(result.placement || 0);
         team.matches_played += 1;
       }
     });
@@ -44,7 +47,8 @@ export function InGameLeaderboard({ data, round, overlayStyle = "modern" }: { da
     return Array.from(teamStats.values())
       .sort((a, b) => {
         if (b.total_kills !== a.total_kills) return b.total_kills - a.total_kills;
-        return b.total_points - a.total_points;
+        if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+        return (b.total_pos_pts || 0) - (a.total_pos_pts || 0);
       })
       .slice(0, 16); // Standard 16 teams for right-side view
   }, [teams, matches, matchResults, round]);

@@ -54,7 +54,9 @@ export function TournamentExportTools({
 
   // 2. Export Standings & Prize Payout Sheet CSV
   const exportStandingsCsv = () => {
-    const sortedTeams = [...teamStats].sort((a, b) => b.totalPoints - a.totalPoints || b.totalKills - a.totalKills);
+    const sortedTeams = [...teamStats].sort(
+      (a, b) => b.totalPoints - a.totalPoints || (a.avgPlacement ?? 99) - (b.avgPlacement ?? 99) || b.totalKills - a.totalKills
+    );
     const headers = ["Rank", "Team Name", "WWCD (Wins)", "Total Kills", "Total Points", "Matches Played"];
     const rows = sortedTeams.map((t, idx) => [
       idx + 1,
@@ -77,7 +79,9 @@ export function TournamentExportTools({
 
   // 3. Copy Formatted Post-Match Announcement
   const copyAnnouncement = () => {
-    const sortedTeams = [...teamStats].sort((a, b) => b.totalPoints - a.totalPoints || b.totalKills - a.totalKills);
+    const sortedTeams = [...teamStats].sort(
+      (a, b) => b.totalPoints - a.totalPoints || (a.avgPlacement ?? 99) - (b.avgPlacement ?? 99) || b.totalKills - a.totalKills
+    );
     const top3 = sortedTeams.slice(0, 3);
 
     let text = `🏆 *${tournamentName.toUpperCase()} - FINAL RESULTS* 🏆\n\n`;
