@@ -123,6 +123,9 @@ export function Top4OverlayView({ entries, settings }: Top4OverlayViewProps) {
         if (b.totalPoints !== a.totalPoints) {
           return b.totalPoints - a.totalPoints;
         }
+        if (b.placementPts !== a.placementPts) {
+          return b.placementPts - a.placementPts;
+        }
         return b.kills - a.kills;
       });
   };

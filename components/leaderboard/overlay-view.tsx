@@ -138,6 +138,9 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
         if (b.roundPoints !== a.roundPoints) {
           return b.roundPoints - a.roundPoints;
         }
+        if (b.placementPts !== a.placementPts) {
+          return b.placementPts - a.placementPts;
+        }
         return b.kills - a.kills;
       });
   };

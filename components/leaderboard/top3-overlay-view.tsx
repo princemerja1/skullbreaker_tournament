@@ -123,6 +123,9 @@ export function Top3OverlayView({ entries, settings }: Top3OverlayViewProps) {
         if (b.totalPoints !== a.totalPoints) {
           return b.totalPoints - a.totalPoints;
         }
+        if (b.placementPts !== a.placementPts) {
+          return b.placementPts - a.placementPts;
+        }
         return b.kills - a.kills;
       });
   };

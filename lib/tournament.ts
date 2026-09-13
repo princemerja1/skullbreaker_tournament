@@ -83,6 +83,7 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
       teams ( team_name, logo_url, registration_id )
     `)
     .order("total_points", { ascending: false })
+    .order("total_placement", { ascending: false })
     .order("total_kills", { ascending: false });
 
   if (error || !data) return [];

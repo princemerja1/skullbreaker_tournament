@@ -4,8 +4,9 @@ export async function recalculateRanks(): Promise<void> {
   const supabase = createServiceClient();
   const { data: entries } = await supabase
     .from("leaderboard")
-    .select("id, total_points, total_kills")
+    .select("id, total_points, total_placement, total_kills")
     .order("total_points", { ascending: false })
+    .order("total_placement", { ascending: false })
     .order("total_kills", { ascending: false });
 
   if (!entries) return;

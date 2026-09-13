@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Trophy, ShieldAlert, Sparkles, Filter, RefreshCw, Radio, Flame, CheckCircle2 } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/client";
+import { getPlacementPoints } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 type Team = {
@@ -216,6 +217,7 @@ export function LeaderboardView({
         ...team,
         total_kills: 0,
         total_placement: 0,
+        total_placement_points: 0,
         total_points: 0,
         total_penalties: 0,
         matches_played: 0,
@@ -249,6 +251,7 @@ export function LeaderboardView({
       if (team) {
         team.total_kills += result.kills;
         team.total_placement += result.placement;
+        team.total_placement_points += getPlacementPoints(result.placement);
         team.total_points += result.points;
         team.total_penalties += result.penalty_points || 0;
         team.matches_played += 1;
@@ -269,7 +272,8 @@ export function LeaderboardView({
         if (a.is_disqualified && !b.is_disqualified) return 1;
         if (!a.is_disqualified && b.is_disqualified) return -1;
         if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-        return b.total_kills - a.total_kills; // Tie-breaker by kills
+        if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
+        return b.total_kills - a.total_kills;
       });
   }, [teams, matches, matchResults, selectedRound]);
 
