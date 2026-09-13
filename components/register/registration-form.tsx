@@ -21,6 +21,7 @@ import {
   type RegistrationFormInput,
 } from "@/lib/validators";
 import { formatCurrency } from "@/lib/utils";
+import { AdminUserSearch, type AdminUserSearchTeam } from "@/components/admin/admin-user-search";
 
 
 
@@ -43,6 +44,7 @@ interface RegistrationFormProps {
   tournamentName: string;
   slotsAvailable: boolean;
   userId: string;
+  userEmail?: string | null;
   previousRegistration?: PreviousRegistration | null;
   isAdmin?: boolean;
   customUpiId?: string | null;
@@ -91,6 +93,7 @@ export function RegistrationForm({
   tournamentName,
   slotsAvailable,
   userId,
+  userEmail,
   previousRegistration,
   isAdmin,
   customUpiId,
@@ -111,6 +114,34 @@ export function RegistrationForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState<string>("default");
   const [targetUserId, setTargetUserId] = useState("");
+
+  const handleAdminSelectTeam = (team: AdminUserSearchTeam) => {
+    setValue("team_name", team.teamName, { shouldValidate: true, shouldDirty: true });
+    setValue("captain_name", team.captainName, { shouldValidate: true, shouldDirty: true });
+    setValue("whatsapp", team.whatsapp, { shouldValidate: true, shouldDirty: true });
+
+    if (team.players && team.players.length > 0) {
+      const playersArray = [
+        ...team.players.slice(0, 4),
+        ...Array.from({ length: Math.max(0, 4 - team.players.length) }, () => ({ player_name: "" })),
+      ];
+      setValue("players", playersArray, { shouldValidate: true, shouldDirty: true });
+    }
+
+    if (team.substituteName) {
+      setValue("substitute_name", team.substituteName, { shouldValidate: true, shouldDirty: true });
+    }
+
+    if (team.logoUrl) {
+      setExistingLogoUrl(team.logoUrl);
+      setLogoPreview(team.logoUrl);
+      setLogoFile(null);
+    }
+  };
+
+  const handleAdminClearSelection = () => {
+    setTargetUserId("");
+  };
 
   useEffect(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
@@ -394,26 +425,25 @@ export function RegistrationForm({
       <form onSubmit={handleSubmit(onSubmit, onValidationError)} className="space-y-8">
         {isAdmin && (
           <Card className="border-brand/40 bg-brand/5 shadow-xl animate-fade-in-up">
-            <CardHeader>
-              <CardTitle className="text-brand font-orbitron tracking-wider">Admin Override Mode</CardTitle>
-              <CardDescription className="text-zinc-300">
-                You can register a team on behalf of another user by providing their Supabase User ID (UUID).
+            <CardHeader className="pb-3">
+              <CardTitle className="text-brand font-orbitron tracking-wider text-base md:text-lg">
+                Admin Override Mode
+              </CardTitle>
+              <CardDescription className="text-zinc-300 text-xs">
+                Register on behalf of another user by searching their Google Account or picking an existing team from past registrations.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="custom_user_id">Target User ID (UUID) or Email</Label>
-                <Input
-                  id="custom_user_id"
-                  placeholder="e.g. user@example.com or Supabase UUID"
-                  value={targetUserId}
-                  onChange={(e) => setTargetUserId(e.target.value)}
-                  className="font-mono bg-zinc-950 border-zinc-800 text-white placeholder-zinc-700 focus:border-brand/50"
-                />
-                <p className="text-xs text-zinc-500 mt-1.5">
-                  Leave blank to register under your own account ({userId}).
-                </p>
-              </div>
+            <CardContent className="space-y-4 pt-1">
+              <AdminUserSearch
+                currentUserId={userId}
+                currentUserEmail={userEmail || undefined}
+                orgSlug={customOrgSlug}
+                orgName={customOrgName}
+                targetUserId={targetUserId}
+                onChangeTargetUserId={setTargetUserId}
+                onSelectTeam={handleAdminSelectTeam}
+                onClearSelection={handleAdminClearSelection}
+              />
             </CardContent>
           </Card>
         )}

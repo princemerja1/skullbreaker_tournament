@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOrgBranding } from "@/lib/org-context";
+import { getOrgAdminContext } from "@/lib/org-guard";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { RegistrationForm } from "@/components/register/registration-form";
 import { ArrowLeft, Trophy } from "lucide-react";
@@ -42,6 +43,9 @@ export default async function OrgRegisterPage({ params }: Props) {
   if (!user) {
     redirect(`/login?redirectTo=/o/${orgSlug}/tournaments/${slug}/register`);
   }
+
+  const adminCtx = await getOrgAdminContext(orgSlug);
+  const isAdmin = adminCtx.allowed;
 
   const serviceClient = createServiceClient();
   const { data: tournament } = await serviceClient
@@ -92,6 +96,8 @@ export default async function OrgRegisterPage({ params }: Props) {
         tournamentName={tournament.name}
         slotsAvailable={slotsAvailable}
         userId={user.id}
+        userEmail={user.email}
+        isAdmin={isAdmin}
         customUpiId={branding.paymentUpiId}
         customOrgName={branding.orgName}
         customOrgSlug={orgSlug}

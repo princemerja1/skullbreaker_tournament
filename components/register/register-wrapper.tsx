@@ -382,6 +382,7 @@ export function RegisterWrapper({ tournamentId, entryFee, tournamentName, slotsA
         tournamentName={tournamentName}
         slotsAvailable={slotsAvailable}
         userId={session.user.id}
+        userEmail={session.user.email}
         previousRegistration={previousRegistration}
         isAdmin={isAdmin}
         customUpiId={customUpiId || platformUpiId}
