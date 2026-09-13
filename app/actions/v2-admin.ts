@@ -750,11 +750,54 @@ export async function updateMatchRoom(formData: FormData) {
 
   const { data: match } = await supabase
     .from("tournament_matches")
-    .select("tournament_id")
+    .select("tournament_id, round_name")
     .eq("id", matchId)
     .single();
 
   if (match) {
+    // Broadcast room credentials to all verified team captains
+    try {
+      const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+
+      // Fetch tournament name for the notification
+      const { data: tourney } = await supabase
+        .from("tournaments")
+        .select("name, slug")
+        .eq("id", match.tournament_id)
+        .single();
+
+      const tournamentName = tourney?.name || "Tournament";
+      const roundLabel = match.round_name || "Match";
+
+      // Fetch all verified team captains for this tournament
+      const { data: verifiedTeams } = await supabase
+        .from("tournament_teams")
+        .select("user_id")
+        .eq("tournament_id", match.tournament_id)
+        .eq("payment_status", "verified");
+
+      if (verifiedTeams && verifiedTeams.length > 0) {
+        const uniqueUserIds = [...new Set(verifiedTeams.map((t) => t.user_id).filter(Boolean))];
+
+        // Send to each captain individually
+        const notifPromises = uniqueUserIds.map((uid) =>
+          broadcastNotification({
+            target: "user",
+            userId: uid,
+            title: `🎮 Room ID & Password Published!`,
+            message: `${tournamentName} — ${roundLabel}: Room credentials are now available. Check your profile for details.`,
+            type: "room_credentials",
+            link: "/profile",
+          }).catch(() => {})
+        );
+
+        // Fire-and-forget, don't block the redirect
+        Promise.allSettled(notifPromises).catch(() => {});
+      }
+    } catch (notifErr) {
+      console.error("Failed to broadcast room credentials notification:", notifErr);
+    }
+
     revalidateTag(`tournament_matches_${match.tournament_id}`);
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
     redirect(`/admin/tournaments/${match.tournament_id}?tab=matches`);
@@ -885,6 +928,20 @@ export async function createContent(formData: FormData) {
     });
   }
 
+  // Broadcast PWA OS Notification for published news
+  if (type === 'news' || type === 'blog') {
+    try {
+      const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+      broadcastNotification({
+        target: "global",
+        title: `📰 ${type === 'blog' ? 'New Blog Post' : 'News Update'}: ${title}`,
+        message: "New article published on SkullBreaker Esports! Tap to read full story.",
+        type: "news_update",
+        link: `/news/${slug}`,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   if (type === 'news') {
     revalidateTag("news");
   }
@@ -938,6 +995,20 @@ export async function updateContent(formData: FormData) {
     ]).catch(err => {
       console.error("[Google Indexing] Failed to submit news URL in updateContent:", err);
     });
+  }
+
+  // Broadcast PWA OS Notification for updated news
+  if (type === 'news' || type === 'blog') {
+    try {
+      const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+      broadcastNotification({
+        target: "global",
+        title: `📰 News Updated: ${title}`,
+        message: "Latest news update has been posted. Read full details now.",
+        type: "news_update",
+        link: `/news/${slug}`,
+      }).catch(() => {});
+    } catch (_) {}
   }
 
   if (type === 'news') {

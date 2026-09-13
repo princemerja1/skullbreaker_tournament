@@ -408,11 +408,12 @@ export async function POST(request: Request) {
       );
     }
 
-    if (paymentStatus === "verified") {
-      try {
-        const { broadcastNotification } = await import("@/lib/broadcast-notifications");
+    // Broadcast notifications based on registration status
+    try {
+      const { broadcastNotification } = await import("@/lib/broadcast-notifications");
 
-        // 1. Admin notification
+      if (paymentStatus === "verified") {
+        // 1. Admin notification for auto-verified (free slot)
         await broadcastNotification({
           target: "admin",
           title: "Team Auto-Verified (Free Slot)",
@@ -430,9 +431,18 @@ export async function POST(request: Request) {
           type: "team_approved",
           link: `/profile`
         });
-      } catch (notifErr) {
-        console.error("Failed to broadcast registration notifications:", notifErr);
+      } else {
+        // Admin notification: New team registered, pending verification
+        await broadcastNotification({
+          target: "admin",
+          title: "New Team Registered — Verify Payment",
+          message: `Team "${data.team_name.trim()}" registered for "${tournament.name}" and is pending payment verification.`,
+          type: "verify_team_pending",
+          link: `/admin/tournaments/${tournament.id}`
+        });
       }
+    } catch (notifErr) {
+      console.error("Failed to broadcast registration notifications:", notifErr);
     }
 
     purgeCacheTag(`tournament_teams_${tournamentId}`);

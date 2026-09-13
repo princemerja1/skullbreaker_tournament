@@ -5,6 +5,7 @@ import { AuthProvider } from "@/contexts/auth-context";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
+import { PwaNotificationSubscriber } from "@/components/pwa/pwa-notification-subscriber";
 import "./globals.css";
 
 const inter = Inter({
@@ -319,6 +320,7 @@ export default async function RootLayout({
           </SiteLayoutWrapper>
           <PwaInstallPrompt />
           <ServiceWorkerRegister />
+          <PwaNotificationSubscriber />
         </AuthProvider>
       </body>
     </html>

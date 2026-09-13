@@ -1,7 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 
 interface BroadcastPayload {
-  target: "admin" | "user";
+  target: "admin" | "user" | "global";
   userId?: string;
   title: string;
   message: string;
@@ -22,6 +22,8 @@ export async function broadcastNotification({
     const channelName =
       target === "admin"
         ? "admin-broadcast-alerts"
+        : target === "global"
+        ? "global-broadcast-alerts"
         : `user-broadcast-alerts-${userId}`;
 
     console.log(`Attempting to broadcast notification to channel: ${channelName}`);

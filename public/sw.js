@@ -1,5 +1,5 @@
 // SkullBreaker Esports - Progressive Web App Service Worker
-const CACHE_NAME = "skb-pwa-v1.2";
+const CACHE_NAME = "skb-pwa-v1.3";
 
 const STATIC_ASSETS = [
   "/",
@@ -92,7 +92,7 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-// 4. Push Notification Handler: Room ID, Password, and Tournament Alerts
+// 4. Push Notification Handler: Room ID, Password, Tournament Alerts, Admin Alerts
 self.addEventListener("push", (event) => {
   let data = {};
   if (event.data) {
@@ -104,15 +104,21 @@ self.addEventListener("push", (event) => {
   }
 
   const title = data.title || "SkullBreaker Esports";
+  const urgency = data.urgency || "normal";
+
   const options = {
     body: data.body || "New tournament update or room credentials available.",
     icon: data.icon || "/SkullBreaker.webp",
     badge: data.badge || "/SB.webp?v=2",
-    vibrate: [100, 50, 100],
+    tag: data.tag || `skb-push-${Date.now()}`,
+    renotify: urgency === "critical",
+    requireInteraction: urgency === "critical",
+    vibrate: urgency === "critical" ? [200, 100, 200, 100, 200] : [100, 50, 100],
     data: {
       link: data.link || data.url || "/profile",
+      timestamp: Date.now(),
     },
-    actions: [
+    actions: data.actions || [
       { action: "open", title: "View Details" },
       { action: "close", title: "Dismiss" },
     ],
@@ -121,7 +127,34 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
-// 5. Notification Click Handler: Open Target Room / Tournament Page
+// 5. Message Handler: Client-side triggered notifications (from PwaNotificationSubscriber)
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SHOW_NOTIFICATION") {
+    const payload = event.data.payload || {};
+    const title = payload.title || "SkullBreaker Alert";
+    const options = {
+      body: payload.body || "",
+      icon: payload.icon || "/SkullBreaker.webp",
+      badge: payload.badge || "/SB.webp?v=2",
+      tag: payload.tag || `skb-msg-${Date.now()}`,
+      renotify: payload.urgency === "critical",
+      requireInteraction: payload.urgency === "critical",
+      vibrate: payload.urgency === "critical" ? [200, 100, 200, 100, 200] : [100, 50, 100],
+      data: {
+        link: payload.link || "/profile",
+        timestamp: Date.now(),
+      },
+      actions: payload.actions || [
+        { action: "open", title: "View Details" },
+        { action: "close", title: "Dismiss" },
+      ],
+    };
+
+    event.waitUntil(self.registration.showNotification(title, options));
+  }
+});
+
+// 6. Notification Click Handler: Open Target Room / Tournament / Admin Page
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
@@ -133,13 +166,21 @@ self.addEventListener("notificationclick", (event) => {
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
-      // Check if there is already an open window
+      // Try to focus an existing window with the target path
       for (let i = 0; i < windowClients.length; i++) {
         const client = windowClients[i];
         if (client.url.includes(urlToOpen) && "focus" in client) {
           return client.focus();
         }
       }
+
+      // Try to navigate the most recently focused window, or open a new one
+      if (windowClients.length > 0 && "navigate" in windowClients[0]) {
+        return windowClients[0].focus().then((focused) => {
+          return focused.navigate(urlToOpen);
+        });
+      }
+
       if (clients.openWindow) {
         return clients.openWindow(urlToOpen);
       }
