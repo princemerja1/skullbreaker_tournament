@@ -251,16 +251,23 @@ export async function POST(request: Request) {
     // 1. Fetch team and related tournament details
     const { data: team, error: teamError } = await supabase
       .from("tournament_teams")
-      .select("*, tournaments(*)")
+      .select("*")
       .eq("id", teamId)
       .single();
 
     if (teamError || !team) {
+      console.error("verify-payment: Team registration not found:", teamError);
       return NextResponse.json({ error: "Team registration not found" }, { status: 404 });
     }
 
-    const tournament = team.tournaments;
-    if (!tournament) {
+    const { data: tournament, error: tourneyError } = await supabase
+      .from("tournaments")
+      .select("*")
+      .eq("id", team.tournament_id)
+      .single();
+
+    if (tourneyError || !tournament) {
+      console.error("verify-payment: Tournament details not found:", tourneyError);
       return NextResponse.json({ error: "Tournament details not found" }, { status: 404 });
     }
 

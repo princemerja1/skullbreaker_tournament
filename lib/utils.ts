@@ -65,3 +65,14 @@ export function formatDateTime(dateInput: string | Date | null | undefined): str
   
   return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`;
 }
+
+export function extractWhatsAppLink(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  // Remove invisible marks (like \u200E, \u200F, \uFEFF)
+  const clean = raw.replace(/[\u200E\u200F\uFEFF]/g, "").trim();
+  // Find URL matching chat.whatsapp.com or wa.me
+  const match = clean.match(/https?:\/\/(?:chat\.whatsapp\.com|wa\.me)\/[^\s]+/i);
+  if (match) return match[0];
+  if (clean.startsWith("http://") || clean.startsWith("https://")) return clean;
+  return null;
+}

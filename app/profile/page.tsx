@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Trophy, Clock, Target, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, extractWhatsAppLink } from "@/lib/utils";
 import { GoogleLogin } from "@/components/auth/google-login";
 import { EditRosterDialog } from "@/components/teams/edit-roster-dialog";
 
@@ -367,9 +367,9 @@ export default function ProfilePage() {
                         <Trophy className="h-4 w-4 text-yellow-500" /> Leaderboard
                       </Button>
                     )}
-                    {team.payment_status === 'verified' && team.tournaments?.whatsapp_group_link && (
+                    {team.payment_status === 'verified' && extractWhatsAppLink(team.tournaments?.whatsapp_group_link) && (
                       <a 
-                        href={team.tournaments.whatsapp_group_link} 
+                        href={extractWhatsAppLink(team.tournaments.whatsapp_group_link)!} 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="w-full sm:w-auto inline-flex items-center justify-center rounded-md text-xs font-extrabold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-emerald-800/40 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/30 hover:text-emerald-300 h-10 px-4 gap-2 shadow-sm"

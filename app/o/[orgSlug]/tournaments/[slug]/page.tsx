@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrgBranding } from "@/lib/org-context";
 import { createServiceClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { formatCurrency, formatDateTime, extractWhatsAppLink } from "@/lib/utils";
 import { ArrowLeft, Users, Calendar, Trophy, IndianRupee, Map as MapIcon, Crosshair, FileText, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -545,12 +545,12 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
                   <Button disabled className="w-full h-14 bg-zinc-800 font-bold text-lg uppercase tracking-wider rounded-none border border-zinc-700" style={{ color: branding.primaryColor }}>
                     Status: {userRegistration.payment_status}
                   </Button>
-                  {userRegistration.payment_status === 'verified' && tournament.whatsapp_group_link && (
+                  {userRegistration.payment_status === 'verified' && extractWhatsAppLink(tournament.whatsapp_group_link) && (
                     <div className="mt-4 border border-[#25D366]/30 bg-[#25D366]/10 p-4 rounded-lg">
                       <p className="text-xs text-zinc-300 font-sans text-center mb-3">
                         All tournament related information will be provided in the WhatsApp group.
                       </p>
-                      <a href={tournament.whatsapp_group_link} target="_blank" rel="noopener noreferrer" className="block w-full">
+                      <a href={extractWhatsAppLink(tournament.whatsapp_group_link)!} target="_blank" rel="noopener noreferrer" className="block w-full">
                         <Button className="w-full bg-[#25D366] hover:bg-[#1DA851] text-black font-bold uppercase tracking-wider gap-2">
                           Join WhatsApp Group
                         </Button>

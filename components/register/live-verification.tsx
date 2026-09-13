@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Loader2, Search, ShieldAlert, Sparkles, Clock, MessageCircle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { extractWhatsAppLink } from "@/lib/utils";
 import Link from "next/link";
 
 interface LiveVerificationProps {
@@ -24,6 +25,7 @@ export function LiveVerification({
   autoVerify = true,
   orgSlug = null,
 }: LiveVerificationProps) {
+  const cleanWhatsAppLink = extractWhatsAppLink(whatsappGroupLink);
   const [status, setStatus] = useState<"verifying" | "verified" | "manual" | "error">(
     initialStatus === "verified" ? "verified" : (autoVerify ? "verifying" : "manual")
   );
@@ -224,13 +226,13 @@ export function LiveVerification({
               </div>
             )}
 
-            {whatsappGroupLink && (
+            {cleanWhatsAppLink && (
               <div className="rounded-xl border border-[#25D366]/30 bg-[#25D366]/5 p-5 text-center shadow-[0_0_15px_rgba(37,211,102,0.05)]">
                 <h3 className="text-sm font-bold text-white mb-1 uppercase tracking-wider">Join Official WhatsApp Group</h3>
                 <p className="text-[11px] text-zinc-400 mb-4 font-sans">
                   All match schedules, custom room ID & passwords will be shared exclusively in the group.
                 </p>
-                <a href={whatsappGroupLink} target="_blank" rel="noopener noreferrer">
+                <a href={cleanWhatsAppLink} target="_blank" rel="noopener noreferrer">
                   <Button className="w-full bg-[#25D366] hover:bg-[#1DA851] text-black font-bold uppercase tracking-wider gap-2 text-xs py-5">
                     <MessageCircle className="h-4.5 w-4.5" /> Join WhatsApp Group
                   </Button>
@@ -287,12 +289,12 @@ export function LiveVerification({
               </div>
             )}
 
-            {whatsappGroupLink && (
+            {cleanWhatsAppLink && (
               <div className="rounded-xl border border-zinc-900 bg-zinc-950/40 p-4 text-center">
                 <p className="text-[10px] text-zinc-400 mb-3 font-sans">
                   You can join the WhatsApp group now, but your slot will only be confirmed once approved.
                 </p>
-                <a href={whatsappGroupLink} target="_blank" rel="noopener noreferrer">
+                <a href={cleanWhatsAppLink} target="_blank" rel="noopener noreferrer">
                   <Button variant="outline" className="w-full text-[#25D366] border-[#25D366]/30 hover:bg-[#25D366]/10 text-xs font-bold uppercase tracking-wider">
                     Join WhatsApp Group
                   </Button>

@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 import { logOrgAudit } from "@/lib/org-audit";
 import { hasOrgPermission } from "@/lib/org-permissions";
+import { extractWhatsAppLink } from "@/lib/utils";
 
 async function findUserByEmail(email: string) {
   const serviceClient = createServiceClient();
@@ -218,7 +219,7 @@ export async function createOrgTournament(formData: FormData) {
       max_teams: maxTeams,
       start_date: startDate || null,
       banner_url: bannerUrl || null,
-      whatsapp_group_link: whatsappGroupLink || null,
+      whatsapp_group_link: extractWhatsAppLink(whatsappGroupLink),
       is_multiple_days: isMultipleDays,
       status: "upcoming",
       auto_verify: autoVerify,
@@ -429,7 +430,7 @@ export async function updateOrgTournament(formData: FormData) {
       max_teams: maxTeams,
       start_date: startDate || null,
       banner_url: bannerUrl || null,
-      whatsapp_group_link: whatsappGroupLink || null,
+      whatsapp_group_link: extractWhatsAppLink(whatsappGroupLink),
       is_multiple_days: isMultipleDays,
       auto_verify: formData.get("auto_verify") !== null
         ? (formData.get("auto_verify") === "on" || formData.get("auto_verify") === "true")

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createServiceClient } from "@/lib/supabase/server";
 import { LiveVerification } from "@/components/register/live-verification";
+import { extractWhatsAppLink } from "@/lib/utils";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -54,7 +55,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
       .single();
     
     if (data) {
-      whatsappGroupLink = data.whatsapp_group_link;
+      whatsappGroupLink = extractWhatsAppLink(data.whatsapp_group_link);
       if (data.auto_verify === false) {
         autoVerify = false;
       }
