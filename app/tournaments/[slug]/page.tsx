@@ -41,7 +41,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   
   const title = `${tournament.name} (${tournament.game}) - Register Now | SkullBreaker Esports`;
   const description = tournament.description || `Register for the ${tournament.name} tournament on SkullBreaker Esports. Entry Fee: ₹${tournament.entry_fee}. Prize Pool: ${tournament.prize_pool || "N/A"}. Join the arena now!`;
-  const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  let banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
+    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+  }
   
   const keywords = [
     // Tournament name variations
@@ -91,7 +94,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       images: [
         {
           url: banner,
-          alt: `${tournament.name} Banner`,
+          secureUrl: banner,
+          width: 1200,
+          height: 675,
+          alt: `${tournament.name} Poster Banner`,
         },
       ],
       type: "website",

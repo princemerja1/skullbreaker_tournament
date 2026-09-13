@@ -42,7 +42,10 @@ export async function generateMetadata({ params }: Props) {
 
   const title = `${tournament.name} - ${branding.orgName} | SkullBreaker`;
   const description = tournament.description || `${tournament.name} organized by ${branding.orgName} on SkullBreaker Esports platform.`;
-  const banner = tournament.banner_url || branding.logoUrl || "https://www.skullbreaker.in/SkullBreaker.webp";
+  let banner = tournament.banner_url || branding.logoUrl || "https://www.skullbreaker.in/SkullBreaker.webp";
+  if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
+    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+  }
 
   return {
     title,
@@ -51,7 +54,16 @@ export async function generateMetadata({ params }: Props) {
       title,
       description,
       siteName: `${branding.orgName} - SkullBreaker`,
-      images: [{ url: banner }],
+      images: [
+        {
+          url: banner,
+          secureUrl: banner,
+          width: 1200,
+          height: 675,
+          alt: `${tournament.name} Poster`,
+        },
+      ],
+      type: "website",
     },
     twitter: {
       card: "summary_large_image",

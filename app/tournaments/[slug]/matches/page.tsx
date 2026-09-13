@@ -24,7 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   
   const title = `${tournament.name} (${tournament.game}) Matches & Schedules | SkullBreaker Esports`;
   const description = `View custom room schedules, match map rotations, status updates, and schedules for ${tournament.name} on SkullBreaker Esports.`;
-  const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  let banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
+    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+  }
   
   const keywords = [
     // Matches variations
@@ -65,7 +68,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       images: [
         {
           url: banner,
-          alt: `${tournament.name} Matches`,
+          secureUrl: banner,
+          width: 1200,
+          height: 675,
+          alt: `${tournament.name} Matches Poster`,
         },
       ],
       type: "website",

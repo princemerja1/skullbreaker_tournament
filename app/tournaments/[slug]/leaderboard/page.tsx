@@ -24,7 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   
   const title = `${tournament.name} (${tournament.game}) Live Leaderboard & Standings | SkullBreaker Esports`;
   const description = `Check the live team standings, match points table, and rankings for ${tournament.name} on SkullBreaker Esports.`;
-  const banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  let banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
+    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+  }
   
   const keywords = [
     // Leaderboard variations
@@ -65,7 +68,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       images: [
         {
           url: banner,
-          alt: `${tournament.name} Leaderboard`,
+          secureUrl: banner,
+          width: 1200,
+          height: 675,
+          alt: `${tournament.name} Leaderboard Poster`,
         },
       ],
       type: "website",
