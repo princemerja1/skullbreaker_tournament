@@ -113,7 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       subscription.unsubscribe();
     };
-  }, [refreshAuth, loadRoleContext]);
+  }, []);
 
   const signOut = async () => {
     const supabase = createBrowserClient();
