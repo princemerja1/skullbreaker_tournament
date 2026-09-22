@@ -14,12 +14,7 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     
     if (!error) {
-      // 1. If explicit valid internal next parameter is provided, redirect to it immediately
-      if (next && next.startsWith('/') && !next.startsWith('//')) {
-        return NextResponse.redirect(`${origin}${next}`)
-      }
-
-      // 2. Resolve smart destination based on user roles
+      // Resolve role context to authorize target and pick smart defaults
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
         const serviceClient = createServiceClient()
@@ -31,25 +26,65 @@ export async function GET(request: Request) {
             .maybeSingle(),
           serviceClient
             .from("org_admin_roles")
-            .select("org_id, organization:organizations(slug)")
+            .select("org_id, role, organization:organizations(slug)")
             .eq("user_id", user.id),
         ]);
 
-        // If user is a Super Admin, take them to the central admin panel
-        if (superAdminRole) {
+        const roleContext = {
+          isSuperAdmin: !!superAdminRole,
+          orgRoles: (orgRoles || []).map((r) => {
+            const org = r.organization as { slug?: string } | null;
+            return {
+              orgSlug: org?.slug || "",
+              role: r.role,
+            };
+          }),
+        };
+
+        // 1. If explicit next parameter provided, validate permissions for that path
+        if (next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')) {
+          const isCentralAdmin = next === '/admin' || next.startsWith('/admin/');
+          const orgMatch = next.match(/^\/o\/([^/]+)\/admin(\/.*)?$/);
+
+          if (isCentralAdmin) {
+            if (roleContext.isSuperAdmin) {
+              return NextResponse.redirect(`${origin}${next}`);
+            }
+            // Not authorized for central admin -> route to org or profile
+            if (roleContext.orgRoles.length > 0) {
+              return NextResponse.redirect(`${origin}/o/${roleContext.orgRoles[0].orgSlug}/admin`);
+            }
+            return NextResponse.redirect(`${origin}/profile`);
+          }
+
+          if (orgMatch) {
+            const requestedOrgSlug = orgMatch[1].toLowerCase();
+            const hasAccess = roleContext.isSuperAdmin || roleContext.orgRoles.some(
+              (r) => r.orgSlug.toLowerCase() === requestedOrgSlug
+            );
+            if (hasAccess) {
+              return NextResponse.redirect(`${origin}${next}`);
+            }
+            // Not authorized for this org -> route to their org or profile
+            if (roleContext.orgRoles.length > 0) {
+              return NextResponse.redirect(`${origin}/o/${roleContext.orgRoles[0].orgSlug}/admin`);
+            }
+            return NextResponse.redirect(`${origin}/profile`);
+          }
+
+          // Normal user route (tournament register, etc.)
+          return NextResponse.redirect(`${origin}${next}`);
+        }
+
+        // 2. Default fallback destination based on roles
+        if (roleContext.isSuperAdmin) {
           return NextResponse.redirect(`${origin}/admin`);
         }
 
-        // If user is an Org Staff member, take them to their organization admin panel
-        if (orgRoles && orgRoles.length > 0) {
-          const firstOrg = orgRoles[0];
-          const orgSlug = (firstOrg.organization as any)?.slug;
-          if (orgSlug) {
-            return NextResponse.redirect(`${origin}/o/${orgSlug}/admin`);
-          }
+        if (roleContext.orgRoles.length > 0 && roleContext.orgRoles[0].orgSlug) {
+          return NextResponse.redirect(`${origin}/o/${roleContext.orgRoles[0].orgSlug}/admin`);
         }
 
-        // For regular players & captains, send to their Profile / Squads dashboard
         return NextResponse.redirect(`${origin}/profile`);
       }
 

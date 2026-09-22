@@ -68,9 +68,10 @@ export async function proxy(request: NextRequest) {
 
   // Auth protection check
   if (isTargetingAdmin && !user) {
-    // If not authenticated, redirect to /login
-    // We want the redirect to target the current domain (e.g. admin.skullbreaker.in/login or localhost:3000/login)
+    // If not authenticated, redirect to /login with original path preserved
     const redirectUrl = new URL('/login', request.url)
+    const returnPath = pathname + (url.search || '')
+    redirectUrl.searchParams.set('redirectTo', returnPath)
     const response = NextResponse.redirect(redirectUrl)
     
     // Copy headers and cookies from supabaseResponse so that cookie updates (like cleared sessions) propagate
@@ -92,6 +93,7 @@ export async function proxy(request: NextRequest) {
   // Also protect the legacy secret-admin route if any links still point there
   if (pathname.startsWith('/secret-admin') && !user) {
     const redirectUrl = new URL('/login', request.url)
+    redirectUrl.searchParams.set('redirectTo', pathname + (url.search || ''))
     const response = NextResponse.redirect(redirectUrl)
     supabaseResponse.headers.forEach((value, key) => response.headers.set(key, value))
     supabaseResponse.cookies.getAll().forEach(cookie => {

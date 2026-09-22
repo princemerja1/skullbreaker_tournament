@@ -2,7 +2,9 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
+import { getSubdomainAwareRedirectTo } from "@/lib/auth-redirect";
 import { Button } from "@/components/ui/button";
 import {
   User,
@@ -33,6 +35,8 @@ export function UserNav() {
     };
   }, []);
 
+  const pathname = usePathname();
+
   if (loading) {
     return (
       <div className="h-8 w-8 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center animate-pulse">
@@ -42,8 +46,14 @@ export function UserNav() {
   }
 
   if (!user) {
+    // Strip internal proxy prefixes on org/admin subdomains so redirect works correctly
+    const cleanPath = pathname ? getSubdomainAwareRedirectTo(pathname) : null;
+    const loginHref = cleanPath && cleanPath !== "/login" && !cleanPath.startsWith("/login?")
+      ? `/login?redirectTo=${encodeURIComponent(cleanPath)}`
+      : "/login";
+
     return (
-      <Link href="/login">
+      <Link href={loginHref}>
         <Button
           size="sm"
           className="bg-brand hover:bg-brand-hover text-white text-xs font-bold uppercase tracking-wider h-8 px-3.5 shadow-md shadow-brand/20"

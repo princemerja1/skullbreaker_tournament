@@ -1,21 +1,20 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createBrowserClient } from "@/lib/supabase/client";
-import { sendPasswordResetLink } from "@/app/actions/auth-actions";
+import { sendPasswordResetLink, getUserRoleContext } from "@/app/actions/auth-actions";
+import { resolvePostAuthRedirect, sanitizeRedirectPath, isPotentialAdminRoute, toSubdomainAwarePath } from "@/lib/auth-redirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Loader2,
-  Lock,
   User,
   Mail,
   KeyRound,
   Eye,
   EyeOff,
-  ArrowRight,
   CheckCircle2,
   Sparkles,
   Shield,
@@ -23,7 +22,6 @@ import {
 } from "lucide-react";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || searchParams.get("next");
   const initialMode = searchParams.get("mode") === "signup" ? "signup" : "signin";
@@ -78,12 +76,21 @@ function LoginForm() {
       setError(signInError.message);
       setLoading(false);
     } else {
-      if (redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//")) {
-        router.push(redirectTo);
-      } else {
-        router.push("/profile");
+      const safePath = sanitizeRedirectPath(redirectTo);
+      // If user is returning to a standard page (tournament, squad, profile, etc.), redirect immediately!
+      if (safePath && !isPotentialAdminRoute(safePath)) {
+        window.location.assign(toSubdomainAwarePath(safePath));
+        return;
       }
-      router.refresh();
+
+      // If user is requesting an admin route or no specific target, verify authority via role context
+      try {
+        const roleContext = await getUserRoleContext();
+        const destination = resolvePostAuthRedirect(redirectTo, roleContext);
+        window.location.assign(toSubdomainAwarePath(destination));
+      } catch {
+        window.location.assign(toSubdomainAwarePath(safePath || "/profile"));
+      }
     }
   };
 
@@ -125,10 +132,25 @@ function LoginForm() {
       if (data?.session) {
         // Logged in immediately
         setSuccessMessage("Account created successfully! Redirecting...");
-        setTimeout(() => {
-          router.push(redirectTo || "/profile");
-          router.refresh();
-        }, 1000);
+        const safePath = sanitizeRedirectPath(redirectTo);
+        if (safePath && !isPotentialAdminRoute(safePath)) {
+          setTimeout(() => {
+            window.location.assign(toSubdomainAwarePath(safePath));
+          }, 500);
+          return;
+        }
+
+        try {
+          const roleContext = await getUserRoleContext();
+          const destination = resolvePostAuthRedirect(redirectTo, roleContext);
+          setTimeout(() => {
+            window.location.assign(toSubdomainAwarePath(destination));
+          }, 500);
+        } catch {
+          setTimeout(() => {
+            window.location.assign(toSubdomainAwarePath(safePath || "/profile"));
+          }, 500);
+        }
       } else {
         setSuccessMessage(
           "Account created! Please check your email to verify your address before signing in."
@@ -158,8 +180,9 @@ function LoginForm() {
       } else {
         setError(res.error || "Failed to dispatch password reset email.");
       }
-    } catch (err: any) {
-      setError(err?.message || "An unexpected error occurred.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "An unexpected error occurred.";
+      setError(message);
     } finally {
       setLoading(false);
     }
