@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import dns from "dns/promises";
 import net from "net";
@@ -119,7 +118,7 @@ export async function GET(request: Request) {
       if (hasPrivateIp) {
         return new Response("Target resolves to a restricted IP address", { status: 403 });
       }
-    } catch (dnsErr) {
+    } catch {
       return new Response("DNS resolution failed for target host", { status: 502 });
     }
 
@@ -147,8 +146,9 @@ export async function GET(request: Request) {
         "Cache-Control": "private, max-age=86400",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Image Proxy Error:", error);
-    return new Response(error.message || "Internal server error", { status: 500 });
+    const message = error instanceof Error ? error.message : "Internal server error";
+    return new Response(message, { status: 500 });
   }
 }
