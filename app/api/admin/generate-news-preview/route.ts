@@ -1,11 +1,19 @@
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getPlacementPoints } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
+    // Auth: require admin session
+    const userClient = await createClient();
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authSvc = createServiceClient();
+    const { data: adminRole } = await authSvc.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle();
+    if (!adminRole) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const { searchParams } = new URL(request.url);
     const tournamentId = searchParams.get("tournamentId");
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60; // Allow Vercel function to run up to 60s for IMAP and OCR operations
 
@@ -246,6 +246,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid or missing teamId" }, { status: 400 });
     }
 
+    // Authenticate caller
+    const userClient = await createClient();
+    const { data: { user: currentUser } } = await userClient.auth.getUser();
+
+    if (!currentUser) {
+      return NextResponse.json({ error: "Unauthorized: Please log in." }, { status: 401 });
+    }
+
     const supabase = createServiceClient();
 
     // 1. Fetch team and related tournament details
@@ -269,6 +277,24 @@ export async function POST(request: Request) {
     if (tourneyError || !tournament) {
       console.error("verify-payment: Tournament details not found:", tourneyError);
       return NextResponse.json({ error: "Tournament details not found" }, { status: 404 });
+    }
+
+    // Authorize: Caller must be the team owner or an admin
+    const isTeamOwner = team.user_id && team.user_id === currentUser.id;
+    if (!isTeamOwner) {
+      const [{ data: superAdminRole }, { data: orgRoles }] = await Promise.all([
+        supabase.from("admin_roles").select("role").eq("user_id", currentUser.id).maybeSingle(),
+        tournament.org_id
+          ? supabase.from("org_admin_roles").select("role").eq("user_id", currentUser.id).eq("org_id", tournament.org_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+      const isAdmin = !!superAdminRole || !!orgRoles;
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: "Forbidden: You do not have permission to verify this team." },
+          { status: 403 }
+        );
+      }
     }
 
     // Check if auto-verification is explicitly disabled for this tournament

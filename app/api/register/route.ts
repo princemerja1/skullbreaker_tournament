@@ -3,7 +3,7 @@ import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import { purgeCacheTag } from "@/lib/cached-queries";
 import { registrationFormSchema } from "@/lib/validators";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import {
   generateRegistrationId,
   uploadPaymentScreenshot,
@@ -45,26 +45,55 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data;
+
+    // 1. Authenticate caller session
+    const userClient = await createClient();
+    const { data: { user: currentUser } } = await userClient.auth.getUser();
+
+    if (!currentUser) {
+      return NextResponse.json(
+        { error: "Unauthorized: Please log in to register." },
+        { status: 401 }
+      );
+    }
+
     const supabase = createServiceClient();
+    let userId = currentUser.id;
 
-    let userId = rawUserId;
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (emailRegex.test(rawUserId)) {
-      // Resolve email to user ID from auth.users table
-      const { data: userData, error: userError } = await supabase
-        .schema('auth')
-        .from('users')
-        .select('id')
-        .eq('email', rawUserId.toLowerCase())
-        .maybeSingle();
+    // 2. Only allow registering for another user if caller is an authorized admin
+    if (rawUserId && rawUserId !== currentUser.id && rawUserId !== currentUser.email) {
+      const [{ data: superAdminRole }, { data: orgRoles }] = await Promise.all([
+        supabase.from("admin_roles").select("role").eq("user_id", currentUser.id).maybeSingle(),
+        supabase.from("org_admin_roles").select("role").eq("user_id", currentUser.id).limit(1),
+      ]);
 
-      if (userError || !userData) {
+      const isAdmin = !!superAdminRole || (orgRoles && orgRoles.length > 0);
+      if (!isAdmin) {
         return NextResponse.json(
-          { error: `User with email "${rawUserId}" not found in auth system.` },
-          { status: 404 }
+          { error: "Forbidden: You cannot register teams on behalf of another user." },
+          { status: 403 }
         );
       }
-      userId = userData.id;
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (emailRegex.test(rawUserId)) {
+        const { data: userData, error: userError } = await supabase
+          .schema('auth')
+          .from('users')
+          .select('id')
+          .eq('email', rawUserId.toLowerCase())
+          .maybeSingle();
+
+        if (userError || !userData) {
+          return NextResponse.json(
+            { error: `User with email "${rawUserId}" not found in auth system.` },
+            { status: 404 }
+          );
+        }
+        userId = userData.id;
+      } else {
+        userId = rawUserId;
+      }
     }
 
     // --- BAN SYSTEM Safeguard Check ---

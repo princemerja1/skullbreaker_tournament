@@ -11,7 +11,10 @@ function normalizeName(name: string): string {
 export async function POST(request: NextRequest) {
   try {
     const rawBody = await request.text();
-    const apiKey = process.env.OCR_API_KEY || "a3f8e21c9b4d6f0e2a1c8b7d4e9f0a2c5b8d1e4f7a0c3b6d9e2f5a8c1b4d7e0f";
+    const apiKey = process.env.OCR_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json({ error: "Server authentication misconfigured" }, { status: 500 });
+    }
 
     // 1. Authenticate Request using HMAC-SHA256 or Bearer token
     const signature = request.headers.get("x-signature") || request.headers.get("x-webhook-signature");
@@ -27,7 +30,9 @@ export async function POST(request: NextRequest) {
         .digest("hex");
 
       try {
-        if (crypto.timingSafeEqual(Buffer.from(cleanSig, "utf-8"), Buffer.from(expectedSig, "utf-8"))) {
+        const cleanBuf = Buffer.from(cleanSig, "utf-8");
+        const expBuf = Buffer.from(expectedSig, "utf-8");
+        if (cleanBuf.length === expBuf.length && crypto.timingSafeEqual(cleanBuf, expBuf)) {
           isAuthorized = true;
         }
       } catch (e) {
@@ -37,7 +42,9 @@ export async function POST(request: NextRequest) {
 
     if (!isAuthorized && authHeader) {
       const providedKey = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : authHeader.trim();
-      if (providedKey === apiKey || providedKey === "secret_key_123") {
+      const provBuf = Buffer.from(providedKey, "utf-8");
+      const apiBuf = Buffer.from(apiKey, "utf-8");
+      if (provBuf.length === apiBuf.length && crypto.timingSafeEqual(provBuf, apiBuf)) {
         isAuthorized = true;
       }
     }

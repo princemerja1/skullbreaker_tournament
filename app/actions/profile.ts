@@ -1,21 +1,44 @@
 "use server";
 
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 
-export async function getUserProfiles(userId: string, userEmail?: string | null) {
-  if (!userId) return [];
+export async function getUserProfiles(userId?: string, userEmail?: string | null) {
+  const userClient = await createClient();
+  const { data: { user: currentUser } } = await userClient.auth.getUser();
+
+  if (!currentUser) return [];
+
   const supabase = createServiceClient();
+
+  // If requesting profiles of a different user, verify caller is a platform admin
+  const isTargetingOther = (userId && userId !== currentUser.id) || (userEmail && userEmail.toLowerCase() !== (currentUser.email || "").toLowerCase());
+  if (isTargetingOther) {
+    const { data: adminRole } = await supabase
+      .from("admin_roles")
+      .select("role")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+
+    if (!adminRole) {
+      // Ordinary users are locked to their own user ID and email
+      userId = currentUser.id;
+      userEmail = currentUser.email;
+    }
+  } else {
+    userId = currentUser.id;
+    userEmail = currentUser.email;
+  }
 
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const validUuids: string[] = [];
 
-  if (uuidRegex.test(userId)) {
+  if (userId && uuidRegex.test(userId)) {
     validUuids.push(userId);
   }
 
-  const targetEmail = emailRegex.test(userId) ? userId : userEmail;
+  const targetEmail = (userId && emailRegex.test(userId)) ? userId : userEmail;
 
   if (targetEmail) {
     try {
@@ -125,8 +148,14 @@ export async function updateTeamRoster(
   userEmail: string | null | undefined,
   players: { id?: string; player_name: string; is_substitute: boolean }[]
 ) {
-  if (!teamId || !userId) {
-    return { success: false, error: "Missing team or user identification." };
+  if (!teamId) {
+    return { success: false, error: "Missing team identification." };
+  }
+
+  const userClient = await createClient();
+  const { data: { user: currentUser } } = await userClient.auth.getUser();
+  if (!currentUser) {
+    return { success: false, error: "Unauthorized: Please log in." };
   }
 
   const supabase = createServiceClient();
@@ -151,11 +180,21 @@ export async function updateTeamRoster(
     return { success: false, error: "Team not found." };
   }
 
-  // 2. Authorization check: Must be team captain (user_id match or captain email match)
-  const isOwnerByUserId = team.user_id && team.user_id === userId;
-  const isOwnerByEmail = userEmail && team.captain_name && team.captain_name.toLowerCase() === userEmail.toLowerCase();
+  // 2. Authorization check: Must be team captain or admin
+  const isOwnerByUserId = team.user_id && team.user_id === currentUser.id;
+  const isOwnerByEmail = currentUser.email && team.captain_name && team.captain_name.toLowerCase() === currentUser.email.toLowerCase();
 
-  if (!isOwnerByUserId && !isOwnerByEmail) {
+  let isAuthorized = isOwnerByUserId || isOwnerByEmail;
+  if (!isAuthorized) {
+    const { data: adminRole } = await supabase
+      .from("admin_roles")
+      .select("role")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    isAuthorized = !!adminRole;
+  }
+
+  if (!isAuthorized) {
     return { success: false, error: "Unauthorized: Only the team captain can edit the team roster." };
   }
 

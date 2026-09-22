@@ -1,17 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
     const authHeader = request.headers.get("authorization") || request.headers.get("x-api-key");
-    const apiKey = process.env.OCR_API_KEY || "secret_key_123";
+    const apiKey = process.env.OCR_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json({ error: "Server authentication misconfigured" }, { status: 500 });
+    }
+
     let providedKey = "";
     if (authHeader) {
-      providedKey = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : authHeader;
+      providedKey = (authHeader.startsWith("Bearer ") ? authHeader.substring(7) : authHeader).trim();
     }
-    if (providedKey !== apiKey) {
+
+    const provBuf = Buffer.from(providedKey, "utf-8");
+    const apiBuf = Buffer.from(apiKey, "utf-8");
+    const isAuthorized = provBuf.length === apiBuf.length && crypto.timingSafeEqual(provBuf, apiBuf);
+
+    if (!isAuthorized) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

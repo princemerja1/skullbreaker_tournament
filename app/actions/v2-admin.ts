@@ -1,6 +1,7 @@
 "use server";
 
 import { createServiceClient } from "@/lib/supabase/server";
+import { requirePlatformAdmin } from "@/lib/admin-guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { uploadTeamLogo } from "@/lib/registration";
@@ -10,6 +11,7 @@ import { extractWhatsAppLink, getPlacementPoints } from "@/lib/utils";
 
 // 1. Verifications
 export async function verifyPayment(formData: FormData) {
+  await requirePlatformAdmin();
   const teamId = formData.get("teamId") as string;
   const action = formData.get("action") as string;
   
@@ -134,6 +136,7 @@ export async function verifyPayment(formData: FormData) {
 
 // 2. Tournament CRUD
 export async function createTournament(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const name = formData.get("name") as string;
@@ -279,6 +282,7 @@ export async function createTournament(formData: FormData) {
 }
 
 export async function updateTournament(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const id = formData.get("id") as string;
@@ -382,6 +386,7 @@ export async function updateTournament(formData: FormData) {
 }
 
 export async function deleteTournament(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   const tournamentId = formData.get("tournament_id") as string;
   const allowWithVerifiedTeams = formData.get("force_delete") === "true";
@@ -492,6 +497,7 @@ export async function deleteTournament(formData: FormData) {
 }
 
 export async function updateTournamentStatus(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   const id = formData.get("id") as string;
   const status = formData.get("status") as string;
@@ -630,6 +636,7 @@ export async function updateTournamentStatus(formData: FormData) {
 }
 
 export async function generateTournamentMatch(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const tournamentId = formData.get("tournament_id") as string;
@@ -671,6 +678,7 @@ export async function generateTournamentMatch(formData: FormData) {
 }
 
 export async function deleteMatch(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   const matchId = formData.get("match_id") as string;
   const tournamentId = formData.get("tournament_id") as string;
@@ -690,6 +698,7 @@ export async function deleteMatch(formData: FormData) {
 }
 
 export async function updateMatchTime(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   const matchId = formData.get("match_id") as string;
   const tournamentId = formData.get("tournament_id") as string;
@@ -728,6 +737,7 @@ export async function updateMatchTime(formData: FormData) {
 
 // 3. Match Management
 export async function updateMatchRoom(formData: FormData) {
+  await requirePlatformAdmin();
   const matchId = formData.get("match_id") as string;
   const roomId = formData.get("room_id") as string;
   const roomPass = formData.get("room_pass") as string;
@@ -805,6 +815,7 @@ export async function updateMatchRoom(formData: FormData) {
 }
 
 export async function submitMatchScore(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const matchId = formData.get("match_id") as string;
@@ -886,6 +897,7 @@ export async function submitMatchScore(formData: FormData) {
 
 // 4. Content Management System (CMS)
 export async function createContent(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const type = formData.get("type") as string;
@@ -954,6 +966,7 @@ export async function createContent(formData: FormData) {
 }
 
 export async function updateContent(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const id = formData.get("id") as string;
@@ -1023,6 +1036,7 @@ export async function updateContent(formData: FormData) {
 }
 
 export async function deleteContent(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   const id = formData.get("id") as string;
 
@@ -1062,6 +1076,7 @@ export async function deleteContent(formData: FormData) {
 }
 
 export async function createOrgTeam(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const name = formData.get("name") as string;
@@ -1100,6 +1115,7 @@ export async function createOrgTeam(formData: FormData) {
 }
 
 export async function createOrgPlayer(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const ign = formData.get("ign") as string;
@@ -1154,6 +1170,7 @@ export async function createOrgPlayer(formData: FormData) {
 }
 
 export async function updateOrgPlayer(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const id = formData.get("id") as string;
@@ -1211,6 +1228,7 @@ export async function updateOrgPlayer(formData: FormData) {
 }
 
 export async function deleteOrgPlayer(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const id = formData.get("id") as string;
@@ -1239,6 +1257,7 @@ export async function deleteOrgPlayer(formData: FormData) {
 }
 
 export async function createSponsor(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const name = formData.get("name") as string;
@@ -1267,6 +1286,7 @@ export async function createSponsor(formData: FormData) {
 }
 
 export async function updateMatchStatus(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   const id = formData.get("id") as string;
   const status = formData.get("status") as string;
@@ -1297,6 +1317,7 @@ export async function updateMatchStatus(formData: FormData) {
 }
 
 export async function getOcrSyncConfig(matchId: string) {
+  await requirePlatformAdmin();
   return {
     webhook_url: `${process.env.NEXT_PUBLIC_SITE_URL}/api/match-update?match_id=${matchId}`,
     api_key: process.env.OCR_API_KEY,
@@ -1304,6 +1325,7 @@ export async function getOcrSyncConfig(matchId: string) {
 }
 
 export async function bulkSubmitMatchScores(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   
   const matchId = formData.get("match_id") as string;
@@ -1508,6 +1530,7 @@ export async function bulkSubmitMatchScores(formData: FormData) {
 }
 
 export async function updateTournamentPrizeDistribution(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   const id = formData.get("id") as string;
   const prizeDistributionString = formData.get("prize_distribution") as string;
@@ -1716,6 +1739,7 @@ async function fetchSteamGridImage(gameName: string): Promise<string> {
 }
 
 export async function completeTournamentWithNews(formData: FormData) {
+  await requirePlatformAdmin();
   const supabase = createServiceClient();
   const id = formData.get("id") as string;
   const title = formData.get("title") as string;
@@ -1795,6 +1819,7 @@ export async function completeTournamentWithNews(formData: FormData) {
 }
 
 export async function realignTournamentSlots(formData: FormData) {
+  await requirePlatformAdmin();
   const tournamentId = formData.get("tournamentId") as string;
   const supabase = createServiceClient();
 
@@ -1851,6 +1876,7 @@ export async function realignTournamentSlots(formData: FormData) {
 // ----------------------------------------------------
 
 export async function disqualifyTeam(formData: FormData) {
+  await requirePlatformAdmin();
   const tournamentId = formData.get("tournamentId") as string;
   const teamId = formData.get("teamId") as string;
   const reason = (formData.get("reason") as string) || "Rule Violation";
@@ -2013,6 +2039,7 @@ export async function disqualifyTeam(formData: FormData) {
 }
 
 export async function reinstateTeam(formData: FormData) {
+  await requirePlatformAdmin();
   const tournamentId = formData.get("tournamentId") as string;
   const teamId = formData.get("teamId") as string;
   const liftGlobalBans = formData.get("liftGlobalBans") === "true";
@@ -2082,6 +2109,7 @@ export async function reinstateTeam(formData: FormData) {
 }
 
 export async function disqualifyPlayer(formData: FormData) {
+  await requirePlatformAdmin();
   const tournamentId = formData.get("tournamentId") as string;
   const playerId = formData.get("playerId") as string;
   const reason = (formData.get("reason") as string) || "Individual Violation";
@@ -2133,6 +2161,7 @@ export async function disqualifyPlayer(formData: FormData) {
 }
 
 export async function reinstatePlayer(formData: FormData) {
+  await requirePlatformAdmin();
   const tournamentId = formData.get("tournamentId") as string;
   const playerId = formData.get("playerId") as string;
 
@@ -2152,6 +2181,7 @@ export async function reinstatePlayer(formData: FormData) {
 }
 
 export async function createGlobalBan(formData: FormData) {
+  await requirePlatformAdmin();
   const entityType = formData.get("entityType") as string;
   const entityValue = (formData.get("entityValue") as string)?.trim();
   const reason = (formData.get("reason") as string)?.trim();
@@ -2190,6 +2220,7 @@ export async function createGlobalBan(formData: FormData) {
 }
 
 export async function revokeGlobalBan(formData: FormData) {
+  await requirePlatformAdmin();
   const banId = formData.get("banId") as string;
   const supabase = createServiceClient();
 
@@ -2204,6 +2235,7 @@ export async function revokeGlobalBan(formData: FormData) {
 }
 
 export async function reactivateGlobalBan(formData: FormData) {
+  await requirePlatformAdmin();
   const banId = formData.get("banId") as string;
   const supabase = createServiceClient();
 
