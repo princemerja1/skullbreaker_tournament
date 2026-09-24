@@ -223,3 +223,52 @@ export const getCachedContentBySlug = (slug: string) => {
     { tags: [`content_${slug}`] }
   )();
 };
+
+export const getCachedTournamentStages = (tournamentId: string) => {
+  return safeUnstableCache(
+    async () => {
+      const supabase = createServiceClient();
+      const { data: stages, error } = await supabase
+        .from("tournament_stages")
+        .select(`
+          *,
+          stage_groups (
+            id,
+            stage_id,
+            group_name,
+            group_order,
+            whatsapp_group_link,
+            stage_group_teams (
+              id,
+              team_id,
+              seed,
+              is_bye,
+              is_qualified,
+              is_wildcard,
+              qualification_rank,
+              total_points,
+              total_kills,
+              tournament_teams (
+                id,
+                team_name,
+                captain_name,
+                room_slot,
+                payment_status
+              )
+            )
+          )
+        `)
+        .eq("tournament_id", tournamentId)
+        .order("stage_order", { ascending: true });
+
+      if (error) {
+        console.error("Failed to fetch tournament stages:", error);
+        return [];
+      }
+      return stages || [];
+    },
+    [`tournament-stages-${tournamentId}`],
+    { tags: [`tournament_${tournamentId}_stages`], revalidate: 30 }
+  )();
+};
+

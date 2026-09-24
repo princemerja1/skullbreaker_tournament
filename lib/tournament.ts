@@ -139,6 +139,7 @@ export async function hasAvailableSlots(): Promise<boolean> {
     getSettings(),
     getConfirmedTeamCount()
   ]);
+  if (settings.max_teams === null || settings.max_teams <= 0) return settings.tournament_status === "open";
   return count < settings.max_teams && settings.tournament_status === "open";
 }
 

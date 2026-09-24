@@ -10,8 +10,10 @@ import {
   getCachedMatches,
   getCachedContentBySlug,
   getCachedTournamentPlayers,
-  getCachedTournamentResults
+  getCachedTournamentResults,
+  getCachedTournamentStages,
 } from "@/lib/cached-queries";
+import { StagePipeline } from "@/components/tournaments/stage-pipeline";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
 
 function getYoutubeVideoId(url: string) {
@@ -144,7 +146,8 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
     liveStreamActiveContent,
     userRegistrationData,
     playersData,
-    resultsData
+    resultsData,
+    stagesData
   ] = await Promise.all([
     getCachedVerifiedTeams(tournament.id),
     getCachedMatches(tournament.id),
@@ -164,7 +167,8 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
       : Promise.resolve([]),
     tournament.status === "completed"
       ? getCachedTournamentResults(tournament.id)
-      : Promise.resolve({ teamResults: [], playerResults: [] })
+      : Promise.resolve({ teamResults: [], playerResults: [] }),
+    getCachedTournamentStages(tournament.id)
   ]);
   
   const liveStreamUrl = liveStreamContent?.content || "";
@@ -413,6 +417,11 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                   )}
                 </div>
               </section>
+            )}
+
+            {/* Multi-Stage Qualifier Pipeline & Groups */}
+            {stagesData && stagesData.length > 0 && (
+              <StagePipeline stages={stagesData} />
             )}
 
             {/* Prize Distribution */}

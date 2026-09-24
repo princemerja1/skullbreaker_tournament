@@ -18,8 +18,9 @@ import { RealignSlotsAction } from "@/components/admin/realign-slots-action";
 import { UpdateMatchTimeForm, DeleteMatchAction } from "./match-actions";
 
 import { TournamentAnalyticsTab } from "@/components/admin/tournament-analytics/tournament-analytics-tab";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Layers } from "lucide-react";
 import { DeleteTournamentModal } from "@/components/admin/delete-tournament-modal";
+import { StagesPipelineAdmin } from "@/components/admin/stages-pipeline-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,8 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
   const [
     { data: teams },
     { data: matches },
-    { data: players }
+    { data: players },
+    { data: stages }
   ] = await Promise.all([
     supabase
       .from("tournament_teams")
@@ -56,7 +58,39 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
     supabase
       .from("tournament_players")
       .select("id, tournament_team_id, player_name, is_substitute, is_disqualified, tournament_teams!inner(tournament_id)")
-      .eq("tournament_teams.tournament_id", id)
+      .eq("tournament_teams.tournament_id", id),
+    supabase
+      .from("tournament_stages")
+      .select(`
+        *,
+        stage_groups (
+          id,
+          stage_id,
+          group_name,
+          group_order,
+          whatsapp_group_link,
+          stage_group_teams (
+            id,
+            team_id,
+            seed,
+            is_bye,
+            is_qualified,
+            is_wildcard,
+            qualification_rank,
+            total_points,
+            total_kills,
+            tournament_teams (
+              id,
+              team_name,
+              captain_name,
+              room_slot,
+              payment_status
+            )
+          )
+        )
+      `)
+      .eq("tournament_id", id)
+      .order("stage_order", { ascending: true })
   ]);
 
   const matchIds = (matches || []).map((m) => m.id);
@@ -157,6 +191,9 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             Teams ({teams?.length || 0})
             {pendingTeams.length > 0 && <span className="ml-2 bg-red-500 text-white px-1.5 py-0.5 rounded text-[10px]">{pendingTeams.length}</span>}
           </TabsTrigger>
+          <TabsTrigger value="stages" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest gap-1.5">
+            <Layers className="h-3.5 w-3.5" /> Stages ({stages?.length || 0})
+          </TabsTrigger>
           <TabsTrigger value="matches" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">Matches</TabsTrigger>
           <TabsTrigger value="messages" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">Messages</TabsTrigger>
           <TabsTrigger value="settings" className="data-[state=active]:bg-brand data-[state=active]:text-white uppercase text-xs font-bold tracking-widest">Settings</TabsTrigger>
@@ -167,7 +204,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="glass-card p-6 border border-zinc-800 flex flex-col justify-center items-center text-center">
               <Users className="h-8 w-8 text-brand mb-2" />
-              <p className="text-3xl font-bold text-white">{verifiedTeams.length} / {tournament.max_teams}</p>
+              <p className="text-3xl font-bold text-white">{verifiedTeams.length} / {tournament.max_teams ?? "∞"}</p>
               <p className="text-xs uppercase tracking-widest text-zinc-500 font-bold mt-1">Verified Teams</p>
             </div>
             <div className="glass-card p-6 border border-zinc-800 flex flex-col justify-center items-center text-center">
@@ -312,6 +349,16 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
               </table>
             </div>
           </div>
+        </TabsContent>
+
+        {/* STAGES TAB */}
+        <TabsContent value="stages">
+          <StagesPipelineAdmin
+            tournamentId={tournament.id}
+            tournamentName={tournament.name}
+            stages={stages || []}
+            verifiedTeamsCount={verifiedTeams.length}
+          />
         </TabsContent>
 
         {/* MATCHES TAB */}

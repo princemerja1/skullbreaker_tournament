@@ -238,7 +238,7 @@ export function TournamentFeedClient({ initialTournaments }: Props) {
                       <div>
                         <p className="text-[9px] sm:text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Slots</p>
                         <p className="text-white font-sans text-xs sm:text-sm font-semibold flex items-center gap-1">
-                          <Users className="h-3 w-3 text-zinc-400" /> {tournament.max_teams}
+                          <Users className="h-3 w-3 text-zinc-400" /> {tournament.max_teams ?? "∞"}
                         </p>
                       </div>
                       <div>

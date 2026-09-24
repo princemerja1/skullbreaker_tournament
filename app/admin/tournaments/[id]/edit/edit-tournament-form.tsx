@@ -65,6 +65,39 @@ export function EditTournamentForm({
               <option value="true">Multiple Days Tournament</option>
             </select>
           </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Registration Type</label>
+            <select
+              name="registration_type"
+              defaultValue={tournament.registration_type || "finite"}
+              required
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white focus:outline-none focus:border-brand"
+            >
+              <option value="finite">Finite Slots (Fixed Max Teams)</option>
+              <option value="unlimited">Unlimited Registration (Open)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className="flex items-center gap-3 p-4 bg-zinc-900 border border-zinc-800 rounded-lg cursor-pointer hover:border-brand/30 transition-colors">
+            <input
+              type="checkbox"
+              name="is_multi_stage"
+              value="true"
+              defaultChecked={tournament.is_multi_stage}
+              className="w-5 h-5 accent-brand rounded border-zinc-700 bg-zinc-950"
+            />
+            <div>
+              <span className="block text-sm font-bold uppercase text-white tracking-widest">Multi-Stage Qualifier</span>
+              <span className="block text-xs text-zinc-400 font-sans mt-0.5">Enable qualifier rounds, group stages, semi-finals, and finals.</span>
+            </div>
+          </label>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Default Group Size</label>
+            <Input type="number" name="group_size" defaultValue={tournament.group_size || 16} min="2" max="100" />
+            <p className="text-[10px] text-zinc-500 mt-1 font-mono">Max teams per group (16 for BGMI, 12 for Free Fire)</p>
+          </div>
         </div>
 
         <div>
