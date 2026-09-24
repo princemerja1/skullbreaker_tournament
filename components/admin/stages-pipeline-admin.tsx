@@ -1,17 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import type { TournamentStage, StageGroup, StageGroupTeam, StageType, SeedingMethod } from "@/types";
+import type { TournamentStage, StageGroup, StageGroupTeam, StageType, SeedingMethod, StageStatus } from "@/types";
 import {
   addTournamentStage,
   updateTournamentStage,
   deleteTournamentStage,
   generateStageGroups,
   updateStageStatus,
+  updateStageGroupStatus,
   autoQualifyStageTeams,
+  autoQualifySingleGroup,
   setTeamQualification,
   saveCurrentAsTemplate,
   autoDefineStagesAction,
+  promoteQualifiedTeamsToNextStage,
+  moveTeamBetweenGroups,
 } from "@/app/actions/stage-actions";
 import {
   Layers,
@@ -33,12 +37,15 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getPlacementPoints } from "@/lib/utils";
 
 interface StagesPipelineAdminProps {
   tournamentId: string;
   tournamentName: string;
   stages: any[];
   verifiedTeamsCount: number;
+  matchResults?: any[];
+  matches?: any[];
 }
 
 export function StagesPipelineAdmin({
@@ -46,6 +53,8 @@ export function StagesPipelineAdmin({
   tournamentName,
   stages = [],
   verifiedTeamsCount,
+  matchResults = [],
+  matches = [],
 }: StagesPipelineAdminProps) {
   const [selectedStageId, setSelectedStageId] = useState<string>(stages[0]?.id || "");
   const [isAddingStage, setIsAddingStage] = useState(false);
@@ -88,6 +97,21 @@ export function StagesPipelineAdmin({
       await autoQualifyStageTeams(stageId, tournamentId, autoQualifyCount);
     } catch (err: any) {
       alert(err.message || "Failed to auto-qualify teams");
+    }
+  };
+
+  const handlePromoteTeams = async (stageId: string) => {
+    if (!confirm("This will promote all qualified teams from this stage into the next stage, drawing and balancing their groups. Continue?")) {
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const res = await promoteQualifiedTeamsToNextStage(stageId, tournamentId);
+      alert(`🎉 Promoted ${res.promotedCount} teams into "${res.nextStageName}" across ${res.groupsCreated} groups!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to promote teams");
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -361,6 +385,43 @@ export function StagesPipelineAdmin({
 
             {/* Action buttons for this stage */}
             <div className="flex flex-wrap items-center gap-2">
+              {/* Stage Status Selector */}
+              <div className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 px-2 py-1 rounded-lg">
+                <span className="text-[10px] uppercase font-mono text-zinc-400">Status:</span>
+                <select
+                  value={selectedStage.status || "pending"}
+                  disabled={isGenerating}
+                  onChange={async (e) => {
+                    const nextStatus = e.target.value as StageStatus;
+                    if (nextStatus === "completed") {
+                      if (!confirm("Marking this stage as 'COMPLETED' will automatically advance qualified teams to the next stage, randomize group assignments, and award byes where applicable. Proceed?")) {
+                        return;
+                      }
+                    }
+                    setIsGenerating(true);
+                    try {
+                      await updateStageStatus(selectedStage.id, tournamentId, nextStatus);
+                    } catch (err: any) {
+                      alert(err.message || "Failed to update stage status");
+                    } finally {
+                      setIsGenerating(false);
+                    }
+                  }}
+                  className={`bg-zinc-950 border border-zinc-800 rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wider focus:outline-none focus:border-brand ${
+                    selectedStage.status === "completed"
+                      ? "text-emerald-400"
+                      : selectedStage.status === "ongoing"
+                      ? "text-blue-400"
+                      : "text-zinc-400"
+                  }`}
+                >
+                  <option value="pending">Pending</option>
+                  <option value="group_draw">Group Draw</option>
+                  <option value="ongoing">Ongoing</option>
+                  <option value="completed">Completed ✓</option>
+                </select>
+              </div>
+
               <Button
                 size="sm"
                 variant="outline"
@@ -391,6 +452,19 @@ export function StagesPipelineAdmin({
                     Auto-Qualify
                   </Button>
                 </div>
+              )}
+
+              {/* Promote to Next Stage Button */}
+              {stages.some((s) => s.stage_order > selectedStage.stage_order) && (
+                <Button
+                  size="sm"
+                  disabled={isGenerating}
+                  onClick={() => handlePromoteTeams(selectedStage.id)}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider"
+                >
+                  <Trophy className="h-3.5 w-3.5 mr-1" />
+                  Promote to Next Stage →
+                </Button>
               )}
 
               <Button
@@ -435,24 +509,104 @@ export function StagesPipelineAdmin({
                     {/* Group Header */}
                     <div className="px-4 py-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-brand" />
+                        <span className={`h-2 w-2 rounded-full ${
+                          group.stage_group_teams?.some((t: any) => t.is_qualified)
+                            ? "bg-emerald-500"
+                            : "bg-brand"
+                        }`} />
                         <h4 className="text-sm font-bold uppercase text-white tracking-wider">
                           {group.group_name}
                         </h4>
                       </div>
-                      <span className="text-[11px] font-mono text-zinc-400">
-                        {teams.length} Teams
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border ${
+                          group.stage_group_teams?.some((t: any) => t.is_qualified)
+                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                            : "bg-zinc-800 text-zinc-400 border-zinc-700"
+                        }`}>
+                          {group.stage_group_teams?.some((t: any) => t.is_qualified) ? "Decided" : "In Progress"}
+                        </span>
+                        {selectedStage.qualify_count && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            title={`Auto-Qualify top ${selectedStage.qualify_count} teams in ${group.group_name}`}
+                            onClick={async () => {
+                              if (!confirm(`Auto-qualify top ${selectedStage.qualify_count} teams for ${group.group_name}?`)) return;
+                              await autoQualifySingleGroup(group.id, tournamentId, selectedStage.qualify_count);
+                            }}
+                            className="h-6 px-1.5 text-[10px] font-bold uppercase text-brand hover:text-white hover:bg-brand/20"
+                          >
+                            Qualify Top {selectedStage.qualify_count}
+                          </Button>
+                        )}
+                        <span className="text-[11px] font-mono text-zinc-400">
+                          {teams.length} Teams
+                        </span>
+                      </div>
                     </div>
 
                     {/* Team List in Group */}
                     <div className="p-3 divide-y divide-zinc-800/60 max-h-[360px] overflow-y-auto">
                       {teams.length === 0 ? (
                         <p className="text-xs text-zinc-500 text-center py-4">No teams assigned</p>
-                      ) : (
-                        teams.map((gt: any, tIdx: number) => {
+                      ) : (() => {
+                        // Calculate real-time match points for teams in this stage/group
+                        const stageMatchIds = new Set(
+                          (matches || [])
+                            .filter((m: any) => !m.stage_id || m.stage_id === selectedStage.id)
+                            .map((m: any) => m.id)
+                        );
+
+                        const teamStatsMap = new Map<string, { totalPoints: number; totalKills: number; placementPoints: number }>();
+                        teams.forEach((gt: any) => {
+                          const tId = gt.team_id || gt.tournament_teams?.id;
+                          if (tId) {
+                            // Seed default from database totals if available
+                            teamStatsMap.set(tId, {
+                              totalPoints: gt.total_points || 0,
+                              totalKills: gt.total_kills || 0,
+                              placementPoints: 0,
+                            });
+                          }
+                        });
+
+                        (matchResults || []).forEach((res: any) => {
+                          if (stageMatchIds.size > 0 && !stageMatchIds.has(res.match_id)) return;
+                          const stats = teamStatsMap.get(res.team_id);
+                          if (stats) {
+                            stats.totalPoints += res.points || 0;
+                            stats.totalKills += res.kills || 0;
+                            stats.placementPoints += getPlacementPoints(res.placement || 0);
+                          }
+                        });
+
+                        // Sort teams in this group exactly as the leaderboard does
+                        const sortedTeams = [...teams].sort((a: any, b: any) => {
+                          const aId = a.team_id || a.tournament_teams?.id;
+                          const bId = b.team_id || b.tournament_teams?.id;
+                          const aStats = teamStatsMap.get(aId) || { totalPoints: 0, totalKills: 0, placementPoints: 0 };
+                          const bStats = teamStatsMap.get(bId) || { totalPoints: 0, totalKills: 0, placementPoints: 0 };
+
+                          const aDQ = !!a.tournament_teams?.is_disqualified;
+                          const bDQ = !!b.tournament_teams?.is_disqualified;
+                          if (aDQ && !bDQ) return 1;
+                          if (!aDQ && bDQ) return -1;
+
+                          if (bStats.totalPoints !== aStats.totalPoints) return bStats.totalPoints - aStats.totalPoints;
+                          if (bStats.placementPoints !== aStats.placementPoints) return bStats.placementPoints - aStats.placementPoints;
+                          if (bStats.totalKills !== aStats.totalKills) return bStats.totalKills - aStats.totalKills;
+
+                          // Fallback to seed or name
+                          return (a.seed || 0) - (b.seed || 0);
+                        });
+
+                        return sortedTeams.map((gt: any, tIdx: number) => {
                           const tourneyTeam = gt.tournament_teams;
                           const isQualified = gt.is_qualified;
+                          const hasBye = !!gt.is_bye;
+                          const tId = gt.team_id || tourneyTeam?.id;
+                          const stats = teamStatsMap.get(tId);
 
                           return (
                             <div
@@ -460,8 +614,10 @@ export function StagesPipelineAdmin({
                               className="py-2 flex items-center justify-between text-xs font-sans gap-2"
                             >
                               <div className="flex items-center gap-2 truncate">
-                                <span className="text-[10px] font-mono text-zinc-500 w-5">
-                                  #{gt.qualification_rank || tIdx + 1}
+                                <span className={`text-[10px] font-mono w-5 font-bold ${
+                                  tIdx === 0 ? "text-yellow-400" : tIdx === 1 ? "text-zinc-300" : tIdx === 2 ? "text-amber-600" : "text-zinc-500"
+                                }`}>
+                                  #{tIdx + 1}
                                 </span>
                                 <span
                                   className={`truncate font-bold ${
@@ -474,10 +630,44 @@ export function StagesPipelineAdmin({
                                 >
                                   {tourneyTeam?.team_name || "Unknown Team"}
                                 </span>
+                                {hasBye && (
+                                  <span className="px-1.5 py-0.2 text-[9px] font-mono font-bold uppercase rounded bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">
+                                    BYE
+                                  </span>
+                                )}
+                                {stats && stats.totalPoints > 0 && (
+                                  <span className="text-[10px] font-mono text-brand font-bold">
+                                    {stats.totalPoints} pts
+                                  </span>
+                                )}
                               </div>
 
+                              {/* Group rebalance / move dropdown */}
+                              {selectedStage.stage_groups.length > 1 && (
+                                <select
+                                  value={group.id}
+                                  onChange={async (e) => {
+                                    const targetGroupId = e.target.value;
+                                    if (targetGroupId === group.id) return;
+                                    await moveTeamBetweenGroups({
+                                      stageGroupTeamId: gt.id,
+                                      targetGroupId,
+                                      tournamentId,
+                                    });
+                                  }}
+                                  className="bg-zinc-950 border border-zinc-800 rounded px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-white focus:outline-none focus:border-brand font-mono"
+                                  title="Move team to another group"
+                                >
+                                  {selectedStage.stage_groups.map((otherG: any) => (
+                                    <option key={otherG.id} value={otherG.id}>
+                                      → {otherG.group_name}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+
                               {/* Qualification status badge / button */}
-                              <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="flex items-center gap-1 shrink-0">
                                 <button
                                   type="button"
                                   title="Mark Qualified"
@@ -513,8 +703,8 @@ export function StagesPipelineAdmin({
                               </div>
                             </div>
                           );
-                        })
-                      )}
+                        });
+                      })()}
                     </div>
                   </div>
                 );

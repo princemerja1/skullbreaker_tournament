@@ -110,6 +110,16 @@ https://www.skullbreaker.in/tournaments/[SLUG]
 
 *– Team SkullBreaker*
 
+### 11. messageType = stage_announcement
+Generate an official Stage & Group announcement message.
+Include:
+- Stage Name (e.g. *Stage 1 - Open Qualifiers* or *Stage 2 - Quarter Finals*)
+- Group Name (if scoped to a specific group, e.g. *Group A*, or list all groups with their teams)
+- Advancing cutoff rule (e.g. "Top [N] squads advance to the next stage")
+- Squads / Teams assigned to the stage/group with their slots/seeds
+- Dedicated Group Link if available
+- Clean, intense esports briefing style. Keep it clear, aggressive, and easy to read.
+
 ## ABSOLUTE RULES
 - Never generate more than one message.
 - Never mention databases, AI, or system internals.
@@ -130,7 +140,7 @@ export async function POST(request: Request) {
     const { data: adminRole } = await svc.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle();
     if (!adminRole) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const { tournamentId, messageType, matchId, teamId } = await request.json();
+    const { tournamentId, messageType, matchId, teamId, stageId, groupId } = await request.json();
 
     if (!tournamentId || !messageType) {
       return NextResponse.json({ error: "Missing required parameters" }, { status: 400 });
@@ -153,6 +163,36 @@ export async function POST(request: Request) {
     if (tourneyErr || !tournament) {
       return NextResponse.json({ error: "Tournament not found" }, { status: 404 });
     }
+
+    // 1b. Fetch Stages & Groups if applicable
+    const { data: stages } = await supabase
+      .from("tournament_stages")
+      .select(`
+        id,
+        stage_order,
+        stage_name,
+        advancing_teams_count,
+        status,
+        stage_groups (
+          id,
+          group_name,
+          group_order,
+          whatsapp_group_link,
+          stage_group_teams (
+            id,
+            team_id,
+            seed,
+            tournament_teams (
+              id,
+              team_name,
+              captain_name,
+              room_slot
+            )
+          )
+        )
+      `)
+      .eq("tournament_id", tournamentId)
+      .order("stage_order", { ascending: true });
 
     // 2. Fetch Matches
     const { data: matches } = await supabase
@@ -259,6 +299,41 @@ export async function POST(request: Request) {
     const uniqueMaps = Array.from(new Set(matches?.map(m => m.map_name).filter(Boolean)));
     const firstScheduledTime = matches?.find(m => m.scheduled_time)?.scheduled_time;
 
+    // Resolve Stage & Group data if requested
+    let stageInfo = null;
+    if (stages && stages.length > 0) {
+      if (stageId) {
+        const targetStage = stages.find(s => s.id === stageId) || stages[0];
+        let relevantGroups = targetStage.stage_groups || [];
+        if (groupId) {
+          relevantGroups = relevantGroups.filter(g => g.id === groupId);
+        }
+        stageInfo = {
+          stage_name: targetStage.stage_name,
+          stage_order: targetStage.stage_order,
+          advancing_teams_count: targetStage.advancing_teams_count,
+          groups: relevantGroups.map(g => ({
+            group_name: g.group_name,
+            whatsapp_link: g.whatsapp_group_link,
+            group_portal_url: `https://www.skullbreaker.in/tournaments/${tournament.slug}/groups/${g.id}`,
+            teams: (g.stage_group_teams || []).map((sgt: any, idx: number) => ({
+              slot: sgt.tournament_teams?.room_slot ?? (idx + 1),
+              team_name: sgt.tournament_teams?.team_name || "TBA",
+              captain_name: sgt.tournament_teams?.captain_name || "Unknown"
+            }))
+          }))
+        };
+      } else {
+        // Overview of all stages
+        stageInfo = stages.map(s => ({
+          stage_name: s.stage_name,
+          stage_order: s.stage_order,
+          advancing_teams_count: s.advancing_teams_count,
+          groups_count: s.stage_groups?.length || 0
+        }));
+      }
+    }
+
     const inputData = {
       messageType,
       tournament: {
@@ -278,6 +353,7 @@ export async function POST(request: Request) {
         rules_url: "https://www.skullbreaker.in/rules",
         registration_url: `https://www.skullbreaker.in/tournaments/${tournament.slug}`
       },
+      stageInfo: stageInfo || undefined,
       rounds: selectedMatch 
         ? [selectedMatch] 
         : matches?.map(m => ({ round_name: m.round_name, map_name: m.map_name, scheduled_time: m.scheduled_time })),

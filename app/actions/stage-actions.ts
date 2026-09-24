@@ -182,7 +182,9 @@ export async function deleteTournamentStage(stageId: string, tournamentId: strin
 }
 
 /**
- * Update the status of a stage (pending -> group_draw -> ongoing -> completed)
+ * Update the status of a stage (pending -> group_draw -> ongoing -> completed).
+ * If status is 'completed', qualified teams from the groups automatically advance to the
+ * next stage, with groups randomly defined and any remaining open slots assigned as byes.
  */
 export async function updateStageStatus(stageId: string, tournamentId: string, status: StageStatus) {
   await requirePlatformAdmin();
@@ -198,6 +200,51 @@ export async function updateStageStatus(stageId: string, tournamentId: string, s
     throw new Error(`Failed to update stage status: ${error.message}`);
   }
 
+  // When stage is marked as 'completed', automatically promote qualified teams to the next stage
+  if (status === "completed") {
+    try {
+      // 1. Check if there is a next stage
+      const { data: currentStage } = await supabase
+        .from("tournament_stages")
+        .select("id, stage_order, qualify_count")
+        .eq("id", stageId)
+        .single();
+
+      if (currentStage) {
+        const { data: nextStage } = await supabase
+          .from("tournament_stages")
+          .select("id, stage_order, stage_name, teams_per_group")
+          .eq("tournament_id", tournamentId)
+          .gt("stage_order", currentStage.stage_order)
+          .order("stage_order", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (nextStage) {
+          // If no teams are marked qualified yet, auto-qualify based on cutoff or qualify_count
+          const { data: existingQualified } = await supabase
+            .from("stage_group_teams")
+            .select("id")
+            .in(
+              "stage_group_id",
+              (await supabase.from("stage_groups").select("id").eq("stage_id", stageId)).data?.map((g) => g.id) || []
+            )
+            .eq("is_qualified", true);
+
+          if (!existingQualified || existingQualified.length === 0) {
+            const cutoff = currentStage.qualify_count || 4;
+            await autoQualifyStageTeams(stageId, tournamentId, cutoff);
+          }
+
+          // Advance with random distribution and byes
+          await promoteQualifiedTeamsToNextStage(stageId, tournamentId, { random: true, fillByes: true });
+        }
+      }
+    } catch (autoAdvErr) {
+      console.error("Auto advance on stage completion notice:", autoAdvErr);
+    }
+  }
+
   const { data: tournament } = await supabase
     .from("tournaments")
     .select("slug")
@@ -210,6 +257,40 @@ export async function updateStageStatus(stageId: string, tournamentId: string, s
     revalidatePath(`/tournaments/${tournament.slug}`);
   }
   revalidatePath(`/admin/tournaments/${tournamentId}`);
+}
+
+/**
+ * Update individual stage group status or complete a group
+ */
+export async function updateStageGroupStatus(groupId: string, tournamentId: string, status: string) {
+  await requirePlatformAdmin();
+  const supabase = createServiceClient();
+
+  // stage_groups status can be updated if column exists, or we touch updated_at
+  const { error } = await supabase
+    .from("stage_groups")
+    .update({ status: status } as any)
+    .eq("id", groupId);
+
+  if (error) {
+    // If column doesn't exist, ignore cleanly
+    console.warn("Could not update stage group status:", error.message);
+  }
+
+  const { data: tournament } = await supabase
+    .from("tournaments")
+    .select("slug")
+    .eq("id", tournamentId)
+    .single();
+
+  revalidateTag(`tournament_${tournamentId}_stages`);
+  if (tournament?.slug) {
+    revalidateTag(`tournament_${tournament.slug}`);
+    revalidatePath(`/tournaments/${tournament.slug}`);
+    revalidatePath(`/tournaments/${tournament.slug}/groups/${groupId}`);
+  }
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  return { success: true };
 }
 
 /**
@@ -384,41 +465,58 @@ export async function generateStageGroups(stageId: string, tournamentId: string)
  * Manually swap or move a team between groups
  */
 export async function moveTeamBetweenGroups(params: {
-  teamId: string;
-  fromGroupId: string;
-  toGroupId: string;
+  stageGroupTeamId?: string;
+  teamId?: string;
+  fromGroupId?: string;
+  targetGroupId?: string;
+  toGroupId?: string;
   tournamentId: string;
 }) {
   await requirePlatformAdmin();
   const supabase = createServiceClient();
 
-  // Delete from source group
-  const { error: delErr } = await supabase
-    .from("stage_group_teams")
-    .delete()
-    .eq("stage_group_id", params.fromGroupId)
-    .eq("team_id", params.teamId);
-
-  if (delErr) {
-    throw new Error(`Failed to remove team from group: ${delErr.message}`);
+  const targetGroupId = params.targetGroupId || params.toGroupId;
+  if (!targetGroupId) {
+    throw new Error("Target group ID is required");
   }
 
-  // Insert into target group
-  const { error: insErr } = await supabase
-    .from("stage_group_teams")
-    .insert({
-      stage_group_id: params.toGroupId,
-      team_id: params.teamId,
-      is_bye: false,
-      is_qualified: null,
-    });
+  if (params.stageGroupTeamId) {
+    const { error } = await supabase
+      .from("stage_group_teams")
+      .update({ stage_group_id: targetGroupId })
+      .eq("id", params.stageGroupTeamId);
 
-  if (insErr) {
-    throw new Error(`Failed to add team to new group: ${insErr.message}`);
+    if (error) {
+      throw new Error(`Failed to move team: ${error.message}`);
+    }
+  } else if (params.teamId && params.fromGroupId) {
+    const { error: delErr } = await supabase
+      .from("stage_group_teams")
+      .delete()
+      .eq("stage_group_id", params.fromGroupId)
+      .eq("team_id", params.teamId);
+
+    if (delErr) {
+      throw new Error(`Failed to remove team from group: ${delErr.message}`);
+    }
+
+    const { error: insErr } = await supabase
+      .from("stage_group_teams")
+      .insert({
+        stage_group_id: targetGroupId,
+        team_id: params.teamId,
+        is_bye: false,
+        is_qualified: null,
+      });
+
+    if (insErr) {
+      throw new Error(`Failed to add team to new group: ${insErr.message}`);
+    }
   }
 
   revalidateTag(`tournament_${params.tournamentId}_stages`);
   revalidatePath(`/admin/tournaments/${params.tournamentId}`);
+  return { success: true };
 }
 
 /**
@@ -491,6 +589,40 @@ export async function autoQualifyStageTeams(stageId: string, tournamentId: strin
 
   revalidateTag(`tournament_${tournamentId}_stages`);
   revalidatePath(`/admin/tournaments/${tournamentId}`);
+}
+
+/**
+ * Auto-qualify top N teams for a SINGLE specific group based on accumulated points/kills
+ */
+export async function autoQualifySingleGroup(groupId: string, tournamentId: string, topN: number) {
+  await requirePlatformAdmin();
+  const supabase = createServiceClient();
+
+  const { data: groupTeams, error: gtErr } = await supabase
+    .from("stage_group_teams")
+    .select("id, team_id, total_points, total_kills")
+    .eq("stage_group_id", groupId)
+    .order("total_points", { ascending: false })
+    .order("total_kills", { ascending: false });
+
+  if (gtErr || !groupTeams) {
+    throw new Error("Failed to fetch teams for this group");
+  }
+
+  for (let i = 0; i < groupTeams.length; i++) {
+    const isQualified = i < topN;
+    await supabase
+      .from("stage_group_teams")
+      .update({
+        is_qualified: isQualified,
+        qualification_rank: i + 1,
+      })
+      .eq("id", groupTeams[i].id);
+  }
+
+  revalidateTag(`tournament_${tournamentId}_stages`);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  return { success: true };
 }
 
 /**
@@ -667,4 +799,186 @@ export async function autoDefineStagesAction(tournamentId: string) {
 
   return { success: true, stagesCreated: pipeline.length, teamCount };
 }
+
+/**
+ * Promote qualified teams from current stage into the next stage
+ */
+export async function promoteQualifiedTeamsToNextStage(
+  currentStageId: string,
+  tournamentId: string,
+  options?: { random?: boolean; fillByes?: boolean }
+) {
+  await requirePlatformAdmin();
+  const supabase = createServiceClient();
+
+  // 1. Get current stage info
+  const { data: currentStage, error: csErr } = await supabase
+    .from("tournament_stages")
+    .select("id, stage_order, stage_name, teams_per_group, seeding_method")
+    .eq("id", currentStageId)
+    .single();
+
+  if (csErr || !currentStage) {
+    throw new Error("Current stage not found");
+  }
+
+  // 2. Find next stage in sequence
+  const { data: nextStage, error: nsErr } = await supabase
+    .from("tournament_stages")
+    .select("id, stage_order, stage_name, teams_per_group, qualify_count, seeding_method")
+    .eq("tournament_id", tournamentId)
+    .gt("stage_order", currentStage.stage_order)
+    .order("stage_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (nsErr || !nextStage) {
+    throw new Error("There is no subsequent stage defined to promote teams into.");
+  }
+
+  // 3. Find all qualified teams from current stage groups
+  const { data: currentGroups } = await supabase
+    .from("stage_groups")
+    .select("id")
+    .eq("stage_id", currentStageId);
+
+  if (!currentGroups || currentGroups.length === 0) {
+    throw new Error("No groups found in the current stage.");
+  }
+
+  const currentGroupIds = currentGroups.map((g) => g.id);
+  const { data: qualifiedGroupTeams, error: qErr } = await supabase
+    .from("stage_group_teams")
+    .select("team_id, qualification_rank, total_points, total_kills")
+    .in("stage_group_id", currentGroupIds)
+    .eq("is_qualified", true)
+    .order("total_points", { ascending: false })
+    .order("total_kills", { ascending: false });
+
+  if (qErr || !qualifiedGroupTeams || qualifiedGroupTeams.length === 0) {
+    throw new Error("No teams are marked as qualified in this stage. Please qualify teams or run auto-cutoff first.");
+  }
+
+  // Remove duplicate team_ids if any
+  let uniqueQualifiedTeamIds = Array.from(new Set(qualifiedGroupTeams.map((gt) => gt.team_id)));
+  const qualifiedCount = uniqueQualifiedTeamIds.length;
+
+  // 4. Calculate group distribution for the next stage
+  const groupSize = nextStage.teams_per_group || 16;
+  const numGroups = Math.max(1, Math.ceil(qualifiedCount / groupSize));
+
+  // 5. Delete existing groups and assignments in next stage
+  const { data: existingNextGroups } = await supabase
+    .from("stage_groups")
+    .select("id")
+    .eq("stage_id", nextStage.id);
+
+  if (existingNextGroups && existingNextGroups.length > 0) {
+    const nextGroupIds = existingNextGroups.map((g) => g.id);
+    await supabase.from("stage_group_teams").delete().in("stage_group_id", nextGroupIds);
+    await supabase.from("stage_groups").delete().in("id", nextGroupIds);
+  }
+
+  // 6. Create new groups for next stage (e.g. Group A, Group B...)
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const newGroupRows = [];
+  for (let i = 0; i < numGroups; i++) {
+    const groupName = numGroups === 1 ? "Final Group" : `Group ${letters[i] || i + 1}`;
+    newGroupRows.push({
+      stage_id: nextStage.id,
+      group_name: groupName,
+      group_order: i + 1,
+    });
+  }
+
+  const { data: insertedGroups, error: grpInsErr } = await supabase
+    .from("stage_groups")
+    .insert(newGroupRows)
+    .select();
+
+  if (grpInsErr || !insertedGroups || insertedGroups.length === 0) {
+    throw new Error(`Failed to create groups for next stage: ${grpInsErr?.message}`);
+  }
+
+  // 7. Seed qualified teams across next stage groups (Random or Snake)
+  const isRandom = options?.random ?? (nextStage.seeding_method === "random");
+
+  // Shuffle teams if random distribution requested
+  if (isRandom) {
+    for (let i = uniqueQualifiedTeamIds.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [uniqueQualifiedTeamIds[i], uniqueQualifiedTeamIds[j]] = [uniqueQualifiedTeamIds[j], uniqueQualifiedTeamIds[i]];
+    }
+  }
+
+  // Decide random bye teams if fillByes is enabled or if teams get byes directly into finals
+  // A team with is_bye = true gets a bye pass
+  // Randomly pick some teams to get byes if there are uneven slots
+  const totalSlots = numGroups * groupSize;
+  const remainderSlots = totalSlots - qualifiedCount;
+  const byeTeamIndices = new Set<number>();
+  if (options?.fillByes && remainderSlots > 0 && qualifiedCount > 0) {
+    // Pick random teams that get bye advantages
+    const byeCount = Math.min(remainderSlots, Math.floor(qualifiedCount / 2));
+    while (byeTeamIndices.size < byeCount) {
+      byeTeamIndices.add(Math.floor(Math.random() * qualifiedCount));
+    }
+  }
+
+  const newAssignments: any[] = [];
+  uniqueQualifiedTeamIds.forEach((teamId, idx) => {
+    let groupIdx = 0;
+    if (isRandom) {
+      groupIdx = idx % numGroups;
+    } else {
+      const cycle = Math.floor(idx / numGroups);
+      const rem = idx % numGroups;
+      groupIdx = cycle % 2 === 0 ? rem : numGroups - 1 - rem;
+    }
+
+    const assignedGroup = insertedGroups[groupIdx];
+    const getsBye = byeTeamIndices.has(idx);
+
+    newAssignments.push({
+      stage_group_id: assignedGroup.id,
+      team_id: teamId,
+      seed: idx + 1,
+      is_bye: getsBye,
+      is_qualified: null,
+      qualification_rank: null,
+      total_points: 0,
+      total_kills: 0,
+    });
+  });
+
+  const { error: assignErr } = await supabase
+    .from("stage_group_teams")
+    .insert(newAssignments);
+
+  if (assignErr) {
+    throw new Error(`Failed to assign teams to next stage: ${assignErr.message}`);
+  }
+
+  // 8. Mark current stage as 'completed' and next stage as 'ongoing'
+  await supabase
+    .from("tournament_stages")
+    .update({ status: "completed" })
+    .eq("id", currentStageId);
+
+  await supabase
+    .from("tournament_stages")
+    .update({ status: "ongoing" })
+    .eq("id", nextStage.id);
+
+  revalidateTag(`tournament_${tournamentId}_stages`);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+
+  return {
+    success: true,
+    promotedCount: qualifiedCount,
+    nextStageName: nextStage.stage_name,
+    groupsCreated: insertedGroups.length,
+  };
+}
+
 

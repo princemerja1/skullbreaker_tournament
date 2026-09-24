@@ -14,6 +14,7 @@ import {
   getCachedTournamentStages,
 } from "@/lib/cached-queries";
 import { StagePipeline } from "@/components/tournaments/stage-pipeline";
+import { TournamentBracketView } from "@/components/tournaments/tournament-bracket-view";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
 
 function getYoutubeVideoId(url: string) {
@@ -178,8 +179,9 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
   const mapPool = Array.from(new Set((matchesData || []).map(m => m.map_name).filter(Boolean)));
 
   const registered = verifiedTeams?.length || 0;
-  const slotsLeft = Math.max(0, tournament.max_teams - registered);
-  const isOpen = tournament.status === 'registration' && registered < tournament.max_teams;
+  const isUnlimited = tournament.registration_type === "unlimited" || tournament.max_teams === null || (tournament.max_teams ?? 0) <= 0;
+  const slotsLeft = isUnlimited ? "Unlimited" : Math.max(0, (tournament.max_teams || 0) - registered);
+  const isOpen = tournament.status === 'registration' && (isUnlimited || registered < (tournament.max_teams || 0));
 
   const userRegistration = userRegistrationData?.data || null;
 
@@ -419,9 +421,20 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
               </section>
             )}
 
-            {/* Multi-Stage Qualifier Pipeline & Groups */}
+            {/* Multi-Stage Qualifier Visual Bracket & Pipeline */}
             {stagesData && stagesData.length > 0 && (
-              <StagePipeline stages={stagesData} />
+              <>
+                <TournamentBracketView
+                  stages={stagesData}
+                  tournamentName={tournament.name}
+                  game={tournament.game}
+                  tournamentSlug={tournament.slug}
+                />
+                <StagePipeline
+                  stages={stagesData}
+                  tournamentSlug={tournament.slug}
+                />
+              </>
             )}
 
             {/* Prize Distribution */}
@@ -570,13 +583,15 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
               
               <div className="flex justify-between items-end mb-2">
                 <span className="text-sm font-sans text-zinc-400">Registered Teams</span>
-                <span className="text-2xl font-bold text-white">{registered} <span className="text-sm text-zinc-500">/ {tournament.max_teams}</span></span>
+                <span className="text-2xl font-bold text-white">
+                  {registered} <span className="text-sm text-zinc-500">/ {isUnlimited ? "∞ (Open)" : tournament.max_teams}</span>
+                </span>
               </div>
               
               <div className="w-full bg-zinc-900 rounded-full h-2 mb-6 overflow-hidden">
                 <div 
                   className="bg-brand h-full rounded-full transition-all" 
-                  style={{ width: `${Math.min(100, (registered / tournament.max_teams) * 100)}%` }}
+                  style={{ width: isUnlimited ? "100%" : `${Math.min(100, (registered / (tournament.max_teams || 1)) * 100)}%` }}
                 />
               </div>
 
@@ -604,7 +619,7 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
               ) : isOpen ? (
                 <div className="space-y-4">
                   <p className="text-sm text-green-500 font-bold uppercase tracking-widest text-center mb-2">
-                    {slotsLeft} Slots Remaining
+                    {isUnlimited ? "Open Registration" : `${slotsLeft} Slots Remaining`}
                   </p>
                   <Link href={`/tournaments/${slug}/register`} className="block w-full">
                     <Button className="w-full h-14 bg-brand hover:bg-brand-hover text-white font-bold text-lg uppercase tracking-wider rounded-none">
@@ -621,7 +636,7 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                     Registration Not Started
                   </Button>
                 </div>
-              ) : tournament.status === 'registration' && registered >= tournament.max_teams ? (
+              ) : tournament.status === 'registration' && !isUnlimited && registered >= (tournament.max_teams || 0) ? (
                 <div className="space-y-4">
                   <p className="text-sm text-red-500 font-bold uppercase tracking-widest text-center mb-2">
                     Registration Full

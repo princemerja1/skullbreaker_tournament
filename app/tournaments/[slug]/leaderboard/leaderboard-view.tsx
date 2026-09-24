@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, Fragment } from "react";
 import { Trophy, ShieldAlert, Sparkles, Filter, RefreshCw, Radio, Flame, CheckCircle2 } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { getPlacementPoints } from "@/lib/utils";
@@ -39,17 +39,21 @@ export function LeaderboardView({
   teams: initialTeams,
   matches: initialMatches,
   matchResults: initialMatchResults,
+  stages = [],
 }: {
   tournament: any;
   teams: Team[];
   matches: Match[];
   matchResults: MatchResult[];
+  stages?: any[];
 }) {
   const [tournament, setTournament] = useState(initialTournament);
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [matches, setMatches] = useState<Match[]>(initialMatches);
   const [matchResults, setMatchResults] = useState<MatchResult[]>(initialMatchResults);
 
+  const [selectedStageId, setSelectedStageId] = useState<string>("all");
+  const [selectedGroupId, setSelectedGroupId] = useState<string>("all");
   const [selectedRound, setSelectedRound] = useState<string>("Overall");
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
@@ -211,8 +215,25 @@ export function LeaderboardView({
   }, [matches]);
 
   const leaderboard = useMemo(() => {
+    const activeStage = stages.find((s) => s.id === selectedStageId);
+    const activeGroup = activeStage?.stage_groups?.find((g: any) => g.id === selectedGroupId);
+
+    // If a stage or group is selected, filter eligible teams
+    let eligibleTeamIds: Set<string> | null = null;
+    if (selectedGroupId !== "all" && activeGroup) {
+      eligibleTeamIds = new Set((activeGroup.stage_group_teams || []).map((t: any) => t.team_id));
+    } else if (selectedStageId !== "all" && activeStage) {
+      const stageTeams: string[] = [];
+      (activeStage.stage_groups || []).forEach((g: any) => {
+        (g.stage_group_teams || []).forEach((t: any) => stageTeams.push(t.team_id));
+      });
+      eligibleTeamIds = new Set(stageTeams);
+    }
+
     const teamStats = new Map();
     teams.forEach((team) => {
+      if (eligibleTeamIds && !eligibleTeamIds.has(team.id)) return;
+
       teamStats.set(team.id, {
         ...team,
         total_kills: 0,
@@ -234,10 +255,13 @@ export function LeaderboardView({
       });
     });
 
-    const filteredMatches =
-      selectedRound === "Overall"
-        ? matches
-        : matches.filter((m) => m.round_name === selectedRound);
+    // Filter matches by stage and group if specified
+    const filteredMatches = matches.filter((m: any) => {
+      if (selectedStageId !== "all" && m.stage_id && m.stage_id !== selectedStageId) return false;
+      if (selectedGroupId !== "all" && m.stage_group_id && m.stage_group_id !== selectedGroupId) return false;
+      if (selectedRound !== "Overall" && m.round_name !== selectedRound) return false;
+      return true;
+    });
 
     const filteredMatchIds = new Set(filteredMatches.map((m) => m.id));
 
@@ -275,7 +299,11 @@ export function LeaderboardView({
         if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
         return b.total_kills - a.total_kills;
       });
-  }, [teams, matches, matchResults, selectedRound]);
+  }, [teams, matches, matchResults, selectedRound, selectedStageId, selectedGroupId, stages]);
+
+  const activeStage = stages.find((s) => s.id === selectedStageId);
+  const currentQualifyCutoff =
+    selectedStageId !== "all" && activeStage?.qualify_count ? activeStage.qualify_count : null;
 
   const hasMatchesOrStarted =
     tournament.status === "ongoing" ||
@@ -360,6 +388,86 @@ export function LeaderboardView({
         </div>
       )}
 
+      {/* Stage & Group Pill Filters for Multi-Stage Tournaments */}
+      {stages && stages.length > 0 && (
+        <div className="space-y-3 mb-6">
+          {/* Stage Filter */}
+          <div className="flex flex-wrap items-center gap-2 bg-zinc-900/40 p-2.5 rounded-xl border border-zinc-800">
+            <span className="text-zinc-500 px-3 uppercase tracking-widest text-xs font-bold font-mono">
+              Stage:
+            </span>
+            <button
+              onClick={() => {
+                setSelectedStageId("all");
+                setSelectedGroupId("all");
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                selectedStageId === "all"
+                  ? "bg-brand text-white shadow-md shadow-brand/20"
+                  : "bg-zinc-950 text-zinc-400 hover:text-white border border-zinc-800"
+              }`}
+            >
+              Overall Tournament
+            </button>
+            {stages.map((stage: any) => (
+              <button
+                key={stage.id}
+                onClick={() => {
+                  setSelectedStageId(stage.id);
+                  setSelectedGroupId("all");
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                  selectedStageId === stage.id
+                    ? "bg-brand text-white shadow-md shadow-brand/20"
+                    : "bg-zinc-950 text-zinc-400 hover:text-white border border-zinc-800"
+                }`}
+              >
+                {stage.stage_name}
+              </button>
+            ))}
+          </div>
+
+          {/* Group Filter (when a specific stage is selected and has groups) */}
+          {selectedStageId !== "all" &&
+            (() => {
+              const currentStage = stages.find((s) => s.id === selectedStageId);
+              const groups = currentStage?.stage_groups || [];
+              if (groups.length === 0) return null;
+
+              return (
+                <div className="flex flex-wrap items-center gap-2 bg-zinc-900/20 p-2 rounded-lg border border-zinc-800/60 animate-fade-in">
+                  <span className="text-zinc-500 px-3 uppercase tracking-widest text-[11px] font-bold font-mono">
+                    Group:
+                  </span>
+                  <button
+                    onClick={() => setSelectedGroupId("all")}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider transition-all ${
+                      selectedGroupId === "all"
+                        ? "bg-zinc-800 text-white border border-zinc-700"
+                        : "text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    All Groups
+                  </button>
+                  {groups.map((group: any) => (
+                    <button
+                      key={group.id}
+                      onClick={() => setSelectedGroupId(group.id)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider transition-all ${
+                        selectedGroupId === group.id
+                          ? "bg-zinc-800 text-brand border border-brand/40"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      {group.group_name} ({group.stage_group_teams?.length || 0})
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+        </div>
+      )}
+
       {/* 3. Round Selector Filter */}
       {rounds.length > 1 && (
         <div className="flex flex-wrap items-center justify-center gap-2 mb-8 bg-zinc-900/30 p-2 rounded-xl border border-zinc-800/50">
@@ -400,9 +508,9 @@ export function LeaderboardView({
             {leaderboard.map((entry, index) => {
               const rank = index + 1;
               return (
-                <div
-                  key={entry.id}
-                  className={`border rounded-xl relative overflow-hidden bg-gradient-to-r p-5 shadow-lg transition-all ${
+                <div key={entry.id}>
+                  <div
+                    className={`border rounded-xl relative overflow-hidden bg-gradient-to-r p-5 shadow-lg transition-all ${
                     rank === 1
                       ? "border-yellow-500/40 from-yellow-500/[0.04] to-zinc-950/90 shadow-yellow-500/[0.02]"
                       : rank === 2
@@ -543,6 +651,17 @@ export function LeaderboardView({
                     )}
                   </div>
                 </div>
+
+                {/* Mobile Cutoff Divider */}
+                {currentQualifyCutoff && rank === currentQualifyCutoff && (
+                  <div className="my-3 py-1.5 px-3 rounded-lg bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between text-[11px] font-mono">
+                    <span className="text-emerald-400 font-bold uppercase tracking-wider">
+                      ▲ Qualification Cutoff (Top {currentQualifyCutoff})
+                    </span>
+                    <span className="text-zinc-400 text-[10px]">Advance to Next Stage</span>
+                  </div>
+                )}
+              </div>
               );
             })}
           </div>
@@ -582,16 +701,16 @@ export function LeaderboardView({
                 {leaderboard.map((entry, index) => {
                   const rank = index + 1;
                   return (
-                    <tr
-                      key={entry.id}
-                      className={`border-b border-zinc-900/50 transition-colors hover:bg-zinc-900/40 ${
-                        entry.is_disqualified
-                          ? "bg-red-950/20"
-                          : rank === 1
-                          ? "bg-yellow-500/[0.02]"
-                          : ""
-                      }`}
-                    >
+                    <Fragment key={entry.id}>
+                      <tr
+                        className={`border-b border-zinc-900/50 transition-colors hover:bg-zinc-900/40 ${
+                          entry.is_disqualified
+                            ? "bg-red-950/20"
+                            : rank === 1
+                            ? "bg-yellow-500/[0.02]"
+                            : ""
+                        }`}
+                      >
                       <td className="px-6 py-4 text-center font-bold">
                         {entry.is_disqualified ? (
                           <span className="text-red-400 font-extrabold text-xs">DQ</span>
@@ -712,6 +831,24 @@ export function LeaderboardView({
                         )}
                       </td>
                     </tr>
+                    {currentQualifyCutoff && rank === currentQualifyCutoff && (
+                      <tr key={`cutoff-${rank}`} className="bg-emerald-950/40 border-y-2 border-emerald-500/50">
+                        <td
+                          colSpan={selectedRound === "Overall" ? 3 + rounds.filter((r) => r !== "Overall").length : 5}
+                          className="px-6 py-2 text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950/30"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-2">
+                              ▲ Qualification Cutoff (Top {currentQualifyCutoff} Teams Advance)
+                            </span>
+                            <span className="text-[10px] text-zinc-400 font-sans font-normal">
+                              Teams below this line are currently eliminated
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                   );
                 })}
               </tbody>

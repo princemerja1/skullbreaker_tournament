@@ -110,7 +110,7 @@ export const getCachedMatches = (tournamentId: string) => {
       const supabase = createStaticClient();
       const { data, error } = await supabase
         .from("tournament_matches")
-        .select("id, map_name, round_name, status, scheduled_time, match_day")
+        .select("id, map_name, round_name, status, scheduled_time, match_day, stage_id, stage_group_id")
         .eq("tournament_id", tournamentId)
         .order("match_day", { ascending: true })
         .order("scheduled_time", { ascending: true });

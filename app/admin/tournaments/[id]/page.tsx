@@ -51,7 +51,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
       .order("created_at", { ascending: false }),
     supabase
       .from("tournament_matches")
-      .select("id, round_name, map_name, status, scheduled_time, room_id, room_pass, match_day")
+      .select("id, round_name, map_name, status, scheduled_time, room_id, room_pass, match_day, stage_id, stage_group_id")
       .eq("tournament_id", id)
       .order("match_day", { ascending: true })
       .order("created_at", { ascending: true }),
@@ -358,6 +358,8 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             tournamentName={tournament.name}
             stages={stages || []}
             verifiedTeamsCount={verifiedTeams.length}
+            matchResults={matchResults || []}
+            matches={matches || []}
           />
         </TabsContent>
 
@@ -369,6 +371,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                 tournamentId={tournament.id} 
                 game={tournament.game || ""} 
                 isMultipleDays={!!tournament.is_multiple_days} 
+                stages={stages || []}
               />
             </div>
             
@@ -377,7 +380,18 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
                 sortedMatches.map((match) => (
                   <div key={match.id} className="glass-card p-5 border border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex-1">
-                      <h4 className="text-xl font-bold uppercase text-white tracking-wider">{match.round_name}</h4>
+                      <h4 className="text-xl font-bold uppercase text-white tracking-wider flex items-center gap-2">
+                        {match.round_name}
+                        {match.stage_id && (() => {
+                          const stg = (stages || []).find((s: any) => s.id === match.stage_id);
+                          const grp = stg?.stage_groups?.find((g: any) => g.id === match.stage_group_id);
+                          return (
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand/10 text-brand border border-brand/30">
+                              Stage {stg?.stage_order || ""}{grp ? ` • ${grp.group_name}` : ""}
+                            </span>
+                          );
+                        })()}
+                      </h4>
                       <p className="text-xs font-mono text-zinc-400 mt-1 mb-3">
                         {tournament.is_multiple_days && <span className="text-brand font-bold mr-1">Day {match.match_day} •</span>}
                         Map: <span className="text-brand font-bold">{match.map_name}</span> • Status: {match.status}
@@ -419,6 +433,7 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
             tournamentId={tournament.id} 
             matches={sortedMatches || []} 
             teams={verifiedTeams || []} 
+            stages={stages || []}
           />
         </TabsContent>
 

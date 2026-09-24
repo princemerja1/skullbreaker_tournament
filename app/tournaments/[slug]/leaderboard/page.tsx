@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { LeaderboardView } from "./leaderboard-view";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
+import { getCachedTournamentStages } from "@/lib/cached-queries";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
@@ -109,7 +110,8 @@ export default async function TournamentLeaderboardPage({ params }: { params: Pr
 
   const [
     { data: teams },
-    { data: matches }
+    { data: matches },
+    stages
   ] = await Promise.all([
     supabase
       .from("tournament_teams")
@@ -118,9 +120,10 @@ export default async function TournamentLeaderboardPage({ params }: { params: Pr
       .eq("payment_status", "verified"),
     supabase
       .from("tournament_matches")
-      .select("id, round_name, map_name, status")
+      .select("id, round_name, map_name, status, stage_id, stage_group_id")
       .eq("tournament_id", tournament.id)
-      .in("status", ["completed", "active"])
+      .in("status", ["completed", "active"]),
+    getCachedTournamentStages(tournament.id)
   ]);
 
   const matchIds = matches?.map(m => m.id) || [];
@@ -163,6 +166,7 @@ export default async function TournamentLeaderboardPage({ params }: { params: Pr
           teams={teams || []}
           matches={matches || []}
           matchResults={matchResults}
+          stages={stages || []}
         />
       </div>
     </div>

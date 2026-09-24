@@ -24,7 +24,12 @@ function getTeamLogoUrl(teamId: string, dbLogoUrl: string | null) {
   return dbLogoUrl;
 }
 
-export async function fetchOverlayData(slug: string, roundName?: string) {
+export async function fetchOverlayData(
+  slug: string,
+  roundName?: string,
+  stageId?: string,
+  groupId?: string
+) {
   const supabase = createServiceClient();
 
   const { data: tournament, error: tournamentError } = await supabase
@@ -37,20 +42,61 @@ export async function fetchOverlayData(slug: string, roundName?: string) {
     return { error: "Tournament not found" };
   }
 
+  // If groupId is specified, filter eligible teams
+  let eligibleTeamIds: string[] | null = null;
+  if (groupId) {
+    const { data: grpTeams } = await supabase
+      .from("stage_group_teams")
+      .select("team_id")
+      .eq("stage_group_id", groupId);
+    if (grpTeams && grpTeams.length > 0) {
+      eligibleTeamIds = grpTeams.map((gt) => gt.team_id);
+    }
+  } else if (stageId) {
+    const { data: stgGroups } = await supabase
+      .from("stage_groups")
+      .select("id")
+      .eq("stage_id", stageId);
+    if (stgGroups && stgGroups.length > 0) {
+      const gIds = stgGroups.map((g) => g.id);
+      const { data: stgTeams } = await supabase
+        .from("stage_group_teams")
+        .select("team_id")
+        .in("stage_group_id", gIds);
+      if (stgTeams && stgTeams.length > 0) {
+        eligibleTeamIds = Array.from(new Set(stgTeams.map((t) => t.team_id)));
+      }
+    }
+  }
+
+  let teamsQuery = supabase
+    .from("tournament_teams")
+    .select("id, team_name, logo_url")
+    .eq("tournament_id", tournament.id)
+    .eq("payment_status", "verified");
+
+  if (eligibleTeamIds && eligibleTeamIds.length > 0) {
+    teamsQuery = teamsQuery.in("id", eligibleTeamIds);
+  }
+
+  let matchesQuery = supabase
+    .from("tournament_matches")
+    .select("id, round_name, map_name, status, scheduled_time, match_day, stage_id, stage_group_id")
+    .eq("tournament_id", tournament.id)
+    .in("status", ["completed", "active", "pending"]);
+
+  if (groupId) {
+    matchesQuery = matchesQuery.eq("stage_group_id", groupId);
+  } else if (stageId) {
+    matchesQuery = matchesQuery.eq("stage_id", stageId);
+  }
+
   const [
     { data: teams },
     { data: matches }
   ] = await Promise.all([
-    supabase
-      .from("tournament_teams")
-      .select("id, team_name, logo_url")
-      .eq("tournament_id", tournament.id)
-      .eq("payment_status", "verified"),
-    supabase
-      .from("tournament_matches")
-      .select("id, round_name, map_name, status, scheduled_time, match_day")
-      .eq("tournament_id", tournament.id)
-      .in("status", ["completed", "active", "pending"])
+    teamsQuery,
+    matchesQuery
   ]);
 
   const teamIds = teams?.map(t => t.id) || [];

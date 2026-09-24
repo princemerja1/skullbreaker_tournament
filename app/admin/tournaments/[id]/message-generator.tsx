@@ -20,18 +20,33 @@ type Team = {
   room_slot?: number | null;
 };
 
+type Stage = {
+  id: string;
+  stage_order: number;
+  stage_name: string;
+  stage_groups?: Array<{
+    id: string;
+    group_name: string;
+    whatsapp_group_link?: string | null;
+  }>;
+};
+
 export function MessageGenerator({
   tournamentId,
   matches,
-  teams
+  teams,
+  stages = []
 }: {
   tournamentId: string;
   matches: Match[];
   teams: Team[];
+  stages?: Stage[];
 }) {
   const [messageType, setMessageType] = useState<string>("announcement");
   const [selectedMatchId, setSelectedMatchId] = useState<string>(matches[0]?.id || "");
   const [selectedTeamId, setSelectedTeamId] = useState<string>(teams[0]?.id || "");
+  const [selectedStageId, setSelectedStageId] = useState<string>(stages[0]?.id || "");
+  const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [generatedMessage, setGeneratedMessage] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
@@ -39,6 +54,7 @@ export function MessageGenerator({
 
   const messageTypes = [
     { value: "announcement", label: "📢 Tournament Announcement & Registration" },
+    { value: "stage_announcement", label: "⚡ Stage & Group Slot Distribution / Announcement" },
     { value: "slot_list", label: "🎮 Team Slot List Distribution" },
     { value: "schedule", label: "🗺️ Tournament Map Schedule" },
     { value: "room", label: "🔑 Room ID & Password Details" },
@@ -49,6 +65,9 @@ export function MessageGenerator({
     { value: "thank_you", label: "🤝 Thank You Message to Teams" },
     { value: "community", label: "💬 Join Skullbreaker Community" }
   ];
+
+  const currentStage = stages.find((s) => s.id === selectedStageId);
+  const stageGroups = currentStage?.stage_groups || [];
 
   async function handleGenerate() {
     setLoading(true);
@@ -62,7 +81,9 @@ export function MessageGenerator({
           tournamentId,
           messageType,
           matchId: messageType === "room" ? selectedMatchId : undefined,
-          teamId: messageType === "winner_private" ? selectedTeamId : undefined
+          teamId: messageType === "winner_private" ? selectedTeamId : undefined,
+          stageId: messageType === "stage_announcement" ? selectedStageId : undefined,
+          groupId: messageType === "stage_announcement" && selectedGroupId ? selectedGroupId : undefined
         })
       });
 
@@ -123,6 +144,51 @@ export function MessageGenerator({
               ))}
             </select>
           </div>
+
+          {/* Conditional Dropdown for Stage / Group announcement */}
+          {messageType === "stage_announcement" && (
+            <div className="space-y-4 p-4 rounded-lg bg-zinc-900/40 border border-zinc-850">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-widest text-zinc-400 mb-2">Select Stage</label>
+                {stages.length > 0 ? (
+                  <select
+                    value={selectedStageId}
+                    onChange={(e) => {
+                      setSelectedStageId(e.target.value);
+                      setSelectedGroupId("");
+                    }}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-brand font-sans"
+                  >
+                    {stages.map((stg) => (
+                      <option key={stg.id} value={stg.id}>
+                        Stage {stg.stage_order}: {stg.stage_name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="text-xs text-zinc-500 font-sans italic">No multi-stage pipeline defined for this tournament.</p>
+                )}
+              </div>
+
+              {stageGroups.length > 0 && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-widest text-zinc-400 mb-2">Filter By Group (Optional)</label>
+                  <select
+                    value={selectedGroupId}
+                    onChange={(e) => setSelectedGroupId(e.target.value)}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm text-white focus:outline-none focus:border-brand font-sans"
+                  >
+                    <option value="">All Groups in this Stage</option>
+                    {stageGroups.map((grp) => (
+                      <option key={grp.id} value={grp.id}>
+                        {grp.group_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Conditional Dropdown for Room details */}
           {messageType === "room" && (

@@ -21,6 +21,7 @@ export function EditTournamentForm({
   isLiveStreamActive 
 }: EditTournamentFormProps) {
   const [game, setGame] = useState(tournament.game || "BGMI");
+  const [registrationType, setRegistrationType] = useState(tournament.registration_type || "finite");
 
   // Convert dates for datetime-local input (YYYY-MM-DDThh:mm)
   const formatDateTimeInput = (dateStr: string | null) => {
@@ -69,7 +70,8 @@ export function EditTournamentForm({
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Registration Type</label>
             <select
               name="registration_type"
-              defaultValue={tournament.registration_type || "finite"}
+              value={registrationType}
+              onChange={(e) => setRegistrationType(e.target.value)}
               required
               className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white focus:outline-none focus:border-brand"
             >
@@ -111,7 +113,7 @@ export function EditTournamentForm({
           <Textarea name="description" defaultValue={tournament.description || ""} placeholder="Tournament details, rules, and schedules..." rows={4} />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className={`grid grid-cols-1 ${registrationType === "finite" ? "md:grid-cols-4" : "md:grid-cols-3"} gap-4`}>
           <div>
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Entry Fee (₹)</label>
             <Input type="number" name="entry_fee" defaultValue={tournament.entry_fee} placeholder="0 for Free" required />
@@ -124,10 +126,12 @@ export function EditTournamentForm({
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Organising Cost (₹)</label>
             <Input type="number" name="cost_of_organising" defaultValue={tournament.cost_of_organising || 0} placeholder="e.g. 5000" />
           </div>
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Max Teams</label>
-            <Input type="number" name="max_teams" defaultValue={tournament.max_teams} placeholder="100" required />
-          </div>
+          {registrationType === "finite" && (
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Max Teams</label>
+              <Input type="number" name="max_teams" defaultValue={tournament.max_teams || 100} placeholder="100" required />
+            </div>
+          )}
         </div>
 
         <div>

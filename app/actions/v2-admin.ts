@@ -661,6 +661,8 @@ export async function generateTournamentMatch(formData: FormData) {
   const mapName = formData.get("map_name") as string;
   const scheduledTime = formData.get("scheduled_time") as string;
   const matchDay = formData.get("match_day") ? parseInt(formData.get("match_day") as string) : 1;
+  const stageId = (formData.get("stage_id") as string) || null;
+  const stageGroupId = (formData.get("stage_group_id") as string) || null;
 
   const { error } = await supabase
     .from("tournament_matches")
@@ -670,6 +672,8 @@ export async function generateTournamentMatch(formData: FormData) {
       map_name: mapName,
       scheduled_time: scheduledTime || null,
       match_day: matchDay,
+      stage_id: stageId || null,
+      stage_group_id: stageGroupId || null,
       status: "pending"
     }]);
 

@@ -1,10 +1,12 @@
-import { Layers, ChevronRight, Users, Trophy } from "lucide-react";
+import Link from "next/link";
+import { Layers, ChevronRight, Users, Trophy, ExternalLink } from "lucide-react";
 
 interface StagePipelineProps {
   stages: any[];
+  tournamentSlug?: string;
 }
 
-export function StagePipeline({ stages }: StagePipelineProps) {
+export function StagePipeline({ stages, tournamentSlug }: StagePipelineProps) {
   if (!stages || stages.length === 0) return null;
 
   return (
@@ -118,9 +120,18 @@ export function StagePipeline({ stages }: StagePipelineProps) {
                       </div>
 
                       <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-1">
-                        {teams.map((gt: any, idx: number) => {
+                        {[...teams].sort((a: any, b: any) => {
+                          if ((b.total_points || 0) !== (a.total_points || 0)) {
+                            return (b.total_points || 0) - (a.total_points || 0);
+                          }
+                          if ((b.total_kills || 0) !== (a.total_kills || 0)) {
+                            return (b.total_kills || 0) - (a.total_kills || 0);
+                          }
+                          return (a.seed || 0) - (b.seed || 0);
+                        }).map((gt: any, idx: number) => {
                           const t = gt.tournament_teams;
                           const isQ = gt.is_qualified;
+                          const hasBye = !!gt.is_bye;
 
                           return (
                             <div
@@ -133,19 +144,45 @@ export function StagePipeline({ stages }: StagePipelineProps) {
                                   : "bg-zinc-900/50 text-zinc-300"
                               }`}
                             >
-                              <span className="truncate max-w-[130px] font-medium">
-                                <span className="font-mono text-zinc-500 mr-1.5">#{idx + 1}</span>
-                                {t?.team_name || "Team"}
-                              </span>
-                              {isQ === true && (
-                                <span className="text-[9px] font-bold uppercase text-emerald-400 font-mono">
-                                  Adv
-                                </span>
-                              )}
+                              <div className="flex items-center gap-1.5 truncate max-w-[140px]">
+                                <span className={`font-mono text-[10px] w-4 ${
+                                  idx === 0 ? "text-yellow-400 font-bold" : idx === 1 ? "text-zinc-300" : idx === 2 ? "text-amber-600" : "text-zinc-500"
+                                }`}>#{idx + 1}</span>
+                                <span className="truncate font-medium">{t?.team_name || "Team"}</span>
+                                {hasBye && (
+                                  <span className="px-1 py-0.2 text-[8px] font-mono font-bold uppercase rounded bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">
+                                    BYE
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {(gt.total_points || 0) > 0 && (
+                                  <span className="text-[10px] font-mono text-zinc-400 font-bold">
+                                    {gt.total_points}p
+                                  </span>
+                                )}
+                                {isQ === true && (
+                                  <span className="text-[9px] font-bold uppercase text-emerald-400 font-mono">
+                                    Adv
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           );
                         })}
                       </div>
+
+                      {tournamentSlug && (
+                        <Link
+                          href={`/tournaments/${tournamentSlug}/groups/${group.id}`}
+                          className="mt-2.5 pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[11px] font-mono text-zinc-400 hover:text-brand transition-colors group/link"
+                        >
+                          <span className="font-bold uppercase tracking-wider text-[10px]">
+                            View Group Page
+                          </span>
+                          <ExternalLink className="h-3 w-3 group-hover/link:translate-x-0.5 transition-transform" />
+                        </Link>
+                      )}
                     </div>
                   );
                 })}

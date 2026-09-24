@@ -23,6 +23,8 @@ export function ObsController({ slug }: { slug: string }) {
   const explicitType = searchParams.get("type");
   const rawType = explicitType || "leaderboard";
   const urlRound = searchParams.get("round");
+  const stageId = searchParams.get("stageId") || searchParams.get("stage_id") || undefined;
+  const groupId = searchParams.get("groupId") || searchParams.get("group_id") || undefined;
   const minutes = searchParams.get("minutes") || "5";
   
   const [data, setData] = useState<any>(null);
@@ -39,7 +41,7 @@ export function ObsController({ slug }: { slug: string }) {
 
     async function loadData(isInitial = false) {
       try {
-        const result = await fetchOverlayData(slug);
+        const result = await fetchOverlayData(slug, undefined, stageId, groupId);
         if (mounted && !result.error) {
           setData(result);
           const dbRound = result.tournament?.point_system?.overlay_round;
