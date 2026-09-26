@@ -384,8 +384,28 @@ export async function generateStageGroups(stageId: string, tournamentId: string)
 
   if (existingGroups && existingGroups.length > 0) {
     const existingGroupIds = existingGroups.map((g) => g.id);
-    await supabase.from("stage_group_teams").delete().in("stage_group_id", existingGroupIds);
-    await supabase.from("stage_groups").delete().eq("stage_id", stageId);
+    // Unlink any tournament_matches that reference these stage_groups to prevent FK constraint blocking
+    await supabase
+      .from("tournament_matches")
+      .update({ stage_group_id: null })
+      .in("stage_group_id", existingGroupIds);
+
+    const { error: teamDelErr } = await supabase
+      .from("stage_group_teams")
+      .delete()
+      .in("stage_group_id", existingGroupIds);
+    if (teamDelErr) {
+      console.error("Failed to delete stage_group_teams:", teamDelErr);
+    }
+
+    const { error: grpDelErr } = await supabase
+      .from("stage_groups")
+      .delete()
+      .eq("stage_id", stageId);
+    if (grpDelErr) {
+      console.error("Failed to delete stage_groups:", grpDelErr);
+      throw new Error(`Failed to delete existing groups: ${grpDelErr.message}`);
+    }
   }
 
   // 4. Calculate distribution using the algorithm
@@ -434,6 +454,14 @@ export async function generateStageGroups(stageId: string, tournamentId: string)
       if (teamInsertErr) {
         console.error("Failed to insert group teams:", teamInsertErr);
         throw new Error(`Failed to add teams to group ${group.groupName}`);
+      }
+
+      // Also sync room_slot in tournament_teams so standard slot views and notifications display the group slot
+      for (const t of group.teams) {
+        await supabase
+          .from("tournament_teams")
+          .update({ room_slot: t.seed })
+          .eq("id", t.teamId);
       }
     }
   }
@@ -806,7 +834,7 @@ export async function autoDefineStagesAction(tournamentId: string) {
 export async function promoteQualifiedTeamsToNextStage(
   currentStageId: string,
   tournamentId: string,
-  options?: { random?: boolean; fillByes?: boolean }
+  options?: { random?: boolean; fillByes?: boolean; topNPerGroup?: number }
 ) {
   await requirePlatformAdmin();
   const supabase = createServiceClient();
@@ -814,7 +842,7 @@ export async function promoteQualifiedTeamsToNextStage(
   // 1. Get current stage info
   const { data: currentStage, error: csErr } = await supabase
     .from("tournament_stages")
-    .select("id, stage_order, stage_name, teams_per_group, seeding_method")
+    .select("id, stage_order, stage_name, teams_per_group, qualify_count, seeding_method")
     .eq("id", currentStageId)
     .single();
 
@@ -836,32 +864,65 @@ export async function promoteQualifiedTeamsToNextStage(
     throw new Error("There is no subsequent stage defined to promote teams into.");
   }
 
-  // 3. Find all qualified teams from current stage groups
+  // 3. Find all groups in the current stage
   const { data: currentGroups } = await supabase
     .from("stage_groups")
-    .select("id")
-    .eq("stage_id", currentStageId);
+    .select("id, group_name")
+    .eq("stage_id", currentStageId)
+    .order("group_order", { ascending: true });
 
   if (!currentGroups || currentGroups.length === 0) {
     throw new Error("No groups found in the current stage.");
   }
 
-  const currentGroupIds = currentGroups.map((g) => g.id);
-  const { data: qualifiedGroupTeams, error: qErr } = await supabase
-    .from("stage_group_teams")
-    .select("team_id, qualification_rank, total_points, total_kills")
-    .in("stage_group_id", currentGroupIds)
-    .eq("is_qualified", true)
-    .order("total_points", { ascending: false })
-    .order("total_kills", { ascending: false });
+  const topN = options?.topNPerGroup || currentStage.qualify_count || 4;
 
-  if (qErr || !qualifiedGroupTeams || qualifiedGroupTeams.length === 0) {
-    throw new Error("No teams are marked as qualified in this stage. Please qualify teams or run auto-cutoff first.");
+  // 3b. For EACH group, pick top N teams based on accumulated match points/kills
+  const promotedTeamIds: string[] = [];
+
+  for (const group of currentGroups) {
+    const { data: groupTeams } = await supabase
+      .from("stage_group_teams")
+      .select("id, team_id, total_points, total_kills, is_qualified")
+      .eq("stage_group_id", group.id)
+      .order("total_points", { ascending: false })
+      .order("total_kills", { ascending: false });
+
+    if (!groupTeams || groupTeams.length === 0) continue;
+
+    // Check if teams were already manually marked qualified
+    const manuallyQualified = groupTeams.filter((t) => t.is_qualified === true);
+
+    let qualifyingFromThisGroup: typeof groupTeams = [];
+    if (manuallyQualified.length > 0) {
+      qualifyingFromThisGroup = manuallyQualified;
+    } else {
+      // Auto-qualify top N from this group
+      qualifyingFromThisGroup = groupTeams.slice(0, topN);
+      for (let i = 0; i < groupTeams.length; i++) {
+        const isQ = i < topN;
+        await supabase
+          .from("stage_group_teams")
+          .update({
+            is_qualified: isQ,
+            qualification_rank: i + 1,
+          })
+          .eq("id", groupTeams[i].id);
+      }
+    }
+
+    qualifyingFromThisGroup.forEach((t) => {
+      if (!promotedTeamIds.includes(t.team_id)) {
+        promotedTeamIds.push(t.team_id);
+      }
+    });
   }
 
-  // Remove duplicate team_ids if any
-  let uniqueQualifiedTeamIds = Array.from(new Set(qualifiedGroupTeams.map((gt) => gt.team_id)));
-  const qualifiedCount = uniqueQualifiedTeamIds.length;
+  if (promotedTeamIds.length === 0) {
+    throw new Error(`No teams qualified from the groups in "${currentStage.stage_name}".`);
+  }
+
+  const qualifiedCount = promotedTeamIds.length;
 
   // 4. Calculate group distribution for the next stage
   const groupSize = nextStage.teams_per_group || 16;
@@ -875,8 +936,17 @@ export async function promoteQualifiedTeamsToNextStage(
 
   if (existingNextGroups && existingNextGroups.length > 0) {
     const nextGroupIds = existingNextGroups.map((g) => g.id);
+    await supabase
+      .from("tournament_matches")
+      .update({ stage_group_id: null })
+      .in("stage_group_id", nextGroupIds);
+
     await supabase.from("stage_group_teams").delete().in("stage_group_id", nextGroupIds);
-    await supabase.from("stage_groups").delete().in("id", nextGroupIds);
+    const { error: grpDelErr } = await supabase.from("stage_groups").delete().in("id", nextGroupIds);
+    if (grpDelErr) {
+      console.error("Failed to delete existing next groups:", grpDelErr);
+      throw new Error(`Failed to clean up groups in next stage: ${grpDelErr.message}`);
+    }
   }
 
   // 6. Create new groups for next stage (e.g. Group A, Group B...)
@@ -900,33 +970,25 @@ export async function promoteQualifiedTeamsToNextStage(
     throw new Error(`Failed to create groups for next stage: ${grpInsErr?.message}`);
   }
 
-  // 7. Seed qualified teams across next stage groups (Random or Snake)
+  // 7. Seed qualified teams across next stage groups (Snake draft or Random)
+  let orderedTeamIds = [...promotedTeamIds];
   const isRandom = options?.random ?? (nextStage.seeding_method === "random");
 
-  // Shuffle teams if random distribution requested
   if (isRandom) {
-    for (let i = uniqueQualifiedTeamIds.length - 1; i > 0; i--) {
+    for (let i = orderedTeamIds.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [uniqueQualifiedTeamIds[i], uniqueQualifiedTeamIds[j]] = [uniqueQualifiedTeamIds[j], uniqueQualifiedTeamIds[i]];
+      [orderedTeamIds[i], orderedTeamIds[j]] = [orderedTeamIds[j], orderedTeamIds[i]];
     }
   }
 
-  // Decide random bye teams if fillByes is enabled or if teams get byes directly into finals
-  // A team with is_bye = true gets a bye pass
-  // Randomly pick some teams to get byes if there are uneven slots
-  const totalSlots = numGroups * groupSize;
-  const remainderSlots = totalSlots - qualifiedCount;
-  const byeTeamIndices = new Set<number>();
-  if (options?.fillByes && remainderSlots > 0 && qualifiedCount > 0) {
-    // Pick random teams that get bye advantages
-    const byeCount = Math.min(remainderSlots, Math.floor(qualifiedCount / 2));
-    while (byeTeamIndices.size < byeCount) {
-      byeTeamIndices.add(Math.floor(Math.random() * qualifiedCount));
-    }
+  // Build assignments ensuring each group starts slots from 5
+  const startingSlot = 5;
+  const groupAssignedTeams: Record<number, { teamId: string; slot: number }[]> = {};
+  for (let g = 0; g < numGroups; g++) {
+    groupAssignedTeams[g] = [];
   }
 
-  const newAssignments: any[] = [];
-  uniqueQualifiedTeamIds.forEach((teamId, idx) => {
+  orderedTeamIds.forEach((teamId, idx) => {
     let groupIdx = 0;
     if (isRandom) {
       groupIdx = idx % numGroups;
@@ -936,20 +998,35 @@ export async function promoteQualifiedTeamsToNextStage(
       groupIdx = cycle % 2 === 0 ? rem : numGroups - 1 - rem;
     }
 
-    const assignedGroup = insertedGroups[groupIdx];
-    const getsBye = byeTeamIndices.has(idx);
-
-    newAssignments.push({
-      stage_group_id: assignedGroup.id,
-      team_id: teamId,
-      seed: idx + 1,
-      is_bye: getsBye,
-      is_qualified: null,
-      qualification_rank: null,
-      total_points: 0,
-      total_kills: 0,
-    });
+    const currentTeamsInGroup = groupAssignedTeams[groupIdx];
+    const slotInGroup = startingSlot + currentTeamsInGroup.length;
+    currentTeamsInGroup.push({ teamId, slot: slotInGroup });
   });
+
+  const newAssignments: any[] = [];
+  for (let g = 0; g < numGroups; g++) {
+    const assignedGroup = insertedGroups[g];
+    const teamsInThisGroup = groupAssignedTeams[g];
+
+    for (const t of teamsInThisGroup) {
+      newAssignments.push({
+        stage_group_id: assignedGroup.id,
+        team_id: t.teamId,
+        seed: t.slot, // Group slot starting from 5
+        is_bye: false,
+        is_qualified: null,
+        qualification_rank: null,
+        total_points: 0,
+        total_kills: 0,
+      });
+
+      // Synchronize room_slot in tournament_teams
+      await supabase
+        .from("tournament_teams")
+        .update({ room_slot: t.slot })
+        .eq("id", t.teamId);
+    }
+  }
 
   const { error: assignErr } = await supabase
     .from("stage_group_teams")

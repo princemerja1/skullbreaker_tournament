@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { uploadTeamLogo } from "@/lib/registration";
 import { notifyGoogleIndexing, notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
-import { extractWhatsAppLink, getPlacementPoints } from "@/lib/utils";
+import { extractWhatsAppLink, getPlacementPoints, parseDateTimeLocalToISO } from "@/lib/utils";
 
 // 1. Verifications
 export async function verifyPayment(formData: FormData) {
@@ -219,7 +219,7 @@ export async function createTournament(formData: FormData) {
       prize_pool: prizePool || null,
       cost_of_organising: costOfOrganising,
       max_teams: maxTeams,
-      start_date: startDate || null,
+      start_date: parseDateTimeLocalToISO(startDate),
       banner_url: bannerUrl || null,
       whatsapp_group_link: extractWhatsAppLink(whatsappGroupLink),
       is_multiple_days: isMultipleDays,
@@ -341,7 +341,7 @@ export async function updateTournament(formData: FormData) {
       prize_pool: prizePool || null,
       cost_of_organising: costOfOrganising,
       max_teams: maxTeams,
-      start_date: startDate || null,
+      start_date: parseDateTimeLocalToISO(startDate),
       banner_url: bannerUrl || null,
       whatsapp_group_link: extractWhatsAppLink(whatsappGroupLink),
       is_multiple_days: isMultipleDays,

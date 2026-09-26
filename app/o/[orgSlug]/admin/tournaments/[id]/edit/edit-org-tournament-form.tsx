@@ -9,6 +9,8 @@ import { Save } from "lucide-react";
 import { TournamentBannerField } from "@/components/admin/tournament-banner-field";
 import { OrgDeleteTournamentModal } from "@/components/org/org-delete-tournament-modal";
 
+import { formatDateTimeInput } from "@/lib/utils";
+
 interface EditOrgTournamentFormProps {
   orgSlug: string;
   tournament: any;
@@ -23,13 +25,6 @@ export function EditOrgTournamentForm({
   isLiveStreamActive 
 }: EditOrgTournamentFormProps) {
   const [game, setGame] = useState(tournament.game || "BGMI");
-
-  // Convert dates for datetime-local input (YYYY-MM-DDThh:mm)
-  const formatDateTimeInput = (dateStr: string | null) => {
-    if (!dateStr) return "";
-    const date = new Date(dateStr);
-    return date.toISOString().slice(0, 16);
-  };
 
   return (
     <form action={updateOrgTournament} className="glass-card p-6 md:p-8 border border-zinc-800 rounded-xl space-y-6">

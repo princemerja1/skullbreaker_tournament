@@ -207,11 +207,12 @@ export function calculateGroupDistribution(
     });
   }
 
+  const startingSlot = 5;
+
   if (seedingMethod === "serpentine") {
     // Snake draft: 1→A, 2→B, 3→C, 4→D, 5→D, 6→C, 7→B, 8→A, ...
     let forward = true;
     let groupIdx = 0;
-    let seed = 1;
 
     for (const team of orderedTeams) {
       // Find next group that still needs teams
@@ -231,7 +232,9 @@ export function calculateGroupDistribution(
         }
       }
 
-      groups[groupIdx].teams.push({ teamId: team.id, seed: seed++ });
+      // Slot starts from startingSlot (5) within each group
+      const slotInGroup = startingSlot + groups[groupIdx].teams.length;
+      groups[groupIdx].teams.push({ teamId: team.id, seed: slotInGroup });
 
       // Move to next group in snake order
       if (forward) {
@@ -251,11 +254,11 @@ export function calculateGroupDistribution(
   } else {
     // Random or manual: fill groups sequentially
     let teamIdx = 0;
-    let seed = 1;
     for (const group of groups) {
       for (let t = 0; t < group.teamCount; t++) {
         if (teamIdx < orderedTeams.length) {
-          group.teams.push({ teamId: orderedTeams[teamIdx].id, seed: seed++ });
+          const slotInGroup = startingSlot + group.teams.length;
+          group.teams.push({ teamId: orderedTeams[teamIdx].id, seed: slotInGroup });
           teamIdx++;
         }
       }

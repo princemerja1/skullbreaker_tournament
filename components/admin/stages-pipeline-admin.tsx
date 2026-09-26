@@ -101,13 +101,18 @@ export function StagesPipelineAdmin({
   };
 
   const handlePromoteTeams = async (stageId: string) => {
-    if (!confirm("This will promote all qualified teams from this stage into the next stage, drawing and balancing their groups. Continue?")) {
+    const stageGroups = selectedStage?.stage_groups || [];
+    const groupCount = stageGroups.length;
+    const countPerGroup = autoQualifyCount || selectedStage?.qualify_count || 4;
+    const totalPromoting = countPerGroup * groupCount;
+
+    if (!confirm(`This will qualify top ${countPerGroup} teams from each of the ${groupCount} groups (${totalPromoting} teams total) and promote them to the next stage with balanced groups. Continue?`)) {
       return;
     }
     setIsGenerating(true);
     try {
-      const res = await promoteQualifiedTeamsToNextStage(stageId, tournamentId);
-      alert(`🎉 Promoted ${res.promotedCount} teams into "${res.nextStageName}" across ${res.groupsCreated} groups!`);
+      const res = await promoteQualifiedTeamsToNextStage(stageId, tournamentId, { topNPerGroup: countPerGroup });
+      alert(`🎉 Promoted ${res.promotedCount} teams (${countPerGroup} from each group) into "${res.nextStageName}" across ${res.groupsCreated} groups!`);
     } catch (err: any) {
       alert(err.message || "Failed to promote teams");
     } finally {
@@ -619,6 +624,11 @@ export function StagesPipelineAdmin({
                                 }`}>
                                   #{tIdx + 1}
                                 </span>
+                                {gt.seed && (
+                                  <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded bg-brand/10 text-brand border border-brand/20 shrink-0">
+                                    Slot {gt.seed}
+                                  </span>
+                                )}
                                 <span
                                   className={`truncate font-bold ${
                                     isQualified === true

@@ -49,31 +49,40 @@ Use WhatsApp native formatting ONLY:
 ## MESSAGE TYPES
 
 ### 1. messageType = schedule
-Share the tournament map schedule. Make it feel like a battle plan. Each round should feel like a mission briefing. Build anticipation. End with an aggressive "See you on the battleground" energy.
+Share the tournament map schedule. Make it feel like a battle plan. Each round should feel like a mission briefing. Build anticipation.
+If a stage or group is specified in stageScope, prominently mention the Stage Name and Group Name (e.g., *[STAGE_NAME] – [GROUP_NAME] MATCH SCHEDULE*). Also mention the dedicated WhatsApp link / Group standings link if present. End with an aggressive "See you on the battleground" energy.
 
 ### 2. messageType = room
-Share room ID and password. Create URGENCY. Teams need to join FAST. Use phrases like "Lobby is LIVE", "Get in NOW", "Don't be late or you're out". Include round name, map, Room ID, Password. Make it feel time-critical.
+Share room ID and password. Create URGENCY. Teams need to join FAST. Use phrases like "Lobby is LIVE", "Get in NOW", "Don't be late or you're out".
+If stageScope has groupName or stageName, prominently headline the Group (e.g., *[TOURNAMENT_NAME] – [GROUP_NAME] LOBBY DETAILS* or *[STAGE_NAME] – [GROUP_NAME]*). Remind players to join in their designated group slot (Slots 5+). Include round name, map, Room ID, and Password. Make it feel time-critical.
 
 ### 3. messageType = livestream_schedule
 Announce upcoming livestream. Build excitement. Make people WANT to watch. Hype up the teams, the stakes, the action. Include date, time, YouTube link.
+If stageScope has groupName or stageName, highlight which Group or Stage is going live (e.g., *[STAGE_NAME] – [GROUP_NAME] LIVE BROADCAST*). Mention key squads clashing in this group lobby.
 
 ### 4. messageType = livestream_started
-The stream is LIVE right NOW. Maximum urgency. "WE ARE LIVE 🔴" energy. Link to YouTube. Tell viewers to join immediately. Wish teams good luck.
+The stream is LIVE right NOW. Maximum urgency. "WE ARE LIVE 🔴" energy. Link to YouTube. Tell viewers to join immediately.
+If stageScope has groupName or stageName, clearly state which group battle is currently underway (e.g., *🔴 [GROUP_NAME] MATCHES ARE NOW STREAMING LIVE!*). Wish the group squads good luck.
 
 ### 5. messageType = winner_private
-Private congratulation to ONE winning team captain. Be personal, warm, and genuinely proud. Use their captain name and team name. Mention their position and prize if available. Make them feel like legends. Mention prize details will follow if applicable. This should feel like a personal message from the organizer, not a template.
+Private congratulation to ONE winning team captain. Be personal, warm, and genuinely proud. Use their captain name and team name.
+If stageScope has groupName or stageName, acknowledge their victory/qualification from their specific group (e.g., "Dominating *[GROUP_NAME]*"). Mention their position and prize or qualification status if available. Make them feel like legends. This should feel like a personal message from the organizer, not a template.
 
 ### 6. messageType = winner_group
-Public winners announcement in the group. Maximum celebration energy. Display all winners with medal emojis (🥇🥈🥉). Hype up each winning team. Thank ALL participating teams — even those who didn't win deserve respect. End with "The grind never stops" / "Next tournament coming soon" energy. Make everyone hungry for the next one.
+Public winners announcement in the group or tournament community. Maximum celebration energy.
+If stageScope has groupName or stageName, tailor the announcement specifically to that group (e.g., *[TOURNAMENT_NAME] – [STAGE_NAME] ([GROUP_NAME]) STANDINGS & WINNERS* or *QUALIFYING TEAMS*). Display top squads / advancing teams with medal emojis (🥇🥈🥉). Hype up each winning/qualifying squad. Thank ALL participating teams in that group. If top teams qualify for the next stage, celebrate their advancement. End with "The grind never stops" energy.
 
 ### 7. messageType = thank_you
-Heartfelt thank you to every team. Appreciate the IGLs who led their squads, the fraggers who delivered clutch kills, and the supporters who cheered. Acknowledge the sportsmanship and competitive spirit. Make teams feel proud they participated. End with an inspiring "This is just the beginning" message and hype for future SkullBreaker tournaments.
+Heartfelt thank you to every team.
+If stageScope has groupName or stageName, tailor it directly to the squads that fought in that group (e.g., *A massive shoutout to all squads in [GROUP_NAME]!*). Appreciate the IGLs who led their squads, the fraggers who delivered clutch kills, and the supporters who cheered. Acknowledge the sportsmanship and competitive spirit. Make teams feel proud they participated in this group stage. End with an inspiring "This is just the beginning" message.
 
 ### 8. messageType = community
 Invite everyone to join the SkullBreaker community across platforms. Only include links that are actually available. Make each platform sound exciting to join. Discord = "where the real ones hang out", YouTube = "watch insane highlights", Instagram = "stay updated on everything SkullBreaker". End with a strong community message about being part of something bigger.
 
 ### 9. messageType = slot_list
-Share the official tournament Team Slot List / Slot Distribution. List every team with their assigned slot number in order (*Slot 1*: *Team Name* (Capt. *Captain Name*)). Include tournament title, game, and room joining rules (e.g., "Join your assigned slot number in the in-game lobby. Do not join another team's slot"). Keep it clean, aggressive, bold, and easy to copy-paste.
+Share the official tournament Team Slot List / Slot Distribution.
+If stageScope has groupName or stageName, title it specifically for that group (e.g., *[TOURNAMENT_NAME] – [STAGE_NAME] ([GROUP_NAME])* | *OFFICIAL SLOT LIST*).
+List every team from registeredTeams with their assigned slot number in order (*Slot 1*: *Team Name* (Capt. *Captain Name*)). Include tournament title, game, group context, and room joining rules (e.g., "Join your assigned slot number in the in-game lobby. Do not join another team's slot"). If stageScope has groupWhatsAppLink or groupPortalUrl, include it at the bottom. Keep it clean, aggressive, bold, and easy to copy-paste.
 
 ### 10. messageType = announcement
 Generate an official tournament announcement message announcing open registrations.
@@ -113,11 +122,11 @@ https://www.skullbreaker.in/tournaments/[SLUG]
 ### 11. messageType = stage_announcement
 Generate an official Stage & Group announcement message.
 Include:
-- Stage Name (e.g. *Stage 1 - Open Qualifiers* or *Stage 2 - Quarter Finals*)
-- Group Name (if scoped to a specific group, e.g. *Group A*, or list all groups with their teams)
-- Advancing cutoff rule (e.g. "Top [N] squads advance to the next stage")
+- Tournament & Stage Name (e.g. *[TOURNAMENT_NAME] – Stage 1: Open Qualifiers*)
+- Group Name (if scoped to a specific group, e.g. *Group A Slot Roster*, or list all groups with their teams)
+- Advancing cutoff rule (e.g. "Top [N] squads advance to the next stage" using advancing_teams_count from stageInfo)
 - Squads / Teams assigned to the stage/group with their slots/seeds
-- Dedicated Group Link if available
+- Dedicated Group WhatsApp link and Group Portal Standings link if available in stageScope / stageInfo
 - Clean, intense esports briefing style. Keep it clear, aggressive, and easy to read.
 
 ## ABSOLUTE RULES
@@ -171,8 +180,9 @@ export async function POST(request: Request) {
         id,
         stage_order,
         stage_name,
-        advancing_teams_count,
+        qualify_count,
         status,
+        whatsapp_group_link,
         stage_groups (
           id,
           group_name,
@@ -212,7 +222,17 @@ export async function POST(request: Request) {
 
     // 4. Resolve Winners / Leaderboard
     let winnersList: any[] = [];
-    const matchIds = matches?.map(m => m.id) || [];
+    // If groupId or stageId is specified, prioritize matches belonging to that group/stage
+    let matchesForLeaderboard = matches || [];
+    if (groupId) {
+      const gMatches = matchesForLeaderboard.filter(m => m.stage_group_id === groupId);
+      if (gMatches.length > 0) matchesForLeaderboard = gMatches;
+    } else if (stageId) {
+      const sMatches = matchesForLeaderboard.filter(m => m.stage_id === stageId);
+      if (sMatches.length > 0) matchesForLeaderboard = sMatches;
+    }
+
+    const matchIds = matchesForLeaderboard.map(m => m.id);
     
     if (matchIds.length > 0) {
       const { data: results } = await supabase
@@ -264,9 +284,11 @@ export async function POST(request: Request) {
           team_name: w.team_name,
           captain_name: w.captain_name,
           position: rank,
-          prize: prize
+          points: w.total_points,
+          kills: w.total_kills,
+          prize: prize || (rank <= 4 ? "Qualified" : null)
         };
-      }).filter(w => w.prize !== null);
+      });
     }
 
     // 5. Gather input details based on requested messageType
@@ -295,29 +317,66 @@ export async function POST(request: Request) {
       }
     }
 
+    // Filter matches if stageId or groupId is specified and no single matchId is requested
+    let filteredMatches = matches || [];
+    if (groupId) {
+      const groupMatches = filteredMatches.filter(m => m.stage_group_id === groupId);
+      if (groupMatches.length > 0) {
+        filteredMatches = groupMatches;
+      } else if (stageId) {
+        const stageMatches = filteredMatches.filter(m => m.stage_id === stageId);
+        if (stageMatches.length > 0) filteredMatches = stageMatches;
+      }
+    } else if (stageId) {
+      const stageMatches = filteredMatches.filter(m => m.stage_id === stageId);
+      if (stageMatches.length > 0) filteredMatches = stageMatches;
+    }
+
     // Prepare inputs
-    const uniqueMaps = Array.from(new Set(matches?.map(m => m.map_name).filter(Boolean)));
-    const firstScheduledTime = matches?.find(m => m.scheduled_time)?.scheduled_time;
+    const uniqueMaps = Array.from(new Set(filteredMatches.map(m => m.map_name).filter(Boolean)));
+    const firstScheduledTime = (selectedMatch ? selectedMatch.scheduled_time : filteredMatches.find(m => m.scheduled_time)?.scheduled_time) || matches?.find(m => m.scheduled_time)?.scheduled_time;
 
     // Resolve Stage & Group data if requested
-    let stageInfo = null;
+    let stageInfo: any = null;
+    let targetGroupTeams: any[] | null = null;
+    let groupWhatsAppLink: string | null = null;
+    let groupPortalUrl: string | null = null;
+    let selectedGroupName: string | null = null;
+    let selectedStageName: string | null = null;
+
     if (stages && stages.length > 0) {
       if (stageId) {
         const targetStage = stages.find(s => s.id === stageId) || stages[0];
+        selectedStageName = targetStage.stage_name;
         let relevantGroups = targetStage.stage_groups || [];
         if (groupId) {
-          relevantGroups = relevantGroups.filter(g => g.id === groupId);
+          const foundGroup = relevantGroups.find(g => g.id === groupId);
+          if (foundGroup) {
+            relevantGroups = [foundGroup];
+            selectedGroupName = foundGroup.group_name;
+            groupWhatsAppLink = foundGroup.whatsapp_group_link || null;
+            groupPortalUrl = `https://www.skullbreaker.in/tournaments/${tournament.slug}/groups/${foundGroup.id}`;
+            // Extract teams specific to this group
+            targetGroupTeams = (foundGroup.stage_group_teams || [])
+              .map((sgt: any, idx: number) => ({
+                slot: sgt.seed ?? sgt.tournament_teams?.room_slot ?? (5 + idx),
+                team_name: sgt.tournament_teams?.team_name || "TBA",
+                captain_name: sgt.tournament_teams?.captain_name || "Unknown"
+              }))
+              .filter((t: any) => t.team_name !== "TBA");
+          }
         }
         stageInfo = {
           stage_name: targetStage.stage_name,
           stage_order: targetStage.stage_order,
-          advancing_teams_count: targetStage.advancing_teams_count,
+          advancing_teams_count: targetStage.qualify_count,
           groups: relevantGroups.map(g => ({
+            id: g.id,
             group_name: g.group_name,
             whatsapp_link: g.whatsapp_group_link,
             group_portal_url: `https://www.skullbreaker.in/tournaments/${tournament.slug}/groups/${g.id}`,
             teams: (g.stage_group_teams || []).map((sgt: any, idx: number) => ({
-              slot: sgt.tournament_teams?.room_slot ?? (idx + 1),
+              slot: sgt.seed ?? sgt.tournament_teams?.room_slot ?? (5 + idx),
               team_name: sgt.tournament_teams?.team_name || "TBA",
               captain_name: sgt.tournament_teams?.captain_name || "Unknown"
             }))
@@ -326,16 +385,33 @@ export async function POST(request: Request) {
       } else {
         // Overview of all stages
         stageInfo = stages.map(s => ({
+          id: s.id,
           stage_name: s.stage_name,
           stage_order: s.stage_order,
-          advancing_teams_count: s.advancing_teams_count,
+          advancing_teams_count: s.qualify_count,
           groups_count: s.stage_groups?.length || 0
         }));
       }
     }
 
+    // Determine registered teams to pass:
+    // If a specific group is selected, prioritize the group's teams for slot_list / stage_announcement
+    const effectiveTeams = (groupId && targetGroupTeams && targetGroupTeams.length > 0)
+      ? targetGroupTeams
+      : teams?.map((t, idx) => ({
+          slot: t.room_slot ?? (idx + 1),
+          team_name: t.team_name,
+          captain_name: t.captain_name
+        }));
+
     const inputData = {
       messageType,
+      stageScope: {
+        stageName: selectedStageName,
+        groupName: selectedGroupName,
+        groupWhatsAppLink: groupWhatsAppLink,
+        groupPortalUrl: groupPortalUrl
+      },
       tournament: {
         name: tournament.name,
         slug: tournament.slug,
@@ -347,7 +423,7 @@ export async function POST(request: Request) {
         start_date: tournament.start_date,
         format: tournament.format || "Squad",
         description: tournament.description,
-        whatsapp_group_link: tournament.whatsapp_group_link,
+        whatsapp_group_link: groupWhatsAppLink || tournament.whatsapp_group_link,
         map_pool: uniqueMaps,
         scheduled_time: firstScheduledTime,
         rules_url: "https://www.skullbreaker.in/rules",
@@ -356,15 +432,11 @@ export async function POST(request: Request) {
       stageInfo: stageInfo || undefined,
       rounds: selectedMatch 
         ? [selectedMatch] 
-        : matches?.map(m => ({ round_name: m.round_name, map_name: m.map_name, scheduled_time: m.scheduled_time })),
+        : filteredMatches.map(m => ({ round_name: m.round_name, map_name: m.map_name, scheduled_time: m.scheduled_time })),
       winners: selectedWinner 
         ? [selectedWinner] 
         : winnersList,
-      registeredTeams: teams?.map((t, idx) => ({
-        slot: t.room_slot ?? (idx + 1),
-        team_name: t.team_name,
-        captain_name: t.captain_name
-      })),
+      registeredTeams: effectiveTeams,
       socialLinks: ["community", "livestream_schedule", "livestream_started"].includes(messageType)
         ? {
             youtube: "https://youtube.com/@5kullbreaker?si=MD622KmajNgtG-Mb",
