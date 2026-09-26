@@ -10,11 +10,16 @@ interface CreateMatchFormProps {
   tournamentId: string;
   game: string;
   isMultipleDays: boolean;
+  stages?: any[];
 }
 
-export function CreateMatchForm({ tournamentId, game, isMultipleDays }: CreateMatchFormProps) {
+export function CreateMatchForm({ tournamentId, game, isMultipleDays, stages = [] }: CreateMatchFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
+  const [selectedStageId, setSelectedStageId] = useState<string>("");
+
+  const selectedStage = stages.find((s) => s.id === selectedStageId);
+  const availableGroups = selectedStage?.stage_groups || [];
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -46,10 +51,47 @@ export function CreateMatchForm({ tournamentId, game, isMultipleDays }: CreateMa
       <form onSubmit={handleSubmit} className="glass-card p-6 border border-zinc-800 sticky top-24 space-y-4">
         <h3 className="font-bold uppercase text-white tracking-widest border-b border-zinc-800 pb-2 mb-4">Create Round / Match</h3>
         <input type="hidden" name="tournament_id" value={tournamentId} />
+
+        {stages.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 p-3 bg-zinc-900/60 rounded-lg border border-zinc-800">
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-brand mb-1">Stage</label>
+              <select
+                name="stage_id"
+                value={selectedStageId}
+                onChange={(e) => setSelectedStageId(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs text-white focus:outline-none focus:border-brand font-sans"
+              >
+                <option value="">General / No Stage</option>
+                {stages.map((stg) => (
+                  <option key={stg.id} value={stg.id}>
+                    Stage {stg.stage_order}: {stg.stage_name || `Stage ${stg.stage_order}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-brand mb-1">Group</label>
+              <select
+                name="stage_group_id"
+                disabled={!selectedStageId || availableGroups.length === 0}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs text-white focus:outline-none focus:border-brand font-sans disabled:opacity-40"
+              >
+                <option value="">All / Entire Stage</option>
+                {availableGroups.map((grp: any) => (
+                  <option key={grp.id} value={grp.id}>
+                    {grp.group_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
         
         <div>
           <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Round Name</label>
-          <Input name="round_name" placeholder="e.g. Semi-Finals, Match 1" required />
+          <Input name="round_name" placeholder="e.g. Group A - Match 1" required />
         </div>
         
         <div>

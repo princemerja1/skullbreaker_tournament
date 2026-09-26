@@ -50,20 +50,48 @@ export function formatDateTime(dateInput: string | Date | null | undefined): str
   if (!dateInput) return "TBA";
   const d = new Date(dateInput);
   if (isNaN(d.getTime())) return "TBA";
-  
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  
-  let h = d.getHours();
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  h = h % 12;
-  h = h ? h : 12; // the hour '0' should be '12'
-  const hours = String(h).padStart(2, '0');
-  
-  const minutes = String(d.getMinutes()).padStart(2, '0');
-  
-  return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`;
+
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(d)
+    .replace(",", "")
+    .toUpperCase();
+}
+
+/**
+ * Converts a database UTC ISO date string into local YYYY-MM-DDTHH:mm string
+ * for <input type="datetime-local"> in the Indian Standard Time (IST) zone.
+ */
+export function formatDateTimeInput(dateStr: string | Date | null | undefined): string {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "";
+
+  // Convert to IST timestamp
+  const istOffset = 5.5 * 60 * 60 * 1000;
+  const istTime = new Date(d.getTime() + istOffset);
+  return istTime.toISOString().slice(0, 16);
+}
+
+/**
+ * Parses a datetime-local input string (YYYY-MM-DDTHH:mm) as IST and returns a standard ISO UTC string.
+ */
+export function parseDateTimeLocalToISO(val: string | null | undefined): string | null {
+  if (!val || !val.trim()) return null;
+  const trimmed = val.trim();
+  // If already contains offset or Z, parse as-is
+  if (trimmed.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(trimmed)) {
+    return new Date(trimmed).toISOString();
+  }
+  // Treat standard datetime-local input as IST (+05:30)
+  return new Date(`${trimmed}:00+05:30`).toISOString();
 }
 
 export function extractWhatsAppLink(raw: string | null | undefined): string | null {

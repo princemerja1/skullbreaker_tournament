@@ -133,8 +133,9 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
   const mapPool = Array.from(new Set((matchesData || []).map(m => m.map_name).filter(Boolean)));
 
   const registered = verifiedTeams?.length || 0;
-  const slotsLeft = Math.max(0, tournament.max_teams - registered);
-  const isOpen = tournament.status === 'registration' && registered < tournament.max_teams;
+  const isUnlimited = tournament.registration_type === "unlimited" || tournament.max_teams === null || (tournament.max_teams ?? 0) <= 0;
+  const slotsLeft = isUnlimited ? "Unlimited" : Math.max(0, (tournament.max_teams || 0) - registered);
+  const isOpen = tournament.status === 'registration' && (isUnlimited || registered < (tournament.max_teams || 0));
 
   const userRegistration = userRegistrationData?.data || null;
 
@@ -538,14 +539,16 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
               
               <div className="flex justify-between items-end mb-2">
                 <span className="text-sm font-sans text-zinc-400">Registered Teams</span>
-                <span className="text-2xl font-bold text-white">{registered} <span className="text-sm text-zinc-500">/ {tournament.max_teams}</span></span>
+                <span className="text-2xl font-bold text-white">
+                  {registered} <span className="text-sm text-zinc-500">/ {isUnlimited ? "∞ (Open)" : tournament.max_teams}</span>
+                </span>
               </div>
               
               <div className="w-full bg-zinc-900 rounded-full h-2 mb-6 overflow-hidden">
                 <div 
                   className="h-full rounded-full transition-all" 
                   style={{ 
-                    width: `${Math.min(100, (registered / tournament.max_teams) * 100)}%`,
+                    width: isUnlimited ? "100%" : `${Math.min(100, (registered / (tournament.max_teams || 1)) * 100)}%`,
                     backgroundColor: branding.primaryColor
                   }}
                 />
@@ -575,7 +578,7 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
               ) : isOpen ? (
                 <div className="space-y-4">
                   <p className="text-sm text-green-500 font-bold uppercase tracking-widest text-center mb-2">
-                    {slotsLeft} Slots Remaining
+                    {isUnlimited ? "Open Registration" : `${slotsLeft} Slots Remaining`}
                   </p>
                   <Link href={`/o/${orgSlug}/tournaments/${slug}/register${fromQuery}`} className="block w-full">
                     <Button 
@@ -595,7 +598,7 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
                     Registration Not Started
                   </Button>
                 </div>
-              ) : tournament.status === 'registration' && registered >= tournament.max_teams ? (
+              ) : tournament.status === 'registration' && !isUnlimited && registered >= (tournament.max_teams || 0) ? (
                 <div className="space-y-4">
                   <p className="text-sm text-red-500 font-bold uppercase tracking-widest text-center mb-2">
                     Registration Full

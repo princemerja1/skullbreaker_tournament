@@ -118,7 +118,8 @@ export default async function TournamentRegistrationPage({ params }: { params: P
 
   const isAdmin = !!adminRoleResult?.data;
   const registered = verifiedTeams.length;
-  const slotsAvailable = registered < tournament.max_teams && tournament.status === "registration";
+  const isUnlimited = tournament.registration_type === "unlimited" || tournament.max_teams === null || (tournament.max_teams ?? 0) <= 0;
+  const slotsAvailable = (isUnlimited || registered < tournament.max_teams) && tournament.status === "registration";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 pt-24 min-h-screen">

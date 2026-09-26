@@ -142,7 +142,9 @@ export async function POST(request: Request) {
 
     const registered = registeredCount || 0;
 
-    if (registered >= tournament.max_teams) {
+    // Check slot availability (skip for unlimited registration)
+    const isUnlimited = tournament.registration_type === "unlimited" || tournament.max_teams === null || tournament.max_teams <= 0;
+    if (!isUnlimited && registered >= tournament.max_teams) {
       return NextResponse.json(
         { error: "All team slots are filled" },
         { status: 403 },

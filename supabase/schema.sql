@@ -73,7 +73,7 @@ CREATE TABLE public.tournaments (
   status text NOT NULL DEFAULT 'upcoming'::text CHECK (status = ANY (ARRAY['upcoming'::text, 'registration'::text, 'ongoing'::text, 'completed'::text])),
   entry_fee integer NOT NULL DEFAULT 0,
   prize_pool text,
-  max_teams integer NOT NULL,
+  max_teams integer,
   start_date timestamp with time zone,
   end_date timestamp with time zone,
   banner_url text,
@@ -85,6 +85,9 @@ CREATE TABLE public.tournaments (
   whatsapp_group_link text,
   is_multiple_days boolean NOT NULL DEFAULT false,
   auto_verify boolean NOT NULL DEFAULT true,
+  is_multi_stage boolean NOT NULL DEFAULT false,
+  group_size integer NOT NULL DEFAULT 16,
+  registration_type text NOT NULL DEFAULT 'finite'::text CHECK (registration_type IN ('finite', 'unlimited')),
   CONSTRAINT tournaments_pkey PRIMARY KEY (id)
 );
 CREATE TABLE public.tournament_teams (
@@ -131,9 +134,13 @@ CREATE TABLE public.tournament_matches (
   status text NOT NULL DEFAULT 'pending'::text CHECK (status = ANY (ARRAY['pending'::text, 'active'::text, 'completed'::text])),
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   match_day integer NOT NULL DEFAULT 1,
+  stage_id uuid,
+  stage_group_id uuid,
   CONSTRAINT tournament_matches_pkey PRIMARY KEY (id),
   CONSTRAINT tournament_matches_tournament_id_fkey FOREIGN KEY (tournament_id) REFERENCES public.tournaments(id),
-  CONSTRAINT tournament_matches_next_match_id_fkey FOREIGN KEY (next_match_id) REFERENCES public.tournament_matches(id)
+  CONSTRAINT tournament_matches_next_match_id_fkey FOREIGN KEY (next_match_id) REFERENCES public.tournament_matches(id),
+  CONSTRAINT tournament_matches_stage_id_fkey FOREIGN KEY (stage_id) REFERENCES public.tournament_stages(id),
+  CONSTRAINT tournament_matches_stage_group_id_fkey FOREIGN KEY (stage_group_id) REFERENCES public.stage_groups(id)
 );
 CREATE TABLE public.match_results (
   id uuid NOT NULL DEFAULT uuid_generate_v4(),
@@ -186,3 +193,65 @@ CREATE TABLE public.match_player_results (
   CONSTRAINT match_player_results_team_id_fkey FOREIGN KEY (team_id) REFERENCES public.tournament_teams(id),
   CONSTRAINT match_player_results_player_id_fkey FOREIGN KEY (player_id) REFERENCES public.tournament_players(id)
 );
+CREATE TABLE public.tournament_stages (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  tournament_id uuid NOT NULL,
+  stage_order integer NOT NULL,
+  stage_name text NOT NULL,
+  stage_type text NOT NULL DEFAULT 'qualifier' CHECK (stage_type IN ('qualifier', 'semifinal', 'final', 'survival', 'custom')),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'group_draw', 'ongoing', 'completed')),
+  teams_per_group integer NOT NULL DEFAULT 16,
+  qualify_count integer,
+  point_system jsonb,
+  points_carry_forward boolean NOT NULL DEFAULT false,
+  seeding_method text NOT NULL DEFAULT 'random' CHECK (seeding_method IN ('random', 'serpentine', 'manual')),
+  whatsapp_group_link text,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT tournament_stages_pkey PRIMARY KEY (id),
+  CONSTRAINT tournament_stages_tournament_id_fkey FOREIGN KEY (tournament_id) REFERENCES public.tournaments(id) ON DELETE CASCADE,
+  CONSTRAINT unique_stage_order UNIQUE (tournament_id, stage_order)
+);
+CREATE TABLE public.stage_groups (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  stage_id uuid NOT NULL,
+  group_name text NOT NULL,
+  group_order integer NOT NULL,
+  whatsapp_group_link text,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT stage_groups_pkey PRIMARY KEY (id),
+  CONSTRAINT stage_groups_stage_id_fkey FOREIGN KEY (stage_id) REFERENCES public.tournament_stages(id) ON DELETE CASCADE,
+  CONSTRAINT unique_group_order UNIQUE (stage_id, group_order)
+);
+CREATE TABLE public.stage_group_teams (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  stage_group_id uuid NOT NULL,
+  team_id uuid NOT NULL,
+  seed integer,
+  is_bye boolean NOT NULL DEFAULT false,
+  is_qualified boolean,
+  is_wildcard boolean NOT NULL DEFAULT false,
+  qualification_rank integer,
+  total_points integer NOT NULL DEFAULT 0,
+  total_kills integer NOT NULL DEFAULT 0,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT stage_group_teams_pkey PRIMARY KEY (id),
+  CONSTRAINT stage_group_teams_stage_group_id_fkey FOREIGN KEY (stage_group_id) REFERENCES public.stage_groups(id) ON DELETE CASCADE,
+  CONSTRAINT stage_group_teams_team_id_fkey FOREIGN KEY (team_id) REFERENCES public.tournament_teams(id) ON DELETE CASCADE,
+  CONSTRAINT unique_team_per_group UNIQUE (stage_group_id, team_id)
+);
+CREATE TABLE public.tournament_templates (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  description text,
+  game text,
+  icon text,
+  is_builtin boolean NOT NULL DEFAULT false,
+  created_by uuid,
+  org_id uuid,
+  config jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT tournament_templates_pkey PRIMARY KEY (id),
+  CONSTRAINT tournament_templates_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id)
+);

@@ -1,5 +1,9 @@
 export type PaymentStatus = "pending" | "verified" | "rejected";
 export type TournamentStatus = "upcoming" | "registration" | "ongoing" | "completed";
+export type StageStatus = "pending" | "group_draw" | "ongoing" | "completed";
+export type StageType = "qualifier" | "semifinal" | "final" | "survival" | "custom";
+export type SeedingMethod = "random" | "serpentine" | "manual";
+export type RegistrationType = "finite" | "unlimited";
 
 // --- Legacy / Shared Types ---
 export interface Settings {
@@ -95,10 +99,13 @@ export interface Tournament {
   entry_fee: number;
   prize_pool: string | null;
   cost_of_organising?: number | null;
-  max_teams: number;
+  max_teams: number | null;
   start_date: string | null;
   end_date: string | null;
   banner_url: string | null;
+  is_multi_stage: boolean;
+  group_size: number;
+  registration_type: RegistrationType;
   created_at: string;
   updated_at: string;
 }
@@ -113,6 +120,8 @@ export interface TournamentMatch {
   room_pass: string | null;
   next_match_id: string | null;
   status: "pending" | "active" | "completed";
+  stage_id: string | null;
+  stage_group_id: string | null;
   created_at: string;
 }
 
@@ -221,5 +230,83 @@ export interface MatchPlayerResult {
   player_id: string;
   kills: number;
   created_at?: string;
+}
+
+// --- Multi-Stage Qualifier System Types ---
+
+export interface TournamentStage {
+  id: string;
+  tournament_id: string;
+  stage_order: number;
+  stage_name: string;
+  stage_type: StageType;
+  status: StageStatus;
+  teams_per_group: number;
+  qualify_count: number | null;
+  point_system: any | null;
+  points_carry_forward: boolean;
+  seeding_method: SeedingMethod;
+  whatsapp_group_link: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StageGroup {
+  id: string;
+  stage_id: string;
+  group_name: string;
+  group_order: number;
+  whatsapp_group_link: string | null;
+  created_at: string;
+}
+
+export interface StageGroupTeam {
+  id: string;
+  stage_group_id: string;
+  team_id: string;
+  seed: number | null;
+  is_bye: boolean;
+  is_qualified: boolean | null;
+  is_wildcard: boolean;
+  qualification_rank: number | null;
+  total_points: number;
+  total_kills: number;
+  created_at: string;
+}
+
+// --- Tournament Templates ---
+
+export interface TemplateStageConfig {
+  stage_name: string;
+  stage_type: StageType;
+  teams_per_group: number;
+  qualify_count: number | null;
+  seeding_method: SeedingMethod;
+}
+
+export interface TemplateConfig {
+  format: "points" | "knockout";
+  registration_type: RegistrationType;
+  max_teams: number | null;
+  group_size: number;
+  is_multi_stage: boolean;
+  is_multiple_days: boolean;
+  entry_fee: number;
+  point_system?: any;
+  stages: TemplateStageConfig[];
+}
+
+export interface TournamentTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  game: string | null;
+  icon: string | null;
+  is_builtin: boolean;
+  created_by: string | null;
+  org_id: string | null;
+  config: TemplateConfig;
+  created_at: string;
+  updated_at: string;
 }
 

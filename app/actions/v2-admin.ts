@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { uploadTeamLogo } from "@/lib/registration";
 import { notifyGoogleIndexing, notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
-import { extractWhatsAppLink, getPlacementPoints } from "@/lib/utils";
+import { extractWhatsAppLink, getPlacementPoints, parseDateTimeLocalToISO } from "@/lib/utils";
 
 // 1. Verifications
 export async function verifyPayment(formData: FormData) {
@@ -142,17 +142,24 @@ export async function createTournament(formData: FormData) {
   const name = formData.get("name") as string;
   const game = formData.get("game") as string;
   const format = formData.get("format") as string;
-  const slug = formData.get("slug") as string;
+  const rawSlug = formData.get("slug") as string;
+  const slug = (rawSlug && rawSlug.trim().length > 0)
+    ? rawSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "")
+    : `${(name || "tournament").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${Date.now().toString(36)}`;
   const description = formData.get("description") as string;
   const entryFee = parseInt(formData.get("entry_fee") as string) || 0;
   const prizePool = formData.get("prize_pool") as string;
   const costOfOrganising = parseFloat(formData.get("cost_of_organising") as string) || 0;
-  const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
+  const registrationType = (formData.get("registration_type") as string) || "finite";
+  const rawMaxTeams = formData.get("max_teams") as string;
+  const maxTeams = registrationType === "unlimited" ? null : (parseInt(rawMaxTeams) || 100);
   const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const isMultipleDays = formData.get("is_multiple_days") === "true";
   const autoVerify = formData.get("auto_verify") === "on";
+  const isMultiStage = formData.get("is_multi_stage") === "true";
+  const groupSize = parseInt(formData.get("group_size") as string) || 16;
 
   const bgmiPointsDefault = {
     placement: {
@@ -212,10 +219,13 @@ export async function createTournament(formData: FormData) {
       prize_pool: prizePool || null,
       cost_of_organising: costOfOrganising,
       max_teams: maxTeams,
-      start_date: startDate || null,
+      start_date: parseDateTimeLocalToISO(startDate),
       banner_url: bannerUrl || null,
       whatsapp_group_link: extractWhatsAppLink(whatsappGroupLink),
       is_multiple_days: isMultipleDays,
+      is_multi_stage: isMultiStage,
+      group_size: groupSize,
+      registration_type: registrationType,
       status: "upcoming",
       auto_verify: autoVerify,
       ...(pointSystem ? { point_system: pointSystem } : {})
@@ -225,7 +235,7 @@ export async function createTournament(formData: FormData) {
 
   if (error) {
     console.error("Failed to create tournament:", error);
-    throw new Error("Failed to create tournament");
+    throw new Error(`Failed to create tournament: ${error.message} (${error.details || error.hint || error.code})`);
   }
 
   // Google Indexing submission for created tournament URLs (fire-and-forget)
@@ -294,13 +304,17 @@ export async function updateTournament(formData: FormData) {
   const entryFee = parseInt(formData.get("entry_fee") as string) || 0;
   const prizePool = formData.get("prize_pool") as string;
   const costOfOrganising = parseFloat(formData.get("cost_of_organising") as string) || 0;
-  const maxTeams = parseInt(formData.get("max_teams") as string) || 100;
+  const registrationType = (formData.get("registration_type") as string) || "finite";
+  const rawMaxTeams = formData.get("max_teams") as string;
+  const maxTeams = registrationType === "unlimited" ? null : (parseInt(rawMaxTeams) || 100);
   const startDate = formData.get("start_date") as string;
   const bannerUrl = formData.get("banner_url") as string;
   const whatsappGroupLink = formData.get("whatsapp_group_link") as string;
   const pointSystemRaw = formData.get("point_system") as string;
   const isMultipleDays = formData.get("is_multiple_days") === "true";
   const autoVerify = formData.get("auto_verify") === "on";
+  const isMultiStage = formData.get("is_multi_stage") === "true";
+  const groupSize = parseInt(formData.get("group_size") as string) || 16;
   
   const liveStreamUrl = formData.get("live_stream_url") as string;
   const isLiveStreamActive = formData.get("is_live_stream_active") === "on";
@@ -327,10 +341,13 @@ export async function updateTournament(formData: FormData) {
       prize_pool: prizePool || null,
       cost_of_organising: costOfOrganising,
       max_teams: maxTeams,
-      start_date: startDate || null,
+      start_date: parseDateTimeLocalToISO(startDate),
       banner_url: bannerUrl || null,
       whatsapp_group_link: extractWhatsAppLink(whatsappGroupLink),
       is_multiple_days: isMultipleDays,
+      is_multi_stage: isMultiStage,
+      group_size: groupSize,
+      registration_type: registrationType,
       auto_verify: autoVerify,
       ...(pointSystem ? { point_system: pointSystem } : {})
     })
@@ -644,6 +661,8 @@ export async function generateTournamentMatch(formData: FormData) {
   const mapName = formData.get("map_name") as string;
   const scheduledTime = formData.get("scheduled_time") as string;
   const matchDay = formData.get("match_day") ? parseInt(formData.get("match_day") as string) : 1;
+  const stageId = (formData.get("stage_id") as string) || null;
+  const stageGroupId = (formData.get("stage_group_id") as string) || null;
 
   const { error } = await supabase
     .from("tournament_matches")
@@ -653,6 +672,8 @@ export async function generateTournamentMatch(formData: FormData) {
       map_name: mapName,
       scheduled_time: scheduledTime || null,
       match_day: matchDay,
+      stage_id: stageId || null,
+      stage_group_id: stageGroupId || null,
       status: "pending"
     }]);
 

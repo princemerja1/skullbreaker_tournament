@@ -21,17 +21,34 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
 
   if (!match) return notFound();
 
+  // If match is assigned to a stage group, only show teams in that group
+  let stageGroupTeamIds: string[] | null = null;
+  if ((match as any).stage_group_id) {
+    const { data: grpTeams } = await supabase
+      .from("stage_group_teams")
+      .select("team_id")
+      .eq("stage_group_id", (match as any).stage_group_id);
+    if (grpTeams && grpTeams.length > 0) {
+      stageGroupTeamIds = grpTeams.map((gt) => gt.team_id);
+    }
+  }
+
+  let teamsQuery = supabase
+    .from("tournament_teams")
+    .select("id, team_name, room_slot, is_disqualified, disqualification_reason")
+    .eq("tournament_id", match.tournament_id)
+    .eq("payment_status", "verified");
+
+  if (stageGroupTeamIds && stageGroupTeamIds.length > 0) {
+    teamsQuery = teamsQuery.in("id", stageGroupTeamIds);
+  }
+
   const [
     { data: teams },
     { data: teamResults },
     { data: playerResults }
   ] = await Promise.all([
-    supabase
-      .from("tournament_teams")
-      .select("id, team_name, room_slot, is_disqualified, disqualification_reason")
-      .eq("tournament_id", match.tournament_id)
-      .eq("payment_status", "verified")
-      .order("room_slot", { ascending: true, nullsFirst: false }),
+    teamsQuery.order("room_slot", { ascending: true, nullsFirst: false }),
     supabase
       .from("match_results")
       .select("id, team_id, kills, placement, points, penalty_points, penalty_reason")

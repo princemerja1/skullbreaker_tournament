@@ -64,7 +64,8 @@ export default async function OrgRegisterPage({ params }: Props) {
     .eq("tournament_id", tournament.id)
     .eq("payment_status", "verified");
 
-  const slotsAvailable = (verifiedCount || 0) < tournament.max_teams;
+  const isUnlimited = tournament.registration_type === "unlimited" || tournament.max_teams === null || (tournament.max_teams ?? 0) <= 0;
+  const slotsAvailable = isUnlimited || (verifiedCount || 0) < tournament.max_teams;
 
   return (
     <div className="min-h-screen pt-8 pb-24 px-4 max-w-4xl mx-auto font-sans">

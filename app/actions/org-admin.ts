@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 import { logOrgAudit } from "@/lib/org-audit";
 import { hasOrgPermission } from "@/lib/org-permissions";
-import { extractWhatsAppLink } from "@/lib/utils";
+import { extractWhatsAppLink, parseDateTimeLocalToISO } from "@/lib/utils";
 
 async function findUserByEmail(email: string) {
   const serviceClient = createServiceClient();
@@ -428,7 +428,7 @@ export async function updateOrgTournament(formData: FormData) {
       prize_pool: prizePool || null,
       cost_of_organising: costOfOrganising,
       max_teams: maxTeams,
-      start_date: startDate || null,
+      start_date: parseDateTimeLocalToISO(startDate),
       banner_url: bannerUrl || null,
       whatsapp_group_link: extractWhatsAppLink(whatsappGroupLink),
       is_multiple_days: isMultipleDays,
