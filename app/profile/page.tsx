@@ -3,7 +3,12 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@/lib/supabase/client";
-import { getUserProfiles, getUserMatchHistory } from "@/app/actions/profile";
+import {
+  getUserProfiles,
+  getUserMatchHistory,
+  getUserQualifierJourney,
+  getTeamGroupCredentials,
+} from "@/app/actions/profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Trophy, Clock, Target, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +16,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime, extractWhatsAppLink } from "@/lib/utils";
 import { GoogleLogin } from "@/components/auth/google-login";
 import { EditRosterDialog } from "@/components/teams/edit-roster-dialog";
+import { TournamentJourneyTracker } from "@/components/profile/tournament-journey-tracker";
+import { QualificationStatusCallout } from "@/components/profile/qualification-status-callout";
+import { CredentialsHUD } from "@/components/profile/credentials-hud";
+import { StageMatchHistory } from "@/components/profile/stage-match-history";
+import { RosterLockBadge } from "@/components/profile/roster-lock-badge";
+import { QualifierJourney, MatchCredential } from "@/types/qualifier";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -19,6 +30,8 @@ export default function ProfilePage() {
   const [teams, setTeams] = useState<any[]>([]);
   const [matchHistory, setMatchHistory] = useState<any[]>([]);
   const [editingTeam, setEditingTeam] = useState<any | null>(null);
+  const [journeys, setJourneys] = useState<Record<string, QualifierJourney | null>>({});
+  const [credentials, setCredentials] = useState<Record<string, MatchCredential[]>>({});
   const supabase = createBrowserClient();
 
   useEffect(() => {
@@ -93,11 +106,47 @@ export default function ProfilePage() {
     try {
       const data = await getUserProfiles(userId, userEmail);
       setTeams(data || []);
-      
+
       if (data && data.length > 0) {
         const teamIds = data.map((t: any) => t.id);
         const history = await getUserMatchHistory(teamIds);
         setMatchHistory(history || []);
+
+        // Load Qualifier Journeys for multi-stage teams
+        const journeysMap: Record<string, QualifierJourney | null> = {};
+        const credsMap: Record<string, MatchCredential[]> = {};
+
+        for (const team of data) {
+          if (team.tournaments?.is_multi_stage) {
+            try {
+              const journey = await getUserQualifierJourney(team.id);
+              journeysMap[team.id] = journey;
+
+              // Check if user is captain to fetch credentials
+              const isOwnerByUserId = team.user_id && team.user_id === userId;
+              const isOwnerByEmail =
+                userEmail &&
+                team.captain_name &&
+                team.captain_name.toLowerCase() === userEmail.toLowerCase();
+              const isCaptain = Boolean(isOwnerByUserId || isOwnerByEmail);
+
+              if (isCaptain && journey && journey.stages.length > 0) {
+                const currentStage = journey.stages[journey.current_stage_index];
+                if (currentStage?.group_id) {
+                  const creds = await getTeamGroupCredentials(team.id, currentStage.group_id);
+                  if (creds && creds.length > 0) {
+                    credsMap[team.id] = creds;
+                  }
+                }
+              }
+            } catch (journeyErr) {
+              console.error(`Error loading qualifier journey for team ${team.id}:`, journeyErr);
+            }
+          }
+        }
+
+        setJourneys(journeysMap);
+        setCredentials(credsMap);
       }
     } catch (err) {
       console.error("Error fetching team profiles:", err);
@@ -278,151 +327,153 @@ export default function ProfilePage() {
         </TabsList>
 
         <TabsContent value="teams" className="space-y-6 sm:space-y-8">
-          {teams.map((team) => (
-            <div key={team.id} className="glass-card border border-zinc-800/80 p-4 sm:p-6 md:p-10 rounded-2xl bg-zinc-950/40 relative overflow-hidden transition-all hover:border-zinc-700/80 shadow-2xl">
-              <div className="flex flex-col md:flex-row gap-6 md:gap-10">
-                
-                {/* Left Side: Team Information */}
-                <div className="w-full md:w-2/5 flex flex-col justify-between">
-                  <div className="mb-6 sm:mb-8">
-                    <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 bg-brand/10 border border-brand/30 rounded-full text-[10px] sm:text-xs text-brand font-bold uppercase tracking-wider inline-block mb-2 sm:mb-3">
-                      {team.tournaments?.game}
-                    </span>
-                    <p className="text-zinc-400 font-bold text-xs sm:text-sm uppercase tracking-wide mb-1 leading-snug">
-                      {team.tournaments?.name}
-                    </p>
-                    <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white uppercase tracking-wide leading-none my-1.5 sm:my-2">
-                      {team.team_name}
-                    </h2>
-                    <p className="font-mono text-zinc-500 text-[11px] sm:text-xs tracking-widest mt-1">REG ID: {team.registration_id}</p>
-                  </div>
-                  
-                  <div className="space-y-2.5 sm:space-y-3.5">
-                    <div className="flex items-center justify-between p-3 sm:p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/80 shadow-inner">
-                      <span className="text-[11px] sm:text-xs text-zinc-400 font-bold uppercase tracking-widest">Status</span>
-                      <span className={`text-xs sm:text-sm font-extrabold uppercase tracking-widest ${
-                        team.payment_status === 'verified' ? 'text-green-400 drop-shadow-[0_0_8px_rgba(34,197,94,0.2)]' : 'text-yellow-500'
-                      }`}>
-                        {team.payment_status}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between p-3 sm:p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/80 shadow-inner">
-                      <span className="text-[11px] sm:text-xs text-zinc-400 font-bold uppercase tracking-widest">Format</span>
-                      <span className="text-xs sm:text-sm text-white font-bold uppercase tracking-wider">{team.tournaments?.format}</span>
-                    </div>
-                    {team.room_slot && (
-                      <div className="flex items-center justify-between p-3 sm:p-4 bg-brand/10 rounded-xl border border-brand/20 shadow-inner">
-                        <span className="text-[11px] sm:text-xs text-brand font-bold uppercase tracking-widest">Assigned Slot</span>
-                        <span className="text-sm sm:text-base text-white font-black uppercase tracking-wider">Slot {team.room_slot}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
+          {teams.map((team) => {
+            const isQualifier = Boolean(team.tournaments?.is_multi_stage);
+            const journey = journeys[team.id];
+            const currentStage = journey?.stages[journey.current_stage_index];
+            const isOwnerByUserId = team.user_id && team.user_id === session?.user?.id;
+            const isOwnerByEmail =
+              session?.user?.email &&
+              team.captain_name &&
+              team.captain_name.toLowerCase() === session.user.email.toLowerCase();
+            const isCaptain = Boolean(isOwnerByUserId || isOwnerByEmail);
+            const teamCreds = credentials[team.id] || [];
 
-                {/* Right Side: Player Roster & Actions */}
-                <div className="w-full md:w-3/5 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-3 sm:mb-4">
-                      <h3 className="text-[11px] sm:text-xs font-bold uppercase text-zinc-500 tracking-widest">Squad Roster</h3>
-                      {(session?.user?.id === team.user_id || (session?.user?.email && team.captain_name?.toLowerCase() === session.user.email.toLowerCase())) && team.tournaments?.status !== 'completed' && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setEditingTeam(team)}
-                          className="border-zinc-800 text-zinc-300 hover:text-white text-[11px] font-bold uppercase h-7 px-2.5 flex items-center gap-1.5 hover:bg-zinc-900"
-                        >
-                          <Edit className="h-3 w-3 text-brand" /> Edit Roster
-                        </Button>
+            return (
+              <div key={team.id} className="glass-card border border-zinc-800/80 p-4 sm:p-6 md:p-10 rounded-2xl bg-zinc-950/40 relative overflow-hidden transition-all hover:border-zinc-700/80 shadow-2xl">
+                {/* Qualification Status Callout (Qualifier Only) */}
+                {isQualifier && journey && (
+                  <QualificationStatusCallout journey={journey} />
+                )}
+
+                <div className="flex flex-col md:flex-row gap-6 md:gap-10">
+                  
+                  {/* Left Side: Team Information & Journey */}
+                  <div className="w-full md:w-2/5 flex flex-col justify-between">
+                    <div className="mb-6 sm:mb-8">
+                      <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 bg-brand/10 border border-brand/30 rounded-full text-[10px] sm:text-xs text-brand font-bold uppercase tracking-wider inline-block mb-2 sm:mb-3">
+                        {team.tournaments?.game}
+                      </span>
+                      <p className="text-zinc-400 font-bold text-xs sm:text-sm uppercase tracking-wide mb-1 leading-snug">
+                        {team.tournaments?.name}
+                      </p>
+                      <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white uppercase tracking-wide leading-none my-1.5 sm:my-2">
+                        {team.team_name}
+                      </h2>
+                      <p className="font-mono text-zinc-500 text-[11px] sm:text-xs tracking-widest mt-1">REG ID: {team.registration_id}</p>
+                    </div>
+                    
+                    <div className="space-y-2.5 sm:space-y-3.5">
+                      {isQualifier && journey ? (
+                        <TournamentJourneyTracker journey={journey} teamName={team.team_name} />
+                      ) : (
+                        <>
+                          <div className="flex items-center justify-between p-3 sm:p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/80 shadow-inner">
+                            <span className="text-[11px] sm:text-xs text-zinc-400 font-bold uppercase tracking-widest">Status</span>
+                            <span className={`text-xs sm:text-sm font-extrabold uppercase tracking-widest ${
+                              team.payment_status === 'verified' ? 'text-green-400 drop-shadow-[0_0_8px_rgba(34,197,94,0.2)]' : 'text-yellow-500'
+                            }`}>
+                              {team.payment_status}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between p-3 sm:p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/80 shadow-inner">
+                            <span className="text-[11px] sm:text-xs text-zinc-400 font-bold uppercase tracking-widest">Format</span>
+                            <span className="text-xs sm:text-sm text-white font-bold uppercase tracking-wider">{team.tournaments?.format}</span>
+                          </div>
+                          {team.room_slot ? (
+                            <div className="flex items-center justify-between p-3 sm:p-4 bg-brand/10 rounded-xl border border-brand/20 shadow-inner">
+                              <span className="text-[11px] sm:text-xs text-brand font-bold uppercase tracking-widest">Assigned Slot</span>
+                              <span className="text-sm sm:text-base text-white font-black uppercase tracking-wider">Slot {team.room_slot}</span>
+                            </div>
+                          ) : null}
+                        </>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
-                      {team.tournament_players?.map((player: any, idx: number) => (
-                        <div key={idx} className="bg-zinc-900/20 border border-zinc-800/60 p-3 sm:p-4 rounded-xl hover:border-zinc-700/60 transition-colors">
-                          <p className="text-[9px] sm:text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">
-                            {player.is_substitute ? "Substitute" : `Player ${idx + 1}`}
-                          </p>
-                          <p className="text-white font-extrabold text-sm sm:text-base tracking-wide truncate">{player.player_name}</p>
-                        </div>
-                      ))}
-                    </div>
                   </div>
 
-                  {/* Quick Access Buttons */}
-                  <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3.5 pt-4 sm:pt-6 border-t border-zinc-900/80">
-                    <Button 
-                      variant="outline" 
-                      size="default" 
-                      onClick={() => router.push(`/tournaments/${team.tournaments?.slug}`)}
-                      className="w-full sm:w-auto border-zinc-800 text-zinc-300 hover:text-white text-xs uppercase font-extrabold tracking-wider px-4 py-2.5 h-10 hover:bg-zinc-900"
-                    >
-                      Tournament Details
-                    </Button>
-                    {(team.tournaments?.status === 'ongoing' || team.tournaments?.status === 'completed') && (
+                  {/* Right Side: Player Roster & Actions */}
+                  <div className="w-full md:w-3/5 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-3 sm:mb-4">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-[11px] sm:text-xs font-bold uppercase text-zinc-500 tracking-widest">Squad Roster</h3>
+                          {isQualifier && (
+                            <RosterLockBadge stageStatus={currentStage?.stage_status} isMultiStage={true} />
+                          )}
+                        </div>
+                        {isCaptain && team.tournaments?.status !== 'completed' && (!isQualifier || currentStage?.stage_status !== 'ongoing') && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEditingTeam(team)}
+                            className="border-zinc-800 text-zinc-300 hover:text-white text-[11px] font-bold uppercase h-7 px-2.5 flex items-center gap-1.5 hover:bg-zinc-900"
+                          >
+                            <Edit className="h-3 w-3 text-brand" /> Edit Roster
+                          </Button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
+                        {team.tournament_players?.map((player: any, idx: number) => (
+                          <div key={idx} className="bg-zinc-900/20 border border-zinc-800/60 p-3 sm:p-4 rounded-xl hover:border-zinc-700/60 transition-colors">
+                            <p className="text-[9px] sm:text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1">
+                              {player.is_substitute ? "Substitute" : `Player ${idx + 1}`}
+                            </p>
+                            <p className="text-white font-extrabold text-sm sm:text-base tracking-wide truncate">{player.player_name}</p>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Captain's Match Credentials HUD */}
+                      {isCaptain && teamCreds.length > 0 && (
+                        <CredentialsHUD
+                          credentials={teamCreds}
+                          groupName={currentStage?.group_name || "Match Lobby"}
+                          isCaptain={isCaptain}
+                        />
+                      )}
+                    </div>
+
+                    {/* Quick Access Buttons */}
+                    <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3.5 pt-4 sm:pt-6 border-t border-zinc-900/80">
                       <Button 
                         variant="outline" 
                         size="default" 
-                        onClick={() => router.push(`/tournaments/${team.tournaments?.slug}/leaderboard`)}
-                        className="w-full sm:w-auto border-zinc-800 text-zinc-300 hover:text-white text-xs uppercase font-extrabold tracking-wider px-4 py-2.5 h-10 hover:bg-zinc-900 flex items-center justify-center gap-2"
+                        onClick={() => router.push(`/tournaments/${team.tournaments?.slug}`)}
+                        className="w-full sm:w-auto border-zinc-800 text-zinc-300 hover:text-white text-xs uppercase font-extrabold tracking-wider px-4 py-2.5 h-10 hover:bg-zinc-900"
                       >
-                        <Trophy className="h-4 w-4 text-yellow-500" /> Leaderboard
+                        Tournament Details
                       </Button>
-                    )}
-                    {team.payment_status === 'verified' && extractWhatsAppLink(team.tournaments?.whatsapp_group_link) && (
-                      <a 
-                        href={extractWhatsAppLink(team.tournaments.whatsapp_group_link)!} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="w-full sm:w-auto inline-flex items-center justify-center rounded-md text-xs font-extrabold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-emerald-800/40 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/30 hover:text-emerald-300 h-10 px-4 gap-2 shadow-sm"
-                      >
-                        Join WhatsApp Group
-                      </a>
-                    )}
+                      {(team.tournaments?.status === 'ongoing' || team.tournaments?.status === 'completed') && (
+                        <Button 
+                          variant="outline" 
+                          size="default" 
+                          onClick={() => router.push(`/tournaments/${team.tournaments?.slug}/leaderboard`)}
+                          className="w-full sm:w-auto border-zinc-800 text-zinc-300 hover:text-white text-xs uppercase font-extrabold tracking-wider px-4 py-2.5 h-10 hover:bg-zinc-900 flex items-center justify-center gap-2"
+                        >
+                          <Trophy className="h-4 w-4 text-yellow-500" /> Leaderboard
+                        </Button>
+                      )}
+                      {team.payment_status === 'verified' && extractWhatsAppLink(currentStage?.whatsapp_group_link || team.tournaments?.whatsapp_group_link) && (
+                        <a 
+                          href={extractWhatsAppLink(currentStage?.whatsapp_group_link || team.tournaments.whatsapp_group_link)!} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="w-full sm:w-auto inline-flex items-center justify-center rounded-md text-xs font-extrabold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-emerald-800/40 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/30 hover:text-emerald-300 h-10 px-4 gap-2 shadow-sm"
+                        >
+                          Join WhatsApp Group
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
 
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </TabsContent>
 
         <TabsContent value="history" className="space-y-4 sm:space-y-6">
-          {matchHistory.length === 0 ? (
-            <div className="text-center py-12 border border-zinc-800 rounded-lg bg-zinc-900/50">
-              <Trophy className="h-10 w-10 sm:h-12 sm:w-12 text-zinc-700 mx-auto mb-3 sm:mb-4" />
-              <p className="text-zinc-500 font-sans text-xs sm:text-sm">No matches played yet.</p>
-            </div>
-          ) : (
-            matchHistory.map((result) => (
-              <div key={result.id} className="glass-card border border-zinc-800 p-4 sm:p-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 sm:gap-6">
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
-                    <span className="text-[10px] sm:text-xs text-brand font-bold uppercase tracking-widest px-2 py-0.5 border border-brand/30 bg-brand/10">
-                      {result.tournament_matches?.tournaments?.name}
-                    </span>
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-bold uppercase text-white">{result.tournament_matches?.round_name}</h3>
-                  <p className="text-xs sm:text-sm text-zinc-400 font-mono mt-0.5 sm:mt-1">Map: {result.tournament_matches?.map_name}</p>
-                </div>
-                
-                <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full md:w-auto">
-                  <div className="text-center p-2.5 sm:p-3 bg-zinc-900/50 rounded-lg border border-zinc-800 min-w-[70px] sm:min-w-[80px]">
-                    <p className="text-[9px] sm:text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Kills</p>
-                    <p className="text-lg sm:text-xl font-bold text-white flex items-center justify-center gap-1">
-                      <Target className="h-3.5 w-3.5 text-brand" /> {result.kills}
-                    </p>
-                  </div>
-                  <div className="text-center p-2.5 sm:p-3 bg-zinc-900/50 rounded-lg border border-zinc-800 min-w-[70px] sm:min-w-[80px]">
-                    <p className="text-[9px] sm:text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Place</p>
-                    <p className="text-lg sm:text-xl font-bold text-white">#{result.placement}</p>
-                  </div>
-                  <div className="text-center p-2.5 sm:p-3 bg-brand/10 rounded-lg border border-brand/30 min-w-[70px] sm:min-w-[80px]">
-                    <p className="text-[9px] sm:text-[10px] text-brand font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Points</p>
-                    <p className="text-lg sm:text-xl font-bold text-brand">{result.points}</p>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
+          <StageMatchHistory matchHistory={matchHistory} />
         </TabsContent>
       </Tabs>
 

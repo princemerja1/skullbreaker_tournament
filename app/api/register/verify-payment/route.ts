@@ -440,9 +440,10 @@ export async function POST(request: Request) {
         .eq("id", tournament.id);
     }
 
-    // Allocate room slot for BGMI (starts at 5) or Free Fire (starts at 1) if not already set
+    // Allocate room slot for BGMI (starts at 5) or Free Fire (starts at 1) if not already set.
+    // In multi-stage / qualifier tournaments, room slots are group-specific seeds assigned during Group Draw, NOT upon registration.
     const isBgmiOrFF = tournament.game?.toLowerCase()?.includes("bgmi") || tournament.game?.toLowerCase()?.includes("free fire");
-    if (isBgmiOrFF && !roomSlot) {
+    if (isBgmiOrFF && !roomSlot && !tournament.is_multi_stage) {
       const { data: existingTeams } = await supabase
         .from("tournament_teams")
         .select("room_slot")

@@ -15,6 +15,7 @@ import {
 } from "@/lib/cached-queries";
 import { StagePipeline } from "@/components/tournaments/stage-pipeline";
 import { TournamentBracketView } from "@/components/tournaments/tournament-bracket-view";
+import { StageProgressTimeline } from "@/components/tournaments/stage-progress-timeline";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
 
 function getYoutubeVideoId(url: string) {
@@ -424,6 +425,7 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
             {/* Multi-Stage Qualifier Visual Bracket & Pipeline */}
             {stagesData && stagesData.length > 0 && (
               <>
+                <StageProgressTimeline stages={stagesData as any} />
                 <TournamentBracketView
                   stages={stagesData}
                   tournamentName={tournament.name}

@@ -6,6 +6,13 @@ import { revalidatePath } from "next/cache";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 import { calculateGroupDistribution, autoGenerateStagePipeline } from "@/lib/tournament-templates";
 import type { StageType, SeedingMethod, StageStatus } from "@/types";
+import {
+  validateStageTransition,
+  applyTieBreakers,
+  detectCutoffTies,
+  aggregateGroupScores,
+} from "@/lib/qualifier-engine";
+import { logAuditEvent } from "@/lib/audit-log";
 
 /**
  * Add a new stage to a tournament
@@ -141,6 +148,45 @@ export async function deleteTournamentStage(stageId: string, tournamentId: strin
   await requirePlatformAdmin();
   const supabase = createServiceClient();
 
+  // Find all matches linked to this stage or its stage groups
+  const { data: stageGroups } = await supabase
+    .from("stage_groups")
+    .select("id")
+    .eq("stage_id", stageId);
+  const groupIds = (stageGroups || []).map((g) => g.id);
+
+  let matchQuery = supabase.from("tournament_matches").select("id").eq("stage_id", stageId);
+  const { data: stageMatches } = await matchQuery;
+
+  let groupMatches: { id: string }[] = [];
+  if (groupIds.length > 0) {
+    const { data: gMatches } = await supabase
+      .from("tournament_matches")
+      .select("id")
+      .in("stage_group_id", groupIds);
+    groupMatches = gMatches || [];
+  }
+
+  const allMatchIds = Array.from(
+    new Set([
+      ...(stageMatches || []).map((m) => m.id),
+      ...groupMatches.map((m) => m.id),
+    ])
+  );
+
+  // Clean up match results, match player results, and matches
+  if (allMatchIds.length > 0) {
+    await supabase.from("match_player_results").delete().in("match_id", allMatchIds);
+    await supabase.from("match_results").delete().in("match_id", allMatchIds);
+    await supabase.from("tournament_matches").delete().in("id", allMatchIds);
+  }
+
+  // Also clean up any stage groups and snapshots if not covered by CASCADE
+  if (groupIds.length > 0) {
+    await supabase.from("stage_group_teams").delete().in("stage_group_id", groupIds);
+    await supabase.from("stage_groups").delete().in("id", groupIds);
+  }
+
   const { error } = await supabase
     .from("tournament_stages")
     .delete()
@@ -187,8 +233,49 @@ export async function deleteTournamentStage(stageId: string, tournamentId: strin
  * next stage, with groups randomly defined and any remaining open slots assigned as byes.
  */
 export async function updateStageStatus(stageId: string, tournamentId: string, status: StageStatus) {
-  await requirePlatformAdmin();
+  const admin = await requirePlatformAdmin();
   const supabase = createServiceClient();
+  const actor = admin.user;
+
+  // 1. Fetch current stage status
+  const { data: currentStage, error: fetchErr } = await supabase
+    .from("tournament_stages")
+    .select("id, stage_order, stage_name, status, qualify_count")
+    .eq("id", stageId)
+    .single();
+
+  if (fetchErr || !currentStage) {
+    throw new Error(`Stage not found: ${fetchErr?.message || stageId}`);
+  }
+
+  const prevStatus = currentStage.status as StageStatus;
+
+  // 2. Validate state machine transition
+  const validation = validateStageTransition(prevStatus, status);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  // 3. Guard condition: Reopening a completed stage requires superadmin
+  if (prevStatus === "completed" && status === "ongoing") {
+    if (admin.role !== "superadmin") {
+      throw new Error("Reopening a completed stage requires superadmin privileges.");
+    }
+  }
+
+  // 4. Guard condition: Completing a stage requires at least one match with results
+  if (status === "completed") {
+    const { data: matches } = await supabase
+      .from("tournament_matches")
+      .select("id")
+      .eq("stage_id", stageId)
+      .eq("status", "completed")
+      .limit(1);
+
+    if (!matches || matches.length === 0) {
+      throw new Error("Cannot complete stage: at least one match must be completed.");
+    }
+  }
 
   const { error } = await supabase
     .from("tournament_stages")
@@ -199,6 +286,19 @@ export async function updateStageStatus(stageId: string, tournamentId: string, s
     console.error("Failed to update stage status:", error);
     throw new Error(`Failed to update stage status: ${error.message}`);
   }
+
+  // Record audit log
+  await logAuditEvent({
+    actor_id: actor.id,
+    actor_email: actor.email,
+    action: "stage_status_changed",
+    entity_type: "stage",
+    entity_id: stageId,
+    tournament_id: tournamentId,
+    previous_state: { status: prevStatus },
+    new_state: { status },
+    metadata: { stage_name: currentStage.stage_name },
+  });
 
   // When stage is marked as 'completed', automatically promote qualified teams to the next stage
   if (status === "completed") {
@@ -298,9 +398,14 @@ export async function updateStageGroupStatus(groupId: string, tournamentId: stri
  * For Stage 1 (order 1), teams come from verified registered teams.
  * For subsequent stages (order > 1), teams come from qualified teams of the previous stage.
  */
-export async function generateStageGroups(stageId: string, tournamentId: string) {
-  await requirePlatformAdmin();
+export async function generateStageGroups(
+  stageId: string,
+  tournamentId: string,
+  options?: { previewOnly?: boolean }
+) {
+  const admin = await requirePlatformAdmin();
   const supabase = createServiceClient();
+  const actor = admin.user;
 
   // 1. Fetch the target stage
   const { data: targetStage, error: stageErr } = await supabase
@@ -337,13 +442,19 @@ export async function generateStageGroups(stageId: string, tournamentId: string)
     // Stage > 1: Get qualified teams from the immediate previous stage
     const { data: prevStage } = await supabase
       .from("tournament_stages")
-      .select("id")
+      .select("id, status, stage_name")
       .eq("tournament_id", tournamentId)
       .eq("stage_order", targetStage.stage_order - 1)
       .single();
 
     if (!prevStage) {
       throw new Error("Previous stage not found to pull qualified teams from.");
+    }
+
+    if (prevStage.status !== "completed") {
+      throw new Error(
+        `Cannot draw groups for Stage ${targetStage.stage_order} ("${targetStage.stage_name}"): previous stage "${prevStage.stage_name}" is currently "${prevStage.status}". Upstream stage must be completed and qualified teams finalized first.`
+      );
     }
 
     // Get previous stage groups
@@ -374,6 +485,45 @@ export async function generateStageGroups(stageId: string, tournamentId: string)
       id: t.team_id,
       seed: t.qualification_rank ?? idx + 1,
     }));
+  }
+
+  // Calculate distribution using the algorithm
+  const distribution = calculateGroupDistribution(
+    teamsToDistribute,
+    targetStage.teams_per_group || 16,
+    targetStage.seeding_method || "random"
+  );
+
+  if (distribution.length === 0) {
+    throw new Error("Could not calculate group distribution.");
+  }
+
+  // If previewOnly is requested, return preview without any database mutations
+  if (options?.previewOnly) {
+    const teamIds = teamsToDistribute.map((t) => t.id);
+    const { data: teamsData } = await supabase
+      .from("tournament_teams")
+      .select("id, team_name, logo_url")
+      .in("id", teamIds);
+
+    const teamMap = new Map((teamsData || []).map((t) => [t.id, t]));
+
+    const enrichedDistribution = distribution.map((grp) => ({
+      ...grp,
+      teams: grp.teams.map((t) => ({
+        ...t,
+        team_name: teamMap.get(t.teamId)?.team_name || "Unknown Team",
+        logo_url: teamMap.get(t.teamId)?.logo_url || null,
+      })),
+    }));
+
+    return {
+      success: true,
+      preview: true,
+      groupsCount: distribution.length,
+      teamsCount: teamsToDistribute.length,
+      distribution: enrichedDistribution,
+    };
   }
 
   // 3. Clear existing groups and group teams for this stage if regenerating
@@ -408,18 +558,7 @@ export async function generateStageGroups(stageId: string, tournamentId: string)
     }
   }
 
-  // 4. Calculate distribution using the algorithm
-  const distribution = calculateGroupDistribution(
-    teamsToDistribute,
-    targetStage.teams_per_group || 16,
-    targetStage.seeding_method || "random"
-  );
-
-  if (distribution.length === 0) {
-    throw new Error("Could not calculate group distribution.");
-  }
-
-  // 5. Insert stage_groups and stage_group_teams
+  // 4. Insert stage_groups and stage_group_teams (NOTE: original tournament_teams.room_slot is PRESERVED)
   for (const group of distribution) {
     const { data: insertedGroup, error: grpErr } = await supabase
       .from("stage_groups")
@@ -455,22 +594,29 @@ export async function generateStageGroups(stageId: string, tournamentId: string)
         console.error("Failed to insert group teams:", teamInsertErr);
         throw new Error(`Failed to add teams to group ${group.groupName}`);
       }
-
-      // Also sync room_slot in tournament_teams so standard slot views and notifications display the group slot
-      for (const t of group.teams) {
-        await supabase
-          .from("tournament_teams")
-          .update({ room_slot: t.seed })
-          .eq("id", t.teamId);
-      }
     }
   }
 
-  // 6. Update stage status to 'ongoing' or 'group_draw'
+  // 5. Update stage status to 'ongoing' or 'group_draw'
   await supabase
     .from("tournament_stages")
     .update({ status: "ongoing", updated_at: new Date().toISOString() })
     .eq("id", stageId);
+
+  // 6. Record audit log
+  await logAuditEvent({
+    actor_id: actor.id,
+    actor_email: actor.email,
+    action: "groups_generated",
+    entity_type: "stage",
+    entity_id: stageId,
+    tournament_id: tournamentId,
+    metadata: {
+      groups_count: distribution.length,
+      teams_count: teamsToDistribute.length,
+      seeding_method: targetStage.seeding_method,
+    },
+  });
 
   // 7. Revalidate
   const { data: tournament } = await supabase
@@ -487,6 +633,13 @@ export async function generateStageGroups(stageId: string, tournamentId: string)
   revalidatePath(`/admin/tournaments/${tournamentId}`);
 
   return { success: true, groupsCount: distribution.length, teamsCount: teamsToDistribute.length };
+}
+
+/**
+ * Preview group draw distribution without committing any database changes.
+ */
+export async function previewGroupDraw(stageId: string, tournamentId: string) {
+  return generateStageGroups(stageId, tournamentId, { previewOnly: true });
 }
 
 /**
@@ -836,13 +989,14 @@ export async function promoteQualifiedTeamsToNextStage(
   tournamentId: string,
   options?: { random?: boolean; fillByes?: boolean; topNPerGroup?: number }
 ) {
-  await requirePlatformAdmin();
+  const admin = await requirePlatformAdmin();
   const supabase = createServiceClient();
+  const actor = admin.user;
 
-  // 1. Get current stage info
+  // 1. Get current stage info including points_carry_forward
   const { data: currentStage, error: csErr } = await supabase
     .from("tournament_stages")
-    .select("id, stage_order, stage_name, teams_per_group, qualify_count, seeding_method")
+    .select("id, stage_order, stage_name, teams_per_group, qualify_count, seeding_method, points_carry_forward")
     .eq("id", currentStageId)
     .single();
 
@@ -879,11 +1033,15 @@ export async function promoteQualifiedTeamsToNextStage(
 
   // 3b. For EACH group, pick top N teams based on accumulated match points/kills
   const promotedTeamIds: string[] = [];
+  const carryForwardStats: Record<string, { total_points: number; total_kills: number; wwcd_count: number }> = {};
 
   for (const group of currentGroups) {
+    // Ensure fresh scores
+    await aggregateGroupScores(supabase, group.id);
+
     const { data: groupTeams } = await supabase
       .from("stage_group_teams")
-      .select("id, team_id, total_points, total_kills, is_qualified")
+      .select("id, team_id, total_points, total_kills, wwcd_count, is_qualified")
       .eq("stage_group_id", group.id)
       .order("total_points", { ascending: false })
       .order("total_kills", { ascending: false });
@@ -914,6 +1072,11 @@ export async function promoteQualifiedTeamsToNextStage(
     qualifyingFromThisGroup.forEach((t) => {
       if (!promotedTeamIds.includes(t.team_id)) {
         promotedTeamIds.push(t.team_id);
+        carryForwardStats[t.team_id] = {
+          total_points: t.total_points || 0,
+          total_kills: t.total_kills || 0,
+          wwcd_count: (t as any).wwcd_count || 0,
+        };
       }
     });
   }
@@ -1003,28 +1166,29 @@ export async function promoteQualifiedTeamsToNextStage(
     currentTeamsInGroup.push({ teamId, slot: slotInGroup });
   });
 
+  const shouldCarryForward = Boolean(currentStage.points_carry_forward);
   const newAssignments: any[] = [];
+
   for (let g = 0; g < numGroups; g++) {
     const assignedGroup = insertedGroups[g];
     const teamsInThisGroup = groupAssignedTeams[g];
 
     for (const t of teamsInThisGroup) {
+      const stats = carryForwardStats[t.teamId];
       newAssignments.push({
         stage_group_id: assignedGroup.id,
         team_id: t.teamId,
-        seed: t.slot, // Group slot starting from 5
+        seed: t.slot,
         is_bye: false,
         is_qualified: null,
         qualification_rank: null,
-        total_points: 0,
-        total_kills: 0,
+        total_points: shouldCarryForward && stats ? stats.total_points : 0,
+        total_kills: shouldCarryForward && stats ? stats.total_kills : 0,
+        wwcd_count: shouldCarryForward && stats ? stats.wwcd_count : 0,
+        best_match_score: 0,
+        matches_played: 0,
       });
-
-      // Synchronize room_slot in tournament_teams
-      await supabase
-        .from("tournament_teams")
-        .update({ room_slot: t.slot })
-        .eq("id", t.teamId);
+      // NOTE: tournament_teams.room_slot is NOT overwritten here
     }
   }
 
@@ -1037,15 +1201,39 @@ export async function promoteQualifiedTeamsToNextStage(
   }
 
   // 8. Mark current stage as 'completed' and next stage as 'ongoing'
-  await supabase
+  // Using conditional update to protect against concurrent duplicate promotion attempts
+  const { data: updatedCurrentStage, error: updateErr } = await supabase
     .from("tournament_stages")
-    .update({ status: "completed" })
-    .eq("id", currentStageId);
+    .update({ status: "completed", updated_at: new Date().toISOString() })
+    .eq("id", currentStageId)
+    .eq("status", "ongoing")
+    .select("id");
+
+  if (updateErr || !updatedCurrentStage || updatedCurrentStage.length === 0) {
+    throw new Error("Promotion aborted: stage has already been completed or modified by another administrator.");
+  }
 
   await supabase
     .from("tournament_stages")
-    .update({ status: "ongoing" })
+    .update({ status: "ongoing", updated_at: new Date().toISOString() })
     .eq("id", nextStage.id);
+
+  // 9. Record audit log
+  await logAuditEvent({
+    actor_id: actor.id,
+    actor_email: actor.email,
+    action: "teams_promoted",
+    entity_type: "stage",
+    entity_id: currentStageId,
+    tournament_id: tournamentId,
+    metadata: {
+      from_stage_name: currentStage.stage_name,
+      to_stage_id: nextStage.id,
+      to_stage_name: nextStage.stage_name,
+      promoted_count: qualifiedCount,
+      points_carry_forward: shouldCarryForward,
+    },
+  });
 
   revalidateTag(`tournament_${tournamentId}_stages`);
   revalidatePath(`/admin/tournaments/${tournamentId}`);
@@ -1055,7 +1243,287 @@ export async function promoteQualifiedTeamsToNextStage(
     promotedCount: qualifiedCount,
     nextStageName: nextStage.stage_name,
     groupsCreated: insertedGroups.length,
+    carryForwardApplied: shouldCarryForward,
   };
 }
+
+/**
+ * Preview which teams will advance from a stage without modifying any database records.
+ */
+export async function previewAdvancement(stageId: string, tournamentId: string) {
+  await requirePlatformAdmin();
+  const supabase = createServiceClient();
+
+  const { data: currentStage } = await supabase
+    .from("tournament_stages")
+    .select("id, stage_name, stage_order, qualify_count, points_carry_forward")
+    .eq("id", stageId)
+    .single();
+
+  if (!currentStage) {
+    throw new Error("Stage not found");
+  }
+
+  const { data: nextStage } = await supabase
+    .from("tournament_stages")
+    .select("id, stage_name, teams_per_group, seeding_method")
+    .eq("tournament_id", tournamentId)
+    .gt("stage_order", currentStage.stage_order)
+    .order("stage_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  const { data: groups } = await supabase
+    .from("stage_groups")
+    .select("id, group_name")
+    .eq("stage_id", stageId)
+    .order("group_order", { ascending: true });
+
+  const qualifyCount = currentStage.qualify_count || 4;
+  const groupsPreview = [];
+  const teamsToPromote = [];
+
+  for (const group of groups || []) {
+    const { data: teams } = await supabase
+      .from("stage_group_teams")
+      .select(`
+        id,
+        team_id,
+        stage_group_id,
+        seed,
+        is_bye,
+        is_qualified,
+        is_wildcard,
+        qualification_rank,
+        total_points,
+        total_kills,
+        wwcd_count,
+        best_match_score,
+        matches_played,
+        tournament_teams!inner (
+          team_name,
+          logo_url,
+          is_disqualified
+        )
+      `)
+      .eq("stage_group_id", group.id)
+      .eq("is_bye", false);
+
+    const standings = (teams || []).map((row: any) => ({
+      id: row.id,
+      team_id: row.team_id,
+      stage_group_id: row.stage_group_id,
+      seed: row.seed,
+      is_bye: row.is_bye,
+      is_qualified: row.is_qualified,
+      is_wildcard: row.is_wildcard,
+      qualification_rank: row.qualification_rank,
+      total_points: row.total_points || 0,
+      total_kills: row.total_kills || 0,
+      wwcd_count: row.wwcd_count || 0,
+      best_match_score: row.best_match_score || 0,
+      matches_played: row.matches_played || 0,
+      is_disqualified: row.tournament_teams?.is_disqualified || false,
+      team_name: row.tournament_teams?.team_name,
+      logo_url: row.tournament_teams?.logo_url,
+    }));
+
+    const ranked = applyTieBreakers(standings);
+    const cutoffTies = detectCutoffTies(ranked, qualifyCount);
+
+    const qualifiedInGroup = ranked.slice(0, qualifyCount).filter((t) => !t.is_disqualified);
+
+    for (const t of qualifiedInGroup) {
+      teamsToPromote.push({
+        team_id: t.team_id,
+        team_name: t.team_name || "Unknown",
+        origin_group_id: group.id,
+        origin_group_name: group.group_name,
+        rank: t.qualification_rank || 0,
+        points: t.total_points,
+        kills: t.total_kills,
+        wwcd: t.wwcd_count,
+        carry_forward_applied: Boolean(currentStage.points_carry_forward),
+      });
+    }
+
+    groupsPreview.push({
+      group_id: group.id,
+      group_name: group.group_name,
+      standings: ranked,
+      cutoff_ties: cutoffTies,
+      qualifying_count: qualifiedInGroup.length,
+    });
+  }
+
+  const groupSize = nextStage?.teams_per_group || 16;
+  const targetGroupsCount = Math.max(1, Math.ceil(teamsToPromote.length / groupSize));
+
+  return {
+    success: true,
+    from_stage_id: currentStage.id,
+    from_stage_name: currentStage.stage_name,
+    to_stage_id: nextStage?.id || null,
+    to_stage_name: nextStage?.stage_name || null,
+    qualify_count: qualifyCount,
+    points_carry_forward: Boolean(currentStage.points_carry_forward),
+    groups: groupsPreview,
+    teams_to_promote: teamsToPromote,
+    total_teams: teamsToPromote.length,
+    target_groups_count: targetGroupsCount,
+    seeding_method: nextStage?.seeding_method || "random",
+  };
+}
+
+/**
+ * Fetch paginated audit logs for a tournament or specific entity
+ */
+export async function getAuditLogs(params: {
+  tournamentId?: string;
+  entityType?: string;
+  entityId?: string;
+  action?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  await requirePlatformAdmin();
+  const supabase = createServiceClient();
+
+  const page = params.page || 1;
+  const pageSize = params.pageSize || 50;
+  const offset = (page - 1) * pageSize;
+
+  let query = supabase
+    .from("audit_logs")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(offset, offset + pageSize - 1);
+
+  if (params.tournamentId) {
+    query = query.eq("tournament_id", params.tournamentId);
+  }
+  if (params.entityType) {
+    query = query.eq("entity_type", params.entityType);
+  }
+  if (params.entityId) {
+    query = query.eq("entity_id", params.entityId);
+  }
+  if (params.action) {
+    query = query.eq("action", params.action);
+  }
+
+  const { data, count, error } = await query;
+
+  if (error) {
+    console.error("Failed to fetch audit logs:", error);
+    throw new Error(`Failed to fetch audit logs: ${error.message}`);
+  }
+
+  return {
+    logs: data || [],
+    total: count || 0,
+    page,
+    pageSize,
+  };
+}
+
+/**
+ * Manually recalculate standings for a specific group (Admin utility)
+ */
+export async function recalculateStageGroupScores(stageGroupId: string, tournamentId: string) {
+  const admin = await requirePlatformAdmin();
+  const supabase = createServiceClient();
+
+  const res = await aggregateGroupScores(supabase, stageGroupId);
+  if (!res.success) {
+    throw new Error(res.error || "Failed to recalculate group scores");
+  }
+
+  await logAuditEvent({
+    actor_id: admin.user.id,
+    actor_email: admin.user.email,
+    action: "scores_aggregated",
+    entity_type: "group",
+    entity_id: stageGroupId,
+    tournament_id: tournamentId,
+    metadata: { updated_count: res.updatedCount },
+  });
+
+  revalidateTag(`tournament_${tournamentId}_stages`);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+
+  return { success: true, updatedCount: res.updatedCount };
+}
+
+/**
+ * Formally resolve a Level 5 qualification cutoff tie.
+ * Updates qualification status for the designated advancing team,
+ * persists the decision method and rulebook justification, and writes an audit log.
+ */
+export async function resolveCutoffTieAction(params: {
+  stageGroupId: string;
+  tournamentId: string;
+  advancingTeamId: string;
+  eliminatedTeamIds: string[];
+  method: "playoff_match" | "cutoff_expansion" | "rulebook_override";
+  reason: string;
+}) {
+  const admin = await requirePlatformAdmin();
+  const supabase = createServiceClient();
+
+  const { stageGroupId, tournamentId, advancingTeamId, eliminatedTeamIds, method, reason } = params;
+
+  if (!stageGroupId || !advancingTeamId || !reason) {
+    throw new Error("Stage group ID, advancing team ID, and decision reason are required.");
+  }
+
+  // 1. Mark advancing team as qualified
+  const { error: advErr } = await supabase
+    .from("stage_group_teams")
+    .update({
+      is_qualified: true,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("stage_group_id", stageGroupId)
+    .eq("team_id", advancingTeamId);
+
+  if (advErr) {
+    throw new Error(`Failed to update advancing team: ${advErr.message}`);
+  }
+
+  // 2. If eliminated team IDs provided, mark them not qualified
+  if (eliminatedTeamIds && eliminatedTeamIds.length > 0) {
+    await supabase
+      .from("stage_group_teams")
+      .update({
+        is_qualified: false,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("stage_group_id", stageGroupId)
+      .in("team_id", eliminatedTeamIds);
+  }
+
+  // 3. Write structured audit event
+  await logAuditEvent({
+    actor_id: admin.user.id,
+    actor_email: admin.user.email,
+    action: "cutoff_tie_resolved",
+    entity_type: "stage_group",
+    entity_id: stageGroupId,
+    tournament_id: tournamentId,
+    metadata: {
+      advancing_team_id: advancingTeamId,
+      eliminated_team_ids: eliminatedTeamIds,
+      method,
+      reason,
+    },
+  });
+
+  revalidateTag(`tournament_${tournamentId}_stages`);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+
+  return { success: true, advancingTeamId };
+}
+
 
 

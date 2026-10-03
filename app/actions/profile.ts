@@ -75,7 +75,8 @@ export async function getUserProfiles(userId?: string, userEmail?: string | null
           format,
           status,
           start_date,
-          whatsapp_group_link
+          whatsapp_group_link,
+          is_multi_stage
         ),
         tournament_players (
           id,
@@ -106,7 +107,8 @@ export async function getUserProfiles(userId?: string, userEmail?: string | null
           format,
           status,
           start_date,
-          whatsapp_group_link
+          whatsapp_group_link,
+          is_multi_stage
         ),
         tournament_players (
           id,
@@ -243,6 +245,8 @@ export async function updateTeamRoster(
   }
 }
 
+import { QualifierJourney, StageJourneyNode, MatchCredential } from "@/types/qualifier";
+
 export async function getUserMatchHistory(teamIds: string[]) {
   if (!teamIds || teamIds.length === 0) return [];
   const supabase = createServiceClient();
@@ -251,10 +255,16 @@ export async function getUserMatchHistory(teamIds: string[]) {
     .select(`
       *,
       tournament_matches (
+        id,
         round_name,
         map_name,
         scheduled_time,
         status,
+        match_day,
+        stage_id,
+        stage_group_id,
+        tournament_stages ( stage_name, stage_order, stage_type ),
+        stage_groups ( group_name ),
         tournaments (name, game)
       )
     `)
@@ -262,4 +272,281 @@ export async function getUserMatchHistory(teamIds: string[]) {
     .order("created_at", { ascending: false });
 
   return data || [];
+}
+
+/**
+ * Fetch the multi-stage progression / qualifier journey for a given team
+ */
+export async function getUserQualifierJourney(teamId: string): Promise<QualifierJourney | null> {
+  if (!teamId) return null;
+  const supabase = createServiceClient();
+
+  // 1. Fetch team along with tournament
+  const { data: team, error: teamErr } = await supabase
+    .from("tournament_teams")
+    .select(`
+      id,
+      tournament_id,
+      tournaments!tournament_teams_tournament_id_fkey (
+        id,
+        is_multi_stage,
+        status
+      )
+    `)
+    .eq("id", teamId)
+    .single();
+
+  if (teamErr || !team || !(team as any).tournaments?.is_multi_stage) {
+    return null;
+  }
+
+  const tournamentId = team.tournament_id;
+
+  // 2. Fetch all stages of this tournament ordered by stage_order
+  const { data: stages, error: stagesErr } = await supabase
+    .from("tournament_stages")
+    .select(`
+      id,
+      stage_name,
+      stage_order,
+      stage_type,
+      status,
+      qualify_count,
+      whatsapp_group_link
+    `)
+    .eq("tournament_id", tournamentId)
+    .order("stage_order", { ascending: true });
+
+  if (stagesErr || !stages || stages.length === 0) {
+    return {
+      team_id: teamId,
+      tournament_id: tournamentId,
+      stages: [],
+      current_stage_index: -1,
+      overall_status: "awaiting_draw",
+    };
+  }
+
+  // 3. For each stage, fetch the group the team was drawn in (if any)
+  const stageNodes: StageJourneyNode[] = [];
+
+  for (const stage of stages) {
+    // Find if team is in stage_group_teams for this stage
+    const { data: sgtList } = await supabase
+      .from("stage_group_teams")
+      .select(`
+        id,
+        seed,
+        qualification_rank,
+        is_qualified,
+        total_points,
+        total_kills,
+        wwcd_count,
+        matches_played,
+        stage_group_id,
+        stage_groups!stage_group_teams_stage_group_id_fkey (
+          id,
+          group_name,
+          whatsapp_group_link,
+          stage_id
+        )
+      `)
+      .eq("team_id", teamId)
+      .eq("is_bye", false);
+
+    // Filter to the sgt record that belongs to this stage
+    const matchingSgt = (sgtList || []).find(
+      (s: any) => s.stage_groups?.stage_id === stage.id
+    );
+
+    let groupId: string | null = null;
+    let groupName: string | null = null;
+    let seed: number | null = null;
+    let qualificationRank: number | null = null;
+    let isQualified: boolean | null = null;
+    let totalPoints = 0;
+    let totalKills = 0;
+    let wwcdCount = 0;
+    let matchesPlayed = 0;
+    let totalMatchesInGroup = 0;
+    let completedMatchesInGroup = 0;
+    let whatsappLink = stage.whatsapp_group_link || null;
+
+    if (matchingSgt) {
+      groupId = matchingSgt.stage_group_id;
+      groupName = (matchingSgt as any).stage_groups?.group_name || null;
+      seed = matchingSgt.seed;
+      qualificationRank = matchingSgt.qualification_rank;
+      isQualified = matchingSgt.is_qualified;
+      totalPoints = matchingSgt.total_points || 0;
+      totalKills = matchingSgt.total_kills || 0;
+      wwcdCount = matchingSgt.wwcd_count || 0;
+      matchesPlayed = matchingSgt.matches_played || 0;
+      if ((matchingSgt as any).stage_groups?.whatsapp_group_link) {
+        whatsappLink = (matchingSgt as any).stage_groups.whatsapp_group_link;
+      }
+
+      if (groupId) {
+        // Fetch matches count for this group
+        const { data: matches } = await supabase
+          .from("tournament_matches")
+          .select("id, status")
+          .eq("stage_group_id", groupId);
+
+        if (matches) {
+          totalMatchesInGroup = matches.length;
+          completedMatchesInGroup = matches.filter((m) => m.status === "completed").length;
+        }
+      }
+    }
+
+    stageNodes.push({
+      stage_id: stage.id,
+      stage_name: stage.stage_name,
+      stage_order: stage.stage_order,
+      stage_type: stage.stage_type,
+      stage_status: stage.status,
+      group_id: groupId,
+      group_name: groupName,
+      seed,
+      qualification_rank: qualificationRank,
+      is_qualified: isQualified,
+      total_points: totalPoints,
+      total_kills: totalKills,
+      wwcd_count: wwcdCount,
+      matches_played: matchesPlayed,
+      total_matches_in_group: totalMatchesInGroup,
+      completed_matches_in_group: completedMatchesInGroup,
+      whatsapp_group_link: whatsappLink,
+    });
+  }
+
+  // Determine current active stage index
+  // First stage that is ongoing or in group_draw
+  let currentStageIndex = stageNodes.findIndex(
+    (s) => s.stage_status === "ongoing" || s.stage_status === "group_draw"
+  );
+
+  if (currentStageIndex === -1) {
+    // If all completed, point to the last one; if all pending, point to first
+    const hasAnyCompleted = stageNodes.some((s) => s.stage_status === "completed");
+    if (hasAnyCompleted) {
+      currentStageIndex = stageNodes.length - 1;
+    } else {
+      currentStageIndex = 0;
+    }
+  }
+
+  // Determine overall status
+  let overallStatus: QualifierJourney["overall_status"] = "awaiting_draw";
+  const currentNode = stageNodes[currentStageIndex];
+
+  if (!currentNode || !currentNode.group_id) {
+    overallStatus = "awaiting_draw";
+  } else if (currentNode.stage_status === "ongoing" || currentNode.stage_status === "group_draw") {
+    overallStatus = "in_progress";
+  } else if (currentNode.stage_status === "completed") {
+    const isFinalStage = currentStageIndex === stageNodes.length - 1;
+    if (currentNode.is_qualified === true) {
+      overallStatus = isFinalStage ? "champion" : "qualified";
+    } else if (currentNode.is_qualified === false) {
+      overallStatus = "eliminated";
+    } else {
+      overallStatus = "in_progress";
+    }
+  }
+
+  return {
+    team_id: teamId,
+    tournament_id: tournamentId,
+    stages: stageNodes,
+    current_stage_index: currentStageIndex,
+    overall_status: overallStatus,
+  };
+}
+
+/**
+ * Fetch live match credentials for the captain of a team in an active stage group
+ */
+export async function getTeamGroupCredentials(
+  teamId: string,
+  stageGroupId: string
+): Promise<MatchCredential[]> {
+  if (!teamId || !stageGroupId) return [];
+
+  const userClient = await createClient();
+  const { data: { user: currentUser } } = await userClient.auth.getUser();
+  if (!currentUser) return [];
+
+  const supabase = createServiceClient();
+
+  // 1. Authorization check: user must be captain or platform admin
+  const { data: team, error: teamErr } = await supabase
+    .from("tournament_teams")
+    .select("id, user_id, captain_name")
+    .eq("id", teamId)
+    .single();
+
+  if (teamErr || !team) return [];
+
+  const isOwnerByUserId = team.user_id && team.user_id === currentUser.id;
+  const isOwnerByEmail =
+    currentUser.email &&
+    team.captain_name &&
+    team.captain_name.toLowerCase() === currentUser.email.toLowerCase();
+
+  let isAuthorized = isOwnerByUserId || isOwnerByEmail;
+  if (!isAuthorized) {
+    const { data: adminRole } = await supabase
+      .from("admin_roles")
+      .select("role")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    isAuthorized = !!adminRole;
+  }
+
+  if (!isAuthorized) {
+    return [];
+  }
+
+  // 2. Fetch matches for this group
+  const { data: matches, error: matchErr } = await supabase
+    .from("tournament_matches")
+    .select("id, round_name, map_name, match_day, scheduled_time, room_id, room_pass, status")
+    .eq("stage_group_id", stageGroupId)
+    .order("scheduled_time", { ascending: true });
+
+  if (matchErr || !matches) return [];
+
+  const now = new Date().getTime();
+  const thirtyMinMs = 30 * 60 * 1000;
+
+  return matches.map((m: any) => {
+    let roomId = m.room_id;
+    let roomPass = m.room_pass;
+
+    // Mask credentials if match is completed or scheduled too far in advance
+    if (m.status === "completed") {
+      roomId = null;
+      roomPass = null;
+    } else if (m.status === "pending" && m.scheduled_time) {
+      const matchTime = new Date(m.scheduled_time).getTime();
+      const isWithinWindow = Math.abs(matchTime - now) <= thirtyMinMs || matchTime <= now;
+      if (!isWithinWindow) {
+        roomId = null;
+        roomPass = null;
+      }
+    }
+
+    return {
+      match_id: m.id,
+      round_name: m.round_name,
+      map_name: m.map_name,
+      match_day: m.match_day,
+      scheduled_time: m.scheduled_time,
+      room_id: roomId,
+      room_pass: roomPass,
+      status: m.status,
+    };
+  });
 }

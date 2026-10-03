@@ -66,7 +66,13 @@ export function TournamentBracketView({
             return (
               <div key={stage.id} className="flex items-stretch gap-6 md:gap-12">
                 {/* Stage Column */}
-                <div className="flex flex-col w-[260px] sm:w-[280px]">
+                <div className={`flex flex-col w-[260px] sm:w-[280px] p-3 rounded-2xl transition-all ${
+                  isCompleted
+                    ? "bg-emerald-950/10 border border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)]"
+                    : isOngoing
+                    ? "bg-amber-950/10 border border-amber-500/40 shadow-[0_0_20px_rgba(245,158,11,0.15)] ring-1 ring-amber-500/30"
+                    : "border border-transparent"
+                }`}>
                   {/* Stage Pillar Header */}
                   <div className="mb-4 pb-3 border-b border-zinc-800">
                     <div className="flex items-center justify-between mb-1.5">
