@@ -45,12 +45,13 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
   let whatsappGroupLink = null;
   let autoVerify = true;
   let orgSlug = params.org_slug || null;
+  let isMultiStage = false;
 
   if (params.tournament_id) {
     const supabase = createServiceClient();
     const { data } = await supabase
       .from("tournaments")
-      .select("whatsapp_group_link, auto_verify, org_id, organizations(slug)")
+      .select("whatsapp_group_link, auto_verify, org_id, is_multi_stage, organizations(slug)")
       .eq("id", params.tournament_id)
       .single();
     
@@ -62,6 +63,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
       if (!orgSlug && (data as any).organizations?.slug) {
         orgSlug = (data as any).organizations.slug;
       }
+      isMultiStage = Boolean(data.is_multi_stage);
     }
   }
 
@@ -76,6 +78,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
           whatsappGroupLink={whatsappGroupLink}
           autoVerify={autoVerify}
           orgSlug={orgSlug}
+          isMultiStage={isMultiStage}
         />
       ) : (
         <Card className="border-green-500/30">

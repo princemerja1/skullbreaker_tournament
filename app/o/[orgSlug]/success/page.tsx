@@ -58,12 +58,13 @@ export default async function OrgSuccessPage({
 
   let whatsappGroupLink = null;
   let autoVerify = true;
+  let isMultiStage = false;
 
   if (urlParams.tournament_id) {
     const supabase = createServiceClient();
     const { data } = await supabase
       .from("tournaments")
-      .select("whatsapp_group_link, auto_verify")
+      .select("whatsapp_group_link, auto_verify, is_multi_stage")
       .eq("id", urlParams.tournament_id)
       .single();
 
@@ -72,6 +73,7 @@ export default async function OrgSuccessPage({
       if (data.auto_verify === false) {
         autoVerify = false;
       }
+      isMultiStage = Boolean(data.is_multi_stage);
     }
   }
 
@@ -86,6 +88,7 @@ export default async function OrgSuccessPage({
           whatsappGroupLink={whatsappGroupLink}
           autoVerify={autoVerify}
           orgSlug={orgSlug}
+          isMultiStage={isMultiStage}
         />
       ) : (
         <Card className="border-green-500/30">

@@ -14,6 +14,7 @@ interface LiveVerificationProps {
   whatsappGroupLink: string | null;
   autoVerify?: boolean;
   orgSlug?: string | null;
+  isMultiStage?: boolean;
 }
 
 export function LiveVerification({
@@ -24,6 +25,7 @@ export function LiveVerification({
   whatsappGroupLink,
   autoVerify = true,
   orgSlug = null,
+  isMultiStage = false,
 }: LiveVerificationProps) {
   const cleanWhatsAppLink = extractWhatsAppLink(whatsappGroupLink);
   const [status, setStatus] = useState<"verifying" | "verified" | "manual" | "error">(
@@ -215,8 +217,16 @@ export function LiveVerification({
                 <p className="font-mono text-sm text-brand font-black mt-0.5">{regId || "VERIFIED"}</p>
               </div>
               <div className="text-right border-l border-zinc-900 pl-4">
-                <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Room Slot</p>
-                <p className="text-sm text-green-400 font-black mt-0.5">{slot ? `Slot ${slot}` : "Allocated"}</p>
+                <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">
+                  {isMultiStage ? "Group Slot" : "Room Slot"}
+                </p>
+                <p className="text-sm text-green-400 font-black mt-0.5">
+                  {slot
+                    ? `Slot ${slot}`
+                    : isMultiStage
+                    ? "Per Group Draw"
+                    : "Confirmed"}
+                </p>
               </div>
             </div>
 

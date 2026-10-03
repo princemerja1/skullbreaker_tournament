@@ -8,6 +8,8 @@ import { uploadTeamLogo } from "@/lib/registration";
 import { notifyGoogleIndexing, notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 import { extractWhatsAppLink, getPlacementPoints, parseDateTimeLocalToISO } from "@/lib/utils";
+import { aggregateGroupScores } from "@/lib/qualifier-engine";
+import { logAuditEvent } from "@/lib/audit-log";
 
 // 1. Verifications
 export async function verifyPayment(formData: FormData) {
@@ -35,7 +37,7 @@ export async function verifyPayment(formData: FormData) {
   // Fetch tournament info directly
   const { data: tourney } = await supabase
     .from("tournaments")
-    .select("game, slug, name, registration_seq")
+    .select("game, slug, name, registration_seq, is_multi_stage")
     .eq("id", teamData.tournament_id)
     .single();
 
@@ -43,6 +45,7 @@ export async function verifyPayment(formData: FormData) {
   const slug = tourney?.slug || "TB";
   const name = tourney?.name || "Tournament";
   const seq = tourney?.registration_seq || 0;
+  const isMultiStage = Boolean(tourney?.is_multi_stage);
 
   if (action === "approve") {
     // Generate Final Registration ID if it's currently pending
@@ -57,7 +60,11 @@ export async function verifyPayment(formData: FormData) {
       updateData.registration_id = finalRegId;
     }
 
-    if (teamData.room_slot) {
+    // In multi-stage / qualifier tournaments, room slots are group-specific seeds (e.g. Group A Slot 5..20),
+    // and are assigned during the Group Draw phase, NOT upon registration/payment verification.
+    if (isMultiStage) {
+      updateData.room_slot = null;
+    } else if (teamData.room_slot) {
       updateData.room_slot = teamData.room_slot;
     } else {
       // Get all existing room slots for this tournament (only verified teams count)
@@ -1346,8 +1353,9 @@ export async function getOcrSyncConfig(matchId: string) {
 }
 
 export async function bulkSubmitMatchScores(formData: FormData) {
-  await requirePlatformAdmin();
+  const admin = await requirePlatformAdmin();
   const supabase = createServiceClient();
+  const adminUser = admin.user;
   
   const matchId = formData.get("match_id") as string;
   const teamIdsStr = formData.get("team_ids") as string;
@@ -1520,11 +1528,44 @@ export async function bulkSubmitMatchScores(formData: FormData) {
 
   const { data: match } = await supabase
     .from("tournament_matches")
-    .select("tournament_id")
+    .select("tournament_id, stage_id, stage_group_id, status")
     .eq("id", matchId)
     .single();
 
   if (match) {
+    // If match was pending or active, mark it as completed now that scores have been submitted
+    if (match.status !== "completed") {
+      await supabase
+        .from("tournament_matches")
+        .update({ status: "completed" })
+        .eq("id", matchId);
+    }
+
+    // If this match belongs to a qualifier group, auto-aggregate group standings
+    if (match.stage_group_id) {
+      try {
+        await aggregateGroupScores(supabase, match.stage_group_id);
+      } catch (aggErr) {
+        console.error("Auto score aggregation failed:", aggErr);
+      }
+    }
+
+    // Record audit event for score recording
+    await logAuditEvent({
+      actor_id: adminUser?.id || "system",
+      actor_email: adminUser?.email || null,
+      action: "match_scores_saved",
+      entity_type: "match",
+      entity_id: matchId,
+      tournament_id: match.tournament_id,
+      metadata: {
+        results_count: resultsToInsert.length,
+        player_kills_count: playerKillsToInsert.length,
+        stage_group_id: match.stage_group_id || null,
+        stage_id: match.stage_id || null,
+      },
+    });
+
     try {
       const channel = supabase.channel(`live-leaderboard-${match.tournament_id}`);
       await channel.send({
@@ -1847,11 +1888,15 @@ export async function realignTournamentSlots(formData: FormData) {
   // Fetch tournament info
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("game")
+    .select("game, is_multi_stage")
     .eq("id", tournamentId)
     .single();
 
   if (!tournament) throw new Error("Tournament not found");
+  if (tournament.is_multi_stage) {
+    // Multi-stage tournaments assign slots per group stage, not globally on tournament_teams
+    return;
+  }
 
   const game = tournament.game;
 
@@ -2048,6 +2093,23 @@ export async function disqualifyTeam(formData: FormData) {
     }
   }
 
+  // If team is currently in an active stage group, immediately recalculate group scores
+  try {
+    const { data: sgtRows } = await supabase
+      .from("stage_group_teams")
+      .select("stage_group_id")
+      .eq("team_id", teamId);
+
+    if (sgtRows && sgtRows.length > 0) {
+      const { aggregateGroupScores } = await import("@/lib/qualifier-engine");
+      for (const row of sgtRows) {
+        await aggregateGroupScores(supabase, row.stage_group_id);
+      }
+    }
+  } catch (aggErr) {
+    console.error("Failed to auto-recalculate group scores after DQ:", aggErr);
+  }
+
   const targetTourneyId = tournamentId || team.tournament_id;
   if (targetTourneyId) {
     revalidateTag(`tournament_teams_${targetTourneyId}`);
@@ -2119,6 +2181,23 @@ export async function reinstateTeam(formData: FormData) {
         .update({ is_active: false })
         .in("entity_value", valuesToUnban);
     }
+  }
+
+  // If team is in a stage group, recalculate group scores immediately
+  try {
+    const { data: sgtRows } = await supabase
+      .from("stage_group_teams")
+      .select("stage_group_id")
+      .eq("team_id", teamId);
+
+    if (sgtRows && sgtRows.length > 0) {
+      const { aggregateGroupScores } = await import("@/lib/qualifier-engine");
+      for (const row of sgtRows) {
+        await aggregateGroupScores(supabase, row.stage_group_id);
+      }
+    }
+  } catch (aggErr) {
+    console.error("Failed to auto-recalculate group scores after reinstatement:", aggErr);
   }
 
   revalidateTag(`tournament_teams_${tournamentId}`);

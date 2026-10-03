@@ -22,8 +22,8 @@ envContent.split("\n").forEach(line => {
 const supabase = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
 
 async function check() {
-  const { data: tournaments, error: tErr } = await supabase.from("tournaments").select("id, name, slug, is_multi_stage, max_teams");
-  console.log("ALL TOURNAMENTS:", tournaments);
+  const { data: tournaments, error: tErr } = await supabase.from("tournaments").select("id, name, slug, format, registration_type").limit(5);
+  console.log("SAMPLE TOURNAMENTS:", tournaments);
   if (tErr) console.error("Error:", tErr);
 
   const { data: stages, error: sErr } = await supabase.from("tournament_stages").select("*");

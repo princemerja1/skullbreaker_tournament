@@ -234,11 +234,41 @@ CREATE TABLE public.stage_group_teams (
   qualification_rank integer,
   total_points integer NOT NULL DEFAULT 0,
   total_kills integer NOT NULL DEFAULT 0,
+  wwcd_count integer NOT NULL DEFAULT 0,
+  best_match_score integer NOT NULL DEFAULT 0,
+  matches_played integer NOT NULL DEFAULT 0,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT stage_group_teams_pkey PRIMARY KEY (id),
   CONSTRAINT stage_group_teams_stage_group_id_fkey FOREIGN KEY (stage_group_id) REFERENCES public.stage_groups(id) ON DELETE CASCADE,
   CONSTRAINT stage_group_teams_team_id_fkey FOREIGN KEY (team_id) REFERENCES public.tournament_teams(id) ON DELETE CASCADE,
   CONSTRAINT unique_team_per_group UNIQUE (stage_group_id, team_id)
+);
+CREATE TABLE public.audit_logs (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  actor_id uuid NOT NULL,
+  actor_email text,
+  action text NOT NULL,
+  entity_type text NOT NULL,
+  entity_id text NOT NULL,
+  tournament_id uuid REFERENCES public.tournaments(id) ON DELETE SET NULL,
+  previous_state jsonb,
+  new_state jsonb,
+  metadata jsonb DEFAULT '{}'::jsonb,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT audit_logs_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.qualification_snapshots (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  stage_id uuid NOT NULL REFERENCES public.tournament_stages(id) ON DELETE CASCADE,
+  stage_group_id uuid NOT NULL REFERENCES public.stage_groups(id) ON DELETE CASCADE,
+  tournament_id uuid NOT NULL REFERENCES public.tournaments(id) ON DELETE CASCADE,
+  qualify_count integer NOT NULL,
+  snapshot_data jsonb NOT NULL,
+  tiebreaker_flags jsonb DEFAULT '[]'::jsonb,
+  determined_by uuid,
+  determination_method text NOT NULL DEFAULT 'auto',
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT qualification_snapshots_pkey PRIMARY KEY (id)
 );
 CREATE TABLE public.tournament_templates (
   id uuid NOT NULL DEFAULT gen_random_uuid(),

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { getPlacementPoints } from "@/lib/utils";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
+import { QualificationBadge } from "@/components/tournaments/qualification-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -554,11 +555,14 @@ export default async function GroupDetailsPage({
                                 <span className={entry.is_disqualified ? "line-through text-zinc-500" : ""}>
                                   {entry.team_name}
                                 </span>
-                                {isAdvancing && (
-                                  <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">
-                                    Q
-                                  </span>
-                                )}
+                                <QualificationBadge
+                                  rank={rank}
+                                  cutoff={qualifyCutoff || 0}
+                                  isQualified={entry.is_qualified}
+                                  isDisqualified={entry.is_disqualified || false}
+                                  isWildcard={entry.is_wildcard || false}
+                                  compact
+                                />
                               </div>
                               {entry.captain_name && (
                                 <span className="text-[11px] font-normal text-zinc-500 block font-sans">

@@ -271,6 +271,9 @@ export interface StageGroupTeam {
   qualification_rank: number | null;
   total_points: number;
   total_kills: number;
+  wwcd_count?: number;
+  best_match_score?: number;
+  matches_played?: number;
   created_at: string;
 }
 

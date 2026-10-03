@@ -371,7 +371,8 @@ export async function POST(request: Request) {
       await supabase.from("tournaments").update({ registration_seq: newSeq }).eq("id", tournament.id);
 
       const isBgmiOrFF = tournament.game?.toLowerCase()?.includes("bgmi") || tournament.game?.toLowerCase()?.includes("free fire");
-      if (isBgmiOrFF) {
+      // Multi-stage/qualifier tournaments assign slots per group during stage draw, not globally upon registration
+      if (isBgmiOrFF && !tournament.is_multi_stage) {
         // Get all existing room slots for this tournament (only verified teams count)
         const { data: existingTeams } = await supabase
           .from("tournament_teams")
