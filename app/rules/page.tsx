@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -14,17 +15,17 @@ import {
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Official Esports Rules & Tournament Regulations | SkullBreaker Esports",
+  title: "Official Esports Rules & Tournament Regulations | ${branding.appName}",
   description:
-    "Review official tournament rules, competitive point matrices, anti-cheat regulations, and match code of conduct for BGMI, Free Fire, and Valorant on SkullBreaker Esports.",
+    "Review official tournament rules, competitive point matrices, anti-cheat regulations, and match code of conduct for BGMI, Free Fire, and Valorant on ${branding.appName}.",
   alternates: {
     canonical: "/rules",
   },
   openGraph: {
-    title: "Official Esports Rules & Tournament Regulations | SkullBreaker Esports",
-    description: "Official rules, point systems, and fair-play regulations for SkullBreaker esports tournaments.",
-    url: "https://www.skullbreaker.in/rules",
-    siteName: "SkullBreaker Esports",
+    title: "Official Esports Rules & Tournament Regulations | ${branding.appName}",
+    description: "Official rules, point systems, and fair-play regulations for ${branding.shortName} esports tournaments.",
+    url: "${branding.urls.appUrl}/rules",
+    siteName: "${branding.appName}",
   },
 };
 
@@ -34,7 +35,7 @@ export default function RulesPage() {
       <div className="mb-12 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-4 py-2 text-xs font-semibold text-brand-hover tracking-wider uppercase mb-6">
           <Shield className="h-4 w-4 text-brand" />
-          Skullbreaker Fair Play Guidelines
+          ${branding.shortName} Fair Play Guidelines
         </div>
         <h1 className="text-4xl sm:text-6xl font-bold uppercase tracking-widest text-white leading-none">
           Official Rules & <span className="text-brand">Regulations</span>
@@ -152,7 +153,7 @@ export default function RulesPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    The use of any cheats, hacks, scripts, third-party programs, modifiers, or hardware assistance (like macros or emulator bypasses) is strictly banned and results in a lifetime ban from Skullbreaker.
+                    The use of any cheats, hacks, scripts, third-party programs, modifiers, or hardware assistance (like macros or emulator bypasses) is strictly banned and results in a lifetime ban from ${branding.shortName}.
                   </p>
                 </CardContent>
               </Card>
@@ -191,7 +192,7 @@ export default function RulesPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                    Toxicity, verbal abuse, slurs, or harassment towards other players or Skullbreaker admins will lead to immediate disqualification and potential community ban.
+                    Toxicity, verbal abuse, slurs, or harassment towards other players or ${branding.shortName} admins will lead to immediate disqualification and potential community ban.
                   </p>
                 </CardContent>
               </Card>
@@ -591,7 +592,7 @@ export default function RulesPage() {
                   </p>
                   <div className="rounded border border-red-500/20 bg-red-500/5 p-2.5 text-[11px] text-red-400 leading-normal font-sans">
                     <strong className="block mb-0.5">Penalties include:</strong>
-                    Warnings, point deductions, match or tournament disqualification, and temporary or permanent bans from future SkullBreaker events.
+                    Warnings, point deductions, match or tournament disqualification, and temporary or permanent bans from future ${branding.shortName} events.
                   </div>
                 </CardContent>
               </Card>
@@ -656,7 +657,7 @@ export default function RulesPage() {
           <div className="rounded-xl border border-brand/30 bg-brand/5 p-6 shadow-xl relative overflow-hidden">
             <h3 className="text-base font-black text-white uppercase tracking-widest mb-2">11. Important Agreement Notice</h3>
             <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-              By registering for a SkullBreaker tournament, every participant confirms that they have read and understood all tournament rules, downloaded all required tournament maps, agreed to abide by all regulations, and accepted that the organizers' decisions are final, fair, and binding.
+              By registering for a ${branding.shortName} tournament, every participant confirms that they have read and understood all tournament rules, downloaded all required tournament maps, agreed to abide by all regulations, and accepted that the organizers' decisions are final, fair, and binding.
             </p>
           </div>
         </TabsContent>

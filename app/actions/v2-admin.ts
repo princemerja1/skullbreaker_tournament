@@ -1,5 +1,7 @@
 "use server";
 
+import { branding } from "@/config/branding";
+
 import { createServiceClient } from "@/lib/supabase/server";
 import { requirePlatformAdmin } from "@/lib/admin-guard";
 import { revalidatePath } from "next/cache";
@@ -248,11 +250,11 @@ export async function createTournament(formData: FormData) {
   // Google Indexing submission for created tournament URLs (fire-and-forget)
   if (data?.slug) {
     const urls = [
-      `https://www.skullbreaker.in/tournaments/${data.slug}`,
-      `https://www.skullbreaker.in/tournaments/${data.slug}/matches`,
-      `https://www.skullbreaker.in/tournaments/${data.slug}/leaderboard`,
-      `https://www.skullbreaker.in/tournaments/${data.slug}/register`,
-      'https://www.skullbreaker.in' // Home page is updated with upcoming tournament
+      `${branding.urls.appUrl}/tournaments/${data.slug}`,
+      `${branding.urls.appUrl}/tournaments/${data.slug}/matches`,
+      `${branding.urls.appUrl}/tournaments/${data.slug}/leaderboard`,
+      `${branding.urls.appUrl}/tournaments/${data.slug}/register`,
+      '${branding.urls.appUrl}' // Home page is updated with upcoming tournament
     ];
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
       console.error("[Google Indexing] Failed to submit tournament URLs in createTournament:", err);
@@ -281,8 +283,8 @@ export async function createTournament(formData: FormData) {
     } else {
       // Google Indexing submission for created news + homepage updates (fire-and-forget)
       notifyGoogleIndexingBatch([
-        { url: `https://www.skullbreaker.in/news/${newsSlug}`, type: 'URL_UPDATED' },
-        { url: 'https://www.skullbreaker.in', type: 'URL_UPDATED' }
+        { url: `${branding.urls.appUrl}/news/${newsSlug}`, type: 'URL_UPDATED' },
+        { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
       ]).catch(err => {
         console.error("[Google Indexing] Failed to submit news URL in createTournament:", err);
       });
@@ -368,11 +370,11 @@ export async function updateTournament(formData: FormData) {
   // Google Indexing submission for updated tournament URLs (fire-and-forget)
   if (slug) {
     const urls = [
-      `https://www.skullbreaker.in/tournaments/${slug}`,
-      `https://www.skullbreaker.in/tournaments/${slug}/matches`,
-      `https://www.skullbreaker.in/tournaments/${slug}/leaderboard`,
-      `https://www.skullbreaker.in/tournaments/${slug}/register`,
-      'https://www.skullbreaker.in' // Homepage displays active tournaments
+      `${branding.urls.appUrl}/tournaments/${slug}`,
+      `${branding.urls.appUrl}/tournaments/${slug}/matches`,
+      `${branding.urls.appUrl}/tournaments/${slug}/leaderboard`,
+      `${branding.urls.appUrl}/tournaments/${slug}/register`,
+      '${branding.urls.appUrl}' // Homepage displays active tournaments
     ];
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
       console.error("[Google Indexing] Failed to submit tournament URLs in updateTournament:", err);
@@ -503,10 +505,10 @@ export async function deleteTournament(formData: FormData) {
   // Google Indexing removal
   if (tournament.slug) {
     const urls = [
-      `https://www.skullbreaker.in/tournaments/${tournament.slug}`,
-      `https://www.skullbreaker.in/tournaments/${tournament.slug}/matches`,
-      `https://www.skullbreaker.in/tournaments/${tournament.slug}/leaderboard`,
-      `https://www.skullbreaker.in/tournaments/${tournament.slug}/register`,
+      `${branding.urls.appUrl}/tournaments/${tournament.slug}`,
+      `${branding.urls.appUrl}/tournaments/${tournament.slug}/matches`,
+      `${branding.urls.appUrl}/tournaments/${tournament.slug}/leaderboard`,
+      `${branding.urls.appUrl}/tournaments/${tournament.slug}/register`,
     ];
     notifyGoogleIndexingBatch(urls.map((u) => ({ url: u, type: "URL_DELETED" }))).catch((err) => {
       console.error("[Google Indexing] Failed to submit tournament URLs in deleteTournament:", err);
@@ -541,11 +543,11 @@ export async function updateTournamentStatus(formData: FormData) {
   // Google Indexing submission for updated status (fire-and-forget)
   if (updatedData?.slug) {
     const urls = [
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/matches`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/leaderboard`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/register`,
-      'https://www.skullbreaker.in'
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/matches`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/leaderboard`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/register`,
+      '${branding.urls.appUrl}'
     ];
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
       console.error("[Google Indexing] Failed to submit tournament URLs in updateTournamentStatus:", err);
@@ -961,8 +963,8 @@ export async function createContent(formData: FormData) {
   // Google Indexing submission for created news content + home page updates (fire-and-forget)
   if (type === 'news' && slug) {
     notifyGoogleIndexingBatch([
-      { url: `https://www.skullbreaker.in/news/${slug}`, type: 'URL_UPDATED' },
-      { url: 'https://www.skullbreaker.in', type: 'URL_UPDATED' }
+      { url: `${branding.urls.appUrl}/news/${slug}`, type: 'URL_UPDATED' },
+      { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
     ]).catch(err => {
       console.error("[Google Indexing] Failed to submit news URL in createContent:", err);
     });
@@ -1031,8 +1033,8 @@ export async function updateContent(formData: FormData) {
   // Google Indexing submission for updated news content + home page updates (fire-and-forget)
   if (type === 'news' && slug) {
     notifyGoogleIndexingBatch([
-      { url: `https://www.skullbreaker.in/news/${slug}`, type: 'URL_UPDATED' },
-      { url: 'https://www.skullbreaker.in', type: 'URL_UPDATED' }
+      { url: `${branding.urls.appUrl}/news/${slug}`, type: 'URL_UPDATED' },
+      { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
     ]).catch(err => {
       console.error("[Google Indexing] Failed to submit news URL in updateContent:", err);
     });
@@ -1088,8 +1090,8 @@ export async function deleteContent(formData: FormData) {
   // Google Indexing submission for deleted news content + home page updates (fire-and-forget)
   if (contentData && contentData.type === 'news' && contentData.slug) {
     notifyGoogleIndexingBatch([
-      { url: `https://www.skullbreaker.in/news/${contentData.slug}`, type: 'URL_DELETED' },
-      { url: 'https://www.skullbreaker.in', type: 'URL_UPDATED' }
+      { url: `${branding.urls.appUrl}/news/${contentData.slug}`, type: 'URL_DELETED' },
+      { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
     ]).catch(err => {
       console.error("[Google Indexing] Failed to submit deleted news URL in deleteContent:", err);
     });
@@ -1133,7 +1135,7 @@ export async function createOrgTeam(formData: FormData) {
   }
 
   // Google Indexing submission for updated rosters page (fire-and-forget)
-  notifyGoogleIndexing('https://www.skullbreaker.in/rosters', 'URL_UPDATED').catch(err => {
+  notifyGoogleIndexing('${branding.urls.appUrl}/rosters', 'URL_UPDATED').catch(err => {
     console.error("[Google Indexing] Failed to submit rosters URL in createOrgTeam:", err);
   });
 
@@ -1186,8 +1188,8 @@ export async function createOrgPlayer(formData: FormData) {
 
   // Google Indexing submission for updated rosters & creators page (fire-and-forget)
   notifyGoogleIndexingBatch([
-    { url: 'https://www.skullbreaker.in/rosters', type: 'URL_UPDATED' },
-    { url: 'https://www.skullbreaker.in/creators', type: 'URL_UPDATED' }
+    { url: '${branding.urls.appUrl}/rosters', type: 'URL_UPDATED' },
+    { url: '${branding.urls.appUrl}/creators', type: 'URL_UPDATED' }
   ]).catch(err => {
     console.error("[Google Indexing] Failed to submit rosters/creators URL in createOrgPlayer:", err);
   });
@@ -1243,8 +1245,8 @@ export async function updateOrgPlayer(formData: FormData) {
 
   // Google Indexing submission for updated rosters & creators page (fire-and-forget)
   notifyGoogleIndexingBatch([
-    { url: 'https://www.skullbreaker.in/rosters', type: 'URL_UPDATED' },
-    { url: 'https://www.skullbreaker.in/creators', type: 'URL_UPDATED' }
+    { url: '${branding.urls.appUrl}/rosters', type: 'URL_UPDATED' },
+    { url: '${branding.urls.appUrl}/creators', type: 'URL_UPDATED' }
   ]).catch(err => {
     console.error("[Google Indexing] Failed to submit rosters/creators URL in updateOrgPlayer:", err);
   });
@@ -1273,8 +1275,8 @@ export async function deleteOrgPlayer(formData: FormData) {
 
   // Google Indexing submission for updated rosters & creators page (fire-and-forget)
   notifyGoogleIndexingBatch([
-    { url: 'https://www.skullbreaker.in/rosters', type: 'URL_UPDATED' },
-    { url: 'https://www.skullbreaker.in/creators', type: 'URL_UPDATED' }
+    { url: '${branding.urls.appUrl}/rosters', type: 'URL_UPDATED' },
+    { url: '${branding.urls.appUrl}/creators', type: 'URL_UPDATED' }
   ]).catch(err => {
     console.error("[Google Indexing] Failed to submit rosters/creators URL in deleteOrgPlayer:", err);
   });
@@ -1619,10 +1621,10 @@ export async function updateTournamentPrizeDistribution(formData: FormData) {
   // Google Indexing submission for updated prize distribution (fire-and-forget)
   if (updatedData?.slug) {
     const urls = [
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/matches`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/leaderboard`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/register`
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/matches`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/leaderboard`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/register`
     ];
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
       console.error("[Google Indexing] Failed to submit tournament URLs in updateTournamentPrizeDistribution:", err);
@@ -1716,8 +1718,8 @@ Do not wrap in markdown code blocks. Do not explain. Return raw JSON.`;
     // Google Indexing submission for generated news + home page updates (fire-and-forget)
     if (slug) {
       notifyGoogleIndexingBatch([
-        { url: `https://www.skullbreaker.in/news/${slug}`, type: 'URL_UPDATED' },
-        { url: 'https://www.skullbreaker.in', type: 'URL_UPDATED' }
+        { url: `${branding.urls.appUrl}/news/${slug}`, type: 'URL_UPDATED' },
+        { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
       ]).catch(err => {
         console.error("[Google Indexing] Failed to submit news URL in generateAndPostNews:", err);
       });
@@ -1824,10 +1826,10 @@ export async function completeTournamentWithNews(formData: FormData) {
   // Google Indexing submission for completed tournament (fire-and-forget)
   if (updatedData?.slug) {
     const urls = [
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/matches`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/leaderboard`,
-      `https://www.skullbreaker.in/tournaments/${updatedData.slug}/register`
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/matches`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/leaderboard`,
+      `${branding.urls.appUrl}/tournaments/${updatedData.slug}/register`
     ];
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
       console.error("[Google Indexing] Failed to submit tournament URLs in completeTournamentWithNews:", err);
@@ -1860,8 +1862,8 @@ export async function completeTournamentWithNews(formData: FormData) {
     } else {
       // Google Indexing submission for completion news + homepage updates (fire-and-forget)
       notifyGoogleIndexingBatch([
-        { url: `https://www.skullbreaker.in/news/${slug}`, type: 'URL_UPDATED' },
-        { url: 'https://www.skullbreaker.in', type: 'URL_UPDATED' }
+        { url: `${branding.urls.appUrl}/news/${slug}`, type: 'URL_UPDATED' },
+        { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
       ]).catch(err => {
         console.error("[Google Indexing] Failed to submit news URL in completeTournamentWithNews:", err);
       });

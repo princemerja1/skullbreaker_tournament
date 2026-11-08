@@ -1,8 +1,9 @@
+import { branding } from "@/config/branding";
 import { Card, CardContent } from "@/components/ui/card";
 import { Crosshair } from "lucide-react";
 
 export const metadata = {
-  title: "Fair Play & Anti-Cheat | Skullbreaker Esports",
+  title: "Fair Play & Anti-Cheat | ${branding.appName}",
   alternates: {
     canonical: "/fairplay",
   },
@@ -33,7 +34,7 @@ export default function FairPlayPage() {
                 <span className="text-white/20">01.</span> Anti-Cheat & Device Guidelines
               </h3>
               <p>
-                Skullbreaker Esports maintains a strict zero-tolerance policy against any form of cheating. The use of third-party software, GFX tools that modify game files, aimbots, wallhacks, iPads/tablets (iPads and tablets are strictly prohibited; only mobile phone / smartphone gameplay is allowed), or any unauthorized hardware (like emulators) will result in an immediate and permanent ban.
+                ${branding.appName} maintains a strict zero-tolerance policy against any form of cheating. The use of third-party software, GFX tools that modify game files, aimbots, wallhacks, iPads/tablets (iPads and tablets are strictly prohibited; only mobile phone / smartphone gameplay is allowed), or any unauthorized hardware (like emulators) will result in an immediate and permanent ban.
               </p>
             </div>
 

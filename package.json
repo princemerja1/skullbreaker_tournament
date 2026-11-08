@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "db:schema": "node scripts/generate-schema.js",
+    "db:seed": "node --import tsx/esm scripts/seed-db.ts || npx tsx scripts/seed-db.ts",
     "db:backup": "node scripts/backup-db.js"
   },
   "dependencies": {

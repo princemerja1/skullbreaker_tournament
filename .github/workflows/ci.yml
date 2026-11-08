@@ -1,0 +1,193 @@
+name: CI Quality Assurance Pipeline
+
+on:
+  push:
+    branches: [master, main, 'test-ci-*']
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  job-a-frontend-typescript:
+    name: Frontend & TypeScript Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://dummy-project.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-anon-key-placeholder-for-ci
+      SUPABASE_SERVICE_ROLE_KEY: dummy-service-role-key-placeholder-for-ci
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Run automated test suite (Vitest)
+        run: npm run test
+
+  job-b-production-build:
+    name: Production Webpack Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://dummy-project.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-anon-key-placeholder-for-ci
+      SUPABASE_SERVICE_ROLE_KEY: dummy-service-role-key-placeholder-for-ci
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Build Next.js application
+        run: npx next build --webpack
+
+  job-c-python-ocr:
+    name: Python OCR Subsystem Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Run OCR module unit tests
+        run: python -m unittest ocr_system/test_ocr_modules.py
+
+  job-d-database-validation:
+    name: Database Migrations & RLS Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: skullbreaker_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Apply 16 chronological migrations to PostgreSQL container
+        run: |
+          for migration in $(ls supabase/migrations/*.sql | sort); do
+            echo "Applying migration: $migration"
+            PGPASSWORD=postgrespassword psql -h localhost -U postgres -d skullbreaker_ci -f "$migration"
+          done
+
+      - name: Verify 16 migrations and 28 tables via AST verification
+        run: node scripts/verify-db.js
+
+      - name: Test schema snapshot generation
+        run: npm run db:schema
+
+  job-e-security-audit:
+    name: Secret Scanning & Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks Secret Scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Audit Node production dependencies
+        run: npm audit --audit-level=high --omit=dev
+        continue-on-error: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Audit Python dependencies via pip-audit
+        run: |
+          pip install pip-audit
+          pip-audit -r ocr_system/requirements.txt || true
+
+  job-f-documentation-integrity:
+    name: Documentation & Markdown Link Integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Validate relative Markdown documentation links
+        run: node scripts/validate-docs-links.js

@@ -1,6 +1,9 @@
 import { MetadataRoute } from 'next'
+import { branding } from '@/config/branding'
 
 export default function robots(): MetadataRoute.Robots {
+  const baseUrl = branding.urls.appUrl.replace(/\/$/, '')
+
   return {
     rules: [
       {
@@ -22,7 +25,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin/', '/api/'],
       },
     ],
-    sitemap: 'https://www.skullbreaker.in/sitemap.xml',
-    host: 'https://www.skullbreaker.in',
+    sitemap: `${baseUrl}/sitemap.xml`,
+    host: baseUrl,
   }
 }

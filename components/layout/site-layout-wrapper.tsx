@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
+import { WelcomeOnboardingModal } from "@/components/onboarding/welcome-modal";
 import { useEffect, useState } from "react";
 
 export function SiteLayoutWrapper({
@@ -38,6 +39,7 @@ export function SiteLayoutWrapper({
     <>
       <SiteHeader />
       {children}
+      <WelcomeOnboardingModal />
       <SiteFooter />
     </>
   );

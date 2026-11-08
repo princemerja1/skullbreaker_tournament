@@ -2,6 +2,7 @@
 
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { branding } from "@/config/branding";
 
 export async function setNewPassword(formData: FormData) {
   const password = formData.get("password") as string;
@@ -91,7 +92,7 @@ export async function sendPasswordResetLink(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const origin = process.env.NEXT_PUBLIC_APP_URL || "https://www.skullbreaker.in";
+  const origin = process.env.NEXT_PUBLIC_APP_URL || branding.urls.appUrl;
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${origin}/auth/callback?next=/set-password`,

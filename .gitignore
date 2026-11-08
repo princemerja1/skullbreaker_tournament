@@ -1,6 +1,6 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
+# Dependencies
 /.agents
 /node_modules
 /.pnp
@@ -11,53 +11,79 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
+# Testing & Coverage
 /coverage
 
-# next.js
+# Next.js & Build outputs
 /.next/
 /out/
-
-# production
 /build
 
-# misc
+# Misc & OS files
 .DS_Store
+Thumbs.db
 *.pem
+*.key
 
-# debug
+# Debug & Execution logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.log
+dev.log
+dev_server.log
+commit_message.txt
+patch.diff
 
-# env files (can opt-in for committing if needed)
-.env*
+# Environment files
+.env
+.env.*
+!.env.example
 
-# vercel
+# Vercel & Hosting metadata
 .vercel
 
-# typescript
+# TypeScript build caches
 *.tsbuildinfo
 next-env.d.ts
 
-# local logo cache
+# Local assets & image caches
 /public/logos/teams/
+*.zip
+*.tar.gz
+debug_overlay.jpg
 
-# database backups
+# Database backups & local scratch
 backups/
+scratch/
+supabase/.temp/
+supabase/snippets/
 
-# google indexing credentials
+# Credentials & Service accounts
 credentials.json
 /credentials.json
-.vercel
+service-account*.json
+client_secret*.json
 
+# Python caches, virtual environments & OCR artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+/ocr_system/venv/
+/ocr_system/__pycache__/
+/ocr_system/test_frames/
+/ocr_system/debug_crops/
+/tournamnet_ocr/__pycache__/
+/tournamnet_ocr/debug_*.jpg
+/tournamnet_ocr/latest_frame.jpg
+/tournamnet_ocr/public/wtach/
+/tournamnet_ocr/public/Screenshot_*.jpeg
+/groqOCR/__pycache__/
 
-/ocr_system/venv
-/ocr_system/__pycache__
-
-/ocr_system/test_frames
-/ocr_system/debug_crops
-
+# Agent and run logs
 strix_runs/
 .agent/

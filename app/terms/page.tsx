@@ -1,20 +1,21 @@
+import { branding } from "@/config/branding";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollText } from "lucide-react";
 
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions | SkullBreaker Esports",
+  title: "Terms & Conditions | ${branding.appName}",
   description:
-    "Read the terms, conditions, player eligibility requirements, and platform rules for participating in tournaments hosted on SkullBreaker Esports.",
+    "Read the terms, conditions, player eligibility requirements, and platform rules for participating in tournaments hosted on ${branding.appName}.",
   alternates: {
     canonical: "/terms",
   },
   openGraph: {
-    title: "Terms & Conditions | SkullBreaker Esports",
-    description: "Terms and conditions for players and teams on SkullBreaker Esports.",
-    url: "https://www.skullbreaker.in/terms",
-    siteName: "SkullBreaker Esports",
+    title: "Terms & Conditions | ${branding.appName}",
+    description: "Terms and conditions for players and teams on ${branding.appName}.",
+    url: "${branding.urls.appUrl}/terms",
+    siteName: "${branding.appName}",
   },
 };
 
@@ -43,7 +44,7 @@ export default function TermsPage() {
                 <span className="text-white/20">01.</span> Participation & Connection Rules
               </h3>
               <p>
-                By participating in Skullbreaker Esports tournaments, all players agree to strictly follow these rules and any instructions provided by tournament admins. All participants must be 18 years of age or older at the time of registration—participation by minors is strictly prohibited. Ignorance of the rules is not an excuse. iPads and tablets are strictly prohibited—only mobile phone (smartphone) gameplay is allowed. The organization (Org) will not be held responsible for any player's network issues, high ping, lag, or disconnections. Each participant is solely responsible for ensuring their device and connection are stable.
+                By participating in ${branding.appName} tournaments, all players agree to strictly follow these rules and any instructions provided by tournament admins. All participants must be 18 years of age or older at the time of registration—participation by minors is strictly prohibited. Ignorance of the rules is not an excuse. iPads and tablets are strictly prohibited—only mobile phone (smartphone) gameplay is allowed. The organization (Org) will not be held responsible for any player's network issues, high ping, lag, or disconnections. Each participant is solely responsible for ensuring their device and connection are stable.
               </p>
             </div>
 
@@ -52,7 +53,7 @@ export default function TermsPage() {
                 <span className="text-white/20">02.</span> Organizer Rights
               </h3>
               <p>
-                Skullbreaker Esports reserves the right to modify, suspend, or cancel the tournament or any match due to technical issues, fraud, or unforeseen circumstances beyond our control without prior notice. We prioritize the integrity of the tournament above all.
+                ${branding.appName} reserves the right to modify, suspend, or cancel the tournament or any match due to technical issues, fraud, or unforeseen circumstances beyond our control without prior notice. We prioritize the integrity of the tournament above all.
               </p>
             </div>
 

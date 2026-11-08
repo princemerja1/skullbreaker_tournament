@@ -1,5 +1,7 @@
 "use server";
 
+import { branding } from "@/config/branding";
+
 import { createServiceClient } from "@/lib/supabase/server";
 import { getOrgAdminContext } from "@/lib/org-guard";
 import { uploadTeamLogo } from "@/lib/registration";
@@ -258,10 +260,10 @@ export async function createOrgTournament(formData: FormData) {
 
   if (data?.slug) {
     const urls = [
-      `https://www.skullbreaker.in/o/${orgSlug}/tournaments/${data.slug}`,
-      `https://www.skullbreaker.in/o/${orgSlug}/tournaments/${data.slug}/register`,
-      `https://www.skullbreaker.in/o/${orgSlug}/tournaments`,
-      `https://www.skullbreaker.in/o/${orgSlug}`
+      `${branding.urls.appUrl}/o/${orgSlug}/tournaments/${data.slug}`,
+      `${branding.urls.appUrl}/o/${orgSlug}/tournaments/${data.slug}/register`,
+      `${branding.urls.appUrl}/o/${orgSlug}/tournaments`,
+      `${branding.urls.appUrl}/o/${orgSlug}`
     ];
     const { notifyGoogleIndexingBatch } = await import("@/lib/googleIndexing");
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {

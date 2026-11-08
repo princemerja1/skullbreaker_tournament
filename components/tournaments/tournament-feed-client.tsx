@@ -1,5 +1,8 @@
 "use client";
 
+import { branding } from "@/config/branding";
+import { EmptyState } from "@/components/ui/empty-state";
+
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -86,7 +89,7 @@ export function TournamentFeedClient({ initialTournaments }: Props) {
                 : "text-zinc-400 hover:text-white"
             }`}
           >
-            SkullBreaker ({initialTournaments.filter(t => !t.org_id).length})
+            ${branding.shortName} ({initialTournaments.filter(t => !t.org_id).length})
           </button>
           <button
             onClick={() => setActiveFilter("external")}
@@ -267,3 +270,4 @@ export function TournamentFeedClient({ initialTournaments }: Props) {
     </div>
   );
 }
+

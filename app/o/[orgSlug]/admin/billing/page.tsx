@@ -7,7 +7,7 @@ import type { OrgWallet, OrgCreditTransaction, PrepaidPlan } from "@/types/org";
 
 export const dynamic = "force-dynamic";
 
-export const CANONICAL_PREPAID_PLANS: PrepaidPlan[] = [
+const CANONICAL_PREPAID_PLANS: PrepaidPlan[] = [
   {
     id: "1_credit",
     name: "1 Tournament Credit",

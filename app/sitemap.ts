@@ -1,12 +1,13 @@
 import { MetadataRoute } from 'next'
 import { createServiceClient } from '@/lib/supabase/server'
+import { branding } from '@/config/branding'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 86400 // Revalidate sitemap daily (24 hours)
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://www.skullbreaker.in'
-  const orgHubUrl = 'https://org.skullbreaker.in'
+  const baseUrl = branding.urls.appUrl.replace(/\/$/, '')
+  const orgHubUrl = `${baseUrl}/org`
 
   // Define static routes for main platform
   const staticPaths = [
@@ -33,19 +34,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === '' ? 1.0 : 0.8,
   }))
 
-  // 0. Dedicated Org B2B SaaS Hub & Subdomain entries
   sitemapEntries.push({
     url: orgHubUrl,
     lastModified: new Date(),
     changeFrequency: 'daily',
     priority: 0.95,
-  })
-
-  sitemapEntries.push({
-    url: `${baseUrl}/org`,
-    lastModified: new Date(),
-    changeFrequency: 'daily',
-    priority: 0.9,
   })
 
   try {
@@ -61,7 +54,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       tournaments.forEach((t) => {
         const lastMod = t.updated_at ? new Date(t.updated_at) : new Date()
         
-        // Base tournament page
         sitemapEntries.push({
           url: `${baseUrl}/tournaments/${t.slug}`,
           lastModified: lastMod,
@@ -69,7 +61,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.7,
         })
 
-        // Tournament matches page
         sitemapEntries.push({
           url: `${baseUrl}/tournaments/${t.slug}/matches`,
           lastModified: lastMod,
@@ -77,7 +68,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.6,
         })
 
-        // Tournament leaderboard page
         sitemapEntries.push({
           url: `${baseUrl}/tournaments/${t.slug}/leaderboard`,
           lastModified: lastMod,
@@ -85,7 +75,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.6,
         })
 
-        // Tournament registration page
         sitemapEntries.push({
           url: `${baseUrl}/tournaments/${t.slug}/register`,
           lastModified: lastMod,
@@ -105,16 +94,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (orgs) {
       orgs.forEach((o) => {
         const lastMod = o.updated_at ? new Date(o.updated_at) : new Date()
-        
-        // Tenant subdomain entry
-        sitemapEntries.push({
-          url: `https://${o.slug}.skullbreaker.in`,
-          lastModified: lastMod,
-          changeFrequency: 'daily',
-          priority: 0.85,
-        })
 
-        // Tenant hub page
         sitemapEntries.push({
           url: `${baseUrl}/o/${o.slug}`,
           lastModified: lastMod,
@@ -122,7 +102,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.8,
         })
 
-        // Tenant tournaments list
         sitemapEntries.push({
           url: `${baseUrl}/o/${o.slug}/tournaments`,
           lastModified: lastMod,

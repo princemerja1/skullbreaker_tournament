@@ -1,5 +1,5 @@
+import { branding } from "@/config/branding";
 import type { Metadata } from "next";
-import { Inter, Oswald } from "next/font/google";
 import { SiteLayoutWrapper } from "@/components/layout/site-layout-wrapper";
 import { AuthProvider } from "@/contexts/auth-context";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -8,35 +8,24 @@ import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { PwaNotificationSubscriber } from "@/components/pwa/pwa-notification-subscriber";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-  fallback: ["system-ui", "arial", "sans-serif"],
-});
+// Locally bundled / system font fallback definitions (offline build safe)
+const inter = { variable: "font-sans" };
+const oswald = { variable: "font-heading" };
 
-const oswald = Oswald({
-  variable: "--font-oswald",
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["400", "700"],
-  fallback: ["impact", "sans-serif"],
-});
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.skullbreaker.in"),
+  metadataBase: new URL(branding.urls.appUrl),
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "SkullBreaker",
+    title: branding.shortName,
   },
   alternates: {
     canonical: "/",
   },
-  title: "SkullBreaker Esports",
-  description:
-    "The premier esports organization and tournament platform. Professional rosters, high-stakes tournaments, and a thriving community.",
+  title: branding.appName,
+  description: branding.description,
   keywords: [
     "Skull Break",
     "Skull Breaker",
@@ -224,11 +213,11 @@ export const metadata: Metadata = {
   ],
   icons: {
     icon: [
-      { url: "/SkullBreaker.webp", sizes: "512x512", type: "image/webp" },
-      { url: "/SB.webp?v=2", sizes: "16x16 32x32 48x48", type: "image/webp" },
+      { url: branding.assets.logoUrl, sizes: "512x512", type: "image/webp" },
+      { url: branding.assets.logoSquareUrl, sizes: "16x16 32x32 48x48", type: "image/webp" },
     ],
-    shortcut: "/SB.webp?v=2",
-    apple: "/SkullBreaker.webp",
+    shortcut: branding.assets.logoSquareUrl,
+    apple: branding.assets.logoUrl,
   },
   verification: {
     google: "UBhSzVqcQlRDH5LCOqPImXNlJTU9rsuwqSsmF30HmOI",
@@ -238,17 +227,16 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "SkullBreaker Esports",
-    description:
-      "The premier esports organization and tournament platform. Professional rosters, high-stakes tournaments, and a thriving community.",
-    url: "https://www.skullbreaker.in",
-    siteName: "SkullBreaker Esports",
+    title: branding.appName,
+    description: branding.description,
+    url: branding.urls.appUrl,
+    siteName: branding.appName,
     images: [
       {
-        url: "/SkullBreaker.webp",
+        url: branding.assets.logoUrl,
         width: 512,
         height: 512,
-        alt: "SkullBreaker Logo",
+        alt: `${branding.appName} Logo`,
       },
     ],
     locale: "en_US",
@@ -256,10 +244,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SkullBreaker Esports",
-    description:
-      "The premier esports organization and tournament platform. Professional rosters, high-stakes tournaments, and a thriving community.",
-    images: ["/SkullBreaker.webp"],
+    title: branding.appName,
+    description: branding.description,
+    images: [branding.assets.logoUrl],
   },
 };
 
@@ -293,7 +280,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${oswald.variable} dark h-full`}
+      className={`font-sans dark h-full`}
     >
       <head>
         {/* TCP/TLS Connection Warm-up and DNS Prefetching */}

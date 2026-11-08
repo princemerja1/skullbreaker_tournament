@@ -1,5 +1,0 @@
-fix: prioritize exact window title matching and search in z-order
-
-- Refactored window selection to query windows in their native OS z-order (top-to-bottom) rather than alphabetical sorting.
-- Implemented prioritised exact matching first, falling back to substring matching only if an exact match is not found.
-- This prevents browser/Chrome tab groups containing the image filename from hijacking the capture process over the actual image viewer window.

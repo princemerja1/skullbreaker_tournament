@@ -1,17 +1,18 @@
 import { MetadataRoute } from "next";
+import { branding } from "@/config/branding";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "SkullBreaker Esports Platform",
-    short_name: "SkullBreaker",
-    description: "The premier esports organization and tournament platform. Play BGMI, Free Fire, and Valorant tournaments.",
+    name: branding.appName,
+    short_name: branding.shortName,
+    description: branding.description,
     start_url: "/",
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "window-controls-overlay", "minimal-ui"],
-    background_color: "#07080a",
-    theme_color: "#07080a",
+    background_color: branding.theme.backgroundColor,
+    theme_color: branding.theme.backgroundColor,
     orientation: "portrait",
     lang: "en",
     dir: "ltr",
@@ -22,19 +23,19 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["games", "entertainment", "sports"],
     icons: [
       {
-        src: "/icon-192.png",
+        src: branding.assets.pwaIcon192,
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-512.png",
+        src: branding.assets.pwaIcon512,
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-maskable-512.png",
+        src: branding.assets.maskableIcon512,
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
@@ -46,14 +47,14 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "1280x720",
         type: "image/png",
         form_factor: "wide",
-        label: "SkullBreaker Esports Desktop Portal",
+        label: `${branding.appName} Desktop Portal`,
       },
       {
         src: "/screenshot-mobile.png",
         sizes: "1080x1920",
         type: "image/png",
         form_factor: "narrow",
-        label: "SkullBreaker Mobile Match Hub",
+        label: `${branding.appName} Mobile Match Hub`,
       },
     ],
     shortcuts: [
@@ -62,21 +63,21 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: "Tournaments",
         description: "Browse live and upcoming championships",
         url: "/tournaments",
-        icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: branding.assets.pwaIcon192, sizes: "192x192", type: "image/png" }],
       },
       {
         name: "My Profile & Matches",
         short_name: "My Matches",
         description: "View your verified tournament slots and room credentials",
         url: "/profile",
-        icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: branding.assets.pwaIcon192, sizes: "192x192", type: "image/png" }],
       },
       {
         name: "Organizer Hub",
         short_name: "Host Scrims",
         description: "Launch white-label tournament portal for your clan or college",
         url: "/org",
-        icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: branding.assets.pwaIcon192, sizes: "192x192", type: "image/png" }],
       },
     ],
   };

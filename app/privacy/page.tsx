@@ -1,20 +1,21 @@
+import { branding } from "@/config/branding";
 import { Card, CardContent } from "@/components/ui/card";
 import { Shield } from "lucide-react";
 
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | SkullBreaker Esports",
+  title: "Privacy Policy | ${branding.appName}",
   description:
-    "Learn how SkullBreaker Esports collects, stores, and protects your gamer profile data, contact details, and payment verifications securely.",
+    "Learn how ${branding.appName} collects, stores, and protects your gamer profile data, contact details, and payment verifications securely.",
   alternates: {
     canonical: "/privacy",
   },
   openGraph: {
-    title: "Privacy Policy | SkullBreaker Esports",
-    description: "Learn how SkullBreaker Esports protects your personal data and gaming identity.",
-    url: "https://www.skullbreaker.in/privacy",
-    siteName: "SkullBreaker Esports",
+    title: "Privacy Policy | ${branding.appName}",
+    description: "Learn how ${branding.appName} protects your personal data and gaming identity.",
+    url: "${branding.urls.appUrl}/privacy",
+    siteName: "${branding.appName}",
   },
 };
 
@@ -43,7 +44,7 @@ export default function PrivacyPage() {
                 <span className="text-white/20">01.</span> What User Data We Collect
               </h3>
               <p>
-                When you register for a Skullbreaker Esports tournament, we collect basic necessary information including:
+                When you register for a ${branding.appName} tournament, we collect basic necessary information including:
                 team names, player in-game names (IGNs), team captain contact details (WhatsApp numbers and email addresses), and payment confirmation details (transaction IDs).
               </p>
             </div>
