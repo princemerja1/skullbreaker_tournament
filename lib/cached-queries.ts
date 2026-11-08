@@ -26,7 +26,11 @@ export function safeUnstableCache<T extends (...args: any[]) => Promise<any>>(
           `[cached-queries] direct fetch also failed for keys [${keyParts?.join(", ")}], returning fallback empty/null result:`,
           directError?.message || directError
         );
-        return Array.isArray(await Promise.resolve()) ? [] : null;
+        const key = keyParts?.[0] || "";
+        if (key.includes("list") || key.includes("players") || key.includes("tournaments") || key.includes("news")) {
+          return [] as any;
+        }
+        return null;
       }
     }
   }) as T;
