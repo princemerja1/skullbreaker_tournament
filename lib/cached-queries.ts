@@ -19,7 +19,15 @@ export function safeUnstableCache<T extends (...args: any[]) => Promise<any>>(
         `[cached-queries] unstable_cache failed for keys [${keyParts?.join(", ")}], falling back to direct fetch:`,
         error?.message || error
       );
-      return await fetcher(...args);
+      try {
+        return await fetcher(...args);
+      } catch (directError: any) {
+        console.warn(
+          `[cached-queries] direct fetch also failed for keys [${keyParts?.join(", ")}], returning fallback empty/null result:`,
+          directError?.message || directError
+        );
+        return Array.isArray(await Promise.resolve()) ? [] : null;
+      }
     }
   }) as T;
 }
