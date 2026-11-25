@@ -34,9 +34,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
+          node-version: 20
+          cache: npm
           node-version: 24
 
       - name: Install dependencies cleanly
+        run: npm ci
         run: npm install --legacy-peer-deps
 
       - name: TypeScript typecheck
@@ -64,9 +67,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
+          node-version: 20
+          cache: npm
           node-version: 24
 
       - name: Install dependencies cleanly
+        run: npm ci
         run: npm install --legacy-peer-deps
 
       - name: Build Next.js application
@@ -85,6 +91,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
 
       - name: Run OCR module unit tests
         run: python -m unittest ocr_system/test_ocr_modules.py
@@ -116,9 +123,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
+          node-version: 20
+          cache: npm
           node-version: 24
 
       - name: Install dependencies cleanly
+        run: npm ci
         run: npm install --legacy-peer-deps
 
       - name: Apply 16 chronological migrations to PostgreSQL container
@@ -154,9 +164,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
+          node-version: 20
+          cache: npm
           node-version: 24
 
       - name: Audit Node production dependencies
+        run: npm audit --audit-level=high --omit=dev
+        continue-on-error: true
         run: npm audit --audit-level=high --omit=dev || true
 
       - name: Set up Python
@@ -181,6 +195,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
+          node-version: 20
+          cache: npm
           node-version: 24
 
       - name: Validate relative Markdown documentation links
