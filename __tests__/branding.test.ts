@@ -12,7 +12,7 @@ describe("Universal Branding Configuration", () => {
     expect(branding.urls.appUrl).toBeDefined();
     expect(branding.theme.primaryColor).toBeDefined();
     expect(branding.assets.logoUrl).toBe("/idlpZXgVXj_logos.png");
-    expect(branding.assets.eventLogoUrl).toBe("/logos/spoural-logo.svg");
+    expect(branding.assets.eventLogoUrl).toBe("/spoural27.jpeg");
     expect(branding.assets.logoSquareUrl).toBe("/logos/spoural-icon.svg");
   });
 
