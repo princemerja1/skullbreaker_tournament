@@ -324,14 +324,14 @@ export function ObsController({ slug }: { slug: string }) {
       className="w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] overflow-hidden relative select-none m-0 p-0 border-0"
     >
       {content}
-      <div className="pointer-events-none fixed top-5 right-6 z-50 flex items-center gap-2.5 rounded-full bg-black/75 border border-white/15 px-4 py-1.5 backdrop-blur-md shadow-xl">
-        <span className="text-xs font-bold uppercase tracking-widest text-zinc-300 font-mono">
+      <div className="pointer-events-none fixed top-5 right-6 z-50 flex items-center gap-2">
+        <span className="text-xs font-bold uppercase tracking-widest text-white/80 font-mono drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
           By SkullBreakers
         </span>
         <img
           src="/SB.webp"
           alt="SkullBreakers"
-          className="h-6 w-6 object-contain rounded"
+          className="h-6 w-6 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]"
         />
       </div>
     </div>
