@@ -1,17 +1,25 @@
 "use server";
 
 import { branding } from "@/config/branding";
+import {
+  DEFAULT_SPOURAL_TOURNAMENT_NAME,
+  DEFAULT_SPOURAL_TOURNAMENT_SLUG,
+  SPOURAL_BRAND_SCOPE,
+  filterSpouralTournaments,
+} from "@/lib/tournament-scope";
 
 import { createServiceClient } from "@/lib/supabase/server";
-import { requirePlatformAdmin } from "@/lib/admin-guard";
+import { requirePlatformAdmin, requireTournamentManager } from "@/lib/admin-guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { uploadTeamLogo } from "@/lib/registration";
 import { notifyGoogleIndexing, notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
-import { extractWhatsAppLink, getPlacementPoints, parseDateTimeLocalToISO } from "@/lib/utils";
+import { calculateMatchPoints, extractWhatsAppLink, getPlacementPoints, parseDateTimeLocalToISO } from "@/lib/utils";
 import { aggregateGroupScores } from "@/lib/qualifier-engine";
 import { logAuditEvent } from "@/lib/audit-log";
+import { sendRealtimeBroadcast } from "@/lib/realtime-broadcast";
+import { computeTeamStandings } from "@/lib/standings";
 
 // 1. Verifications
 export async function verifyPayment(formData: FormData) {
@@ -147,14 +155,23 @@ export async function verifyPayment(formData: FormData) {
 export async function createTournament(formData: FormData) {
   await requirePlatformAdmin();
   const supabase = createServiceClient();
+
+  // Enforce single-tournament rule for SPOURAL'27
+  const { data: existingAll } = await supabase
+    .from("tournaments")
+    .select("id, name, slug, point_system");
+  if (filterSpouralTournaments(existingAll || []).length > 0) {
+    throw new Error("SPOURAL'27 tournament already exists. Please edit the existing tournament.");
+  }
   
-  const name = formData.get("name") as string;
+  const rawName = (formData.get("name") as string)?.trim();
+  const name = rawName || DEFAULT_SPOURAL_TOURNAMENT_NAME;
   const game = formData.get("game") as string;
   const format = formData.get("format") as string;
   const rawSlug = formData.get("slug") as string;
   const slug = (rawSlug && rawSlug.trim().length > 0)
     ? rawSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "")
-    : `${(name || "tournament").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${Date.now().toString(36)}`;
+    : DEFAULT_SPOURAL_TOURNAMENT_SLUG;
   const description = formData.get("description") as string;
   const entryFee = parseInt(formData.get("entry_fee") as string) || 0;
   const prizePool = formData.get("prize_pool") as string;
@@ -207,13 +224,13 @@ export async function createTournament(formData: FormData) {
   };
 
   let tournamentFormat = format;
-  let pointSystem = undefined;
+  let pointSystem: Record<string, any> = { brand_scope: SPOURAL_BRAND_SCOPE };
   if (game?.toLowerCase()?.includes("bgmi")) {
     tournamentFormat = "points";
-    pointSystem = bgmiPointsDefault;
+    pointSystem = { ...bgmiPointsDefault, brand_scope: SPOURAL_BRAND_SCOPE };
   } else if (game?.toLowerCase()?.includes("free fire")) {
     tournamentFormat = "points";
-    pointSystem = freeFirePointsDefault;
+    pointSystem = { ...freeFirePointsDefault, brand_scope: SPOURAL_BRAND_SCOPE };
   }
 
   const { data, error } = await supabase
@@ -254,7 +271,7 @@ export async function createTournament(formData: FormData) {
       `${branding.urls.appUrl}/tournaments/${data.slug}/matches`,
       `${branding.urls.appUrl}/tournaments/${data.slug}/leaderboard`,
       `${branding.urls.appUrl}/tournaments/${data.slug}/register`,
-      '${branding.urls.appUrl}' // Home page is updated with upcoming tournament
+      `${branding.urls.appUrl}` // Home page is updated with upcoming tournament
     ];
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
       console.error("[Google Indexing] Failed to submit tournament URLs in createTournament:", err);
@@ -274,20 +291,12 @@ export async function createTournament(formData: FormData) {
         thumbnail_url: bannerUrl || "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&q=80&w=1000",
         content: newsContent,
         type: "news",
-        author: "SB Admin AI",
+        author: "SPOURAL Admin",
         published_at: new Date().toISOString()
       });
 
     if (newsError) {
       console.error("Failed to insert news article on tournament creation:", newsError);
-    } else {
-      // Google Indexing submission for created news + homepage updates (fire-and-forget)
-      notifyGoogleIndexingBatch([
-        { url: `${branding.urls.appUrl}/news/${newsSlug}`, type: 'URL_UPDATED' },
-        { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
-      ]).catch(err => {
-        console.error("[Google Indexing] Failed to submit news URL in createTournament:", err);
-      });
     }
   }
 
@@ -331,7 +340,7 @@ export async function updateTournament(formData: FormData) {
   let pointSystem = undefined;
   if (pointSystemRaw) {
     try {
-      pointSystem = JSON.parse(pointSystemRaw);
+      pointSystem = { ...JSON.parse(pointSystemRaw), brand_scope: SPOURAL_BRAND_SCOPE };
     } catch (e) {
       console.error("Invalid JSON for point system");
       throw new Error("Invalid Point System JSON");
@@ -374,7 +383,7 @@ export async function updateTournament(formData: FormData) {
       `${branding.urls.appUrl}/tournaments/${slug}/matches`,
       `${branding.urls.appUrl}/tournaments/${slug}/leaderboard`,
       `${branding.urls.appUrl}/tournaments/${slug}/register`,
-      '${branding.urls.appUrl}' // Homepage displays active tournaments
+      `${branding.urls.appUrl}` // Homepage displays active tournaments
     ];
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
       console.error("[Google Indexing] Failed to submit tournament URLs in updateTournament:", err);
@@ -547,7 +556,7 @@ export async function updateTournamentStatus(formData: FormData) {
       `${branding.urls.appUrl}/tournaments/${updatedData.slug}/matches`,
       `${branding.urls.appUrl}/tournaments/${updatedData.slug}/leaderboard`,
       `${branding.urls.appUrl}/tournaments/${updatedData.slug}/register`,
-      '${branding.urls.appUrl}'
+      `${branding.urls.appUrl}`
     ];
     notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
       console.error("[Google Indexing] Failed to submit tournament URLs in updateTournamentStatus:", err);
@@ -557,59 +566,63 @@ export async function updateTournamentStatus(formData: FormData) {
   if (status === "completed") {
     // Automatically set live stream status to inactive when tournament is completed
     await supabase
-      .from("cms_content")
+      .from("content")
       .update({ content: "false" })
       .eq("slug", `tournament-${id}-live-stream-active`);
 
-    // Dynamic News Generation Trigger (Only for main SkullBreaker tournaments)
+    // Dynamic News Generation Trigger (Only for main CHARUSAT SPOURAL tournaments)
     try {
       const { data: tournament } = await supabase
         .from("tournaments")
-        .select("name, game, prize_distribution, org_id")
+        .select("name, game, prize_distribution, org_id, point_system, is_multi_stage")
         .eq("id", id)
         .single();
 
       if (tournament && !tournament.org_id) {
         const { data: matches } = await supabase
           .from("tournament_matches")
-          .select("id")
+          .select("id, round_name, status, stage_id, stage_group_id")
           .eq("tournament_id", id);
           
         const matchIds = matches?.map(m => m.id) || [];
         
         if (matchIds.length > 0) {
-          const { data: teams } = await supabase
-            .from("tournament_teams")
-            .select("id, team_name, captain_name")
-            .eq("tournament_id", id)
-            .eq("payment_status", "verified");
-            
-          const { data: results } = await supabase
-            .from("match_results")
-            .select("team_id, kills, points, placement")
-            .in("match_id", matchIds);
-            
-          const teamStats = new Map();
-          teams?.forEach(team => {
-            teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0, total_placement_points: 0 });
-          });
+          const [
+            { data: teams },
+            { data: results },
+            { data: stages }
+          ] = await Promise.all([
+            supabase
+              .from("tournament_teams")
+              .select("id, team_name, captain_name, is_disqualified")
+              .eq("tournament_id", id)
+              .eq("payment_status", "verified"),
+            supabase
+              .from("match_results")
+              .select("match_id, team_id, kills, points, placement, penalty_points")
+              .in("match_id", matchIds),
+            tournament.is_multi_stage
+              ? supabase
+                  .from("tournament_stages")
+                  .select(`
+                    id, stage_order, stage_name, stage_type, status, points_carry_forward,
+                    stage_groups ( id, stage_group_teams ( id, team_id, is_bye, is_qualified ) )
+                  `)
+                  .eq("tournament_id", id)
+                  .order("stage_order", { ascending: true })
+              : Promise.resolve({ data: [] as any[] })
+          ]);
 
-          results?.forEach(result => {
-            const team = teamStats.get(result.team_id);
-            if (team) {
-              team.total_points += result.points;
-              team.total_kills += result.kills;
-              team.total_placement_points += getPlacementPoints(result.placement || 0);
-            }
-          });
-
-          const sortedWinners = Array.from(teamStats.values())
-            .filter(t => t.total_points > 0 || t.total_kills > 0)
-            .sort((a, b) => {
-              if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-              if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
-              return b.total_kills - a.total_kills;
-            });
+          const sortedWinners = computeTeamStandings({
+            teams: teams || [],
+            matches: matches || [],
+            matchResults: results || [],
+            pointSystem: tournament.point_system,
+            round: "Overall",
+            stages: stages || [],
+            excludeDisqualified: true,
+            preferFinalStageForOverall: true,
+          }).filter((t: any) => t.total_points > 0 || t.total_kills > 0);
 
           // Parse prize distribution
           let prizeDistribution = tournament.prize_distribution;
@@ -845,16 +858,28 @@ export async function updateMatchRoom(formData: FormData) {
 }
 
 export async function submitMatchScore(formData: FormData) {
-  await requirePlatformAdmin();
+  const matchId = formData.get("match_id") as string;
+  await requireTournamentManager({ matchId, permission: "manage_matches" });
   const supabase = createServiceClient();
   
-  const matchId = formData.get("match_id") as string;
   const teamId = formData.get("team_id") as string;
   const kills = parseInt(formData.get("kills") as string) || 0;
   const placement = parseInt(formData.get("placement") as string) || 0;
-  const points = parseInt(formData.get("points") as string) || 0;
   const penaltyPoints = parseInt(formData.get("penalty_points") as string) || 0;
   const penaltyReason = (formData.get("penalty_reason") as string) || null;
+
+  const { data: match } = await supabase
+    .from("tournament_matches")
+    .select("tournament_id, stage_group_id, tournaments(slug, point_system)")
+    .eq("id", matchId)
+    .single();
+
+  const tourneyInfo = Array.isArray(match?.tournaments) ? match?.tournaments[0] : (match?.tournaments as any);
+  const rawPoints = formData.get("points");
+  const points =
+    rawPoints !== null && rawPoints !== ""
+      ? parseInt(rawPoints as string) || 0
+      : calculateMatchPoints(placement, kills, penaltyPoints, tourneyInfo?.point_system);
 
   // Safeguard: Check if team is disqualified
   const { data: teamCheck } = await supabase
@@ -867,26 +892,35 @@ export async function submitMatchScore(formData: FormData) {
     throw new Error(`Cannot submit or update scores for disqualified team "${teamCheck.team_name}".`);
   }
 
-  // 1. Save Team Result
-  const { error: teamError } = await supabase
+  // 1. Save Team Result (manual lookup-then-insert/update compatible without UNIQUE constraint)
+  const { data: existingTeamRes } = await supabase
     .from("match_results")
-    .upsert({
-      match_id: matchId,
-      team_id: teamId,
-      kills,
-      placement,
-      points,
-      penalty_points: penaltyPoints,
-      penalty_reason: penaltyReason,
-    }, { onConflict: "match_id,team_id" });
+    .select("id")
+    .eq("match_id", matchId)
+    .eq("team_id", teamId)
+    .maybeSingle();
+
+  const teamPayload = {
+    match_id: matchId,
+    team_id: teamId,
+    kills,
+    placement,
+    points,
+    penalty_points: penaltyPoints,
+    penalty_reason: penaltyReason,
+  };
+
+  const { error: teamError } = existingTeamRes?.id
+    ? await supabase.from("match_results").update(teamPayload).eq("id", existingTeamRes.id)
+    : await supabase.from("match_results").insert(teamPayload);
 
   if (teamError) {
     console.error("Failed to submit team score:", teamError);
     throw new Error("Failed to submit team score");
   }
 
-  // 2. Save Player Results
-  const playerResults = [];
+  // 2. Save Player Results (manual lookup-then-insert/update compatible without UNIQUE constraint)
+  const playerResults: Array<{ match_id: string; team_id: string; player_id: string; kills: number }> = [];
   for (const [key, value] of formData.entries()) {
     if (key.startsWith("player_kill_")) {
       const playerId = key.replace("player_kill_", "");
@@ -901,26 +935,60 @@ export async function submitMatchScore(formData: FormData) {
   }
 
   if (playerResults.length > 0) {
-    const { error: playerError } = await supabase
+    const playerIds = playerResults.map((p) => p.player_id);
+    const { data: existingPlayerRows } = await supabase
       .from("match_player_results")
-      .upsert(playerResults, { onConflict: "match_id,player_id" });
+      .select("id, player_id")
+      .eq("match_id", matchId)
+      .in("player_id", playerIds);
 
-    if (playerError) {
-      console.error("Failed to submit player scores:", playerError);
-      // We don't throw here to avoid failing the whole request if just player stats fail
+    const existingByPlayer = new Map((existingPlayerRows || []).map((r) => [r.player_id, r.id]));
+    const toInsert = [];
+    const toUpdate = [];
+
+    for (const pr of playerResults) {
+      const recId = existingByPlayer.get(pr.player_id);
+      if (recId) {
+        toUpdate.push({ id: recId, ...pr });
+      } else {
+        toInsert.push(pr);
+      }
+    }
+
+    if (toInsert.length > 0) {
+      const { error: playerInsErr } = await supabase.from("match_player_results").insert(toInsert);
+      if (playerInsErr) console.error("Failed to insert player scores:", playerInsErr);
+    }
+    if (toUpdate.length > 0) {
+      const { error: playerUpdErr } = await supabase.from("match_player_results").upsert(toUpdate);
+      if (playerUpdErr) console.error("Failed to update player scores:", playerUpdErr);
     }
   }
 
-  const { data: match } = await supabase
-    .from("tournament_matches")
-    .select("tournament_id")
-    .eq("id", matchId)
-    .single();
-
   if (match) {
+    if (match.stage_group_id) {
+      await aggregateGroupScores(supabase, match.stage_group_id).catch(() => {});
+    }
+
+    await Promise.all([
+      sendRealtimeBroadcast(`live-leaderboard-${match.tournament_id}`, "score-update", {
+        matchId,
+        tournamentId: match.tournament_id,
+        timestamp: Date.now(),
+      }),
+      sendRealtimeBroadcast("overlay-updates", "update_data", {
+        slug: tourneyInfo?.slug,
+        matchId,
+        tournamentId: match.tournament_id,
+      }),
+    ]);
+
     revalidateTag(`tournament_matches_${match.tournament_id}`);
     revalidateTag(`tournament_results_${match.tournament_id}`);
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
+    if (tourneyInfo?.slug) {
+      revalidatePath(`/tournaments/${tourneyInfo.slug}/leaderboard`);
+    }
     redirect(`/admin/tournaments/${match.tournament_id}?tab=matches`);
   }
 }
@@ -958,30 +1026,6 @@ export async function createContent(formData: FormData) {
   if (error) {
     console.error("Failed to create content:", error);
     throw new Error("Failed to create content");
-  }
-
-  // Google Indexing submission for created news content + home page updates (fire-and-forget)
-  if (type === 'news' && slug) {
-    notifyGoogleIndexingBatch([
-      { url: `${branding.urls.appUrl}/news/${slug}`, type: 'URL_UPDATED' },
-      { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
-    ]).catch(err => {
-      console.error("[Google Indexing] Failed to submit news URL in createContent:", err);
-    });
-  }
-
-  // Broadcast PWA OS Notification for published news
-  if (type === 'news' || type === 'blog') {
-    try {
-      const { broadcastNotification } = await import("@/lib/broadcast-notifications");
-      broadcastNotification({
-        target: "global",
-        title: `📰 ${type === 'blog' ? 'New Blog Post' : 'News Update'}: ${title}`,
-        message: "New article published on SkullBreaker Esports! Tap to read full story.",
-        type: "news_update",
-        link: `/news/${slug}`,
-      }).catch(() => {});
-    } catch (_) {}
   }
 
   if (type === 'news') {
@@ -1030,30 +1074,6 @@ export async function updateContent(formData: FormData) {
     throw new Error("Failed to update content");
   }
 
-  // Google Indexing submission for updated news content + home page updates (fire-and-forget)
-  if (type === 'news' && slug) {
-    notifyGoogleIndexingBatch([
-      { url: `${branding.urls.appUrl}/news/${slug}`, type: 'URL_UPDATED' },
-      { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
-    ]).catch(err => {
-      console.error("[Google Indexing] Failed to submit news URL in updateContent:", err);
-    });
-  }
-
-  // Broadcast PWA OS Notification for updated news
-  if (type === 'news' || type === 'blog') {
-    try {
-      const { broadcastNotification } = await import("@/lib/broadcast-notifications");
-      broadcastNotification({
-        target: "global",
-        title: `📰 News Updated: ${title}`,
-        message: "Latest news update has been posted. Read full details now.",
-        type: "news_update",
-        link: `/news/${slug}`,
-      }).catch(() => {});
-    } catch (_) {}
-  }
-
   if (type === 'news') {
     revalidateTag("news");
   }
@@ -1085,16 +1105,6 @@ export async function deleteContent(formData: FormData) {
   if (error) {
     console.error("Failed to delete content:", error);
     throw new Error("Failed to delete content");
-  }
-
-  // Google Indexing submission for deleted news content + home page updates (fire-and-forget)
-  if (contentData && contentData.type === 'news' && contentData.slug) {
-    notifyGoogleIndexingBatch([
-      { url: `${branding.urls.appUrl}/news/${contentData.slug}`, type: 'URL_DELETED' },
-      { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
-    ]).catch(err => {
-      console.error("[Google Indexing] Failed to submit deleted news URL in deleteContent:", err);
-    });
   }
 
   revalidateTag("news");
@@ -1134,13 +1144,7 @@ export async function createOrgTeam(formData: FormData) {
     throw new Error("Failed to create org team");
   }
 
-  // Google Indexing submission for updated rosters page (fire-and-forget)
-  notifyGoogleIndexing('${branding.urls.appUrl}/rosters', 'URL_UPDATED').catch(err => {
-    console.error("[Google Indexing] Failed to submit rosters URL in createOrgTeam:", err);
-  });
-
   revalidatePath("/admin/cms");
-  revalidatePath("/rosters");
   redirect("/admin/cms");
 }
 
@@ -1186,16 +1190,7 @@ export async function createOrgPlayer(formData: FormData) {
     throw new Error("Failed to add player/creator");
   }
 
-  // Google Indexing submission for updated rosters & creators page (fire-and-forget)
-  notifyGoogleIndexingBatch([
-    { url: '${branding.urls.appUrl}/rosters', type: 'URL_UPDATED' },
-    { url: '${branding.urls.appUrl}/creators', type: 'URL_UPDATED' }
-  ]).catch(err => {
-    console.error("[Google Indexing] Failed to submit rosters/creators URL in createOrgPlayer:", err);
-  });
-
   revalidatePath("/admin/cms");
-  revalidatePath("/creators");
   redirect("/admin/cms");
 }
 
@@ -1243,17 +1238,7 @@ export async function updateOrgPlayer(formData: FormData) {
     throw new Error("Failed to update organization player");
   }
 
-  // Google Indexing submission for updated rosters & creators page (fire-and-forget)
-  notifyGoogleIndexingBatch([
-    { url: '${branding.urls.appUrl}/rosters', type: 'URL_UPDATED' },
-    { url: '${branding.urls.appUrl}/creators', type: 'URL_UPDATED' }
-  ]).catch(err => {
-    console.error("[Google Indexing] Failed to submit rosters/creators URL in updateOrgPlayer:", err);
-  });
-
   revalidatePath("/admin/cms", "layout");
-  revalidatePath("/rosters", "layout");
-  revalidatePath("/creators", "layout");
   redirect("/admin/cms");
 }
 
@@ -1273,17 +1258,7 @@ export async function deleteOrgPlayer(formData: FormData) {
     throw new Error("Failed to delete organization player");
   }
 
-  // Google Indexing submission for updated rosters & creators page (fire-and-forget)
-  notifyGoogleIndexingBatch([
-    { url: '${branding.urls.appUrl}/rosters', type: 'URL_UPDATED' },
-    { url: '${branding.urls.appUrl}/creators', type: 'URL_UPDATED' }
-  ]).catch(err => {
-    console.error("[Google Indexing] Failed to submit rosters/creators URL in deleteOrgPlayer:", err);
-  });
-
   revalidatePath("/admin/cms", "layout");
-  revalidatePath("/rosters", "layout");
-  revalidatePath("/creators", "layout");
 }
 
 export async function createSponsor(formData: FormData) {
@@ -1316,9 +1291,9 @@ export async function createSponsor(formData: FormData) {
 }
 
 export async function updateMatchStatus(formData: FormData) {
-  await requirePlatformAdmin();
-  const supabase = createServiceClient();
   const id = formData.get("id") as string;
+  await requireTournamentManager({ matchId: id, permission: "manage_matches" });
+  const supabase = createServiceClient();
   const status = formData.get("status") as string;
 
   const { error } = await supabase
@@ -1333,37 +1308,78 @@ export async function updateMatchStatus(formData: FormData) {
 
   const { data: match } = await supabase
     .from("tournament_matches")
-    .select("tournament_id")
+    .select("tournament_id, tournaments(slug, organizations(slug))")
     .eq("id", id)
     .single();
 
   if (match) {
+    const tInfo = Array.isArray(match.tournaments) ? match.tournaments[0] : (match.tournaments as any);
+    const orgObj = Array.isArray(tInfo?.organizations) ? tInfo?.organizations[0] : tInfo?.organizations;
+
+    await Promise.all([
+      sendRealtimeBroadcast(`live-leaderboard-${match.tournament_id}`, "score-update", {
+        matchId: id,
+        tournamentId: match.tournament_id,
+        timestamp: Date.now(),
+      }),
+      sendRealtimeBroadcast("overlay-updates", "update_data", {
+        slug: tInfo?.slug,
+        matchId: id,
+        tournamentId: match.tournament_id,
+      }),
+    ]);
+
     revalidateTag(`tournament_matches_${match.tournament_id}`);
     revalidateTag(`tournament_results_${match.tournament_id}`);
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
-    revalidatePath(`/tournaments/${match.tournament_id}/matches`);
-    revalidatePath(`/tournaments/${match.tournament_id}/leaderboard`);
+    if (tInfo?.slug) {
+      revalidatePath(`/tournaments/${tInfo.slug}/matches`);
+      revalidatePath(`/tournaments/${tInfo.slug}/leaderboard`);
+      if (orgObj?.slug) {
+        revalidatePath(`/o/${orgObj.slug}/tournaments/${tInfo.slug}/matches`);
+        revalidatePath(`/o/${orgObj.slug}/tournaments/${tInfo.slug}/leaderboard`);
+        revalidatePath(`/o/${orgObj.slug}/admin/matches/${id}/score`);
+      }
+    }
   }
 }
 
 export async function getOcrSyncConfig(matchId: string) {
-  await requirePlatformAdmin();
+  await requireTournamentManager({ matchId, permission: "manage_matches" });
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "http://localhost:3000"
+  ).replace(/\/$/, "");
   return {
-    webhook_url: `${process.env.NEXT_PUBLIC_SITE_URL}/api/match-update?match_id=${matchId}`,
+    webhook_url: `${baseUrl}/api/match-update?match_id=${matchId}`,
     api_key: process.env.OCR_API_KEY,
   };
 }
 
 export async function bulkSubmitMatchScores(formData: FormData) {
-  const admin = await requirePlatformAdmin();
+  const matchId = formData.get("match_id") as string;
+  const admin = await requireTournamentManager({ matchId, permission: "manage_matches" });
   const supabase = createServiceClient();
   const adminUser = admin.user;
   
-  const matchId = formData.get("match_id") as string;
   const teamIdsStr = formData.get("team_ids") as string;
   if (!teamIdsStr) return;
   
-  const teamIds = teamIdsStr.split(",");
+  const teamIds = teamIdsStr.split(",").filter(Boolean);
+
+  // Fetch match and tournament point_system up front so missing points_<teamId> fields
+  // (e.g. submitted from Qualifier Cockpit EmbeddedScorekeeper) are computed accurately.
+  const { data: matchMeta } = await supabase
+    .from("tournament_matches")
+    .select("tournament_id, stage_id, stage_group_id, status, tournaments(id, slug, point_system, org_id, organizations(slug))")
+    .eq("id", matchId)
+    .single();
+
+  const tourneyMeta = Array.isArray(matchMeta?.tournaments)
+    ? matchMeta?.tournaments[0]
+    : (matchMeta?.tournaments as any);
+  const tourneyPointSystem = tourneyMeta?.point_system;
 
   // Fetch list of disqualified teams to ensure no scores can be submitted for them
   const { data: dqTeams } = await supabase
@@ -1386,9 +1402,14 @@ export async function bulkSubmitMatchScores(formData: FormData) {
 
     const placement = parseInt(placementStr as string) || 0;
     const kills = parseInt(formData.get(`kills_${teamId}`) as string) || 0;
-    const points = parseInt(formData.get(`points_${teamId}`) as string) || 0;
     const penaltyPoints = parseInt(formData.get(`penalty_points_${teamId}`) as string) || 0;
     const penaltyReason = (formData.get(`penalty_reason_${teamId}`) as string) || null;
+
+    const rawPoints = formData.get(`points_${teamId}`);
+    const points =
+      rawPoints !== null && rawPoints !== ""
+        ? parseInt(rawPoints as string) || 0
+        : calculateMatchPoints(placement, kills, penaltyPoints, tourneyPointSystem);
 
     resultsToInsert.push({
       match_id: matchId,
@@ -1568,27 +1589,39 @@ export async function bulkSubmitMatchScores(formData: FormData) {
       },
     });
 
-    try {
-      const channel = supabase.channel(`live-leaderboard-${match.tournament_id}`);
-      await channel.send({
-        type: 'broadcast',
-        event: 'score-update',
-        payload: { matchId, tournamentId: match.tournament_id, timestamp: Date.now() },
-      });
-      const overlayChannel = supabase.channel('overlay-updates');
-      await overlayChannel.send({
-        type: 'broadcast',
-        event: 'overlay-update',
-        payload: { matchId, tournamentId: match.tournament_id, timestamp: Date.now() },
-      });
-    } catch (e) {
-      console.error("Failed to broadcast leaderboard update:", e);
-    }
+    await Promise.all([
+      sendRealtimeBroadcast(`live-leaderboard-${match.tournament_id}`, "score-update", {
+        matchId,
+        tournamentId: match.tournament_id,
+        timestamp: Date.now(),
+      }),
+      sendRealtimeBroadcast("overlay-updates", "update_data", {
+        slug: tourneyMeta?.slug,
+        matchId,
+        tournamentId: match.tournament_id,
+        timestamp: Date.now(),
+      }),
+    ]);
+
+    const orgMeta = Array.isArray(tourneyMeta?.organizations)
+      ? tourneyMeta?.organizations[0]
+      : tourneyMeta?.organizations;
 
     revalidateTag(`tournament_matches_${match.tournament_id}`);
     revalidateTag(`tournament_results_${match.tournament_id}`);
+    if (match.stage_id) {
+      revalidateTag(`tournament_${match.tournament_id}_stages`);
+    }
     revalidatePath(`/admin/tournaments/${match.tournament_id}`);
-    revalidatePath(`/tournaments/${match.tournament_id}/leaderboard`);
+    if (tourneyMeta?.slug) {
+      revalidatePath(`/tournaments/${tourneyMeta.slug}`);
+      revalidatePath(`/tournaments/${tourneyMeta.slug}/leaderboard`);
+      if (orgMeta?.slug) {
+        revalidatePath(`/o/${orgMeta.slug}/tournaments/${tourneyMeta.slug}`);
+        revalidatePath(`/o/${orgMeta.slug}/tournaments/${tourneyMeta.slug}/leaderboard`);
+        revalidatePath(`/o/${orgMeta.slug}/admin/matches/${matchId}/score`);
+      }
+    }
     revalidatePath(`/admin/matches/${matchId}/score`);
   }
 }
@@ -1651,7 +1684,7 @@ async function generateAndPostNews(
       `- Rank ${w.position}: Team ${w.team_name} (Captain: ${w.captain_name}) - Prize: ${w.prize}`
     ).join("\n");
 
-    const prompt = `You are a professional esports journalist writing for Skullbreaker Esports. 
+    const prompt = `You are a professional esports journalist writing for ${branding.appName}. 
 Write a short, engaging, hype-filled news article celebrating the winners of our latest tournament.
 
 Tournament Name: ${tournamentName}
@@ -1714,16 +1747,6 @@ Do not wrap in markdown code blocks. Do not explain. Return raw JSON.`;
 
     if (error) throw error;
     console.log(`Successfully generated and posted news article for tournament ${tournamentName}`);
-
-    // Google Indexing submission for generated news + home page updates (fire-and-forget)
-    if (slug) {
-      notifyGoogleIndexingBatch([
-        { url: `${branding.urls.appUrl}/news/${slug}`, type: 'URL_UPDATED' },
-        { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
-      ]).catch(err => {
-        console.error("[Google Indexing] Failed to submit news URL in generateAndPostNews:", err);
-      });
-    }
   } catch (err) {
     console.error("Error generating/posting news:", err);
   }
@@ -1838,7 +1861,7 @@ export async function completeTournamentWithNews(formData: FormData) {
 
   // 2. Automatically set live stream status to inactive
   await supabase
-    .from("cms_content")
+    .from("content")
     .update({ content: "false" })
     .eq("slug", `tournament-${id}-live-stream-active`);
 
@@ -1859,14 +1882,6 @@ export async function completeTournamentWithNews(formData: FormData) {
 
     if (newsError) {
       console.error("Failed to insert news article on completion:", newsError);
-    } else {
-      // Google Indexing submission for completion news + homepage updates (fire-and-forget)
-      notifyGoogleIndexingBatch([
-        { url: `${branding.urls.appUrl}/news/${slug}`, type: 'URL_UPDATED' },
-        { url: '${branding.urls.appUrl}', type: 'URL_UPDATED' }
-      ]).catch(err => {
-        console.error("[Google Indexing] Failed to submit news URL in completeTournamentWithNews:", err);
-      });
     }
   }
 

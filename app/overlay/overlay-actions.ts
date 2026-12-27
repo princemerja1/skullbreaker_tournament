@@ -4,6 +4,10 @@ import fs from "fs";
 import path from "path";
 import { createServiceClient } from "@/lib/supabase/server";
 import { notifyGoogleIndexingBatch } from "@/lib/googleIndexing";
+import { requireTournamentManager } from "@/lib/admin-guard";
+import { sendRealtimeBroadcast } from "@/lib/realtime-broadcast";
+import { branding } from "@/config/branding";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 
 function getTeamLogoUrl(teamId: string, dbLogoUrl: string | null) {
   try {
@@ -34,11 +38,11 @@ export async function fetchOverlayData(
 
   const { data: tournament, error: tournamentError } = await supabase
     .from("tournaments")
-    .select("id, name, slug, game, status, banner_url, point_system, org_id, organizations (id, name, slug, logo_url, primary_color, accent_color)")
+    .select("id, name, slug, game, status, is_multi_stage, banner_url, point_system, org_id, organizations (id, name, slug, logo_url, primary_color, accent_color)")
     .eq("slug", slug)
     .single();
 
-  if (tournamentError || !tournament) {
+  if (tournamentError || !tournament || !isSpouralTournament(tournament)) {
     return { error: "Tournament not found" };
   }
 
@@ -71,7 +75,7 @@ export async function fetchOverlayData(
 
   let teamsQuery = supabase
     .from("tournament_teams")
-    .select("id, team_name, logo_url")
+    .select("id, team_name, logo_url, room_slot, is_disqualified, disqualification_reason")
     .eq("tournament_id", tournament.id)
     .eq("payment_status", "verified");
 
@@ -93,23 +97,41 @@ export async function fetchOverlayData(
 
   const [
     { data: teams },
-    { data: matches }
+    { data: matches },
+    { data: stagesData }
   ] = await Promise.all([
     teamsQuery,
-    matchesQuery
+    matchesQuery,
+    tournament.is_multi_stage
+      ? supabase
+          .from("tournament_stages")
+          .select(`
+            id, stage_order, stage_name, stage_type, status, points_carry_forward,
+            stage_groups (
+              id, group_name,
+              stage_group_teams ( id, team_id, is_bye, is_qualified )
+            )
+          `)
+          .eq("tournament_id", tournament.id)
+          .order("stage_order", { ascending: true })
+      : Promise.resolve({ data: [] as any[] })
   ]);
 
   const teamIds = teams?.map(t => t.id) || [];
+  const dqTeamIdSet = new Set((teams || []).filter((t: any) => t.is_disqualified).map((t: any) => t.id));
   
-  const { data: players } = await supabase
-    .from("tournament_players")
-    .select("id, player_name, tournament_team_id")
-    .in("tournament_team_id", teamIds);
+  const { data: players } = teamIds.length > 0
+    ? await supabase
+        .from("tournament_players")
+        .select("id, player_name, tournament_team_id, is_disqualified")
+        .in("tournament_team_id", teamIds)
+    : { data: [] as any[] };
 
   const mappedPlayers = players?.map(p => ({
     id: p.id,
     ign: p.player_name,
-    team_id: p.tournament_team_id
+    team_id: p.tournament_team_id,
+    is_disqualified: Boolean(p.is_disqualified || dqTeamIdSet.has(p.tournament_team_id))
   })) || [];
 
   const matchIds = matches?.map(m => m.id) || [];
@@ -124,7 +146,7 @@ export async function fetchOverlayData(
     ] = await Promise.all([
       supabase
         .from("match_results")
-        .select("match_id, team_id, kills, placement, points")
+        .select("match_id, team_id, kills, placement, points, penalty_points, penalty_reason, is_winner")
         .in("match_id", matchIds),
       supabase
         .from("match_player_results")
@@ -145,6 +167,7 @@ export async function fetchOverlayData(
     tournament,
     teams: mappedTeams,
     matches: matches || [],
+    stages: stagesData || [],
     players: mappedPlayers,
     matchResults,
     playerResults
@@ -152,6 +175,7 @@ export async function fetchOverlayData(
 }
 
 export async function setOverlayRound(slug: string, round: string) {
+  await requireTournamentManager({ slug, permission: "manage_overlays" });
   const supabase = createServiceClient();
   
   // 1. Persist the state in the point_system JSONB column first
@@ -161,45 +185,14 @@ export async function setOverlayRound(slug: string, round: string) {
     await supabase.from("tournaments").update({ point_system: updatedPointSystem }).eq("id", t.id);
   }
 
-  // 2. Broadcast the change to open OBS overlays by subscribing properly
-  const channelName = `overlay-round-${Date.now()}`;
-  const channel = supabase.channel(channelName);
-  
-  await new Promise<void>((resolve) => {
-    const timeout = setTimeout(() => {
-      supabase.removeChannel(channel);
-      resolve();
-    }, 4000);
-
-    channel.subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        try {
-          await channel.send({
-            type: 'broadcast',
-            event: 'change_round',
-            payload: { slug, round }
-          });
-        } catch (err) {
-          console.error("Failed to send change_round broadcast:", err);
-        } finally {
-          clearTimeout(timeout);
-          setTimeout(() => {
-            supabase.removeChannel(channel);
-            resolve();
-          }, 500);
-        }
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        clearTimeout(timeout);
-        supabase.removeChannel(channel);
-        resolve();
-      }
-    });
-  });
+  // 2. Broadcast the change to open OBS overlays on the shared 'overlay-updates' channel
+  await sendRealtimeBroadcast("overlay-updates", "change_round", { slug, round });
 
   return { success: true, round };
 }
 
 export async function updateTournamentPointSystem(slug: string, pointSystem: any) {
+  await requireTournamentManager({ slug, permission: "manage_overlays" });
   const supabase = createServiceClient();
   const { data: t } = await supabase.from("tournaments").select("id, point_system").eq("slug", slug).single();
   if (t) {
@@ -217,11 +210,12 @@ export async function updateTournamentPointSystem(slug: string, pointSystem: any
 
     // Google Indexing submission for updated point system (fire-and-forget)
     if (slug) {
+      const baseUrl = branding.urls.appUrl.replace(/\/$/, "");
       const urls = [
-        `https://www.skullbreaker.in/tournaments/${slug}`,
-        `https://www.skullbreaker.in/tournaments/${slug}/matches`,
-        `https://www.skullbreaker.in/tournaments/${slug}/leaderboard`,
-        `https://www.skullbreaker.in/tournaments/${slug}/register`
+        `${baseUrl}/tournaments/${slug}`,
+        `${baseUrl}/tournaments/${slug}/matches`,
+        `${baseUrl}/tournaments/${slug}/leaderboard`,
+        `${baseUrl}/tournaments/${slug}/register`
       ];
       notifyGoogleIndexingBatch(urls.map(u => ({ url: u, type: 'URL_UPDATED' }))).catch(err => {
         console.error("[Google Indexing] Failed to submit tournament URLs in updateTournamentPointSystem:", err);
@@ -231,6 +225,7 @@ export async function updateTournamentPointSystem(slug: string, pointSystem: any
 }
 
 export async function downloadTournamentLogos(tournamentId: string) {
+  await requireTournamentManager({ tournamentId, permission: "manage_overlays" });
   const supabase = createServiceClient();
   
   // Fetch all verified teams for this tournament
@@ -328,33 +323,7 @@ export async function downloadTournamentLogos(tournamentId: string) {
   // Force sync OBS overlays since logos changed!
   const { data: tournament } = await supabase.from("tournaments").select("slug").eq("id", tournamentId).single();
   if (tournament) {
-    const channelName = `overlay-sync-${Date.now()}`;
-    const channel = supabase.channel(channelName);
-    await new Promise<void>((resolve) => {
-      const timeout = setTimeout(() => {
-        supabase.removeChannel(channel);
-        resolve();
-      }, 3000);
-
-      channel.subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await channel.send({
-            type: 'broadcast',
-            event: 'update_data',
-            payload: { slug: tournament.slug }
-          });
-          clearTimeout(timeout);
-          setTimeout(() => {
-            supabase.removeChannel(channel);
-            resolve();
-          }, 500);
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          clearTimeout(timeout);
-          supabase.removeChannel(channel);
-          resolve();
-        }
-      });
-    });
+    await sendRealtimeBroadcast("overlay-updates", "update_data", { slug: tournament.slug });
   }
 
   return { success: true, results };

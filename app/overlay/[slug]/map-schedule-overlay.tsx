@@ -4,7 +4,9 @@ import { useMemo, useRef } from "react";
 import { motion } from "framer-motion";
 import { Trophy, Calendar, MapPin, CheckCircle2, Radio, Heart, Flame, Layers } from "lucide-react";
 import { OverlayBackground } from "./overlay-background";
+import { OverlayBrandLogo } from "@/components/brand/app-logo";
 import { GameBadge } from "./game-badge";
+import { filterMatchesByRound, resolveMatchWinner } from "@/lib/standings";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -55,11 +57,7 @@ export function MapScheduleOverlay({
 
   // Filter, naturally sort, and format matches based on selected round
   const formattedMatches = useMemo(() => {
-    let filtered = round === "Overall"
-      ? [...matches]
-      : round.startsWith("Overall - Day ")
-      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
-      : matches.filter((m: any) => m.round_name === round);
+    let filtered = [...filterMatchesByRound(matches, round)];
 
     // If no DB matches exist yet, generate clean default rotation based on tournament game
     if (!filtered || filtered.length === 0) {
@@ -95,14 +93,7 @@ export function MapScheduleOverlay({
 
     // Map winners for completed matches
     return filtered.map((m: any, idx: number) => {
-      const resultsForMatch = matchResults.filter((mr: any) => mr.match_id === m.id);
-      let winnerTeam = null;
-      if (resultsForMatch.length > 0) {
-        const topResult = resultsForMatch.sort((a: any, b: any) => b.total_points - a.total_points)[0];
-        if (topResult) {
-          winnerTeam = teams.find((t: any) => t.id === topResult.team_id) || { team_name: topResult.team_name, logo_url: topResult.logo_url };
-        }
-      }
+      const winnerTeam = resolveMatchWinner(m.id, matchResults, teams);
 
       const rawMapName = m.map || m.map_name || m.round_name || `Match ${idx + 1}`;
       const mapImg = getMapImage(rawMapName, tournament?.game);
@@ -145,14 +136,14 @@ export function MapScheduleOverlay({
   const isMultiDayView = dayGroups.length > 1 && round === "Overall";
   const totalMatchesCount = formattedMatches.length;
 
-  // Dynamic grid column and card size calculation based on match volume
+  // Dynamic grid column and card size calculation based on match volume (fitted for 1920x1080)
   const gridConfig = useMemo(() => {
     if (totalMatchesCount <= 5) {
-      return { cols: "grid-cols-5", cardHeight: "h-[440px]", titleSize: "text-5xl", headerPadding: "p-6", bodyPadding: "p-8" };
+      return { cols: "grid-cols-5", cardHeight: "h-[380px]", titleSize: "text-4xl", headerPadding: "p-5", bodyPadding: "p-6" };
     } else if (totalMatchesCount <= 10) {
-      return { cols: "grid-cols-5", cardHeight: "h-[340px]", titleSize: "text-4xl", headerPadding: "p-4", bodyPadding: "p-5" };
+      return { cols: "grid-cols-5", cardHeight: "h-[280px]", titleSize: "text-3xl", headerPadding: "p-4", bodyPadding: "p-4" };
     } else {
-      return { cols: "grid-cols-6", cardHeight: "h-[290px]", titleSize: "text-3xl", headerPadding: "p-3", bodyPadding: "p-4" };
+      return { cols: "grid-cols-6", cardHeight: "h-[225px]", titleSize: "text-2xl", headerPadding: "p-3", bodyPadding: "p-3" };
     }
   }, [totalMatchesCount]);
 
@@ -192,7 +183,7 @@ export function MapScheduleOverlay({
   }, { scope: containerRef, dependencies: [formattedMatches, round] });
 
   return (
-    <div ref={containerRef} className="absolute inset-0 w-full h-full min-h-screen flex flex-col justify-between p-8 md:p-12 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0">
+    <div ref={containerRef} className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] flex flex-col justify-between px-12 py-8 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0">
       <OverlayBackground type={bg} />
 
       {!isClassic && (
@@ -212,23 +203,23 @@ export function MapScheduleOverlay({
         </>
       )}
 
-      {/* Forced 1600px Content Wrapper */}
-      <div className="relative z-10 w-[1600px] max-w-full mx-auto h-full flex flex-col justify-between my-auto">
+      {/* Content Wrapper fitted for 1920x1080 */}
+      <div className="relative z-10 w-full max-w-[1780px] mx-auto h-full flex flex-col justify-between my-auto">
         {/* Header Title Section */}
-        <div className="w-full flex flex-col items-center pt-2">
+        <div className="w-full flex flex-col items-center pt-1">
           <div data-anim="fade-in" className="mb-2 flex items-center gap-4">
-            <img 
-              src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
-              alt={tournament?.organizations?.name || "Logo"} 
-              className="h-14 max-w-[200px] object-contain filter drop-shadow-[0_0_15px_rgba(0,0,0,0.8)]" 
+            <OverlayBrandLogo
+              orgLogoUrl={tournament?.organizations?.logo_url}
+              orgName={tournament?.organizations?.name}
+              imgClassName="h-12 max-w-[180px] object-contain filter drop-shadow-[0_0_15px_rgba(0,0,0,0.8)]"
             />
             {!isClassic && <GameBadge game={tournament?.game} size="md" />}
           </div>
 
-          <h1 data-anim="title" className="font-oswald text-6xl md:text-[6.5rem] font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-400 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-2">
+          <h1 data-anim="title" className="font-oswald text-6xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-400 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-2">
             {isClassic ? "FULL MATCH SCHEDULE" : "TOURNAMENT MATCH ROTATION"}
           </h1>
-          <div data-anim="title" className="text-xl font-oswald tracking-[0.2em] uppercase mb-4 flex items-center gap-3 bg-zinc-950/40 backdrop-blur-xl border border-white/15 px-6 py-1.5 rounded-2xl shadow-lg" style={{ color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 15px var(--theme-glow))' }}>
+          <div data-anim="title" className="text-lg font-oswald tracking-[0.2em] uppercase mb-3 flex items-center gap-3 bg-zinc-950/40 backdrop-blur-xl border border-white/15 px-6 py-1.5 rounded-2xl shadow-lg" style={{ color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 15px var(--theme-glow))' }}>
             <span>{round}</span>
             <span>•</span>
             <span>{tournament?.name || "Tournament Broadcast"}</span>
@@ -241,25 +232,25 @@ export function MapScheduleOverlay({
         </div>
 
         {/* Main Sequential Match Rotation Cards Layout */}
-        <div className="w-full my-auto px-2 flex flex-col gap-6 overflow-y-auto max-h-[1050px] custom-scrollbar">
+        <div className="w-full my-auto px-2 flex flex-col gap-5 overflow-y-auto max-h-[780px] custom-scrollbar">
           {isMultiDayView ? (
             // Multi-Day Grouped Layout
             dayGroups.map((group) => (
-              <div key={`day-group-${group.day}`} className="flex flex-col gap-4 w-full">
+              <div key={`day-group-${group.day}`} className="flex flex-col gap-3 w-full">
                 {/* Day Header Banner */}
-                <div className="flex items-center gap-4 border-b border-white/15 pb-2">
-                  <div className="flex items-center gap-2 bg-[var(--theme-primary)] text-white font-oswald font-black text-xl tracking-widest px-4 py-1 rounded-lg shadow-lg">
+                <div className="flex items-center gap-4 border-b border-white/15 pb-1.5">
+                  <div className="flex items-center gap-2 bg-[var(--theme-primary)] text-white font-oswald font-black text-lg tracking-widest px-4 py-1 rounded-lg shadow-lg">
                     <Layers className="w-4 h-4" /> DAY {group.day}
                   </div>
-                  <span className="text-zinc-400 font-oswald text-lg uppercase tracking-wider">
+                  <span className="text-zinc-400 font-oswald text-base uppercase tracking-wider">
                     {group.matches.length} MATCHES SCHEDULED
                   </span>
                 </div>
 
                 {/* Day Matches Grid */}
-                <div className={`grid ${group.matches.length <= 4 ? "grid-cols-4" : "grid-cols-5"} gap-5`}>
+                <div className={`grid ${group.matches.length <= 4 ? "grid-cols-4" : "grid-cols-5"} gap-4`}>
                   {group.matches.map((m, idx) => (
-                    <MatchCard key={m.id || idx} m={m} tournament={tournament} isClassic={isClassic} cardHeight="h-[340px]" titleSize="text-3xl" />
+                    <MatchCard key={m.id || idx} m={m} tournament={tournament} isClassic={isClassic} cardHeight="h-[270px]" titleSize="text-2xl" />
                   ))}
                 </div>
               </div>
@@ -292,7 +283,7 @@ function MatchCard({
   cardHeight?: string;
   titleSize?: string;
 }) {
-  const isLive = m.status === "ongoing" || m.status === "live";
+  const isLive = m.status === "active" || m.status === "ongoing" || m.status === "live";
   const isCompleted = m.status === "completed" || m.status === "finished";
 
   return (

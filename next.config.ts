@@ -28,6 +28,30 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/rosters",
+        destination: "/tournaments",
+        permanent: false,
+      },
+      {
+        source: "/creators",
+        destination: "/tournaments",
+        permanent: false,
+      },
+      {
+        source: "/news",
+        destination: "/tournaments",
+        permanent: false,
+      },
+      {
+        source: "/news/:slug",
+        destination: "/tournaments",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

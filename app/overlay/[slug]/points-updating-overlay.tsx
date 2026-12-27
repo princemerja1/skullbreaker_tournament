@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Sparkles, RefreshCw, Trophy } from "lucide-react";
+import { branding } from "@/config/branding";
 import { OverlayBackground } from "./overlay-background";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -79,7 +80,7 @@ export function PointsUpdatingOverlay({
   return (
     <div 
       ref={containerRef} 
-      className="relative w-[2560px] h-[1600px] min-w-[2560px] min-h-[1600px] flex flex-col items-center justify-between p-20 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0"
+      className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] flex flex-col items-center justify-between p-14 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0"
     >
       <OverlayBackground type={bg} />
 
@@ -87,36 +88,36 @@ export function PointsUpdatingOverlay({
       <div className="relative z-10 w-full h-full flex flex-col items-center justify-between my-auto">
         
         {/* Top Header: Tournament Badge */}
-        <div className="w-full flex justify-center pt-8">
-          <div data-anim="fade-in" className="flex items-center gap-6 bg-zinc-950/70 backdrop-blur-2xl border border-white/15 px-12 py-6 rounded-full shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden">
+        <div className="w-full flex justify-center pt-2">
+          <div data-anim="fade-in" className="flex items-center gap-5 bg-zinc-950/70 backdrop-blur-2xl border border-white/15 px-10 py-4 rounded-full shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-transparent to-white/5 pointer-events-none" />
-            <Trophy className="h-12 w-12 text-[var(--theme-primary)] animate-pulse" />
-            <span className="text-[var(--theme-primary)] font-black uppercase tracking-widest text-4xl font-oswald drop-shadow-[0_0_20px_var(--theme-glow)]">
+            <Trophy className="h-9 w-9 text-[var(--theme-primary)] animate-pulse" />
+            <span className="text-[var(--theme-primary)] font-black uppercase tracking-widest text-3xl font-oswald drop-shadow-[0_0_20px_var(--theme-glow)]">
               {tournament?.name || "Tournament Broadcast"}
             </span>
           </div>
         </div>
 
         {/* Center Hype Text: POINTS ARE UPDATING */}
-        <div className="w-full flex flex-col items-center justify-center text-center my-auto py-12">
+        <div className="w-full flex flex-col items-center justify-center text-center my-auto py-8">
           
           {/* Animated Spinner & Status Badge */}
-          <div data-anim="fade-in" className="inline-flex items-center gap-4 bg-red-950/60 border border-red-500/40 px-8 py-4 rounded-full mb-10 shadow-[0_0_30px_rgba(239,68,68,0.3)]">
-            <RefreshCw className="updating-spinner h-8 w-8 text-red-400" />
-            <span className="text-red-400 font-extrabold uppercase tracking-widest text-2xl font-mono">
+          <div data-anim="fade-in" className="inline-flex items-center gap-4 bg-red-950/60 border border-red-500/40 px-7 py-3 rounded-full mb-8 shadow-[0_0_30px_rgba(239,68,68,0.3)]">
+            <RefreshCw className="updating-spinner h-7 w-7 text-red-400" />
+            <span className="text-red-400 font-extrabold uppercase tracking-widest text-xl font-mono">
               Calculating Match Scores
             </span>
           </div>
 
           {/* 3D Stagger Title */}
-          <div className="flex flex-wrap justify-center items-center gap-8 font-oswald text-[140px] font-black uppercase leading-none tracking-tight drop-shadow-[0_25px_50px_rgba(0,0,0,0.9)] perspective-1000">
+          <div className="flex flex-wrap justify-center items-center gap-6 font-oswald text-[108px] font-black uppercase leading-none tracking-tight drop-shadow-[0_25px_50px_rgba(0,0,0,0.9)] perspective-1000">
             <span className="points-word text-white">POINTS</span>
             <span className="points-word text-[var(--theme-primary)] drop-shadow-[0_0_35px_var(--theme-glow)]">ARE</span>
             <span className="points-word text-white">UPDATING</span>
           </div>
 
           {/* Subtitle */}
-          <p className="sub-text mt-12 text-zinc-300 text-4xl max-w-4xl font-sans tracking-wide leading-relaxed font-semibold">
+          <p className="sub-text mt-8 text-zinc-300 text-2xl max-w-3xl font-sans tracking-wide leading-relaxed font-semibold">
             Official match standings and leaderboard placement points are being processed. Stand by for updated rankings!
           </p>
 
@@ -137,7 +138,7 @@ export function PointsUpdatingOverlay({
             ) : (
               <Sparkles className="h-6 w-6 text-yellow-500" />
             )}
-            <span>{tournament?.organizations?.name ? `${tournament.organizations.name} System` : "SkullBreaker Esports System"}</span>
+            <span>{tournament?.organizations?.name ? `${tournament.organizations.name} System` : `${branding.appName} System`}</span>
           </div>
         </div>
 

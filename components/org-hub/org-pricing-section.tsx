@@ -56,7 +56,7 @@ const CREDIT_TIERS = [
 ];
 
 const INCLUDED_FEATURES = [
-  "Branded Subdomain (yourname.skullbreaker.in)",
+  "Branded Subdomain (yourname.charusat.ac.in)",
   "100% Direct UPI Collections (0% Platform Fee)",
   "Live Animated OBS Broadcast Overlays",
   "Automated BGMI & Free Fire Points Engine",

@@ -98,7 +98,7 @@ export function DealsManagementTable({ organizations }: DealsTableProps) {
               </h3>
             </div>
             <span className="text-[11px] text-zinc-400 font-mono">
-              Submitted from org.skullbreaker.in
+              Submitted from org.charusat.ac.in
             </span>
           </div>
 
@@ -118,7 +118,7 @@ export function DealsManagementTable({ organizations }: DealsTableProps) {
                     </span>
                   </div>
                   <p className="text-xs font-mono text-brand">
-                    {org.slug}.skullbreaker.in
+                    {org.slug}.charusat.ac.in
                   </p>
                   <div className="space-y-0.5 text-[11px] text-zinc-400">
                     {org.contact_email && (

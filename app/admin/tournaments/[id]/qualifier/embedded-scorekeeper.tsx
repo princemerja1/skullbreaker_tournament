@@ -1,18 +1,19 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useTransition, useEffect, useMemo, Fragment } from "react";
 import {
   Gamepad2,
   CheckCircle2,
   AlertTriangle,
-  RotateCcw,
   Save,
   Lock,
   Unlock,
-  Users,
-  Search,
+  ChevronDown,
+  ChevronRight,
+  Crosshair,
 } from "lucide-react";
 import { bulkSubmitMatchScores } from "@/app/actions/v2-admin";
+import { calculateMatchPoints } from "@/lib/utils";
 
 interface ScorekeeperMatch {
   id: string;
@@ -33,6 +34,13 @@ interface ScorekeeperTeam {
   is_disqualified?: boolean;
 }
 
+interface ScorekeeperPlayer {
+  id: string;
+  player_name: string;
+  tournament_team_id: string;
+  is_disqualified?: boolean;
+}
+
 interface EmbeddedScorekeeperProps {
   tournamentId: string;
   stageId: string;
@@ -43,6 +51,10 @@ interface EmbeddedScorekeeperProps {
     group_name: string;
     teams: ScorekeeperTeam[];
   }[];
+  pointSystem?: any;
+  players?: ScorekeeperPlayer[];
+  initialMatchResults?: any[];
+  initialPlayerResults?: any[];
   onScoresSaved?: () => void;
 }
 
@@ -51,6 +63,7 @@ interface RowScore {
   kills: number | "";
   penaltyPoints: number;
   penaltyReason: string;
+  playerKills: Record<string, number | "">;
 }
 
 export function EmbeddedScorekeeper({
@@ -59,12 +72,17 @@ export function EmbeddedScorekeeper({
   stageName,
   matches = [],
   groups = [],
+  pointSystem,
+  players = [],
+  initialMatchResults = [],
+  initialPlayerResults = [],
   onScoresSaved,
 }: EmbeddedScorekeeperProps) {
   const [selectedMatchId, setSelectedMatchId] = useState<string>(
     matches[0]?.id || ""
   );
   const [scores, setScores] = useState<Record<string, RowScore>>({});
+  const [expandedTeams, setExpandedTeams] = useState<Record<string, boolean>>({});
   const [isPending, startTransition] = useTransition();
   const [isFormUnlocked, setIsFormUnlocked] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -73,6 +91,54 @@ export function EmbeddedScorekeeper({
   const selectedMatch = matches.find((m) => m.id === selectedMatchId) || matches[0];
   const selectedGroup = groups.find((g) => g.id === selectedMatch?.stage_group_id);
   const participatingTeams = selectedGroup?.teams || [];
+
+  const playersByTeam = useMemo(() => {
+    const map = new Map<string, ScorekeeperPlayer[]>();
+    for (const p of players) {
+      if (p.is_disqualified) continue;
+      const list = map.get(p.tournament_team_id) || [];
+      list.push(p);
+      map.set(p.tournament_team_id, list);
+    }
+    return map;
+  }, [players]);
+
+  // Pre-hydrate scores when match selection changes
+  useEffect(() => {
+    if (!selectedMatch) return;
+    const hydrated: Record<string, RowScore> = {};
+    const matchResForSelected = initialMatchResults.filter(
+      (r) => r.match_id === selectedMatch.id
+    );
+    const playerResForSelected = initialPlayerResults.filter(
+      (pr) => pr.match_id === selectedMatch.id
+    );
+
+    for (const r of matchResForSelected) {
+      hydrated[r.team_id] = {
+        placement: r.placement > 0 ? r.placement : "",
+        kills: typeof r.kills === "number" ? r.kills : "",
+        penaltyPoints: r.penalty_points || 0,
+        penaltyReason: r.penalty_reason || "",
+        playerKills: {},
+      };
+    }
+
+    for (const pr of playerResForSelected) {
+      if (!hydrated[pr.team_id]) {
+        hydrated[pr.team_id] = {
+          placement: "",
+          kills: "",
+          penaltyPoints: 0,
+          penaltyReason: "",
+          playerKills: {},
+        };
+      }
+      hydrated[pr.team_id].playerKills[pr.player_id] = pr.kills ?? 0;
+    }
+
+    setScores(hydrated);
+  }, [selectedMatch?.id, initialMatchResults, initialPlayerResults]);
 
   // Validation checks
   const placements = Object.values(scores)
@@ -88,7 +154,7 @@ export function EmbeddedScorekeeper({
   const isMatchCompleted = selectedMatch?.status === "completed";
   const isReadOnly = isMatchCompleted && !isFormUnlocked;
 
-  const handleRowChange = (teamId: string, field: keyof RowScore, value: any) => {
+  const handleRowChange = (teamId: string, field: keyof Omit<RowScore, "playerKills">, value: any) => {
     setScores((prev) => ({
       ...prev,
       [teamId]: {
@@ -96,9 +162,42 @@ export function EmbeddedScorekeeper({
         kills: prev[teamId]?.kills ?? "",
         penaltyPoints: prev[teamId]?.penaltyPoints ?? 0,
         penaltyReason: prev[teamId]?.penaltyReason ?? "",
+        playerKills: prev[teamId]?.playerKills ?? {},
         [field]: value,
       },
     }));
+  };
+
+  const handlePlayerKillChange = (teamId: string, playerId: string, value: number | "") => {
+    setScores((prev) => {
+      const prevRow = prev[teamId] || {
+        placement: "",
+        kills: "",
+        penaltyPoints: 0,
+        penaltyReason: "",
+        playerKills: {},
+      };
+      const nextPlayerKills = {
+        ...prevRow.playerKills,
+        [playerId]: value,
+      };
+      const summedPlayerKills = Object.values(nextPlayerKills).reduce<number>(
+        (sum, k) => sum + (typeof k === "number" ? k : 0),
+        0
+      );
+      return {
+        ...prev,
+        [teamId]: {
+          ...prevRow,
+          kills: summedPlayerKills,
+          playerKills: nextPlayerKills,
+        },
+      };
+    });
+  };
+
+  const toggleExpandTeam = (teamId: string) => {
+    setExpandedTeams((prev) => ({ ...prev, [teamId]: !prev[teamId] }));
   };
 
   const handleSaveScores = async (e: React.FormEvent) => {
@@ -123,12 +222,36 @@ export function EmbeddedScorekeeper({
         fd.append("team_ids", teamIds.join(","));
 
         for (const teamId of teamIds) {
-          const row = scores[teamId] || { placement: 0, kills: 0, penaltyPoints: 0, penaltyReason: "" };
-          fd.append(`placement_${teamId}`, (row.placement || 0).toString());
-          fd.append(`kills_${teamId}`, (row.kills || 0).toString());
-          fd.append(`penalty_points_${teamId}`, (row.penaltyPoints || 0).toString());
+          const row = scores[teamId] || {
+            placement: 0,
+            kills: 0,
+            penaltyPoints: 0,
+            penaltyReason: "",
+            playerKills: {},
+          };
+          const placeNum = typeof row.placement === "number" ? row.placement : 0;
+          const killsNum = typeof row.kills === "number" ? row.kills : 0;
+          const penNum = row.penaltyPoints || 0;
+          const computedPoints = calculateMatchPoints(
+            placeNum,
+            killsNum,
+            penNum,
+            pointSystem
+          );
+
+          fd.append(`placement_${teamId}`, placeNum.toString());
+          fd.append(`kills_${teamId}`, killsNum.toString());
+          fd.append(`points_${teamId}`, computedPoints.toString());
+          fd.append(`penalty_points_${teamId}`, penNum.toString());
           if (row.penaltyReason) {
             fd.append(`penalty_reason_${teamId}`, row.penaltyReason);
+          }
+
+          // Append per-player kills whenever entered so MVP Counter stays populated
+          for (const [playerId, pKills] of Object.entries(row.playerKills || {})) {
+            if (typeof pKills === "number") {
+              fd.append(`player_kill_${teamId}_${playerId}`, pKills.toString());
+            }
           }
         }
 
@@ -163,7 +286,7 @@ export function EmbeddedScorekeeper({
             Live Scorekeeper Console — {stageName}
           </h3>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Rapid keyboard results entry with automatic idempotent standings synchronization.
+            Rapid keyboard results entry with live points preview, player MVP tracking, and automatic standings aggregation.
           </p>
         </div>
 
@@ -175,7 +298,6 @@ export function EmbeddedScorekeeper({
             onChange={(e) => {
               setSelectedMatchId(e.target.value);
               setIsFormUnlocked(false);
-              setScores({});
             }}
             className="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 font-semibold"
           >
@@ -238,7 +360,7 @@ export function EmbeddedScorekeeper({
       {saveSuccess && (
         <div className="flex items-center gap-2 p-3 bg-emerald-950/60 border border-emerald-800 rounded-xl text-emerald-200 text-xs">
           <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-          <span>Scores submitted successfully! Group standings aggregated cleanly.</span>
+          <span>Scores submitted successfully! Group standings and MVP stats aggregated cleanly.</span>
         </div>
       )}
 
@@ -253,6 +375,7 @@ export function EmbeddedScorekeeper({
                 <th className="py-2.5 px-3 w-28">Placement (1-N)</th>
                 <th className="py-2.5 px-3 w-24">Kills</th>
                 <th className="py-2.5 px-3 w-28">Penalties (Pts)</th>
+                <th className="py-2.5 px-3 w-24 text-center">Calc Pts</th>
                 <th className="py-2.5 px-3">Penalty Reason</th>
               </tr>
             </thead>
@@ -263,91 +386,158 @@ export function EmbeddedScorekeeper({
                   kills: "",
                   penaltyPoints: 0,
                   penaltyReason: "",
+                  playerKills: {},
                 };
+                const teamPlayers = playersByTeam.get(team.team_id) || [];
+                const isExpanded = !!expandedTeams[team.team_id];
+                const previewPts = calculateMatchPoints(
+                  typeof row.placement === "number" ? row.placement : 0,
+                  typeof row.kills === "number" ? row.kills : 0,
+                  row.penaltyPoints || 0,
+                  pointSystem
+                );
 
                 return (
-                  <tr
-                    key={team.team_id}
-                    className={`hover:bg-zinc-900/40 transition-colors ${
-                      team.is_disqualified ? "opacity-40 bg-red-950/10" : ""
-                    }`}
-                  >
-                    <td className="py-2.5 px-3 font-mono text-zinc-500 font-bold">
-                      #{idx + 1}
-                    </td>
-                    <td className="py-2.5 px-3 font-bold text-zinc-200">
-                      {team.team_name}
-                      {team.is_disqualified && (
-                        <span className="ml-2 text-[10px] text-red-400 font-mono">
-                          (DISQUALIFIED)
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <input
-                        type="number"
-                        min="1"
-                        max={participatingTeams.length}
-                        disabled={isReadOnly || team.is_disqualified}
-                        value={row.placement}
-                        onChange={(e) =>
-                          handleRowChange(
-                            team.team_id,
-                            "placement",
-                            e.target.value === "" ? "" : parseInt(e.target.value, 10)
-                          )
-                        }
-                        placeholder="Rank"
-                        className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-zinc-100 font-mono focus:outline-none focus:border-amber-500 disabled:opacity-50"
-                      />
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <input
-                        type="number"
-                        min="0"
-                        disabled={isReadOnly || team.is_disqualified}
-                        value={row.kills}
-                        onChange={(e) =>
-                          handleRowChange(
-                            team.team_id,
-                            "kills",
-                            e.target.value === "" ? "" : parseInt(e.target.value, 10)
-                          )
-                        }
-                        placeholder="Kills"
-                        className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-zinc-100 font-mono focus:outline-none focus:border-amber-500 disabled:opacity-50"
-                      />
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <input
-                        type="number"
-                        min="0"
-                        disabled={isReadOnly || team.is_disqualified}
-                        value={row.penaltyPoints || ""}
-                        onChange={(e) =>
-                          handleRowChange(
-                            team.team_id,
-                            "penaltyPoints",
-                            e.target.value === "" ? 0 : parseInt(e.target.value, 10)
-                          )
-                        }
-                        placeholder="0"
-                        className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-red-300 font-mono focus:outline-none focus:border-red-500 disabled:opacity-50"
-                      />
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <input
-                        type="text"
-                        disabled={isReadOnly || team.is_disqualified}
-                        value={row.penaltyReason}
-                        onChange={(e) =>
-                          handleRowChange(team.team_id, "penaltyReason", e.target.value)
-                        }
-                        placeholder="Optional infraction rule"
-                        className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-zinc-300 focus:outline-none focus:border-amber-500 disabled:opacity-50"
-                      />
-                    </td>
-                  </tr>
+                  <Fragment key={team.team_id}>
+                    <tr
+                      className={`hover:bg-zinc-900/40 transition-colors ${
+                        team.is_disqualified ? "opacity-40 bg-red-950/10" : ""
+                      }`}
+                    >
+                      <td className="py-2.5 px-3 font-mono text-zinc-500 font-bold">
+                        #{idx + 1}
+                      </td>
+                      <td className="py-2.5 px-3 font-bold text-zinc-200">
+                        <div className="flex items-center gap-2">
+                          {teamPlayers.length > 0 && !team.is_disqualified && (
+                            <button
+                              type="button"
+                              onClick={() => toggleExpandTeam(team.team_id)}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-amber-400"
+                              title="Toggle per-player MVP kills"
+                            >
+                              {isExpanded ? (
+                                <ChevronDown className="w-3 h-3" />
+                              ) : (
+                                <ChevronRight className="w-3 h-3" />
+                              )}
+                              <Crosshair className="w-2.5 h-2.5" />
+                            </button>
+                          )}
+                          <span>{team.team_name}</span>
+                          {team.is_disqualified && (
+                            <span className="ml-2 text-[10px] text-red-400 font-mono">
+                              (DISQUALIFIED)
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <input
+                          type="number"
+                          min="1"
+                          max={participatingTeams.length}
+                          disabled={isReadOnly || team.is_disqualified}
+                          value={row.placement}
+                          onChange={(e) =>
+                            handleRowChange(
+                              team.team_id,
+                              "placement",
+                              e.target.value === "" ? "" : parseInt(e.target.value, 10)
+                            )
+                          }
+                          placeholder="Rank"
+                          className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-zinc-100 font-mono focus:outline-none focus:border-amber-500 disabled:opacity-50"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={isReadOnly || team.is_disqualified}
+                          value={row.kills}
+                          onChange={(e) =>
+                            handleRowChange(
+                              team.team_id,
+                              "kills",
+                              e.target.value === "" ? "" : parseInt(e.target.value, 10)
+                            )
+                          }
+                          placeholder="Kills"
+                          className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-zinc-100 font-mono focus:outline-none focus:border-amber-500 disabled:opacity-50"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={isReadOnly || team.is_disqualified}
+                          value={row.penaltyPoints || ""}
+                          onChange={(e) =>
+                            handleRowChange(
+                              team.team_id,
+                              "penaltyPoints",
+                              e.target.value === "" ? 0 : parseInt(e.target.value, 10)
+                            )
+                          }
+                          placeholder="0"
+                          className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-red-300 font-mono focus:outline-none focus:border-red-500 disabled:opacity-50"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3 text-center font-mono font-bold text-emerald-400">
+                        {row.placement !== "" || row.kills !== "" || row.penaltyPoints > 0
+                          ? `${previewPts} pts`
+                          : "—"}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <input
+                          type="text"
+                          disabled={isReadOnly || team.is_disqualified}
+                          value={row.penaltyReason}
+                          onChange={(e) =>
+                            handleRowChange(team.team_id, "penaltyReason", e.target.value)
+                          }
+                          placeholder="Optional infraction rule"
+                          className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-zinc-300 focus:outline-none focus:border-amber-500 disabled:opacity-50"
+                        />
+                      </td>
+                    </tr>
+
+                    {isExpanded && teamPlayers.length > 0 && (
+                      <tr className="bg-zinc-900/30">
+                        <td />
+                        <td colSpan={6} className="py-2.5 px-3">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            {teamPlayers.map((pl) => (
+                              <div
+                                key={pl.id}
+                                className="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5"
+                              >
+                                <span className="text-[11px] text-zinc-300 truncate font-medium">
+                                  {pl.player_name}
+                                </span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  disabled={isReadOnly}
+                                  value={row.playerKills?.[pl.id] ?? ""}
+                                  onChange={(e) =>
+                                    handlePlayerKillChange(
+                                      team.team_id,
+                                      pl.id,
+                                      e.target.value === "" ? "" : parseInt(e.target.value, 10)
+                                    )
+                                  }
+                                  placeholder="0"
+                                  className="w-14 bg-zinc-900 border border-zinc-700 rounded px-1.5 py-0.5 text-right font-mono text-amber-300 focus:outline-none focus:border-amber-500 disabled:opacity-50"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>

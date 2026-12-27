@@ -22,7 +22,7 @@ async function verifySuperAdmin() {
 }
 
 /**
- * Public self-service organization deal application from org.skullbreaker.in
+ * Public self-service organization deal application from org.charusat.ac.in
  */
 export async function applyForOrgDeal(formData: FormData) {
   const serviceClient = createServiceClient();
@@ -47,7 +47,7 @@ export async function applyForOrgDeal(formData: FormData) {
     .maybeSingle();
 
   if (existing) {
-    throw new Error(`The subdomain "${slug}.skullbreaker.in" is already taken. Please choose another.`);
+    throw new Error(`The subdomain "${slug}.charusat.ac.in" is already taken. Please choose another.`);
   }
 
   // Fetch plan details to set initial feature flags
@@ -67,8 +67,8 @@ export async function applyForOrgDeal(formData: FormData) {
   };
 
   const dealNotesText = customNotes
-    ? `Applied online via org.skullbreaker.in for plan: ${planId}. Primary focus: ${gameFocus}. Custom Notes: ${customNotes}`
-    : `Applied online via org.skullbreaker.in for plan: ${planId}. Primary focus: ${gameFocus}`;
+    ? `Applied online via org.charusat.ac.in for plan: ${planId}. Primary focus: ${gameFocus}. Custom Notes: ${customNotes}`
+    : `Applied online via org.charusat.ac.in for plan: ${planId}. Primary focus: ${gameFocus}`;
 
   const { data: org, error } = await serviceClient
     .from("organizations")

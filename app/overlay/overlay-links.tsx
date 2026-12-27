@@ -32,10 +32,9 @@ export function OverlayLinks({ tournament }: { tournament: any }) {
     const newRound = e.target.value;
     setRound(newRound);
     
-    // Broadcast immediately from client side with unique channel topic
+    // Broadcast immediately from client side on shared 'overlay-updates' channel
     const supabase = createBrowserClient();
-    const channelName = `overlay-updates-${Date.now()}`;
-    const channel = supabase.channel(channelName);
+    const channel = supabase.channel("overlay-updates");
     channel.subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         channel.send({

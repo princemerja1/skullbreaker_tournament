@@ -7,6 +7,7 @@ import { RevenueFunnelCard } from "@/components/admin/analytics/revenue-funnel-c
 import { OrgLeaderboardCard, type OrgLeaderboardItem } from "@/components/admin/analytics/org-leaderboard-card";
 import { PlatformIntegrityCard } from "@/components/admin/analytics/platform-integrity-card";
 import { formatCurrency } from "@/lib/utils";
+import { filterSpouralTournaments } from "@/lib/tournament-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function AdminOverviewPage() {
   ] = await Promise.all([
     supabase
       .from("tournaments")
-      .select("id, name, game, entry_fee, org_id, status, created_at"),
+      .select("id, name, slug, game, entry_fee, org_id, status, point_system, created_at"),
     supabase
       .from("tournament_teams")
       .select("id, tournament_id, payment_status, is_disqualified, created_at"),
@@ -45,17 +46,17 @@ export default async function AdminOverviewPage() {
       .select("id, is_active"),
     supabase
       .from("tournament_matches")
-      .select("id, status"),
+      .select("id, tournament_id, status"),
     supabase
       .from("tournament_teams")
-      .select("id, team_name, payment_status, created_at, tournaments(name)")
+      .select("id, tournament_id, team_name, payment_status, created_at, tournaments(name, slug, point_system)")
       .order("created_at", { ascending: false })
-      .limit(6),
+      .limit(30),
     supabase
       .from("tournament_matches")
-      .select("id, round_name, map_name, status, scheduled_time, created_at, tournaments(name)")
+      .select("id, tournament_id, round_name, map_name, status, scheduled_time, created_at, tournaments(name, slug, point_system)")
       .order("created_at", { ascending: false })
-      .limit(6),
+      .limit(30),
     supabase
       .from("content")
       .select("content")
@@ -63,15 +64,20 @@ export default async function AdminOverviewPage() {
       .maybeSingle(),
   ]);
 
-  const tournaments = tournamentsRes.data || [];
-  const teams = allTeamsRes.data || [];
+  const tournaments = filterSpouralTournaments(tournamentsRes.data || []);
+  const scopedTournamentIds = new Set(tournaments.map((t) => t.id));
+  const teams = (allTeamsRes.data || []).filter((t) => scopedTournamentIds.has(t.tournament_id));
   const orgs = orgsRes.data || [];
   const wallets = walletsRes.data || [];
   const creditTx = creditTxRes.data || [];
   const bannedEntities = bannedRes.data || [];
-  const matches = matchesRes.data || [];
-  const recentRegistrations = recentRegistrationsRes.data || [];
-  const recentMatches = recentMatchesRes.data || [];
+  const matches = (matchesRes.data || []).filter((m) => scopedTournamentIds.has(m.tournament_id));
+  const recentRegistrations = (recentRegistrationsRes.data || [])
+    .filter((t: any) => scopedTournamentIds.has(t.tournament_id))
+    .slice(0, 6);
+  const recentMatches = (recentMatchesRes.data || [])
+    .filter((m: any) => scopedTournamentIds.has(m.tournament_id))
+    .slice(0, 6);
   const platformUpiId = upiContentRes?.data?.content || "princemerja@yesfam";
 
   // Calculations
@@ -210,7 +216,7 @@ export default async function AdminOverviewPage() {
                 {orgs.filter((o) => o.deal_status === "pending" && !o.is_archived).length} New Organization Application(s) Awaiting Review
               </h4>
               <p className="text-xs text-zinc-400">
-                New organizer applications have been submitted from org.skullbreaker.in and are pending your review/activation.
+                New organizer applications have been submitted from org.charusat.ac.in and are pending your review/activation.
               </p>
             </div>
           </div>

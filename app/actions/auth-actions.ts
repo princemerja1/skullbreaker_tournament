@@ -3,6 +3,64 @@
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { branding } from "@/config/branding";
+import { usernameToAuthEmail, validateUsername } from "@/lib/username-auth";
+
+export async function registerUsernameAccount(usernameInput: string, password: string) {
+  const validationError = validateUsername(usernameInput);
+  if (validationError) {
+    return { success: false, error: validationError };
+  }
+
+  if (!password || password.length < 6) {
+    return { success: false, error: "Password must be at least 6 characters long." };
+  }
+
+  const trimmed = usernameInput.trim();
+  const cleanUsername = trimmed.includes("@") ? trimmed.split("@")[0] : trimmed;
+  const authEmail = usernameToAuthEmail(trimmed);
+
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const hasRealServiceRoleKey =
+    Boolean(serviceRoleKey) &&
+    !serviceRoleKey.includes("placeholder") &&
+    !serviceRoleKey.startsWith("sb_publishable_");
+
+  if (hasRealServiceRoleKey) {
+    const serviceClient = createServiceClient();
+    const { error } = await serviceClient.auth.admin.createUser({
+      email: authEmail,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        username: cleanUsername,
+        full_name: cleanUsername,
+        gamer_tag: cleanUsername,
+      },
+    });
+
+    if (error) {
+      if (error.message.toLowerCase().includes("already")) {
+        return { success: false, error: "This username is already taken. Please choose another or sign in." };
+      }
+      return { success: false, error: error.message };
+    }
+
+    return {
+      success: true,
+      autoConfirmed: true,
+      authEmail,
+      cleanUsername,
+    };
+  }
+
+  return {
+    success: true,
+    autoConfirmed: false,
+    useClientSignUp: true,
+    authEmail,
+    cleanUsername,
+  };
+}
 
 export async function setNewPassword(formData: FormData) {
   const password = formData.get("password") as string;

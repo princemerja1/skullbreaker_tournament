@@ -7,11 +7,13 @@ export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone()
   const pathname = url.pathname
 
+  const hubDomain = (process.env.NEXT_PUBLIC_HUB_DOMAIN || 'spoural27.skullbreaker.in').toLowerCase()
+
   // Check if admin domain (production or local dev)
-  const isAdminDomain = hostname === 'admin.skullbreaker.in' || hostname.startsWith('admin.')
+  const isAdminDomain = hostname === `admin.${hubDomain}` || hostname.startsWith('admin.')
 
   // Disable /admin and /secret-admin access on the main production domain
-  const isMainProductionDomain = hostname === 'skullbreaker.in' || hostname === 'www.skullbreaker.in'
+  const isMainProductionDomain = hostname === hubDomain || hostname === `www.${hubDomain}` || hostname === 'spoural27.skullbreaker.in'
   if (isMainProductionDomain && (
     pathname === '/admin' || pathname.startsWith('/admin/') ||
     pathname === '/secret-admin' || pathname.startsWith('/secret-admin/')
@@ -113,8 +115,8 @@ export async function proxy(request: NextRequest) {
   // Check if it is an internal rewrite to avoid infinite redirect loops
   const isInternalRewrite = request.headers.get('x-internal-rewrite') === 'true'
 
-  // Exclude static files and sw.js from rewrite logic
-  const isStaticAsset = pathname === '/sw.js' || pathname.endsWith('.js') || pathname.endsWith('.json') || pathname.endsWith('.webmanifest');
+  // Exclude static JS/JSON files from rewrite logic
+  const isStaticAsset = pathname.endsWith('.js') || pathname.endsWith('.json');
   if (isStaticAsset) {
     return supabaseResponse;
   }
@@ -172,24 +174,25 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  // Handle Organization Subdomains (e.g. thunderbolt.skullbreaker.in -> /o/thunderbolt, org.skullbreaker.in -> /org)
+  // Handle Organization Subdomains (e.g. cspit.<hubDomain> -> /o/cspit, org.<hubDomain> -> /org)
   const isVercelDomain = hostname.endsWith('.vercel.app');
-  const isSkullbreakerDomain = hostname.endsWith('skullbreaker.in');
+  const isHubDomain = hostname.endsWith(hubDomain);
   const isLocalhostDomain = hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1';
+  const hubPartsCount = hubDomain.split('.').length;
 
-  // Subdomains should only be parsed for skullbreaker.in (e.g. org.skullbreaker.in) or local *.localhost, NOT vercel.app deployments
+  // Subdomains should only be parsed for hubDomain or local *.localhost, NOT vercel.app deployments
   const hostParts = hostname.split('.')
   const isSubdomain = 
     !isVercelDomain && 
     !isAdminDomain && 
     !hostname.startsWith('www.') && 
-    ((isSkullbreakerDomain && hostParts.length === 3) || (isLocalhostDomain && hostParts.length >= 2 && hostname !== 'localhost'));
+    ((isHubDomain && hostParts.length === hubPartsCount + 1) || (isLocalhostDomain && hostParts.length >= 2 && hostname !== 'localhost'));
   
   if (isSubdomain && !isLoginPage && !isAuthPage && !isApiRoute && !isSetPasswordPage && !isInternalRewrite) {
     const orgSlug = hostParts[0].toLowerCase()
 
     if (orgSlug === 'org') {
-      // org.skullbreaker.in -> /org B2B Showcase & Prepaid Hub
+      // org.<hubDomain> -> /org Hub
       if (pathname === '/' || !pathname.startsWith('/org')) {
         const targetPath = `/org${pathname === '/' ? '' : pathname}`
         url.pathname = targetPath
@@ -260,6 +263,6 @@ export const config = {
      * - favicon.ico (favicon file)
      * Feel free to modify this pattern to include more paths.
      */
-    '/((?!_next/static|_next/image|favicon.ico|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

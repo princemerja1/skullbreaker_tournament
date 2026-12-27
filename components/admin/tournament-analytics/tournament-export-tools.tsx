@@ -93,8 +93,8 @@ export function TournamentExportTools({
       text += `${medal}: *${t.teamName}* (${t.totalPoints} pts • ${t.totalKills} kills • ${t.wwcdCount} WWCD)\n`;
     });
 
-    text += `\n🔗 View Full Standings: https://www.skullbreaker.in/tournaments/${tournamentSlug}\n`;
-    text += `🔥 GGWP to all participants! Stay tuned for the next season.\n#SkullBreaker #Esports`;
+    text += `\n🔗 View Full Standings: https://www.charusat.ac.in/tournaments/${tournamentSlug}\n`;
+    text += `🔥 GGWP to all participants! Stay tuned for the next season.\n#CHARUSAT #SPOURAL #Esports`;
 
     navigator.clipboard.writeText(text);
     setCopiedSummary(true);

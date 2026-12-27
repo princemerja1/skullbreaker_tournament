@@ -3,15 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
+import { AppLogo } from "@/components/brand/app-logo";
 import { NotificationCenter } from "@/components/layout/notification-center";
 import { UserNav } from "@/components/layout/user-nav";
 
 const links = [
-  { href: "/rosters", label: "Rosters" },
-  { href: "/creators", label: "Creators" },
   { href: "/tournaments", label: "Tournaments" },
-  { href: "/news", label: "News" },
+  { href: "/rules", label: "Rules" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -24,9 +22,10 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 pointer-events-auto border-b border-zinc-900 bg-black/95 md:bg-black/80 md:backdrop-blur-xl">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 relative">
-        <SkullbreakerLogo
+        <AppLogo
           showWordmark
-          imageClassName="h-10 w-auto sm:h-12"
+          priority
+          imageClassName="h-9 w-auto sm:h-11"
         />
 
         {/* Desktop Navigation */}

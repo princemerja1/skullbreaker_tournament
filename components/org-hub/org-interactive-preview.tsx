@@ -78,7 +78,7 @@ export function OrgInteractivePreview() {
           <div className="flex items-center gap-2 text-xs text-zinc-400 truncate">
             <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
             <span className="text-zinc-200 font-medium truncate">
-              {activeTab === "portal" && "Player Portal View • yourorg.skullbreaker.in"}
+              {activeTab === "portal" && "Player Portal View • yourorg.charusat.ac.in"}
               {activeTab === "leaderboard" && "Automated Points & Standings View"}
               {activeTab === "overlay" && "OBS Studio Browser Source Overlay (1920x1080)"}
               {activeTab === "admin" && "Organizer Control Room & Verification Desk"}
@@ -106,7 +106,7 @@ export function OrgInteractivePreview() {
                       Thunder Gaming Esports
                     </h4>
                     <p className="text-[11px] sm:text-xs text-zinc-400">
-                      Official Hub • thunderbolt.skullbreaker.in
+                      Official Hub • thunderbolt.charusat.ac.in
                     </p>
                   </div>
                 </div>
@@ -272,7 +272,7 @@ export function OrgInteractivePreview() {
                   <div className="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3.5 space-y-2">
                     <div className="text-xs text-zinc-400 font-medium">OBS Studio Integration:</div>
                     <code className="text-[10px] sm:text-[11px] text-brand bg-black/80 p-2 rounded block break-all font-mono">
-                      https://thunderbolt.skullbreaker.in/overlay/thunder-s3
+                      https://thunderbolt.charusat.ac.in/overlay/thunder-s3
                     </code>
                     <p className="text-[10px] sm:text-[11px] text-zinc-500">
                       Paste as a 1920x1080 Browser Source. Overlays animate automatically.

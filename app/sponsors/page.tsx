@@ -3,9 +3,9 @@ import { getSponsors } from "@/lib/organization";
 import { ExternalLink, Star } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Official Sponsors & Partners | SkullBreaker Esports",
+  title: "Official Sponsors & Partners | CHARUSAT SPOURAL Esports",
   description:
-    "Discover the brands, gaming sponsors, and industry partners supporting the SkullBreaker Esports (SB) community and tournament infrastructure.",
+    "Discover the brands, gaming sponsors, and industry partners supporting the CHARUSAT SPOURAL Esports community and tournament infrastructure.",
   alternates: {
     canonical: "/sponsors",
   },
@@ -28,7 +28,7 @@ export default async function SponsorsPage() {
             Our <span className="text-brand">Partners</span>
           </h1>
           <p className="text-zinc-400 font-sans max-w-2xl mx-auto text-lg leading-relaxed">
-            SkullBreaker Esports is proudly supported by industry-leading brands who share our vision for the future of competitive gaming.
+            CHARUSAT SPOURAL Esports is proudly supported by industry-leading brands who share our vision for the future of competitive gaming.
           </p>
         </div>
 

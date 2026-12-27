@@ -1,11 +1,11 @@
 /**
- * Cloudflare Worker: Subdomain -> Path Rewriter for SkullBreaker Multi-Tenant Platform
+ * Cloudflare Worker: Subdomain -> Path Rewriter for CHARUSAT SPOURAL Multi-Tenant Platform
  * 
  * Instructions:
  * 1. Go to Cloudflare Dashboard -> Workers & Pages -> Create Worker.
  * 2. Paste this code into the editor and save.
- * 3. Add a Route: `*.skullbreaker.in/*` -> Select this worker.
- * 4. Add DNS CNAME Record: `*` -> `skullbreaker.in` (Proxy status: Proxied ☁️).
+ * 3. Add a Route: `*.spoural.charusat.ac.in/*` -> Select this worker.
+ * 4. Add DNS CNAME Record: `*` -> `spoural.charusat.ac.in` (Proxy status: Proxied ☁️).
  */
 
 export default {
@@ -13,21 +13,19 @@ export default {
     const url = new URL(request.url);
     const hostname = url.hostname;
     
-    // Split hostname (e.g. "thunderbolt.skullbreaker.in" -> ["thunderbolt", "skullbreaker", "in"])
+    // Split hostname (e.g. "cspit.charusat.ac.in" -> ["cspit", "charusat", "ac", "in"])
     const parts = hostname.split('.');
     
-    // Pass through if main domain ("skullbreaker.in" or "www.skullbreaker.in") or IP address
-    if (parts.length <= 2 || parts[0] === 'www' || /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
+    // Pass through if main domain or IP address
+    if (parts.length <= 2 || parts[0] === 'www' || hostname === 'charusat.ac.in' || /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
       return fetch(request);
     }
     
     const orgSlug = parts[0].toLowerCase();
     
     // Construct new path: /o/{orgSlug}{originalPath}
-    // e.g. /admin -> /o/thunderbolt/admin
-    // e.g. /tournaments/bgmi-championship -> /o/thunderbolt/tournaments/bgmi-championship
     const targetUrl = new URL(request.url);
-    targetUrl.hostname = 'skullbreaker.in';
+    targetUrl.hostname = 'charusat.ac.in';
     
     if (!url.pathname.startsWith(`/o/${orgSlug}`)) {
       targetUrl.pathname = `/o/${orgSlug}${url.pathname}`;

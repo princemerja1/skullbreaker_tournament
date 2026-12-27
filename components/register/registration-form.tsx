@@ -446,7 +446,7 @@ export function RegistrationForm({
                 Admin Override Mode
               </CardTitle>
               <CardDescription className="text-zinc-300 text-xs">
-                Register on behalf of another user by searching their Google Account or picking an existing team from past registrations.
+                Register on behalf of another user by searching their User Account or picking an existing team from past registrations.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 pt-1">
@@ -628,7 +628,7 @@ export function RegistrationForm({
               <div className="w-48 h-48 bg-white p-2 rounded-xl flex items-center justify-center relative overflow-hidden mb-4 shadow-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img 
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${customUpiId || "princemerja@yesfam"}&pn=${encodeURIComponent(customOrgName || "SkullBreaker Esports")}&am=${effectiveEntryFee}&cu=INR`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${customUpiId || "princemerja@yesfam"}&pn=${encodeURIComponent(customOrgName || "CHARUSAT SPOURAL Esports")}&am=${effectiveEntryFee}&cu=INR`)}`}
                   alt="UPI QR Code" 
                   className="w-full h-full object-contain" 
                 />

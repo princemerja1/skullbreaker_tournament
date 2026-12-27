@@ -533,7 +533,7 @@ export function AdminOverlayController({
       name: "Leaderboard Standings",
       description: "Displays the standings (Overall or Round-specific) with match details and points breakdown.",
       url: `${origin}/overlay/${slug}?type=leaderboard&bg=${getBgForType('leaderboard')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Trophy
     },
     {
@@ -541,7 +541,7 @@ export function AdminOverlayController({
       name: "Top Fraggers",
       description: "Highlights individual players with the highest kill counts across matches.",
       url: `${origin}/overlay/${slug}?type=top-fraggers&bg=${getBgForType('top-fraggers')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Flame
     },
     {
@@ -557,7 +557,7 @@ export function AdminOverlayController({
       name: "Winners Podium",
       description: "A premium 3D podium visual showcase representing the top 3 teams when the tournament ends.",
       url: `${origin}/overlay/${slug}?type=winners&bg=${getBgForType('winners')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Play
     },
     {
@@ -565,7 +565,7 @@ export function AdminOverlayController({
       name: "Intermission / Match Setup",
       description: "Beautiful animated screen to use during break intervals or waiting for teams to join.",
       url: `${origin}/overlay/${slug}?type=fullscreen&bg=${getBgForType('fullscreen')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Sliders
     },
     {
@@ -573,7 +573,7 @@ export function AdminOverlayController({
       name: "Countdown Timer",
       description: "Adjustable pre-show timer screen to build anticipation before match-start.",
       url: `${origin}/overlay/${slug}?type=countdown&minutes=5&bg=${getBgForType('countdown')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Clock
     },
     {
@@ -581,7 +581,7 @@ export function AdminOverlayController({
       name: "Stream Start / Intro",
       description: "A highly animated stream start screen with a live countdown timer and competing squads list.",
       url: `${origin}/overlay/${slug}?type=stream-start&bg=${getBgForType('stream-start')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Play
     },
     {
@@ -589,7 +589,7 @@ export function AdminOverlayController({
       name: "Stream End / Thank You",
       description: "A highly animated stream end screen with a tournament statistics recap, top team, MVP, and social channels.",
       url: `${origin}/overlay/${slug}?type=stream-end&bg=${getBgForType('stream-end')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Tv
     },
     {
@@ -597,7 +597,7 @@ export function AdminOverlayController({
       name: "Points Are Updating",
       description: "Dedicated broadcast screen displaying an animated message that match points & standings are calculating.",
       url: `${origin}/overlay/${slug}?type=points-updating&bg=${getBgForType('points-updating')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: RefreshCw
     },
     {
@@ -605,7 +605,7 @@ export function AdminOverlayController({
       name: "Team Elimination Alert",
       description: "Dedicated overlay screen triggering animated GSAP team elimination banners when a team's players are eliminated.",
       url: `${origin}/overlay/${slug}?type=team-elimination`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: ShieldAlert
     },
     {
@@ -613,7 +613,7 @@ export function AdminOverlayController({
       name: "Map Schedule & Rotation",
       description: "Displays the day's match list, official game maps, live status indicators, and match winners.",
       url: `${origin}/overlay/${slug}?type=map-schedule&bg=${getBgForType('map-schedule')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Calendar
     },
     {
@@ -621,7 +621,7 @@ export function AdminOverlayController({
       name: "Animated Background Only",
       description: "Full-screen standalone animated background powered by GSAP and Framer Motion with zero text overlays.",
       url: `${origin}/overlay/${slug}?type=background&bg=${getBgForType('background')}`,
-      dimensions: "2560 x 1600",
+      dimensions: "1920 x 1080",
       icon: Image
     }
   ];
@@ -1086,7 +1086,7 @@ export function AdminOverlayController({
               {/* Single Master URL Box */}
               <div className="mb-6 bg-black/80 p-4 rounded-xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex flex-col min-w-0 flex-1">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold font-mono">Master Dynamic OBS Source URL (Swaps screens remotely)</span>
+                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold font-mono">Master Dynamic OBS Source URL • Suggested: 1920 x 1080</span>
                   <span className="text-sm font-mono text-white truncate mt-1">
                     {origin}/overlay/{selectedTournament.slug}?type=master&bg={bgStyle}
                   </span>

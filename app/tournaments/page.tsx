@@ -3,9 +3,9 @@ import { getCachedTournamentsWithOrgs } from "@/lib/cached-queries";
 import { TournamentFeedClient } from "@/components/tournaments/tournament-feed-client";
 
 export const metadata: Metadata = {
-  title: "Esports Tournaments & Registrations | SkullBreaker Esports",
+  title: "Esports Tournaments & Registrations | CHARUSAT SPOURAL Esports",
   description:
-    "Register for upcoming high-stakes gaming tournaments, view live match brackets, schedules, and check team leaderboards organized by SkullBreaker (SB) and partner organizations.",
+    "Register for upcoming high-stakes gaming tournaments, view live match brackets, schedules, and check team leaderboards organized by CHARUSAT SPOURAL and partner organizations.",
   alternates: {
     canonical: "/tournaments",
   },
@@ -27,7 +27,7 @@ export default async function TournamentsPage() {
             <span className="text-brand">Tournaments</span>
           </h1>
           <p className="text-zinc-400 font-sans max-w-2xl text-sm sm:text-base md:text-lg leading-relaxed">
-            Compete in premier esports tournaments hosted by SkullBreaker and our verified partner organizations.
+            Compete in premier esports tournaments hosted by CHARUSAT SPOURAL and our verified partner organizations.
           </p>
         </div>
 

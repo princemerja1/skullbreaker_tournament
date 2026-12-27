@@ -3,31 +3,30 @@ import Image from "next/image";
 import nextDynamic from "next/dynamic";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { getCachedNews, getCachedContentBySlug } from "@/lib/cached-queries";
+import { getCachedContentBySlug } from "@/lib/cached-queries";
+import { branding } from "@/config/branding";
 
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "SkullBreaker Esports • Premier Tournaments & Gaming Platform",
-  description:
-    "India's premier esports tournament platform and gaming organization. Compete in high-stakes BGMI, Free Fire and Valorant tournaments with automated scoring and instant payouts.",
+  title: `${branding.appName} • Official Campus Esports Championship`,
+  description: branding.description,
   alternates: {
-    canonical: "https://www.skullbreaker.in",
+    canonical: branding.urls.appUrl,
   },
   openGraph: {
-    title: "SkullBreaker Esports • Premier Tournaments & Gaming Platform",
-    description:
-      "Compete in premier BGMI, Free Fire, and Valorant esports tournaments with live points tables and fast UPI payouts.",
-    url: "https://www.skullbreaker.in",
-    siteName: "SkullBreaker Esports",
-    images: [{ url: "https://www.skullbreaker.in/og-image.jpg", width: 1200, height: 630, alt: "SkullBreaker Esports" }],
+    title: `${branding.appName} • Official Campus Esports Championship`,
+    description: branding.description,
+    url: branding.urls.appUrl,
+    siteName: branding.appName,
+    images: [{ url: branding.assets.logoUrl, width: 1200, height: 630, alt: branding.appName }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SkullBreaker Esports • Premier Tournaments & Gaming Platform",
-    description: "Compete in premier BGMI, Free Fire, and Valorant esports tournaments with live standings.",
-    images: ["https://www.skullbreaker.in/og-image.jpg"],
+    title: `${branding.appName} • Official Campus Esports Championship`,
+    description: branding.description,
+    images: [branding.assets.logoUrl],
   },
 };
 
@@ -46,34 +45,20 @@ const LiveActionSection = nextDynamic(() => import("@/components/home/live-actio
   ssr: true,
 });
 
-const FeaturedSection = nextDynamic(() => import("@/components/home/featured-section").then(mod => mod.FeaturedSection), {
-  loading: () => <div className="h-[300px] animate-pulse bg-zinc-950/20" />,
-  ssr: true,
-});
-
-const NewsSection = nextDynamic(() => import("@/components/home/news-section").then(mod => mod.NewsSection), {
-  loading: () => <div className="h-[500px] animate-pulse bg-zinc-950/20" />,
-  ssr: true,
-});
-
 export default async function BrandHomePage() {
   const [
     liveStreamContent,
     liveStreamActiveContent,
     heroVideoContent,
-    newsItems
   ] = await Promise.all([
     getCachedContentBySlug("home-live-stream"),
     getCachedContentBySlug("home-live-stream-active"),
     getCachedContentBySlug("home-hero-video"),
-    getCachedNews()
   ]);
 
   const liveVideoId = getYoutubeVideoId(liveStreamContent?.content || "");
   const isLiveActive = liveStreamActiveContent?.content === "true";
   const heroVideoLink = heroVideoContent?.content || null;
-
-  const latestNews = newsItems.slice(0, 3);
 
   return (
     <div className="min-h-screen">
@@ -92,7 +77,7 @@ export default async function BrandHomePage() {
         ) : (
           <Image
             src="https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070&auto=format&fit=crop"
-            alt="Skullbreaker Esports Background"
+            alt={`${branding.appName} Background`}
             fill
             unoptimized
             priority
@@ -110,15 +95,15 @@ export default async function BrandHomePage() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-brand"></span>
             </span>
-            The Next Era of Esports
+            {branding.universityName} Official Esports Festival
           </div>
 
           <h1 className="text-5xl sm:text-6xl md:text-8xl lg:text-9xl font-bold uppercase tracking-wider text-white drop-shadow-2xl leading-[0.9] mb-6">
-            Skull<span className="text-brand">Breaker</span>
+            CHARUSAT <span className="text-brand">{branding.eventName}</span>
           </h1>
 
           <p className="text-lg md:text-xl text-zinc-400 font-sans max-w-2xl mx-auto mb-10">
-            Professional rosters. High-stakes tournaments. A community forged in battle. Welcome to the premier esports organization.
+            Inter-institute rivalries. High-stakes brackets. Welcome to the official {branding.eventName} Esports Championship at {branding.universityName}.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
@@ -127,9 +112,9 @@ export default async function BrandHomePage() {
                 View Tournaments
               </Button>
             </Link>
-            <Link href="/rosters">
+            <Link href="/rules">
               <Button variant="outline" size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-heading tracking-widest uppercase bg-transparent border-zinc-700 text-white hover:bg-zinc-900 rounded-none hover:border-brand transition-all">
-                Meet The Rosters
+                Official Rulebook
               </Button>
             </Link>
           </div>
@@ -144,16 +129,6 @@ export default async function BrandHomePage() {
             isLiveActive={isLiveActive}
             liveStreamUrl={liveStreamContent?.content || ""}
           />
-        </Suspense>
-      )}
-
-      <Suspense fallback={<div className="h-[300px] animate-pulse bg-zinc-950/20" />}>
-        <FeaturedSection />
-      </Suspense>
-
-      {latestNews.length > 0 && (
-        <Suspense fallback={<div className="h-[500px] animate-pulse bg-zinc-950/20" />}>
-          <NewsSection latestNews={latestNews} />
         </Suspense>
       )}
     </div>

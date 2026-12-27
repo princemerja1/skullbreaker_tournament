@@ -28,10 +28,22 @@ export async function createClient() {
   )
 }
 
+function resolveServiceOrAnonKey(): string {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const isPlaceholder =
+    !serviceKey ||
+    serviceKey.includes("placeholder") ||
+    serviceKey.startsWith("your-");
+  if (isPlaceholder) {
+    return process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  }
+  return serviceKey;
+}
+
 export function createServiceClient() {
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    resolveServiceOrAnonKey(),
     {
       cookies: {
         getAll() {

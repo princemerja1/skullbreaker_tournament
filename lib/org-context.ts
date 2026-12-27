@@ -1,22 +1,23 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import { branding } from "@/config/branding";
 import type { Organization, OrgBranding } from "@/types/org";
 
-export const DEFAULT_SKULLBREAKER_BRANDING: OrgBranding = {
+export const DEFAULT_PLATFORM_BRANDING: OrgBranding = {
   orgId: null,
   orgSlug: null,
-  orgName: "SkullBreaker Esports",
-  logoUrl: "/SkullBreaker.webp",
-  faviconUrl: "/SB.webp",
-  primaryColor: "#ef4444", // Brand red
-  accentColor: "#f97316",
+  orgName: branding.appName,
+  logoUrl: branding.assets.logoUrl,
+  faviconUrl: branding.assets.logoSquareUrl,
+  primaryColor: "#0066b3",
+  accentColor: "#38bdf8",
   darkBgColor: "#09090b",
   bannerUrl: null,
-  tagline: "Premier Esports & Tournament Platform",
+  tagline: branding.tagline,
   paymentUpiId: "princemerja@yesfam",
   paymentQrUrl: null,
-  contactEmail: null,
-  contactPhone: null,
-  websiteUrl: null,
+  contactEmail: "skullbreakerrv@gmail.com",
+  contactPhone: "+91 97247 68500",
+  websiteUrl: branding.organization.website,
   socialLinks: {
     youtube: "https://youtube.com/@5kullbreaker",
     instagram: "https://www.instagram.com/skullbreakerrv",
@@ -47,24 +48,24 @@ export async function getOrganizationBySlug(slug: string): Promise<Organization 
 }
 
 export async function getOrgBranding(orgSlug?: string | null): Promise<OrgBranding> {
-  if (!orgSlug) return DEFAULT_SKULLBREAKER_BRANDING;
+  if (!orgSlug) return DEFAULT_PLATFORM_BRANDING;
 
   const org = await getOrganizationBySlug(orgSlug);
   if (!org || org.deal_status === "suspended" || org.deal_status === "expired") {
-    return DEFAULT_SKULLBREAKER_BRANDING;
+    return DEFAULT_PLATFORM_BRANDING;
   }
 
   return {
     orgId: org.id,
     orgSlug: org.slug,
     orgName: org.name,
-    logoUrl: org.logo_url || DEFAULT_SKULLBREAKER_BRANDING.logoUrl,
-    faviconUrl: org.favicon_url || DEFAULT_SKULLBREAKER_BRANDING.faviconUrl,
+    logoUrl: org.logo_url || DEFAULT_PLATFORM_BRANDING.logoUrl,
+    faviconUrl: org.favicon_url || DEFAULT_PLATFORM_BRANDING.faviconUrl,
     primaryColor: org.primary_color || "#ef4444",
     accentColor: org.accent_color || "#f97316",
     darkBgColor: org.dark_bg_color || "#09090b",
     bannerUrl: org.banner_url,
-    tagline: org.tagline || DEFAULT_SKULLBREAKER_BRANDING.tagline,
+    tagline: org.tagline || DEFAULT_PLATFORM_BRANDING.tagline,
     paymentUpiId: org.payment_upi_id || null,
     paymentQrUrl: org.payment_qr_url || null,
     contactEmail: org.contact_email || null,

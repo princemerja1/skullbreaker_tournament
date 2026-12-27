@@ -216,7 +216,7 @@ export function AdminUserSearch({
             }`}
           >
             <User className="h-3.5 w-3.5" />
-            <span>By Google Account</span>
+            <span>By User Account</span>
           </button>
           <button
             type="button"
@@ -318,7 +318,7 @@ export function AdminUserSearch({
                             {selectedAccount.fullName}
                           </span>
                           <span className="text-[10px] bg-brand/20 text-brand border border-brand/30 px-1.5 py-0.2 rounded uppercase tracking-wider font-mono">
-                            Google Account
+                            User Account
                           </span>
                         </div>
                         <div className="text-xs text-zinc-400 font-mono flex items-center gap-2 mt-0.5">
@@ -393,7 +393,7 @@ export function AdminUserSearch({
                 type="text"
                 placeholder={
                   mode === "account"
-                    ? "Search Google accounts by email, name, or ID..."
+                    ? "Search user accounts by username, email, or ID..."
                     : orgSlug
                     ? `Search teams in ${orgName || orgSlug} by team, captain, or WhatsApp...`
                     : "Search teams by team name, captain, or WhatsApp number..."

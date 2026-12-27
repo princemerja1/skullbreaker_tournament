@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import type { OrgCreditTransaction, Organization } from "@/types/org";
 
 export interface GSTInvoiceData {
@@ -105,7 +106,7 @@ export function generateGSTInvoiceData(
   const txDate = new Date(transaction.created_at);
   const year = txDate.getFullYear();
   const shortId = transaction.id.slice(0, 8).toUpperCase();
-  const invoiceNumber = `SKB-REC-${year}-${shortId}`;
+  const invoiceNumber = `SPR-REC-${year}-${shortId}`;
 
   const totalAmount = transaction.amount_inr || 0;
 
@@ -138,21 +139,21 @@ export function generateGSTInvoiceData(
     status: transaction.status === "completed" ? "PAID" : transaction.status.toUpperCase(),
 
     seller: {
-      name: "SkullBreaker Esports",
-      brand: "SkullBreaker Tournament Platform",
-      address: "Independent Esports Gaming Community",
-      cityStateZip: "Gujarat, India",
+      name: branding.appName,
+      brand: branding.organization.name,
+      address: branding.organization.address || "CHARUSAT Campus, Changa",
+      cityStateZip: "Anand, Gujarat 388421",
       country: "India",
-      gstin: "Not Applicable (Unregistered Community Organization)",
-      email: "support@skullbreaker.in",
-      phone: "+91 97247 68500",
-      website: "https://org.skullbreaker.in",
+      gstin: branding.organization.gstin || "Not Applicable (University Event Committee)",
+      email: branding.organization.supportEmail,
+      phone: branding.organization.supportPhone || "+91 2697 265011",
+      website: `${branding.urls.appUrl.replace(/\/$/, "")}/org`,
     },
 
     buyer: {
       orgName: org.name,
       legalName: buyerLegalName,
-      subdomain: `${org.slug}.skullbreaker.in`,
+      subdomain: `${org.slug}.${branding.urls.hubDomain}`,
       contactEmail: org.contact_email || "N/A",
       contactPhone: org.contact_phone || "N/A",
       billingAddress: buyerBillingAddress,

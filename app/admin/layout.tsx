@@ -6,7 +6,7 @@ import { AdminLayoutClient } from "./admin-layout-client";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Admin Command Center | SkullBreaker Esports",
+  title: "Admin Command Center | CHARUSAT SPOURAL Esports",
   robots: {
     index: false,
     follow: false,

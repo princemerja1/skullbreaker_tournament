@@ -22,11 +22,11 @@ export async function GET(request: Request) {
     if (!apiKey) {
       return NextResponse.json({
         title: `Announcing the ${name} Tournament!`,
-        content: `Get ready, players! Skullbreaker Esports is proud to announce the launch of ${name}. Registrations are now open for this epic ${game} showdown. Read on for all details and sign up today!`
+        content: `Get ready, players! CHARUSAT SPOURAL Esports is proud to announce the launch of ${name}. Registrations are now open for this epic ${game} showdown. Read on for all details and sign up today!`
       });
     }
 
-    const prompt = `You are a professional esports journalist writing for Skullbreaker Esports. 
+    const prompt = `You are a professional esports journalist writing for CHARUSAT SPOURAL Esports. 
 Write a short, engaging, hype-filled news article announcing the launch of our brand new tournament.
 
 Tournament Name: ${name}

@@ -60,7 +60,7 @@ export default async function SettingsPage() {
         <Settings2 className="h-8 w-8 text-brand" />
         <div>
           <h1 className="text-3xl font-bold uppercase text-white tracking-widest">Platform Settings</h1>
-          <p className="text-zinc-400 font-sans mt-2">Manage global configurations and integrations for the SkullBreaker platform.</p>
+          <p className="text-zinc-400 font-sans mt-2">Manage global configurations and integrations for the CHARUSAT SPOURAL platform.</p>
         </div>
       </div>
 

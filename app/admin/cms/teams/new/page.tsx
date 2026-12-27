@@ -15,7 +15,7 @@ export default function NewTeamPage() {
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to CMS
         </Link>
         <h1 className="text-3xl font-bold uppercase text-white tracking-widest">Add New Roster / Team</h1>
-        <p className="text-zinc-400 font-sans mt-2">Create a new organizational team (e.g., SkullBreaker BGMI).</p>
+        <p className="text-zinc-400 font-sans mt-2">Create a new organizational team (e.g., CHARUSAT SPOURAL BGMI).</p>
       </div>
 
       <form action={createOrgTeam} className="glass-card p-6 md:p-8 border border-zinc-800 rounded-xl space-y-6">
@@ -23,7 +23,7 @@ export default function NewTeamPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Team Name</label>
-              <Input name="name" placeholder="e.g. SkullBreaker BGMI" required />
+              <Input name="name" placeholder="e.g. CHARUSAT SPOURAL BGMI" required />
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Game / Division</label>

@@ -233,7 +233,7 @@ export function VerifyDashboard({ tournaments, teams, playersByTeam }: VerifyDas
             className="w-full md:w-44 h-10 bg-zinc-900 border border-zinc-800 rounded px-3 text-xs font-mono text-brand focus:outline-none focus:border-brand/50 transition-colors"
           >
             <option value="all">🏢 All Organizations</option>
-            <option value="core">💀 SkullBreaker Core</option>
+            <option value="core">🏆 CHARUSAT SPOURAL Core</option>
             {uniqueOrgs.map((org) => (
               <option key={org.id} value={org.id}>
                 {org.name}

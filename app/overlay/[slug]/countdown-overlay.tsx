@@ -3,38 +3,75 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { OverlayBackground } from "./overlay-background";
+import { OverlayBrandLogo } from "@/components/brand/app-logo";
 
 gsap.registerPlugin(useGSAP);
 
-export function CountdownOverlay({ data, round = "Overall", bg = "transparent", overlayStyle = "modern" }: { data: any; round?: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
+function parseScheduledTimestamp(raw: string): number {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return NaN;
+  // Respect explicit UTC ('Z') or timezone offsets ('+00:00', '+05:30') stored in TIMESTAMPTZ
+  if (trimmed.endsWith("Z") || /[+-]\d{2}(?::?\d{2})?$/.test(trimmed)) {
+    return new Date(trimmed).getTime();
+  }
+  return new Date(`${trimmed.substring(0, 19)}+05:30`).getTime();
+}
+
+export function CountdownOverlay({
+  data,
+  round = "Overall",
+  bg = "transparent",
+  overlayStyle = "modern",
+  fallbackMinutes = 5,
+}: {
+  data: any;
+  round?: string;
+  bg?: string;
+  overlayStyle?: "modern" | "classic";
+  fallbackMinutes?: number;
+}) {
   const { matches, teams, tournament } = data;
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [nextMatch, setNextMatch] = useState<any>(null);
+  const fallbackTargetRef = useRef<number | null>(null);
   
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Find the next pending or active match based on the selected round
-    const upcomingMatch = matches
-      ?.filter((m: any) => (m.status === 'pending' || m.status === 'active') && m.scheduled_time && (
-        round === 'Overall' || 
-        (round.startsWith("Overall - Day ") && (m.match_day || 1) === parseInt(round.replace("Overall - Day ", ""))) || 
-        m.round_name === round
+    const normRound = (round || "Overall").trim();
+    const nowMs = Date.now();
+
+    // Find the next pending or active match whose scheduled_time is in the future (or active)
+    const candidateMatches = (matches || [])
+      .filter((m: any) => (m.status === "pending" || m.status === "active") && m.scheduled_time && (
+        normRound === "Overall" || 
+        (normRound.startsWith("Overall - Day ") && (m.match_day || 1) === parseInt(normRound.replace("Overall - Day ", ""), 10)) || 
+        (m.round_name || "").trim() === normRound
       ))
-      ?.sort((a: any, b: any) => new Date(`${a.scheduled_time.substring(0, 19)}+05:30`).getTime() - new Date(`${b.scheduled_time.substring(0, 19)}+05:30`).getTime())[0];
+      .sort((a: any, b: any) => parseScheduledTimestamp(a.scheduled_time) - parseScheduledTimestamp(b.scheduled_time));
+
+    const futureMatch = candidateMatches.find((m: any) => parseScheduledTimestamp(m.scheduled_time) > nowMs);
+    const upcomingMatch = futureMatch || candidateMatches[0] || null;
 
     setNextMatch(upcomingMatch);
 
-    if (!upcomingMatch) {
+    let targetTime: number;
+    if (futureMatch) {
+      fallbackTargetRef.current = null;
+      targetTime = parseScheduledTimestamp(futureMatch.scheduled_time);
+    } else if (fallbackMinutes > 0) {
+      if (!fallbackTargetRef.current) {
+        fallbackTargetRef.current = Date.now() + Math.round(fallbackMinutes * 60 * 1000);
+      }
+      targetTime = fallbackTargetRef.current;
+    } else {
       setTimeLeft(0);
       return;
     }
 
-    // Explicitly parse database UTC timestamp as IST by appending +05:30
-    const targetTime = new Date(`${upcomingMatch.scheduled_time.substring(0, 19)}+05:30`).getTime();
-
     const updateTimer = () => {
-      const now = new Date().getTime();
+      const now = Date.now();
       const diff = targetTime - now;
       if (diff <= 0) {
         setTimeLeft(0);
@@ -47,7 +84,7 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent", 
     const interval = setInterval(updateTimer, 1000);
 
     return () => clearInterval(interval);
-  }, [matches, round]);
+  }, [matches, round, fallbackMinutes]);
 
   useGSAP(() => {
     const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -99,29 +136,29 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent", 
   const isFinished = timeLeft <= 0;
   const tCount = teams?.length || 0;
 
-  // Dynamic Card Sizing for 6-column Grid to fit completely in 1600 height canvas without vertical overflow
+  // Dynamic Card Sizing for 6-column Grid to fit completely in 1080 height canvas without vertical overflow
   const cardConfig = useMemo(() => {
     if (tCount <= 12) {
       // 1-2 rows of 6
       return {
-        gridWidth: "w-full max-w-[1020px]",
-        gap: "gap-4.5",
+        gridWidth: "w-full max-w-[960px]",
+        gap: "gap-4",
         boxPadding: "p-2",
-        boxHeight: "aspect-square",
-        bannerPadding: "py-2 px-3",
-        bannerText: "text-sm md:text-base font-bold",
-        logoText: "text-3xl md:text-4xl font-bold",
+        boxHeight: "h-32",
+        bannerPadding: "py-1.5 px-2.5",
+        bannerText: "text-sm font-bold",
+        logoText: "text-3xl font-bold",
       };
     } else if (tCount <= 18) {
       // 3 rows of 6
       return {
-        gridWidth: "w-full max-w-[940px]",
-        gap: "gap-3.5",
+        gridWidth: "w-full max-w-[920px]",
+        gap: "gap-3",
         boxPadding: "p-1.5",
-        boxHeight: "aspect-square",
+        boxHeight: "h-28",
         bannerPadding: "py-1.5 px-2",
-        bannerText: "text-xs md:text-sm font-bold",
-        logoText: "text-2xl md:text-3xl font-bold",
+        bannerText: "text-xs font-bold",
+        logoText: "text-2xl font-bold",
       };
     } else if (tCount <= 24) {
       // 4 rows of 6
@@ -129,27 +166,28 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent", 
         gridWidth: "w-full max-w-[880px]",
         gap: "gap-2.5",
         boxPadding: "p-1",
-        boxHeight: "h-22 md:h-26",
+        boxHeight: "h-20",
         bannerPadding: "py-1 px-1.5",
-        bannerText: "text-[11px] md:text-xs font-bold",
+        bannerText: "text-[11px] font-bold",
         logoText: "text-xl font-bold",
       };
     } else {
       // 25+ teams (5+ rows of 6)
       return {
-        gridWidth: "w-full max-w-[820px]",
+        gridWidth: "w-full max-w-[840px]",
         gap: "gap-2",
         boxPadding: "p-1",
-        boxHeight: "h-18 md:h-20",
+        boxHeight: "h-16",
         bannerPadding: "py-0.5 px-1",
-        bannerText: "text-[10px] md:text-[11px] font-bold",
-        logoText: "text-lg font-bold",
+        bannerText: "text-[10px] font-bold",
+        logoText: "text-base font-bold",
       };
     }
   }, [tCount]);
 
   return (
-    <div ref={containerRef} className="absolute inset-0 w-full h-full max-h-[1600px] overflow-hidden bg-transparent select-none m-0 border-0 flex flex-col justify-start p-8 md:p-12 pl-12 md:pl-16">
+    <div ref={containerRef} className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] overflow-hidden bg-transparent select-none m-0 border-0 flex flex-col justify-start p-10 pl-14">
+      {bg !== "transparent" && <OverlayBackground type={bg} />}
       
       {/* Left-Anchored HUD Wrapper (Matches exact screenshot design, completely transparent background) */}
       <div className={`relative z-10 flex flex-col ${cardConfig.gridWidth}`}>
@@ -157,10 +195,11 @@ export function CountdownOverlay({ data, round = "Overall", bg = "transparent", 
         {/* Header HUD Block (Top-Left) - Larger Logo & Scaled Timer */}
         <div className="flex items-center gap-7 mb-7 flex-shrink-0">
           <div data-hud-element="logo" className="relative z-10 flex items-center justify-center">
-            <img 
-              src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
-              alt={tournament?.organizations?.name || "Logo"} 
-              className="w-56 md:w-72 lg:w-80 h-24 md:h-32 object-contain filter drop-shadow-[0_0_25px_rgba(0,0,0,0.85)]" 
+            <OverlayBrandLogo
+              orgLogoUrl={tournament?.organizations?.logo_url}
+              orgName={tournament?.organizations?.name}
+              imgClassName="h-24 max-w-[260px] object-contain filter drop-shadow-[0_0_25px_rgba(0,0,0,0.85)]"
+              wrapperClassName="flex items-center justify-center gap-6"
             />
           </div>
           

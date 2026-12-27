@@ -20,7 +20,13 @@ export function formatIndianPhone(phone: string): string {
   return phone;
 }
 
-export function getPlacementPoints(rank: number): number {
+export function getPlacementPoints(rank: number, pointSystem?: any): number {
+  if (!rank || rank <= 0) return 0;
+  const placementMap = pointSystem?.placement;
+  if (placementMap && typeof placementMap === "object" && Object.keys(placementMap).length > 0) {
+    const configured = placementMap[String(rank)];
+    return configured !== undefined ? Number(configured) || 0 : 0;
+  }
   if (rank === 1) return 10;
   if (rank === 2) return 6;
   if (rank === 3) return 5;
@@ -30,6 +36,24 @@ export function getPlacementPoints(rank: number): number {
   if (rank === 7) return 1;
   if (rank === 8) return 1;
   return 0;
+}
+
+export function calculateMatchPoints(
+  placement: number,
+  kills: number,
+  penaltyPoints = 0,
+  pointSystem?: any
+): number {
+  const killMult =
+    pointSystem?.kill_points !== undefined ? Number(pointSystem.kill_points) : 1;
+  const placePts = getPlacementPoints(placement, pointSystem);
+  const safeKills = Number(kills) || 0;
+  const safePenalty = Math.max(0, Number(penaltyPoints) || 0);
+  return placePts + safeKills * (Number.isFinite(killMult) ? killMult : 1) - safePenalty;
+}
+
+export function normalizeRoundName(name: string | null | undefined): string {
+  return (name || "").trim();
 }
 
 export function formatRank(rank: number): string {

@@ -126,7 +126,7 @@ export function RevenueFunnelCard({
             <div
               style={{ width: `${corePct}%` }}
               className="bg-brand transition-all"
-              title={`SkullBreaker Core: ${coreTournamentsCount}`}
+              title={`CHARUSAT SPOURAL Core: ${coreTournamentsCount}`}
             />
             <div
               style={{ width: `${orgPct}%` }}
@@ -136,7 +136,7 @@ export function RevenueFunnelCard({
           </div>
           <div className="flex justify-between text-[11px] font-mono text-zinc-400">
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-brand" /> SkullBreaker Core ({coreTournamentsCount})
+              <span className="h-2 w-2 rounded-full bg-brand" /> CHARUSAT SPOURAL Core ({coreTournamentsCount})
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-purple-500" /> Partner Orgs ({orgTournamentsCount})

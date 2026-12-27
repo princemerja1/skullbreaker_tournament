@@ -2,14 +2,14 @@ import { createClient } from "@/lib/supabase/server";
 import { Gamepad2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminMatchesPage() {
   const supabase = await createClient();
 
-  // For this mock view, we just fetch active/ongoing matches
-  const { data: matches } = await supabase
+  const { data: rawMatches } = await supabase
     .from("tournament_matches")
     .select(`
       id, 
@@ -19,10 +19,13 @@ export default async function AdminMatchesPage() {
       room_id, 
       room_pass,
       match_day,
-      tournaments ( name, is_multiple_days )
+      scheduled_time,
+      tournaments ( name, slug, is_multiple_days, point_system )
     `)
     .in("status", ["pending", "active"])
     .order("scheduled_time", { ascending: true });
+
+  const matches = (rawMatches || []).filter((m: any) => isSpouralTournament(m.tournaments));
 
   // Sort matches by time (nulls last)
   const sortedMatches = matches ? [...matches].sort((a: any, b: any) => {

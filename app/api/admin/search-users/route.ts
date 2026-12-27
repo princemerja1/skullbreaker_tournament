@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { searchRateLimit, getClientIp } from "@/lib/rate-limit";
+import { formatAccountHandle } from "@/lib/username-auth";
+import { filterSpouralTournaments } from "@/lib/tournament-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +97,7 @@ export async function GET(request: Request) {
       if (query) {
         matchedUsers = matchedUsers.filter((u) => {
           const email = (u.email || "").toLowerCase();
+          const username = (u.user_metadata?.username || "").toLowerCase();
           const fullName = (
             u.user_metadata?.full_name ||
             u.user_metadata?.name ||
@@ -102,12 +105,13 @@ export async function GET(request: Request) {
           ).toLowerCase();
           const id = (u.id || "").toLowerCase();
 
-          return email.includes(query) || fullName.includes(query) || id.startsWith(query);
+          return email.includes(query) || username.includes(query) || fullName.includes(query) || id.startsWith(query);
         });
       }
 
       const results = matchedUsers.slice(0, 12).map((u) => {
         const fullName =
+          u.user_metadata?.username ||
           u.user_metadata?.full_name ||
           u.user_metadata?.name ||
           u.email?.split("@")[0] ||
@@ -119,7 +123,7 @@ export async function GET(request: Request) {
 
         return {
           id: u.id,
-          email: u.email || "",
+          email: formatAccountHandle(u.email, u.user_metadata),
           fullName,
           avatarUrl,
           createdAt: u.created_at,
@@ -131,8 +135,8 @@ export async function GET(request: Request) {
 
     // 4. Handle Mode: "team" (Past registrations)
     if (mode === "team") {
-      // Scope to tournaments: Org's tournaments only if orgSlug, else platform-only
-      let tourneyQuery = serviceClient.from("tournaments").select("id, name");
+      // Scope to tournaments: Org's tournaments only if orgSlug, else SPOURAL'27 only
+      let tourneyQuery = serviceClient.from("tournaments").select("id, name, slug, point_system");
 
       if (targetOrgId) {
         tourneyQuery = tourneyQuery.eq("org_id", targetOrgId);
@@ -140,8 +144,9 @@ export async function GET(request: Request) {
         tourneyQuery = tourneyQuery.is("org_id", null);
       }
 
-      const { data: tournaments, error: tourneyErr } = await tourneyQuery;
-      if (tourneyErr || !tournaments || tournaments.length === 0) {
+      const { data: rawTournaments, error: tourneyErr } = await tourneyQuery;
+      const tournaments = targetOrgId ? (rawTournaments || []) : filterSpouralTournaments(rawTournaments || []);
+      if (tourneyErr || tournaments.length === 0) {
         return NextResponse.json({ results: [] });
       }
 

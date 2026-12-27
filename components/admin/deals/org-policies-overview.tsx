@@ -54,7 +54,7 @@ export function OrgPoliciesOverview({ orgSlug, policies }: OrgPoliciesOverviewPr
                 <div>
                   <h4 className="text-sm font-bold text-white">{meta.name}</h4>
                   <p className="text-xs text-zinc-500 font-mono">
-                    {isCustom ? `Custom: "${policy?.title || meta.name}"` : "Using SkullBreaker Default"}
+                    {isCustom ? `Custom: "${policy?.title || meta.name}"` : "Using CHARUSAT SPOURAL Default"}
                   </p>
                 </div>
               </div>

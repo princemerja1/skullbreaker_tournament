@@ -2,9 +2,11 @@
 
 import { useMemo, useRef, useState, useEffect } from "react";
 import { OverlayBackground } from "./overlay-background";
+import { OverlayBrandLogo } from "@/components/brand/app-logo";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Trophy, User } from "lucide-react";
+import { computeMvpStandings } from "@/lib/standings";
 
 gsap.registerPlugin(useGSAP);
 
@@ -14,48 +16,25 @@ export function TopFraggersOverlay({ data, round, bg = "transparent", overlaySty
   const [activeIdx, setActiveIdx] = useState(0);
 
   const tiedMVPs = useMemo(() => {
-    const playerStats = new Map();
-    players.forEach((player: any) => {
-      const team = teams.find((t: any) => t.id === player.team_id);
-      playerStats.set(player.id, {
-        ...player,
-        team_name: team?.team_name || "Unknown",
-        logo_url: team?.logo_url,
-        total_kills: 0,
-        matches_played: 0,
-      });
+    const fraggers = computeMvpStandings({
+      players,
+      teams,
+      matches,
+      playerResults,
+      round,
+      excludeDisqualified: true,
     });
 
-    const filteredMatches = round === "Overall"
-      ? matches
-      : round.startsWith("Overall - Day ")
-      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
-      : matches.filter((m: any) => m.round_name === round);
-    const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
-
-    let hasResults = false;
-    playerResults.forEach((result: any) => {
-      if (!filteredMatchIds.has(result.match_id)) return;
-      const player = playerStats.get(result.player_id);
-      if (player) {
-        player.total_kills += result.kills;
-        player.matches_played += 1;
-        hasResults = true;
-      }
-    });
-
-    let fraggers = Array.from(playerStats.values());
-    if (hasResults) {
-      fraggers = fraggers.filter(p => p.matches_played > 0 && p.total_kills > 0);
-    }
-    
-    fraggers.sort((a, b) => b.total_kills - a.total_kills);
-    
     if (fraggers.length === 0) return [];
 
     const maxKills = fraggers[0].total_kills;
-    return fraggers.filter(p => p.total_kills === maxKills);
+    return fraggers.filter((p) => p.total_kills === maxKills);
   }, [players, teams, matches, playerResults, round]);
+
+  // Reset carousel index when tied MVPs count changes
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [tiedMVPs.length, round]);
 
   // Carousel logic for tied MVPs
   useEffect(() => {
@@ -79,7 +58,7 @@ export function TopFraggersOverlay({ data, round, bg = "transparent", overlaySty
     
     tl.to('[data-hud-element="title"]', { autoAlpha: 1, yPercent: 0, duration: 0.8, ease: "back.out(1.2)" })
       .to('[data-hud-element="mvp-container"]', { scale: 1, autoAlpha: 1, yPercent: 0, duration: 0.8, ease: "back.out(1.2)" }, "-=0.4");
-  }, { scope: containerRef, dependencies: [] });
+  }, { scope: containerRef, dependencies: [Boolean(activePlayer), round] });
 
   // Data update / Carousel transition animation
   useGSAP(() => {
@@ -103,32 +82,33 @@ export function TopFraggersOverlay({ data, round, bg = "transparent", overlaySty
   }, { scope: containerRef, dependencies: [activePlayer?.id, activePlayer?.total_kills] });
 
   if (!activePlayer) return (
-    <div className="absolute inset-0 w-[2560px] h-[1600px] flex flex-col items-center justify-center p-12 overflow-hidden bg-[#0a0a0a]">
-        <h1 className="font-oswald text-8xl text-white font-bold tracking-tighter uppercase opacity-30">No Data Available</h1>
+    <div className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] flex flex-col items-center justify-center p-12 overflow-hidden bg-transparent">
+        <OverlayBackground type={bg} />
+        <h1 className="relative z-10 font-oswald text-7xl text-white font-bold tracking-tighter uppercase opacity-30">No Data Available</h1>
     </div>
   );
 
   return (
-    <div ref={containerRef} className="absolute inset-0 w-[2560px] h-[1600px] flex flex-col items-center justify-center p-12 overflow-hidden">
+    <div ref={containerRef} className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] flex flex-col items-center justify-center px-12 py-8 overflow-hidden">
       
       <OverlayBackground type={bg} />
       
-      <div className="relative z-10 w-full max-w-[2400px] flex flex-col items-center scale-[1.2]">
+      <div className="relative z-10 w-full max-w-[1780px] flex flex-col items-center">
         
         {/* Logo & Title Section */}
         <div data-hud-element="title" className="mb-2">
-          <img 
-            src={data?.tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
-            alt={data?.tournament?.organizations?.name || "Logo"} 
-            className="h-20 max-w-[320px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]" 
+          <OverlayBrandLogo
+            orgLogoUrl={data?.tournament?.organizations?.logo_url}
+            orgName={data?.tournament?.organizations?.name}
+            imgClassName="h-16 max-w-[240px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]"
           />
         </div>
-        <h1 data-hud-element="title" className="font-oswald text-8xl md:text-[8rem] font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-16">
+        <h1 data-hud-element="title" className="font-oswald text-7xl font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-10">
           {round}
         </h1>
 
         {/* Large MVP Card */}
-        <div className="w-[1000px] h-[500px] flex rounded-xl overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.8)] border border-white/5 relative" data-hud-element="mvp-container">
+        <div className="w-[1040px] h-[480px] flex rounded-xl overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.8)] border border-white/5 relative" data-hud-element="mvp-container">
           
           {/* Subtle glowing backdrop behind the card */}
           <div className="absolute inset-0 bg-cyan-900/20 blur-3xl pointer-events-none -z-10" />
@@ -190,7 +170,7 @@ export function TopFraggersOverlay({ data, round, bg = "transparent", overlaySty
         {tiedMVPs.length > 1 && (
           <div className="flex gap-4 mt-8">
             {tiedMVPs.map((_, idx) => (
-              <div key={idx} className={`w-16 h-2 rounded-full transition-all duration-500 ${idx === activeIdx ? 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]' : 'bg-white/20'}`} />
+              <div key={idx} className={`w-16 h-2 rounded-full transition-all duration-500 ${idx === (activeIdx % tiedMVPs.length) ? 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]' : 'bg-white/20'}`} />
             ))}
           </div>
         )}

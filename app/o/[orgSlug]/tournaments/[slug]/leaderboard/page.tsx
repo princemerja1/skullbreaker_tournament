@@ -4,6 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { getOrgBranding } from "@/lib/org-context";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { LeaderboardView } from "@/app/tournaments/[slug]/leaderboard/leaderboard-view";
+import { getCachedTournamentStages } from "@/lib/cached-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +23,10 @@ export async function generateMetadata({ params }: Props) {
     .eq("slug", slug)
     .single();
 
-  if (!tournament) return { title: `${branding.orgName} - SkullBreaker` };
+  if (!tournament) return { title: `${branding.orgName} - CHARUSAT SPOURAL` };
 
-  const title = `${tournament.name} - ${branding.orgName} | SkullBreaker Leaderboard`;
-  const description = `Check live standings and match points table for ${tournament.name} organized by ${branding.orgName} on SkullBreaker.`;
+  const title = `${tournament.name} - ${branding.orgName} | CHARUSAT SPOURAL Leaderboard`;
+  const description = `Check live standings and match points table for ${tournament.name} organized by ${branding.orgName} on CHARUSAT SPOURAL.`;
 
   return {
     title,
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props) {
     openGraph: {
       title,
       description,
-      siteName: `${branding.orgName} - SkullBreaker`,
+      siteName: `${branding.orgName} - CHARUSAT SPOURAL`,
       images: branding.logoUrl ? [{ url: branding.logoUrl }] : [],
     }
   };
@@ -47,7 +48,7 @@ export default async function OrgTournamentLeaderboardPage({ params }: Props) {
 
   const { data: tournament, error: tournamentError } = await supabase
     .from("tournaments")
-    .select("id, name, slug, game, status, point_system, org_id")
+    .select("id, name, slug, game, status, point_system, is_multi_stage, org_id")
     .eq("slug", slug)
     .single();
 
@@ -57,7 +58,8 @@ export default async function OrgTournamentLeaderboardPage({ params }: Props) {
 
   const [
     { data: teams },
-    { data: matches }
+    { data: matches },
+    stages
   ] = await Promise.all([
     supabase
       .from("tournament_teams")
@@ -66,21 +68,38 @@ export default async function OrgTournamentLeaderboardPage({ params }: Props) {
       .eq("payment_status", "verified"),
     supabase
       .from("tournament_matches")
-      .select("id, round_name, map_name, status, match_day")
+      .select("id, round_name, map_name, status, match_day, stage_id, stage_group_id")
       .eq("tournament_id", tournament.id)
-      .in("status", ["completed", "active"])
+      .in("status", ["completed", "active"]),
+    getCachedTournamentStages(tournament.id)
   ]);
 
+  const teamIds = teams?.map((t) => t.id) || [];
   const matchIds = matches?.map(m => m.id) || [];
   
-  let matchResults: any[] = [];
-  if (matchIds.length > 0) {
-    const { data: results } = await supabase
-      .from("match_results")
-      .select("match_id, team_id, kills, placement, points, penalty_points, penalty_reason")
-      .in("match_id", matchIds);
-    matchResults = results || [];
-  }
+  const [matchResultsRes, playersRes, playerResultsRes] = await Promise.all([
+    matchIds.length > 0
+      ? supabase
+          .from("match_results")
+          .select("match_id, team_id, kills, placement, points, penalty_points, penalty_reason")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] as any[] }),
+    teamIds.length > 0
+      ? supabase
+          .from("tournament_players")
+          .select("id, player_name, tournament_team_id, is_disqualified")
+          .in("tournament_team_id", teamIds)
+      : Promise.resolve({ data: [] as any[] }),
+    matchIds.length > 0
+      ? supabase
+          .from("match_player_results")
+          .select("match_id, team_id, player_id, kills")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const matchResults = matchResultsRes.data || [];
+  const players = playersRes.data || [];
+  const playerResults = playerResultsRes.data || [];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 pt-20 relative overflow-hidden min-h-screen font-sans">
@@ -108,7 +127,7 @@ export default async function OrgTournamentLeaderboardPage({ params }: Props) {
           {tournament.name} <span style={{ color: branding.primaryColor }}>Leaderboard</span>
         </h1>
         <p className="text-xs font-mono text-zinc-400">
-          {tournament.name} - {branding.orgName} | SkullBreaker
+          {tournament.name} - {branding.orgName} | CHARUSAT SPOURAL
         </p>
       </div>
 
@@ -118,6 +137,9 @@ export default async function OrgTournamentLeaderboardPage({ params }: Props) {
           teams={teams || []}
           matches={matches || []}
           matchResults={matchResults}
+          players={players}
+          playerResults={playerResults}
+          stages={stages || []}
         />
       </div>
     </div>

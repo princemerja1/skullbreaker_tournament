@@ -52,7 +52,7 @@ export function OrgDangerZone({ orgId, orgName, isArchived, tournamentsCount }: 
           <AlertTriangle className="h-5 w-5" /> Danger Zone & Organization Lifecycle
         </CardTitle>
         <CardDescription className="text-zinc-400 text-xs font-sans">
-          Archive or permanently remove this tenant organization from the SkullBreaker platform.
+          Archive or permanently remove this tenant organization from the CHARUSAT SPOURAL platform.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 font-sans">

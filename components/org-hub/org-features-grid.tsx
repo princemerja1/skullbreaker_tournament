@@ -16,7 +16,7 @@ const STEPS = [
   {
     step: "01",
     title: "Claim your branded subdomain",
-    desc: "Register your organization in 60 seconds. Choose your unique subdomain (yourname.skullbreaker.in) and upload your official team logos and brand colors.",
+    desc: "Register your organization in 60 seconds. Choose your unique subdomain (yourname.charusat.ac.in) and upload your official team logos and brand colors.",
     badge: "1 Minute Setup",
   },
   {
@@ -37,7 +37,7 @@ const FEATURES = [
   {
     icon: Globe,
     title: "Branded Subdomain & Custom Identity",
-    desc: "Your players see your logo, brand colors, and official rules on your custom subdomain (e.g. yourname.skullbreaker.in).",
+    desc: "Your players see your logo, brand colors, and official rules on your custom subdomain (e.g. yourname.charusat.ac.in).",
     tag: "Branding",
     color: "text-brand",
     bgColor: "bg-brand/10",

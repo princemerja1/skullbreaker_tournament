@@ -57,7 +57,7 @@ export function TopUpModal({
   if (!mounted || !isOpen || !selectedPlan) return null;
 
   // Generate UPI QR Code URL
-  const upiQrUrl = `upi://pay?pa=${platformUpiId}&pn=SkullBreaker%20Esports&am=${selectedPlan.price_inr}&cu=INR&tn=Org%20${orgSlug}%20${selectedPlan.id}`;
+  const upiQrUrl = `upi://pay?pa=${platformUpiId}&pn=CHARUSAT%20SPOURAL%20Esports&am=${selectedPlan.price_inr}&cu=INR&tn=Org%20${orgSlug}%20${selectedPlan.id}`;
   const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
     upiQrUrl
   )}`;

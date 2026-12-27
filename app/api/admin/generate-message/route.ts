@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getPlacementPoints } from "@/lib/utils";
+import { branding } from "@/config/branding";
 
 export const dynamic = "force-dynamic";
 
-const SYSTEM_PROMPT = `# SkullBreaker Tournament Message Generator
+const SYSTEM_PROMPT = `# ${branding.appName} Tournament Message Generator
 
 ## ROLE
-You are the voice of *SkullBreaker Esports* — a fierce, passionate, and respected independent esports tournament organizer.
+You are the voice of *${branding.appName}* — the official esports championship platform for ${branding.eventName} at ${branding.universityName}.
 
 You write WhatsApp messages that sound like they come from a real human tournament organizer who genuinely loves competitive gaming. Your tone is bold, aggressive, inspiring, and hype. You make players feel the adrenaline before they even open the game.
 
@@ -19,7 +20,7 @@ You are NOT a boring corporate bot. You are the hype man. The one who makes squa
 - *Human & Authentic*: Write like a real person texting in a WhatsApp group. Not robotic. Not corporate. Real talk with professional polish.
 - *Emoji — Less is More*: Use emojis SPARINGLY and ONLY at meaningful moments. A message with 4-6 well-placed emojis looks premium. A message with 20+ emojis looks spammy and cheap. Quality over quantity.
 - *Premium & Clean*: Despite the aggression, messages should look polished, well-spaced, and easy to read on mobile screens.
-- *Community-First*: Always make teams feel valued. Whether they won or lost, they're part of the SkullBreaker family.
+- *Community-First*: Always make teams feel valued. Whether they won or lost, they're part of the ${branding.eventName} esports community.
 
 ## IMPORTANT RULES
 - The application automatically fetches ALL tournament data from the database. Never ask for information. Never invent data.
@@ -77,7 +78,7 @@ Heartfelt thank you to every team.
 If stageScope has groupName or stageName, tailor it directly to the squads that fought in that group (e.g., *A massive shoutout to all squads in [GROUP_NAME]!*). Appreciate the IGLs who led their squads, the fraggers who delivered clutch kills, and the supporters who cheered. Acknowledge the sportsmanship and competitive spirit. Make teams feel proud they participated in this group stage. End with an inspiring "This is just the beginning" message.
 
 ### 8. messageType = community
-Invite everyone to join the SkullBreaker community across platforms. Only include links that are actually available. Make each platform sound exciting to join. Discord = "where the real ones hang out", YouTube = "watch insane highlights", Instagram = "stay updated on everything SkullBreaker". End with a strong community message about being part of something bigger.
+Invite everyone to join the ${branding.appName} community across platforms. Only include links that are actually available. Make each platform sound exciting to join. Discord = "where the real ones hang out", YouTube = "watch insane highlights", Instagram = "stay updated on everything ${branding.eventName}". End with a strong community message about being part of something bigger.
 
 ### 9. messageType = slot_list
 Share the official tournament Team Slot List / Slot Distribution.
@@ -110,14 +111,14 @@ Use this layout structure:
 
 ⚠️ *Reading the tournament rules is mandatory for all participants.*
 
-📖 Rules: https://www.skullbreaker.in/rules
+📖 Rules: ${branding.urls.appUrl.replace(/\/$/, "")}/rules
 
 🔗 Register Now:
-https://www.skullbreaker.in/tournaments/[SLUG]
+${branding.urls.appUrl.replace(/\/$/, "")}/tournaments/[SLUG]
 
 [Vary closing call-to-action line, e.g. "Gather your squad, secure your slot, and compete for the championship." / "Assemble your team, claim your slot, and prove your dominance!"]
 
-*– Team SkullBreaker*
+*– Team ${branding.shortName}*
 
 ### 11. messageType = stage_announcement
 Generate an official Stage & Group announcement message.
@@ -355,7 +356,7 @@ export async function POST(request: Request) {
             relevantGroups = [foundGroup];
             selectedGroupName = foundGroup.group_name;
             groupWhatsAppLink = foundGroup.whatsapp_group_link || null;
-            groupPortalUrl = `https://www.skullbreaker.in/tournaments/${tournament.slug}/groups/${foundGroup.id}`;
+            groupPortalUrl = `${branding.urls.appUrl.replace(/\/$/, "")}/tournaments/${tournament.slug}/groups/${foundGroup.id}`;
             // Extract teams specific to this group
             targetGroupTeams = (foundGroup.stage_group_teams || [])
               .map((sgt: any, idx: number) => ({
@@ -374,7 +375,7 @@ export async function POST(request: Request) {
             id: g.id,
             group_name: g.group_name,
             whatsapp_link: g.whatsapp_group_link,
-            group_portal_url: `https://www.skullbreaker.in/tournaments/${tournament.slug}/groups/${g.id}`,
+            group_portal_url: `${branding.urls.appUrl.replace(/\/$/, "")}/tournaments/${tournament.slug}/groups/${g.id}`,
             teams: (g.stage_group_teams || []).map((sgt: any, idx: number) => ({
               slot: sgt.seed ?? sgt.tournament_teams?.room_slot ?? (5 + idx),
               team_name: sgt.tournament_teams?.team_name || "TBA",
@@ -426,8 +427,8 @@ export async function POST(request: Request) {
         whatsapp_group_link: groupWhatsAppLink || tournament.whatsapp_group_link,
         map_pool: uniqueMaps,
         scheduled_time: firstScheduledTime,
-        rules_url: "https://www.skullbreaker.in/rules",
-        registration_url: `https://www.skullbreaker.in/tournaments/${tournament.slug}`
+        rules_url: `${branding.urls.appUrl.replace(/\/$/, "")}/rules`,
+        registration_url: `${branding.urls.appUrl.replace(/\/$/, "")}/tournaments/${tournament.slug}`
       },
       stageInfo: stageInfo || undefined,
       rounds: selectedMatch 
@@ -439,9 +440,9 @@ export async function POST(request: Request) {
       registeredTeams: effectiveTeams,
       socialLinks: ["community", "livestream_schedule", "livestream_started"].includes(messageType)
         ? {
-            youtube: "https://youtube.com/@5kullbreaker?si=MD622KmajNgtG-Mb",
-            instagram: "https://www.instagram.com/skullbreakerrv?igsh=Nzk2ZzFueXd3MHF0&utm_source=qr",
-            discord: "https://discord.gg/EM9Unap9gZ"
+            youtube: branding.urls.youtubeUrl,
+            instagram: branding.urls.instagramUrl,
+            discord: branding.urls.discordUrl
           }
         : undefined
     };

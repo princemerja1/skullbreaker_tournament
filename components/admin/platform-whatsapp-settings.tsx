@@ -32,7 +32,7 @@ export function PlatformWhatsAppSettings({ initialPhone }: { initialPhone: strin
   }
 
   const cleanDigits = phone.replace(/[^0-9]/g, "");
-  const previewUrl = `https://wa.me/${cleanDigits}?text=Hi%20SkullBreaker%20Support`;
+  const previewUrl = `https://wa.me/${cleanDigits}?text=Hi%20CHARUSAT%20SPOURAL%20Support`;
 
   return (
     <div className="glass-card p-6 border border-zinc-800 bg-zinc-950/60 rounded-xl shadow-xl space-y-4">

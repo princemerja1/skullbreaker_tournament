@@ -78,6 +78,10 @@ interface StagePipelineEditorProps {
   verifiedTeamsCount?: number;
   initialStages: StageInfo[];
   initialMatches?: MatchData[];
+  pointSystem?: any;
+  players?: any[];
+  initialMatchResults?: any[];
+  initialPlayerResults?: any[];
 }
 
 export function StagePipelineEditor({
@@ -87,6 +91,10 @@ export function StagePipelineEditor({
   verifiedTeamsCount = 0,
   initialStages,
   initialMatches = [],
+  pointSystem,
+  players = [],
+  initialMatchResults = [],
+  initialPlayerResults = [],
 }: StagePipelineEditorProps) {
   const [stages, setStages] = useState<StageInfo[]>(initialStages || []);
   const [matches, setMatches] = useState<MatchData[]>(initialMatches);
@@ -538,6 +546,10 @@ export function StagePipelineEditor({
                   is_disqualified: t.is_disqualified,
                 })),
               }))}
+              pointSystem={pointSystem}
+              players={players}
+              initialMatchResults={initialMatchResults}
+              initialPlayerResults={initialPlayerResults}
               onScoresSaved={() => window.location.reload()}
             />
           ) : (

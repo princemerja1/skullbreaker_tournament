@@ -4,8 +4,8 @@ import { SetPasswordForm } from "./set-password-form";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Set Password | SkullBreaker Esports",
-  description: "Set a new secure password for your SkullBreaker organization admin or player account.",
+  title: "Set Password | CHARUSAT SPOURAL Esports",
+  description: "Set a new secure password for your CHARUSAT SPOURAL organization admin or player account.",
   robots: {
     index: false,
     follow: false,

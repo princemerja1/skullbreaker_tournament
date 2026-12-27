@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" fill="none">
+  <defs>
+    <linearGradient id="charusatBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="charusatGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <!-- University Shield Emblem -->
+  <path d="M44 10 L76 22 V48 C76 68 62 80 44 86 C26 80 12 68 12 48 V22 L44 10 Z" fill="url(#charusatBlue)" stroke="#93c5fd" stroke-width="2.5"/>
+  <path d="M44 20 L66 28 V47 C66 61 56 70 44 75 C32 70 22 61 22 47 V28 L44 20 Z" fill="#09090b" fill-opacity="0.55"/>
+  <!-- Torch / Book Motif -->
+  <path d="M31 54 C36 50 41 51 44 54 C47 51 52 50 57 54 V62 C52 59 47 60 44 63 C41 60 36 59 31 62 V54 Z" fill="#ffffff"/>
+  <path d="M44 27 C49 33 50 39 46 44 C45 46 42 46 41 44 C38 40 39 34 44 27 Z" fill="url(#charusatGold)"/>
+  <!-- Wordmark -->
+  <text x="94" y="54" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="38" letter-spacing="2.5">CHARUSAT</text>
+  <text x="95" y="74" fill="#a1a1aa" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="10.5" letter-spacing="1.8">UNIVERSITY • CHANGA</text>
+</svg>

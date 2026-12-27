@@ -81,7 +81,7 @@ export function OrgLeaderboardCard({ orgs }: OrgLeaderboardCardProps) {
                     <div>
                       <h4 className="font-bold text-white text-xs">{org.name}</h4>
                       <p className="text-[10px] text-zinc-500 font-mono">
-                        {org.slug}.skullbreaker.in
+                        {org.slug}.charusat.ac.in
                       </p>
                     </div>
                   </div>

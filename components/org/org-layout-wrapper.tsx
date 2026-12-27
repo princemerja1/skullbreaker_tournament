@@ -28,8 +28,8 @@ function OrgLayoutInner({ children, orgSlug, branding }: OrgLayoutWrapperProps) 
     return <>{children}</>;
   }
 
-  // If user came from main SkullBreaker tournaments feed (?from=main), render SkullBreaker navbar & footer
-  const isFromMain = searchParams.get("from") === "main" || searchParams.get("from") === "skullbreaker";
+  // If user came from main CHARUSAT SPOURAL tournaments feed (?from=main), render main navbar & footer
+  const isFromMain = searchParams.get("from") === "main";
 
   if (isFromMain) {
     return (
@@ -149,28 +149,26 @@ function OrgLayoutInner({ children, orgSlug, branding }: OrgLayoutWrapperProps) 
 
           <div className="flex items-center gap-2">
             <span>Powered by</span>
-            <a href="https://skullbreaker.in" target="_blank" rel="noreferrer" className="font-bold text-white hover:text-brand transition-colors">
-              SkullBreaker Esports
-            </a>
+            <Link href="/" className="font-bold text-white hover:text-brand transition-colors">
+              CHARUSAT SPOURAL Esports
+            </Link>
           </div>
         </div>
       </footer>
 
-      {/* SkullBreaker Floating Logo (Bottom Right Corner) */}
-      <a 
-        href="https://skullbreaker.in" 
-        target="_blank" 
-        rel="noreferrer"
+      {/* CHARUSAT SPOURAL Floating Badge (Bottom Right Corner) */}
+      <Link 
+        href="/" 
         className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-950/90 border border-zinc-800 text-zinc-400 hover:text-white hover:border-brand transition-all shadow-2xl backdrop-blur-md text-xs font-mono group"
-        title="Powered by SkullBreaker Esports"
+        title="Powered by CHARUSAT SPOURAL Esports"
       >
         <img 
-          src="/SkullBreaker.webp" 
-          alt="SkullBreaker" 
+          src="/logos/spoural-icon.svg" 
+          alt="CHARUSAT SPOURAL" 
           className="h-5 w-5 object-contain rounded-full group-hover:scale-110 transition-transform" 
         />
-        <span className="font-bold text-zinc-300 group-hover:text-brand">SkullBreaker</span>
-      </a>
+        <span className="font-bold text-zinc-300 group-hover:text-brand">CHARUSAT SPOURAL</span>
+      </Link>
     </div>
   );
 }

@@ -107,7 +107,7 @@ export function OrgApplicationModal({
                 Application Received Successfully
               </div>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Welcome to SkullBreaker
+                Welcome to CHARUSAT SPOURAL
               </h3>
               <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
                 {isEnterprise
@@ -119,7 +119,7 @@ export function OrgApplicationModal({
             {slugPreview && (
               <div className="p-3.5 rounded-xl border border-zinc-800 bg-zinc-900/70 text-xs text-zinc-300 font-mono flex items-center gap-2">
                 <Globe className="h-4 w-4 text-brand shrink-0" />
-                <span className="text-white font-bold">{slugPreview}.skullbreaker.in</span>
+                <span className="text-white font-bold">{slugPreview}.charusat.ac.in</span>
               </div>
             )}
 
@@ -172,7 +172,7 @@ export function OrgApplicationModal({
                     <span className="text-brand font-bold">
                       {slugPreview || "yourname"}
                     </span>
-                    <span className="text-zinc-500">.skullbreaker.in</span>
+                    <span className="text-zinc-500">.charusat.ac.in</span>
                   </div>
                   <p className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
                     <Check className="h-3 w-3" /> Free SSL & Isolated Database
@@ -218,7 +218,7 @@ export function OrgApplicationModal({
               <div className="pt-4 border-t border-zinc-800/80 text-[11px] text-zinc-400 flex items-center justify-between relative z-10">
                 <span>Need help with setup?</span>
                 <a
-                  href={`https://wa.me/${cleanPhone}?text=Hi%20SkullBreaker,%20I%20have%20questions%20about%20organization%20onboarding.`}
+                  href={`https://wa.me/${cleanPhone}?text=Hi%20SPOURAL,%20I%20have%20questions%20about%20organization%20onboarding.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-emerald-400 hover:underline inline-flex items-center gap-1 font-semibold"
@@ -283,7 +283,7 @@ export function OrgApplicationModal({
                           className="w-full bg-transparent border-0 px-3 py-2 text-white text-xs sm:text-sm outline-none placeholder-zinc-500 font-mono"
                         />
                         <span className="px-2.5 text-[11px] text-zinc-500 font-mono bg-zinc-950/90 border-l border-zinc-800/80 h-full flex items-center shrink-0">
-                          .skullbreaker.in
+                          .charusat.ac.in
                         </span>
                       </div>
                     </div>
@@ -292,7 +292,7 @@ export function OrgApplicationModal({
                   {/* Mobile-only URL Live Pill */}
                   <div className="md:hidden flex items-center gap-1.5 text-[11px] font-mono text-zinc-400 bg-zinc-900/60 px-3 py-1.5 rounded-lg border border-zinc-800/60 truncate">
                     <Globe className="h-3 w-3 text-brand shrink-0" />
-                    <span>https://{slugPreview || "yourname"}.skullbreaker.in</span>
+                    <span>https://{slugPreview || "yourname"}.charusat.ac.in</span>
                   </div>
                 </div>
 

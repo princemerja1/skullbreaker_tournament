@@ -10,7 +10,8 @@ import { redirect } from "next/navigation";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 import { logOrgAudit } from "@/lib/org-audit";
 import { hasOrgPermission } from "@/lib/org-permissions";
-import { extractWhatsAppLink, parseDateTimeLocalToISO } from "@/lib/utils";
+import { calculateMatchPoints, extractWhatsAppLink, parseDateTimeLocalToISO } from "@/lib/utils";
+import { sendRealtimeBroadcast } from "@/lib/realtime-broadcast";
 
 async function findUserByEmail(email: string) {
   const serviceClient = createServiceClient();
@@ -287,13 +288,12 @@ export async function submitOrgMatchScore(formData: FormData) {
   const teamId = formData.get("team_id") as string;
   const kills = parseInt(formData.get("kills") as string) || 0;
   const placement = parseInt(formData.get("placement") as string) || 0;
-  const points = parseInt(formData.get("points") as string) || 0;
   const penaltyPoints = parseInt(formData.get("penalty_points") as string) || 0;
   const penaltyReason = (formData.get("penalty_reason") as string) || null;
 
   const { data: match } = await supabase
     .from("tournament_matches")
-    .select("tournament_id, tournaments!inner(id, org_id, slug, organizations!inner(slug))")
+    .select("tournament_id, tournaments!inner(id, org_id, slug, point_system, organizations!inner(slug))")
     .eq("id", matchId)
     .single();
 
@@ -302,6 +302,11 @@ export async function submitOrgMatchScore(formData: FormData) {
   }
 
   const tournament = match.tournaments as any;
+  const rawPoints = formData.get("points");
+  const points =
+    rawPoints !== null && rawPoints !== ""
+      ? parseInt(rawPoints as string) || 0
+      : calculateMatchPoints(placement, kills, penaltyPoints, tournament.point_system);
   const orgSlug = tournament.organizations?.slug;
   const adminCtx = await getOrgAdminContext(orgSlug);
 
@@ -323,24 +328,33 @@ export async function submitOrgMatchScore(formData: FormData) {
     throw new Error(`Cannot submit or update scores for disqualified team "${teamCheck.team_name}".`);
   }
 
-  const { error: teamError } = await supabase
+  const { data: existingTeamRes } = await supabase
     .from("match_results")
-    .upsert({
-      match_id: matchId,
-      team_id: teamId,
-      kills,
-      placement,
-      points,
-      penalty_points: penaltyPoints,
-      penalty_reason: penaltyReason,
-    }, { onConflict: "match_id,team_id" });
+    .select("id")
+    .eq("match_id", matchId)
+    .eq("team_id", teamId)
+    .maybeSingle();
+
+  const teamPayload = {
+    match_id: matchId,
+    team_id: teamId,
+    kills,
+    placement,
+    points,
+    penalty_points: penaltyPoints,
+    penalty_reason: penaltyReason,
+  };
+
+  const { error: teamError } = existingTeamRes?.id
+    ? await supabase.from("match_results").update(teamPayload).eq("id", existingTeamRes.id)
+    : await supabase.from("match_results").insert(teamPayload);
 
   if (teamError) {
     console.error("Failed to submit org team score:", teamError);
     throw new Error("Failed to submit team score");
   }
 
-  const playerResults = [];
+  const playerResults: Array<{ match_id: string; team_id: string; player_id: string; kills: number }> = [];
   for (const [key, value] of formData.entries()) {
     if (key.startsWith("player_kill_")) {
       const playerId = key.replace("player_kill_", "");
@@ -355,16 +369,50 @@ export async function submitOrgMatchScore(formData: FormData) {
   }
 
   if (playerResults.length > 0) {
-    const { error: playerError } = await supabase
+    const playerIds = playerResults.map((p) => p.player_id);
+    const { data: existingPlayerRows } = await supabase
       .from("match_player_results")
-      .upsert(playerResults, { onConflict: "match_id,player_id" });
+      .select("id, player_id")
+      .eq("match_id", matchId)
+      .in("player_id", playerIds);
 
-    if (playerError) {
-      console.error("Failed to submit org player scores:", playerError);
+    const existingByPlayer = new Map((existingPlayerRows || []).map((r) => [r.player_id, r.id]));
+    const toInsert = [];
+    const toUpdate = [];
+
+    for (const pr of playerResults) {
+      const recId = existingByPlayer.get(pr.player_id);
+      if (recId) {
+        toUpdate.push({ id: recId, ...pr });
+      } else {
+        toInsert.push(pr);
+      }
+    }
+
+    if (toInsert.length > 0) {
+      const { error: playerInsErr } = await supabase.from("match_player_results").insert(toInsert);
+      if (playerInsErr) console.error("Failed to insert org player scores:", playerInsErr);
+    }
+    if (toUpdate.length > 0) {
+      const { error: playerUpdErr } = await supabase.from("match_player_results").upsert(toUpdate);
+      if (playerUpdErr) console.error("Failed to update org player scores:", playerUpdErr);
     }
   }
 
   await logOrgAudit(adminCtx.org.id, adminCtx.user?.id, "match_score_submitted", { match_id: matchId, team_id: teamId });
+
+  await Promise.all([
+    sendRealtimeBroadcast(`live-leaderboard-${tournament.id}`, "score-update", {
+      matchId,
+      tournamentId: tournament.id,
+      timestamp: Date.now(),
+    }),
+    sendRealtimeBroadcast("overlay-updates", "update_data", {
+      slug: tournament.slug,
+      matchId,
+      tournamentId: tournament.id,
+    }),
+  ]);
 
   revalidateTag(`tournament_matches_${tournament.id}`);
   revalidateTag(`tournament_results_${tournament.id}`);
@@ -842,7 +890,7 @@ export async function inviteOrgAdmin(formData: FormData) {
 
   const targetUser = await findUserByEmail(email);
   if (!targetUser) {
-    throw new Error(`User with email "${email}" not found. Please ask them to sign up on SkullBreaker first.`);
+    throw new Error(`User with email "${email}" not found. Please ask them to sign up on CHARUSAT SPOURAL first.`);
   }
 
   const supabase = createServiceClient();

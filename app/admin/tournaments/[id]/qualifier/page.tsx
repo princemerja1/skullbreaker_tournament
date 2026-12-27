@@ -1,5 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { requirePlatformAdmin } from "@/lib/admin-guard";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import Link from "next/link";
 import { ArrowLeft, Layers, ShieldCheck, History } from "lucide-react";
 import { StagePipelineEditor } from "./stage-pipeline-editor";
@@ -18,11 +19,11 @@ export default async function TournamentQualifierPage({ params }: QualifierPageP
   // 1. Fetch tournament info
   const { data: tournament, error: tourneyErr } = await supabase
     .from("tournaments")
-    .select("id, name, slug, game, status, is_multi_stage")
+    .select("id, name, slug, game, status, is_multi_stage, point_system")
     .eq("id", tournamentId)
     .single();
 
-  if (tourneyErr || !tournament) {
+  if (tourneyErr || !tournament || !isSpouralTournament(tournament)) {
     return (
       <div className="p-8 text-center text-zinc-400">
         Tournament not found.
@@ -30,11 +31,11 @@ export default async function TournamentQualifierPage({ params }: QualifierPageP
     );
   }
 
-  // 1b. Fetch verified teams count and all tournament matches
+  // 1b. Fetch verified teams, players, and all tournament matches + results
   const [teamsRes, matchesRes] = await Promise.all([
     supabase
       .from("tournament_teams")
-      .select("id", { count: "exact", head: true })
+      .select("id")
       .eq("tournament_id", tournamentId)
       .eq("payment_status", "verified")
       .eq("is_disqualified", false),
@@ -45,8 +46,31 @@ export default async function TournamentQualifierPage({ params }: QualifierPageP
       .order("created_at", { ascending: true }),
   ]);
 
-  const verifiedTeamsCount = teamsRes.count || 0;
+  const verifiedTeamIds = (teamsRes.data || []).map((t: any) => t.id);
+  const verifiedTeamsCount = verifiedTeamIds.length;
   const rawMatches = matchesRes.data || [];
+  const matchIds = rawMatches.map((m: any) => m.id);
+
+  const [playersRes, matchResultsRes, playerResultsRes] = await Promise.all([
+    verifiedTeamIds.length > 0
+      ? supabase
+          .from("tournament_players")
+          .select("id, player_name, tournament_team_id, is_disqualified")
+          .in("tournament_team_id", verifiedTeamIds)
+      : Promise.resolve({ data: [] as any[] }),
+    matchIds.length > 0
+      ? supabase
+          .from("match_results")
+          .select("match_id, team_id, kills, placement, points, penalty_points, penalty_reason")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] as any[] }),
+    matchIds.length > 0
+      ? supabase
+          .from("match_player_results")
+          .select("match_id, team_id, player_id, kills")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] as any[] }),
+  ]);
 
   // 2. Fetch stages with groups and group teams
   const { data: stages } = await supabase
@@ -171,6 +195,10 @@ export default async function TournamentQualifierPage({ params }: QualifierPageP
         verifiedTeamsCount={verifiedTeamsCount}
         initialStages={formattedStages}
         initialMatches={formattedMatches}
+        pointSystem={tournament.point_system}
+        players={playersRes.data || []}
+        initialMatchResults={matchResultsRes.data || []}
+        initialPlayerResults={playerResultsRes.data || []}
       />
 
       {/* Audit Log Trail Panel */}

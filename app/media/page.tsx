@@ -5,9 +5,9 @@ import { formatDateTime } from "@/lib/utils";
 import { getVideos } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "Videos, Highlights & Media | SkullBreaker Esports",
+  title: "Videos, Highlights & Media | CHARUSAT SPOURAL Esports",
   description:
-    "Watch dynamic esports game highlights, stream highlights, promotional videos, and clips from SkullBreaker Esports (SB) teams and creators.",
+    "Watch dynamic esports game highlights, stream highlights, promotional videos, and clips from CHARUSAT SPOURAL Esports teams and creators.",
   alternates: {
     canonical: "/media",
   },
@@ -26,7 +26,7 @@ export default async function MediaPage() {
             Our <span className="text-brand">Media</span>
           </h1>
           <p className="text-zinc-400 font-sans max-w-2xl mx-auto text-lg">
-            Watch our latest VODs, highlights, and behind-the-scenes content from SkullBreaker.
+            Watch our latest VODs, highlights, and behind-the-scenes content from CHARUSAT SPOURAL.
           </p>
         </div>
 

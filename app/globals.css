@@ -3,10 +3,10 @@
 :root {
   --background: #0a0a0a;
   --foreground: #ffffff;
-  --brand: #e60028; /* Professional Esports Red (T1/FaZe vibe) */
-  --brand-hover: #ff1a40;
-  --brand-muted: #800016;
-  --brand-glow: rgba(230, 0, 40, 0.4);
+  --brand: #0066b3; /* CHARUSAT Official Blue */
+  --brand-hover: #007acc;
+  --brand-muted: #00447a;
+  --brand-glow: rgba(0, 102, 179, 0.4);
   --silver: #cbd5e1;
   --card: #121212;
 }
@@ -26,9 +26,9 @@
 body {
   background-color: #050505;
   background-image: 
-    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(230, 0, 40, 0.16), transparent 75%),
-    radial-gradient(circle 500px at 0% 100%, rgba(59, 130, 246, 0.04), transparent 80%),
-    radial-gradient(circle 500px at 100% 100%, rgba(230, 0, 40, 0.03), transparent 80%);
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(0, 102, 179, 0.18), transparent 75%),
+    radial-gradient(circle 500px at 0% 100%, rgba(56, 189, 248, 0.05), transparent 80%),
+    radial-gradient(circle 500px at 100% 100%, rgba(0, 102, 179, 0.04), transparent 80%);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   overflow-x: hidden;

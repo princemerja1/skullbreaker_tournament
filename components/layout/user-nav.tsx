@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import { getSubdomainAwareRedirectTo } from "@/lib/auth-redirect";
+import { formatAccountHandle } from "@/lib/username-auth";
 import { Button } from "@/components/ui/button";
 import {
   User,
@@ -46,30 +47,17 @@ export function UserNav() {
   }
 
   if (!user) {
-    // Strip internal proxy prefixes on org/admin subdomains so redirect works correctly
-    const cleanPath = pathname ? getSubdomainAwareRedirectTo(pathname) : null;
-    const loginHref = cleanPath && cleanPath !== "/login" && !cleanPath.startsWith("/login?")
-      ? `/login?redirectTo=${encodeURIComponent(cleanPath)}`
-      : "/login";
-
-    return (
-      <Link href={loginHref}>
-        <Button
-          size="sm"
-          className="bg-brand hover:bg-brand-hover text-white text-xs font-bold uppercase tracking-wider h-8 px-3.5 shadow-md shadow-brand/20"
-        >
-          Sign In
-        </Button>
-      </Link>
-    );
+    return null;
   }
 
   const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture;
   const displayName =
+    user.user_metadata?.username ||
     user.user_metadata?.full_name ||
     user.user_metadata?.gamer_tag ||
     user.email?.split("@")[0] ||
     "Gamer";
+  const accountHandle = formatAccountHandle(user.email, user.user_metadata);
 
   return (
     <div className="relative font-sans" ref={menuRef}>
@@ -102,7 +90,7 @@ export function UserNav() {
             <p className="text-xs font-bold text-white uppercase tracking-wider truncate">
               {displayName}
             </p>
-            <p className="text-[10px] text-zinc-400 font-mono truncate">{user.email}</p>
+            <p className="text-[10px] text-zinc-400 font-mono truncate">{accountHandle}</p>
             {isSuperAdmin && (
               <span className="mt-1.5 inline-flex items-center gap-1 text-[9px] uppercase font-mono font-bold px-1.5 py-0.5 rounded bg-brand/10 text-brand border border-brand/30">
                 <Sparkles className="h-2.5 w-2.5" /> Super Admin

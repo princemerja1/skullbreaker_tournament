@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import { EditTournamentForm } from "./edit-tournament-form";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
     .eq("id", id)
     .single();
 
-  if (error || !tournament) return notFound();
+  if (error || !tournament || !isSpouralTournament(tournament)) return notFound();
 
   const { data: liveStreamContent } = await supabase
     .from("content")

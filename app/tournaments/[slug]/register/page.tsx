@@ -3,29 +3,30 @@ import { RegisterWrapper } from "@/components/register/register-wrapper";
 import { createClient } from "@/lib/supabase/server";
 import { getCachedTournamentBySlug, getCachedVerifiedTeams } from "@/lib/cached-queries";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
 
   if (!(await isAdminTournamentAccessAllowed(slug))) {
-    return { title: "Register - Tournament Not Found | SkullBreaker Esports" };
+    return { title: "Register - Tournament Not Found | CHARUSAT SPOURAL Esports" };
   }
 
   const supabase = await createClient();
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("name, game, banner_url, entry_fee, prize_pool")
+    .select("name, slug, game, banner_url, entry_fee, prize_pool, point_system")
     .eq("slug", slug)
     .single();
   
-  if (!tournament) return { title: "Register - Tournament Not Found | SkullBreaker Esports" };
+  if (!tournament || !isSpouralTournament(tournament)) return { title: "Register - Tournament Not Found | CHARUSAT SPOURAL Esports" };
   
-  const title = `Register for ${tournament.name} (${tournament.game}) | SkullBreaker Esports`;
+  const title = `Register for ${tournament.name} (${tournament.game}) | CHARUSAT SPOURAL Esports`;
   const description = `Secure your squad's slot for the ${tournament.name} tournament. Entry Fee: ₹${tournament.entry_fee}. Prize Pool: ${tournament.prize_pool || "N/A"}. Register now!`;
-  let banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  let banner = tournament.banner_url || "/logos/charusat-logo.svg";
   if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
-    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+    banner = `https://www.charusat.ac.in${banner.startsWith("/") ? "" : "/"}${banner}`;
   }
   
   const keywords = [
@@ -46,10 +47,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     `${tournament.game} register squad`,
     "register gaming team",
     "esports team slot booking",
-    "SkullBreaker registration portal",
-    "SkullBreaker",
-    "Skullbreaker Esports",
-    `SkullBreaker ${tournament.name} register`
+    "CHARUSAT SPOURAL registration portal",
+    "CHARUSAT SPOURAL",
+    "CHARUSAT SPOURAL Esports",
+    `CHARUSAT SPOURAL ${tournament.name} register`
   ];
 
   return {
@@ -57,13 +58,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description,
     keywords,
     alternates: {
-      canonical: `https://www.skullbreaker.in/tournaments/${slug}/register`,
+      canonical: `https://www.charusat.ac.in/tournaments/${slug}/register`,
     },
     openGraph: {
       title,
       description,
-      url: `https://www.skullbreaker.in/tournaments/${slug}/register`,
-      siteName: "SkullBreaker Esports",
+      url: `https://www.charusat.ac.in/tournaments/${slug}/register`,
+      siteName: "CHARUSAT SPOURAL Esports",
       images: [
         {
           url: banner,

@@ -35,7 +35,7 @@ const FAQS = [
   },
   {
     q: "What games and scoring rules are supported?",
-    a: "SkullBreaker natively supports BGMI, Free Fire MAX, and Valorant. For battle royale titles, you can use official competitive scoring rules or configure custom placement and kill points.",
+    a: "CHARUSAT SPOURAL natively supports BGMI, Free Fire MAX, and Valorant. For battle royale titles, you can use official competitive scoring rules or configure custom placement and kill points.",
   },
   {
     q: "Can I invite co-hosts, casters, and moderators?",
@@ -118,7 +118,7 @@ export function OrgFaqSection({ whatsappNumber = "919724768500" }: OrgFaqSection
         </div>
 
         <a
-          href={`https://wa.me/${cleanPhone}?text=Hi%20SkullBreaker,%20I%20have%20a%20question%20about%20organization%20portals.`}
+          href={`https://wa.me/${cleanPhone}?text=Hi%20SPOURAL,%20I%20have%20a%20question%20about%20organization%20portals.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-emerald-600/20 w-full sm:w-auto"

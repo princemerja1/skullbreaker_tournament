@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
+import { filterSpouralTournaments } from "@/lib/tournament-scope";
 import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
@@ -31,17 +32,21 @@ export async function GET(request: Request) {
 
     const supabase = createServiceClient();
     
-    // Fetch tournaments and their matches
-    const { data: tournaments, error: tErr } = await supabase
+    // Fetch SPOURAL'27 tournament and its matches
+    const { data: rawTournaments, error: tErr } = await supabase
       .from("tournaments")
-      .select("id, name, slug, game, status")
+      .select("id, name, slug, game, status, point_system")
       .order("created_at", { ascending: false });
 
-    if (tErr || !tournaments) {
+    if (tErr || !rawTournaments) {
       return NextResponse.json({ error: "Failed to fetch tournaments" }, { status: 500 });
     }
 
+    const tournaments = filterSpouralTournaments(rawTournaments);
     const tIds = tournaments.map(t => t.id);
+    if (tIds.length === 0) {
+      return NextResponse.json({ tournaments: [] });
+    }
     const { data: matches, error: mErr } = await supabase
       .from("tournament_matches")
       .select("id, tournament_id, round_name, map_name, status, match_day")

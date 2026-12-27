@@ -60,8 +60,8 @@ export function AdminLayoutClient({
         }`}
       >
         <div className="h-16 flex items-center justify-between px-6 border-b border-zinc-900 shrink-0">
-          <Link href="/" className="font-bold text-xl uppercase tracking-widest text-white">
-            SKB <span className="text-brand">Admin</span>
+          <Link href="/" className="font-bold text-lg uppercase tracking-wider text-white truncate">
+            SPOURAL <span className="text-brand">Admin</span>
           </Link>
           <button 
             onClick={() => setIsSidebarOpen(false)}
@@ -117,7 +117,7 @@ export function AdminLayoutClient({
           </button>
           
           <div className="font-bold text-xs uppercase tracking-wider text-zinc-500 font-mono select-none">
-            SKB Operations Panel
+            CHARUSAT SPOURAL Operations Panel
           </div>
           
           <div className="flex-grow" />

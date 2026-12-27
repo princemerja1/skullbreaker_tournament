@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { LeaderboardEntry, Settings } from "@/types";
-import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
+import { AppLogo } from "@/components/brand/app-logo";
 
 interface StartingSoonOverlayViewProps {
   entries: LeaderboardEntry[];
@@ -110,7 +110,7 @@ export function StartingSoonOverlayView({ entries, settings }: StartingSoonOverl
       <div className="relative z-10 w-full max-w-[2400px] h-full mx-auto flex flex-col justify-between">
         {/* Top Header Section (Left Aligned) */}
         <div className="flex items-center gap-6 mt-4">
-          <SkullbreakerLogo
+          <AppLogo
             href={null}
             showWordmark={false}
             imageClassName="h-32 sm:h-48 w-auto drop-shadow-2xl"

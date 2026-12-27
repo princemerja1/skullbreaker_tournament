@@ -3,8 +3,8 @@ import { ArrowLeft, Building2, ShieldCheck, Sparkles } from "lucide-react";
 import { OrgStatusTracker } from "@/components/org-hub/org-status-tracker";
 
 export const metadata = {
-  title: "Track Organization Application Status | SkullBreaker Esports B2B",
-  description: "Check the review and approval status of your SkullBreaker organization subdomain application.",
+  title: "Track Organization Application Status | CHARUSAT SPOURAL Esports B2B",
+  description: "Check the review and approval status of your CHARUSAT SPOURAL organization subdomain application.",
 };
 
 export default function OrgStatusPage() {
@@ -40,8 +40,8 @@ export default function OrgStatusPage() {
 
         <div className="border-t border-zinc-900 pt-8 text-center text-xs text-zinc-500 font-mono">
           Need immediate onboarding assistance? Contact us at{" "}
-          <a href="mailto:support@skullbreaker.in" className="text-brand hover:underline">
-            support@skullbreaker.in
+          <a href="mailto:support@charusat.ac.in" className="text-brand hover:underline">
+            support@charusat.ac.in
           </a>
         </div>
       </div>

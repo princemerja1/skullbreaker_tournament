@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { purgeCacheTag as revalidateTag } from "@/lib/cached-queries";
 import { revalidatePath } from "next/cache";
+import { calculateMatchPoints } from "@/lib/utils";
+import { sendRealtimeBroadcast } from "@/lib/realtime-broadcast";
 import crypto from "crypto";
 
 function normalizeName(name: string): string {
@@ -94,10 +96,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Associated tournament not found" }, { status: 404 });
     }
 
-    // 5. Fetch verified teams and their players
+    // 5. Fetch verified non-disqualified teams and their active players
     const { data: teams, error: teamsError } = await supabase
       .from("tournament_teams")
-      .select("id, team_name, room_slot")
+      .select("id, team_name, room_slot, is_disqualified")
       .eq("tournament_id", match.tournament_id)
       .eq("payment_status", "verified");
 
@@ -106,20 +108,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Database error fetching teams" }, { status: 500 });
     }
 
-    const teamIds = teams.map(t => t.id);
+    const activeTeams = teams.filter((t) => !t.is_disqualified);
+    const teamIds = activeTeams.map(t => t.id);
     if (teamIds.length === 0) {
       return NextResponse.json({ status: "success", message: "No registered/verified teams in this tournament" });
     }
 
-    const { data: players, error: playersError } = await supabase
+    const { data: rawPlayers, error: playersError } = await supabase
       .from("tournament_players")
-      .select("id, player_name, tournament_team_id")
+      .select("id, player_name, tournament_team_id, is_disqualified")
       .in("tournament_team_id", teamIds);
 
-    if (playersError || !players) {
+    if (playersError || !rawPlayers) {
       console.error("Failed to fetch tournament players:", playersError);
       return NextResponse.json({ error: "Database error fetching players" }, { status: 500 });
     }
+    const players = rawPlayers.filter((p) => !p.is_disqualified);
 
     // 6. Extract players and kills from OCR payload
     const ocrPlayers: { name: string; kills: number; alive?: boolean }[] = [];
@@ -256,18 +260,23 @@ export async function POST(request: NextRequest) {
         .eq("match_id", matchId)
         .in("team_id", Array.from(affectedTeamIds));
 
-      // Get existing placements and record IDs to preserve them
+      // Get existing placements, penalty deductions, and record IDs to preserve them
       const { data: currentTeamResults } = await supabase
         .from("match_results")
-        .select("id, team_id, placement")
+        .select("id, team_id, placement, penalty_points, penalty_reason")
         .eq("match_id", matchId)
         .in("team_id", Array.from(affectedTeamIds));
 
       const placementMap = new Map<string, number>();
+      const penaltyMap = new Map<string, { points: number; reason: string | null }>();
       const existingTeamRecordMap = new Map<string, string>(); // team_id -> record_id
       
       currentTeamResults?.forEach(tr => {
         placementMap.set(tr.team_id, tr.placement || 0);
+        penaltyMap.set(tr.team_id, {
+          points: tr.penalty_points || 0,
+          reason: tr.penalty_reason || null,
+        });
         existingTeamRecordMap.set(tr.team_id, tr.id);
       });
 
@@ -278,8 +287,6 @@ export async function POST(request: NextRequest) {
       });
 
       const pointSystem = tournament.point_system || {};
-      const killPointsMult = pointSystem.kill_points || 1;
-      const placementPointsConfig = pointSystem.placement || {};
 
       const teamInserts = [];
       const teamUpdates = [];
@@ -287,8 +294,8 @@ export async function POST(request: NextRequest) {
       for (const teamId of Array.from(affectedTeamIds)) {
         const teamKills = teamKillsMap.get(teamId) || 0;
         const placement = placementMap.get(teamId) || 0;
-        const placePoints = placement > 0 ? (placementPointsConfig[String(placement)] || 0) : 0;
-        const points = placePoints + (teamKills * killPointsMult);
+        const pen = penaltyMap.get(teamId) || { points: 0, reason: null };
+        const points = calculateMatchPoints(placement, teamKills, pen.points, pointSystem);
 
         const recordId = existingTeamRecordMap.get(teamId);
         if (recordId) {
@@ -298,7 +305,9 @@ export async function POST(request: NextRequest) {
             team_id: teamId,
             kills: teamKills,
             placement,
-            points
+            points,
+            penalty_points: pen.points,
+            penalty_reason: pen.reason,
           });
         } else {
           teamInserts.push({
@@ -354,21 +363,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 11. Broadcast realtime update event to OBS overlays
-    try {
-      const channel = supabase.channel('overlay-updates');
-      await channel.subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await channel.send({
-            type: 'broadcast',
-            event: 'update_data',
-            payload: { slug: tournament.slug }
-          });
-        }
-      });
-    } catch (broadcastError) {
-      console.error("Failed to broadcast real-time updates:", broadcastError);
-    }
+    // 11. Broadcast realtime update event to OBS overlays and live leaderboard
+    await Promise.all([
+      sendRealtimeBroadcast("overlay-updates", "update_data", { slug: tournament.slug }),
+      sendRealtimeBroadcast(`live-leaderboard-${match.tournament_id}`, "score-update", {
+        matchId,
+        tournamentId: match.tournament_id,
+        timestamp: Date.now(),
+      }),
+    ]);
 
     // 12. Purge caches to refresh website
     revalidateTag(`tournament_matches_${match.tournament_id}`);

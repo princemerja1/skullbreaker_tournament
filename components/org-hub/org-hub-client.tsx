@@ -235,7 +235,7 @@ export function OrgHubClient({
 
         <SectionDivider />
 
-        {/* 3. Old Way vs. SkullBreaker Way Comparison (Features Target) */}
+        {/* 3. Old Way vs. CHARUSAT SPOURAL Way Comparison (Features Target) */}
         <section id="features" className="scroll-mt-20 bg-zinc-950/30">
           <OrgComparisonSection onOpenApplyModal={() => handleOpenApplyModal("5_credits")} />
         </section>
@@ -281,7 +281,7 @@ export function OrgHubClient({
                 Built by Tournament Hosts
               </span>
               <h3 className="text-lg sm:text-2xl font-bold text-white tracking-tight">
-                Why we built SkullBreaker for Organizations
+                Why we built CHARUSAT SPOURAL for Institutes & Clubs
               </h3>
               <p className="text-xs sm:text-sm text-zinc-400 font-normal leading-relaxed">
                 "We spent years running competitive scrims on WhatsApp, copy-pasting room credentials in Discord, and manually summing up kill scores on spreadsheets late at night. We know the stress tournament hosts endure. We created this white-label platform so you can focus on building your brand and community — while our software automates the rest."
@@ -353,7 +353,7 @@ export function OrgHubClient({
             </p>
             <div className="flex items-center gap-3 text-zinc-400 pt-1">
               <a
-                href="https://instagram.com/skullbreaker_esports"
+                href="https://www.instagram.com/thecharusat"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2 rounded-lg bg-zinc-900 hover:text-white hover:bg-zinc-800 transition-colors"
@@ -362,7 +362,7 @@ export function OrgHubClient({
                 <InstagramIcon className="h-4 w-4" />
               </a>
               <a
-                href="https://youtube.com/@skullbreaker_esports"
+                href="https://www.youtube.com/@charusatuniversity"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2 rounded-lg bg-zinc-900 hover:text-white hover:bg-zinc-800 transition-colors"
@@ -462,7 +462,7 @@ export function OrgHubClient({
 
         {/* Bottom Credits & Trademarks */}
         <div className="max-w-6xl mx-auto pt-6 sm:pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left text-[11px] text-zinc-500">
-          <p>© 2026 SkullBreaker Esports Platform. All rights reserved.</p>
+          <p>© 2026 CHARUSAT SPOURAL Esports Platform. All rights reserved.</p>
           <p className="text-zinc-600">
             BGMI, Free Fire MAX & Valorant are trademarks of their respective owners.
           </p>

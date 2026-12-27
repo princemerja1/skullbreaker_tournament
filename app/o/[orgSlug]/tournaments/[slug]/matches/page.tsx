@@ -22,10 +22,10 @@ export async function generateMetadata({ params }: Props) {
     .eq("slug", slug)
     .single();
 
-  if (!tournament) return { title: `${branding.orgName} - SkullBreaker` };
+  if (!tournament) return { title: `${branding.orgName} - CHARUSAT SPOURAL` };
 
-  const title = `${tournament.name} - ${branding.orgName} | SkullBreaker Matches`;
-  const description = `View match schedules, timings, and map rotations for ${tournament.name} organized by ${branding.orgName} on SkullBreaker.`;
+  const title = `${tournament.name} - ${branding.orgName} | CHARUSAT SPOURAL Matches`;
+  const description = `View match schedules, timings, and map rotations for ${tournament.name} organized by ${branding.orgName} on CHARUSAT SPOURAL.`;
 
   return {
     title,
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props) {
     openGraph: {
       title,
       description,
-      siteName: `${branding.orgName} - SkullBreaker`,
+      siteName: `${branding.orgName} - CHARUSAT SPOURAL`,
       images: branding.logoUrl ? [{ url: branding.logoUrl }] : [],
     }
   };
@@ -102,7 +102,7 @@ export default async function OrgTournamentMatchesPage({ params }: Props) {
           {tournament.name} <span style={{ color: branding.primaryColor }}>Schedule</span>
         </h1>
         <p className="text-xs font-mono text-zinc-400">
-          {tournament.name} - {branding.orgName} | SkullBreaker
+          {tournament.name} - {branding.orgName} | CHARUSAT SPOURAL
         </p>
       </div>
 

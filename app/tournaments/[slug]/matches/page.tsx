@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft } from "lucide-react";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import { MatchesScheduleView } from "./matches-schedule-view";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -10,23 +11,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const slug = resolvedParams.slug;
 
   if (!(await isAdminTournamentAccessAllowed(slug))) {
-    return { title: "Matches Not Found | SkullBreaker Esports" };
+    return { title: "Matches Not Found | CHARUSAT SPOURAL Esports" };
   }
 
   const supabase = await createClient();
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("name, game, banner_url")
+    .select("name, slug, game, banner_url, point_system")
     .eq("slug", slug)
     .single();
   
-  if (!tournament) return { title: "Matches Not Found | SkullBreaker Esports" };
+  if (!tournament || !isSpouralTournament(tournament)) return { title: "Matches Not Found | CHARUSAT SPOURAL Esports" };
   
-  const title = `${tournament.name} (${tournament.game}) Matches & Schedules | SkullBreaker Esports`;
-  const description = `View custom room schedules, match map rotations, status updates, and schedules for ${tournament.name} on SkullBreaker Esports.`;
-  let banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  const title = `${tournament.name} (${tournament.game}) Matches & Schedules | CHARUSAT SPOURAL Esports`;
+  const description = `View custom room schedules, match map rotations, status updates, and schedules for ${tournament.name} on CHARUSAT SPOURAL Esports.`;
+  let banner = tournament.banner_url || "/logos/charusat-logo.svg";
   if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
-    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+    banner = `https://www.charusat.ac.in${banner.startsWith("/") ? "" : "/"}${banner}`;
   }
   
   const keywords = [
@@ -47,10 +48,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     `${tournament.game} custom match room`,
     "esports match timings",
     "live custom matches",
-    "SkullBreaker custom rooms",
-    "SkullBreaker",
-    "Skullbreaker Esports",
-    `SkullBreaker ${tournament.name} matches`
+    "CHARUSAT SPOURAL custom rooms",
+    "CHARUSAT SPOURAL",
+    "CHARUSAT SPOURAL Esports",
+    `CHARUSAT SPOURAL ${tournament.name} matches`
   ];
 
   return {
@@ -58,13 +59,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description,
     keywords,
     alternates: {
-      canonical: `https://www.skullbreaker.in/tournaments/${slug}/matches`,
+      canonical: `https://www.charusat.ac.in/tournaments/${slug}/matches`,
     },
     openGraph: {
       title,
       description,
-      url: `https://www.skullbreaker.in/tournaments/${slug}/matches`,
-      siteName: "SkullBreaker Esports",
+      url: `https://www.charusat.ac.in/tournaments/${slug}/matches`,
+      siteName: "CHARUSAT SPOURAL Esports",
       images: [
         {
           url: banner,
@@ -99,11 +100,11 @@ export default async function TournamentMatchesPage({ params }: { params: Promis
 
   const { data: tournament, error: tournamentError } = await supabase
     .from("tournaments")
-    .select("id, name, slug, game, is_multiple_days")
+    .select("id, name, slug, game, is_multiple_days, point_system")
     .eq("slug", slug)
     .single();
 
-  if (tournamentError || !tournament) {
+  if (tournamentError || !tournament || !isSpouralTournament(tournament)) {
     notFound();
   }
 

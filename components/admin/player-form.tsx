@@ -34,7 +34,7 @@ export function PlayerForm({ teams, action, initialData }: { teams: any[], actio
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">{!teamId ? "Creator / Brand Name" : "In-Game Name (IGN)"}</label>
-            <Input name="ign" defaultValue={initialData?.ign || ""} placeholder={!teamId ? "e.g. Skullbreaker Gaming" : "e.g. Sc0ut"} required />
+            <Input name="ign" defaultValue={initialData?.ign || ""} placeholder={!teamId ? "e.g. CHARUSAT SPOURAL Gaming" : "e.g. Sc0ut"} required />
           </div>
           <div>
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Real Name</label>

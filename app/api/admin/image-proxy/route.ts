@@ -33,11 +33,13 @@ function isPrivateIp(ip: string): boolean {
 function isAllowedHost(hostname: string): boolean {
   const lowerHost = hostname.toLowerCase();
 
-  // Allowed patterns: SteamGridDB, Unsplash, Skullbreaker domains
+  // Allowed patterns: SteamGridDB, Unsplash, CHARUSAT domains
   const allowedPatterns = [
     /^([a-z0-9-]+\.)?steamgriddb\.com$/,
     /^images\.unsplash\.com$/,
+    /^([a-z0-9-]+\.)?charusat\.ac\.in$/,
     /^([a-z0-9-]+\.)?skullbreaker\.in$/,
+    /^([a-z0-9-]+\.)?spoural\.in$/,
   ];
 
   if (allowedPatterns.some((pattern) => pattern.test(lowerHost))) {

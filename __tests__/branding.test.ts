@@ -2,14 +2,18 @@ import { describe, it, expect } from "vitest";
 import { branding, getBranding } from "@/config/branding";
 
 describe("Universal Branding Configuration", () => {
-  it("provides complete default branding parameters", () => {
-    expect(branding.appName).toBeDefined();
-    expect(branding.shortName).toBeDefined();
+  it("provides complete default CHARUSAT SPOURAL branding and dual-logo parameters", () => {
+    expect(branding.appName).toContain("CHARUSAT");
+    expect(branding.shortName).toBe("SPOURAL");
+    expect(branding.universityName).toBe("CHARUSAT");
+    expect(branding.eventName).toBe("SPOURAL");
     expect(branding.description).toBeDefined();
-    expect(branding.organization.name).toBeDefined();
+    expect(branding.organization.name).toContain("CHARUSAT");
     expect(branding.urls.appUrl).toBeDefined();
     expect(branding.theme.primaryColor).toBeDefined();
-    expect(branding.assets.logoUrl).toBeDefined();
+    expect(branding.assets.logoUrl).toBe("/logos/charusat-logo.svg");
+    expect(branding.assets.eventLogoUrl).toBe("/logos/spoural-logo.svg");
+    expect(branding.assets.logoSquareUrl).toBe("/logos/spoural-icon.svg");
   });
 
   it("allows tenant runtime overrides without mutating default branding", () => {

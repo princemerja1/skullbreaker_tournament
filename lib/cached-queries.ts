@@ -1,5 +1,6 @@
 import { unstable_cache, revalidateTag } from "next/cache";
 import { createStaticClient, createServiceClient } from "@/lib/supabase/server";
+import { filterSpouralTournaments, isSpouralTournament } from "@/lib/tournament-scope";
 
 export function purgeCacheTag(tag: string) {
   revalidateTag(tag, { expire: 0 });
@@ -41,14 +42,14 @@ export const getCachedTournaments = safeUnstableCache(
     const supabase = createStaticClient();
     const { data, error } = await supabase
       .from("tournaments")
-      .select("id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format")
+      .select("id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format, point_system")
       .not("slug", "like", "%-admin")
       .order("created_at", { ascending: false })
-      .limit(30);
+      .limit(50);
     if (error) throw error;
-    return data || [];
+    return filterSpouralTournaments(data || []);
   },
-  ["tournaments-list"],
+  ["tournaments-list-spoural27"],
   { tags: ["tournaments"], revalidate: 60 }
 );
 
@@ -58,26 +59,23 @@ export const getCachedTournamentsWithOrgs = safeUnstableCache(
     const { data, error } = await supabase
       .from("tournaments")
       .select(`
-        id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format, org_id,
+        id, name, slug, game, status, max_teams, banner_url, prize_pool, entry_fee, start_date, format, org_id, point_system,
         organizations (
           id, name, slug, logo_url, deal_status
         )
       `)
       .not("slug", "like", "%-admin")
       .order("created_at", { ascending: false })
-      .limit(30);
+      .limit(50);
 
     if (error) {
-      // Fall back to simple tournaments query if join fails (e.g. before migration)
+      // Fall back to simple tournaments query if join fails
       return (await getCachedTournaments()).map(t => ({ ...t, org_id: null, organizations: null }));
     }
 
-    return (data || []).filter(t => 
-      t.org_id === null || 
-      (t.organizations as any)?.deal_status === "active"
-    );
+    return filterSpouralTournaments(data || []);
   },
-  ["tournaments-list-with-orgs"],
+  ["tournaments-list-with-orgs-spoural27"],
   { tags: ["tournaments", "organizations"], revalidate: 60 }
 );
 
@@ -91,9 +89,10 @@ export const getCachedTournamentBySlug = (slug: string) => {
         .eq("slug", slug)
         .single();
       if (error) throw error;
+      if (!isSpouralTournament(data)) return null;
       return data;
     },
-    [`tournament-details-${slug}`],
+    [`tournament-details-spoural27-${slug}`],
     { tags: ["tournaments", `tournament_${slug}`] }
   )();
 };
@@ -138,23 +137,27 @@ export const getCachedTournamentPlayers = (tournamentId: string) => {
   return safeUnstableCache(
     async () => {
       const supabase = createStaticClient();
-      // First, get verified teams
+      // First, get verified teams (including DQ flag so DQ teams propagate to players)
       const { data: verifiedTeams, error: teamsError } = await supabase
         .from("tournament_teams")
-        .select("id")
+        .select("id, is_disqualified")
         .eq("tournament_id", tournamentId)
         .eq("payment_status", "verified");
         
       if (teamsError) throw teamsError;
       const teamIds = verifiedTeams?.map(t => t.id) || [];
       if (teamIds.length === 0) return [];
+      const dqTeamSet = new Set((verifiedTeams || []).filter((t: any) => t.is_disqualified).map((t: any) => t.id));
 
       const { data, error } = await supabase
         .from("tournament_players")
-        .select("id, player_name, tournament_team_id")
+        .select("id, player_name, tournament_team_id, is_disqualified")
         .in("tournament_team_id", teamIds);
       if (error) throw error;
-      return data || [];
+      return (data || []).map((p: any) => ({
+        ...p,
+        is_disqualified: Boolean(p.is_disqualified || dqTeamSet.has(p.tournament_team_id)),
+      }));
     },
     [`tournament-players-${tournamentId}`],
     { tags: [`tournament_players_${tournamentId}`] }
@@ -184,7 +187,7 @@ export const getCachedTournamentResults = (tournamentId: string) => {
           .in("match_id", matchIds),
         supabase
           .from("match_player_results")
-          .select("player_id, kills, team_id")
+          .select("match_id, player_id, kills, team_id")
           .in("match_id", matchIds)
       ]);
 
@@ -263,9 +266,11 @@ export const getCachedTournamentStages = (tournamentId: string) => {
               tournament_teams (
                 id,
                 team_name,
+                logo_url,
                 captain_name,
                 room_slot,
-                payment_status
+                payment_status,
+                is_disqualified
               )
             )
           )

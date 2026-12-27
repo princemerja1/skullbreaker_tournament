@@ -8,49 +8,49 @@ const COMPARISON_ROWS = [
     category: "Team Registrations & Rosters",
     icon: Users,
     manual: "Messy Google Forms with frequent typos in in-game IDs, missing substitute player details, and manual slot counting.",
-    skullbreaker: "Structured squad registration with validated player IDs, captain contact details, and automated slot limit capping.",
+    automated: "Structured squad registration with validated player IDs, captain contact details, and automated slot limit capping.",
   },
   {
     category: "Payment Verification & UPI",
     icon: IndianRupee,
     manual: "Sorting through dozens of payment screenshot slips in DMs and manually matching bank SMS alerts late at night.",
-    skullbreaker: "Centralized 1-click verification queue. Payments land directly in your UPI; receipts and UTRs are queued for quick review.",
+    automated: "Centralized 1-click verification queue. Payments land directly in your UPI; receipts and UTRs are queued for quick review.",
   },
   {
     category: "Room Credentials & Slot Allotment",
     icon: Lock,
     manual: "Copy-pasting slot lists manually in text channels where unverified teams hijack lobby slots or leak room credentials.",
-    skullbreaker: "System assigns verified teams to dedicated slot numbers. Room IDs and passwords are organized securely for captains.",
+    automated: "System assigns verified teams to dedicated slot numbers. Room IDs and passwords are organized securely for captains.",
   },
   {
     category: "Scoring & Points Calculation",
     icon: Zap,
     manual: "30 to 45 minutes of manual Excel math after every match. Frequent calculation disputes with participating teams.",
-    skullbreaker: "Instant points calculator for BGMI and Free Fire. Enter kills and placements to publish official standings in seconds.",
+    automated: "Instant points calculator for BGMI and Free Fire. Enter kills and placements to publish official standings in seconds.",
   },
   {
     category: "Live Stream Broadcast Graphics",
     icon: Tv,
     manual: "Static Photoshop images that require manual editing and re-uploading between every round on stream.",
-    skullbreaker: "Animated OBS Studio browser overlays. Stream live standings, match schedules, and MVP fragger popups in real time.",
+    automated: "Animated OBS Studio browser overlays. Stream live standings, match schedules, and MVP fragger popups in real time.",
   },
   {
     category: "Anti-Cheat & Player Integrity",
     icon: ShieldCheck,
     manual: "Known cheaters and toxic players easily rejoin scrims by changing their alias names or numbers.",
-    skullbreaker: "Platform-wide anti-cheat registry checks rosters against banned player databases to keep your lobbies competitive.",
+    automated: "Platform-wide anti-cheat registry checks rosters against banned player databases to keep your lobbies competitive.",
   },
   {
     category: "Brand Presence & Trust",
     icon: Globe,
     manual: "Anonymous tournament links with no dedicated home, no rulebook archives, and zero long-term brand equity.",
-    skullbreaker: "Your own branded subdomain (yourname.skullbreaker.in) with custom logos, theme colors, and permanent match history.",
+    automated: "Your own branded subdomain (yourname.charusat.ac.in) with custom logos, theme colors, and permanent match history.",
   },
   {
     category: "Staff Delegation & Permissions",
     icon: Trophy,
     manual: "Sharing master account passwords with casters, scorekeepers, and moderators, creating security risks.",
-    skullbreaker: "Role-based staff invitations (Org Owner, Admin, Moderator) so team members can enter scores and manage lobbies safely.",
+    automated: "Role-based staff invitations (Org Owner, Admin, Moderator) so team members can enter scores and manage lobbies safely.",
   },
 ];
 
@@ -63,7 +63,7 @@ export function OrgComparisonSection({ onOpenApplyModal }: { onOpenApplyModal: (
           Why Upgrade Your Workflow
         </span>
         <h2 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight">
-          Manual Scrims vs. SkullBreaker Operations
+          Manual Scrims vs. CHARUSAT SPOURAL Operations
         </h2>
         <p className="text-zinc-400 text-xs sm:text-sm md:text-base leading-relaxed px-2">
           See why tournament organizers, gaming clans, and college festivals upgrade from manual forms and spreadsheets to dedicated white-label infrastructure.
@@ -83,7 +83,7 @@ export function OrgComparisonSection({ onOpenApplyModal }: { onOpenApplyModal: (
           </div>
           <div className="md:col-span-4 p-4 sm:p-5 text-white bg-brand/10 border-l border-zinc-800 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span>The SkullBreaker Way</span>
+            <span>The SPOURAL Way</span>
           </div>
         </div>
 
@@ -120,11 +120,11 @@ export function OrgComparisonSection({ onOpenApplyModal }: { onOpenApplyModal: (
                     </div>
                   </div>
 
-                  {/* Skullbreaker Method */}
+                  {/* Automated Method */}
                   <div className="md:col-span-4 md:p-5 text-zinc-200 leading-relaxed bg-brand/5 md:border-l md:border-zinc-800/80 p-3 rounded-xl border border-brand/20 md:border-none">
                     <div className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span className="font-medium text-white">{row.skullbreaker}</span>
+                      <span className="font-medium text-white">{row.automated}</span>
                     </div>
                   </div>
                 </div>

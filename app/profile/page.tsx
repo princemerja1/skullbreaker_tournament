@@ -54,8 +54,8 @@ export default function ProfilePage() {
 
       // Allow mock login bypass in local development
       if (mockUserId && (process.env.NODE_ENV === "development" || isLocal)) {
-        setSession({ user: { id: mockUserId, email: "developer-mock@skullbreaker.com" } });
-        fetchTeams(mockUserId, "developer-mock@skullbreaker.com");
+        setSession({ user: { id: mockUserId, email: "developer-mock@charusat.ac.in" } });
+        fetchTeams(mockUserId, "developer-mock@charusat.ac.in");
         return;
       }
 
@@ -209,13 +209,10 @@ export default function ProfilePage() {
     return (
       <div className="mx-auto max-w-md text-center space-y-6 py-16 sm:py-24 pt-24 sm:pt-40 px-3 sm:px-4">
         <div className="glass-card p-5 sm:p-8 border border-zinc-800 bg-zinc-900/50 rounded-xl shadow-2xl">
-          <h2 className="text-xl sm:text-2xl font-bold text-white font-orbitron tracking-wider mb-2">Authentication Required</h2>
-          <p className="text-zinc-400 font-sans mb-6 text-xs sm:text-sm leading-relaxed">
-            You must sign in with Google to view and manage your profile, registered teams, and tournament career stats.
+          <h2 className="text-xl sm:text-2xl font-bold text-white font-orbitron tracking-wider mb-2">Profile Unavailable</h2>
+          <p className="text-zinc-400 font-sans text-xs sm:text-sm leading-relaxed">
+            Player login is disabled for this event. Please contact the SPOURAL&apos;27 organizing committee for squad updates.
           </p>
-          <div className="pt-2">
-            <GoogleLogin />
-          </div>
         </div>
       </div>
     );

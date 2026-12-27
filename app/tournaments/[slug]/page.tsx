@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDateTime, extractWhatsAppLink, getPlacementPoints } from "@/lib/utils";
+import { formatCurrency, formatDateTime, extractWhatsAppLink } from "@/lib/utils";
+import { computeTeamStandings, computeMvpStandings } from "@/lib/standings";
 import { ArrowLeft, Users, Calendar, Trophy, IndianRupee, Map as MapIcon, Crosshair, FileText, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import { StagePipeline } from "@/components/tournaments/stage-pipeline";
 import { TournamentBracketView } from "@/components/tournaments/tournament-bracket-view";
 import { StageProgressTimeline } from "@/components/tournaments/stage-progress-timeline";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 
 function getYoutubeVideoId(url: string) {
   if (!url) return null;
@@ -31,23 +33,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   // Block metadata generation for admin-only tournaments if user is not admin
   if (!(await isAdminTournamentAccessAllowed(slug))) {
-    return { title: "Tournament Not Found | SkullBreaker Esports" };
+    return { title: "Tournament Not Found | CHARUSAT SPOURAL Esports" };
   }
 
   const supabase = await createClient();
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("name, game, description, banner_url, entry_fee, prize_pool")
+    .select("name, slug, game, description, banner_url, entry_fee, prize_pool, point_system")
     .eq("slug", slug)
     .single();
   
-  if (!tournament) return { title: "Tournament Not Found | SkullBreaker Esports" };
+  if (!tournament || !isSpouralTournament(tournament)) return { title: "Tournament Not Found | CHARUSAT SPOURAL Esports" };
   
-  const title = `${tournament.name} (${tournament.game}) - Register Now | SkullBreaker Esports`;
-  const description = tournament.description || `Register for the ${tournament.name} tournament on SkullBreaker Esports. Entry Fee: ₹${tournament.entry_fee}. Prize Pool: ${tournament.prize_pool || "N/A"}. Join the arena now!`;
-  let banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  const title = `${tournament.name} (${tournament.game}) - Register Now | CHARUSAT SPOURAL Esports`;
+  const description = tournament.description || `Register for the ${tournament.name} tournament on CHARUSAT SPOURAL Esports. Entry Fee: ₹${tournament.entry_fee}. Prize Pool: ${tournament.prize_pool || "N/A"}. Join the arena now!`;
+  let banner = tournament.banner_url || "/logos/charusat-logo.svg";
   if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
-    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+    banner = `https://www.charusat.ac.in${banner.startsWith("/") ? "" : "/"}${banner}`;
   }
   
   const keywords = [
@@ -73,11 +75,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     `register for ${tournament.game} match`,
     
     // Brand keywords
-    "SkullBreaker",
-    "Skullbreaker Esports",
-    `SkullBreaker ${tournament.name}`,
-    `SkullBreaker ${tournament.game}`,
-    "SkullBreaker tournaments",
+    "CHARUSAT SPOURAL",
+    "CHARUSAT SPOURAL Esports",
+    `CHARUSAT SPOURAL ${tournament.name}`,
+    `CHARUSAT SPOURAL ${tournament.game}`,
+    "CHARUSAT SPOURAL tournaments",
     "India esports platform",
     "competitive gaming India",
     "gaming tournaments cash prize"
@@ -88,13 +90,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description,
     keywords,
     alternates: {
-      canonical: `https://www.skullbreaker.in/tournaments/${slug}`,
+      canonical: `https://www.charusat.ac.in/tournaments/${slug}`,
     },
     openGraph: {
       title,
       description,
-      url: `https://www.skullbreaker.in/tournaments/${slug}`,
-      siteName: "SkullBreaker Esports",
+      url: `https://www.charusat.ac.in/tournaments/${slug}`,
+      siteName: "CHARUSAT SPOURAL Esports",
       images: [
         {
           url: banner,
@@ -186,7 +188,7 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
 
   const userRegistration = userRegistrationData?.data || null;
 
-  // Calculate Winners & MVP if Completed
+  // Calculate Winners & MVP if Completed (DQ excluded, multi-stage Grand Finals respected)
   let winners: any[] = [];
   let overallMvp: any = null;
   
@@ -195,54 +197,34 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
     const playerKillsData = resultsData.playerResults;
     const players = playersData;
 
-      const teamStats = new Map();
-      verifiedTeams?.forEach(team => {
-        teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0, total_placement_points: 0 });
-      });
+    const rankedStandings = computeTeamStandings({
+      teams: verifiedTeams || [],
+      matches: matchesData || [],
+      matchResults: results || [],
+      pointSystem: tournament.point_system,
+      round: "Overall",
+      stages: stagesData || [],
+      excludeDisqualified: true,
+      preferFinalStageForOverall: true,
+    }).filter((t: any) => t.total_points > 0 || t.total_kills > 0);
 
-      results?.forEach(result => {
-        const team = teamStats.get(result.team_id);
-        if (team) {
-          team.total_points += result.points;
-          team.total_kills += result.kills;
-          team.total_placement_points += getPlacementPoints(result.placement || 0);
-        }
-      });
+    winners = rankedStandings.slice(0, 4);
 
-      winners = Array.from(teamStats.values())
-        .filter(t => t.total_points > 0 || t.total_kills > 0)
-        .sort((a, b) => {
-          if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-          if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
-          return b.total_kills - a.total_kills;
-        })
-        .slice(0, 4);
-
-      // Calculate Overall MVP
-      if (players && players.length > 0) {
-        const playerStats = new Map();
-        players.forEach(player => {
-          const team = verifiedTeams?.find(t => t.id === player.tournament_team_id);
-          playerStats.set(player.id, {
-            ...player,
-            team_name: team?.team_name || "Unknown",
-            team_logo: team?.logo_url,
-            total_kills: 0,
-          });
-        });
-
-        playerKillsData?.forEach(pk => {
-          const player = playerStats.get(pk.player_id);
-          if (player) {
-            player.total_kills += pk.kills;
-          }
-        });
-
-        overallMvp = Array.from(playerStats.values())
-          .filter(p => p.total_kills > 0)
-          .sort((a, b) => b.total_kills - a.total_kills)[0] || null;
-      }
+    // Calculate Overall MVP (DQ excluded, tiebroken by team points)
+    if (players && players.length > 0) {
+      const teamPointsMap = new Map(rankedStandings.map((t: any) => [t.id, t.total_points || 0]));
+      overallMvp =
+        computeMvpStandings({
+          players,
+          teams: verifiedTeams || [],
+          matches: matchesData || [],
+          playerResults: playerKillsData || [],
+          teamPointsByTeamId: teamPointsMap,
+          round: "Overall",
+          excludeDisqualified: true,
+        })[0] || null;
     }
+  }
 
   const prizesRaw = tournament.prize_distribution || {};
   const prizes: Record<string, { amount: number; free_slot?: boolean }> = {};

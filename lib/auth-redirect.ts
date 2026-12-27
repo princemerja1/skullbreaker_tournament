@@ -102,14 +102,14 @@ export function resolvePostAuthRedirect(
 
 /**
  * Detects subdomain context from the current browser hostname.
- * Works with wildcard domains: *.skullbreaker.in, *.localhost
+ * Works with wildcard domains: *.<hubDomain>, *.localhost
  * 
  * Examples:
- *   thunderbolt.skullbreaker.in → { type: 'org', slug: 'thunderbolt' }
- *   admin.skullbreaker.in       → { type: 'admin' }
- *   org.skullbreaker.in         → { type: 'org-hub' }
- *   skullbreaker.in             → { type: 'main' }
- *   localhost:3000               → { type: 'main' }
+ *   cspit.charusat.ac.in  → { type: 'org', slug: 'cspit' }
+ *   admin.charusat.ac.in  → { type: 'admin' }
+ *   org.charusat.ac.in    → { type: 'org-hub' }
+ *   charusat.ac.in        → { type: 'main' }
+ *   localhost:3000        → { type: 'main' }
  */
 export interface SubdomainContext {
   type: 'main' | 'admin' | 'org' | 'org-hub';
@@ -125,17 +125,23 @@ export function getSubdomainContext(hostname?: string): SubdomainContext {
   const isAdminDomain = cleanHost.startsWith('admin.');
   if (isAdminDomain) return { type: 'admin' };
 
+  const hubDomain = (process.env.NEXT_PUBLIC_HUB_DOMAIN || 'spoural27.skullbreaker.in').toLowerCase();
+  const hubPartsCount = hubDomain.split('.').length;
   const parts = cleanHost.split('.');
-  const isSkullbreaker = cleanHost.endsWith('skullbreaker.in');
+  const isHub = cleanHost.endsWith(hubDomain);
   const isLocalhost = cleanHost === 'localhost' || cleanHost.endsWith('.localhost');
   const isVercel = cleanHost.endsWith('.vercel.app');
 
-  // Only treat as subdomain for skullbreaker.in (3 parts) or *.localhost (2+ parts, not 'localhost')
+  if (cleanHost === hubDomain || cleanHost === `www.${hubDomain}` || cleanHost === 'spoural27.skullbreaker.in') {
+    return { type: 'main' };
+  }
+
+  // Only treat as subdomain for hubDomain or *.localhost (2+ parts, not 'localhost')
   const isSubdomain =
     !isVercel &&
     !isAdminDomain &&
     !cleanHost.startsWith('www.') &&
-    ((isSkullbreaker && parts.length === 3) || (isLocalhost && parts.length >= 2 && cleanHost !== 'localhost'));
+    ((isHub && parts.length === hubPartsCount + 1) || (isLocalhost && parts.length >= 2 && cleanHost !== 'localhost'));
 
   if (!isSubdomain) return { type: 'main' };
 
@@ -150,12 +156,12 @@ export function getSubdomainContext(hostname?: string): SubdomainContext {
  * On admin subdomains, the proxy prepends /admin, so we strip it.
  * On the main domain, paths are returned as-is.
  *
- * Examples (on thunderbolt.skullbreaker.in):
- *   /o/thunderbolt/tournaments/sb-horizon → /tournaments/sb-horizon
- *   /o/thunderbolt                         → /
- *   /profile                               → /profile (no change, not prefixed)
+ * Examples (on cspit.charusat.ac.in):
+ *   /o/cspit/tournaments/spoural-bgmi → /tournaments/spoural-bgmi
+ *   /o/cspit                          → /
+ *   /profile                          → /profile (no change, not prefixed)
  *
- * Examples (on admin.skullbreaker.in):
+ * Examples (on admin.charusat.ac.in):
  *   /admin/dashboard  → /dashboard
  *   /admin            → /
  */

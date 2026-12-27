@@ -192,7 +192,7 @@ export function OrgQuotasForm({
                 />
                 <div>
                   <span className="text-xs font-bold text-white block">Custom Subdomain / Apex Domain</span>
-                  <span className="text-[10px] text-zinc-400 block">Enable dedicated domain routing (e.g. org.skullbreaker.in)</span>
+                  <span className="text-[10px] text-zinc-400 block">Enable dedicated domain routing (e.g. org.charusat.ac.in)</span>
                 </div>
               </label>
             </div>

@@ -209,7 +209,7 @@ export default async function OrgInvoicePage({ params }: Props) {
             </div>
             <div className="text-right">
               <span className="font-bold text-zinc-900 block">
-                For SkullBreaker Esports
+                For CHARUSAT SPOURAL Esports
               </span>
               <span className="text-[10px] text-zinc-500">Authorized Signatory</span>
             </div>

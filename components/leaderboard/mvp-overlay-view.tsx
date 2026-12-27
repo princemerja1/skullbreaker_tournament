@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Settings } from "@/types";
-import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
+import { AppLogo } from "@/components/brand/app-logo";
 import { Trophy, Settings as SettingsIcon, Play, Pause } from "lucide-react";
 
 interface MVPOverlayViewProps {
@@ -141,9 +141,9 @@ export function MVPOverlayView({ players, settings }: MVPOverlayViewProps) {
         
         {/* Top Banner */}
         <div className="flex items-center justify-between pb-6 mb-6">
-          {/* Left: Brand/Skullbreaker Logo */}
+          {/* Left: Brand / CHARUSAT SPOURAL Logo */}
           <div className="flex items-center gap-4 animate-logo-glow">
-            <SkullbreakerLogo
+            <AppLogo
               href={null}
               showWordmark
               imageClassName="h-24 sm:h-40 w-auto drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]"

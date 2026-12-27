@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback, Fragment } from "react";
-import { Trophy, ShieldAlert, Sparkles, Filter, RefreshCw, Radio, Flame, CheckCircle2 } from "lucide-react";
+import { Trophy, ShieldAlert, Sparkles, Filter, RefreshCw, Radio, Flame, CheckCircle2, Crosshair, Users } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/client";
-import { getPlacementPoints } from "@/lib/utils";
+import { getPlacementPoints, normalizeRoundName } from "@/lib/utils";
+import { computeMvpStandings, resolveFinalStageScope } from "@/lib/standings";
 import { Button } from "@/components/ui/button";
 
 type Team = {
@@ -21,6 +22,8 @@ type Match = {
   map_name: string;
   status: string;
   match_day?: number;
+  stage_id?: string | null;
+  stage_group_id?: string | null;
 };
 
 type MatchResult = {
@@ -39,19 +42,26 @@ export function LeaderboardView({
   teams: initialTeams,
   matches: initialMatches,
   matchResults: initialMatchResults,
+  players: initialPlayers = [],
+  playerResults: initialPlayerResults = [],
   stages = [],
 }: {
   tournament: any;
   teams: Team[];
   matches: Match[];
   matchResults: MatchResult[];
+  players?: any[];
+  playerResults?: any[];
   stages?: any[];
 }) {
   const [tournament, setTournament] = useState(initialTournament);
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [matches, setMatches] = useState<Match[]>(initialMatches);
   const [matchResults, setMatchResults] = useState<MatchResult[]>(initialMatchResults);
+  const [players, setPlayers] = useState<any[]>(initialPlayers);
+  const [playerResults, setPlayerResults] = useState<any[]>(initialPlayerResults);
 
+  const [activeView, setActiveView] = useState<"teams" | "mvp">("teams");
   const [selectedStageId, setSelectedStageId] = useState<string>("all");
   const [selectedGroupId, setSelectedGroupId] = useState<string>("all");
   const [selectedRound, setSelectedRound] = useState<string>("Overall");
@@ -76,6 +86,14 @@ export function LeaderboardView({
     setMatchResults(initialMatchResults);
   }, [initialMatchResults]);
 
+  useEffect(() => {
+    setPlayers(initialPlayers);
+  }, [initialPlayers]);
+
+  useEffect(() => {
+    setPlayerResults(initialPlayerResults);
+  }, [initialPlayerResults]);
+
   // Fetch Latest Data Function
   const fetchLatestData = useCallback(async () => {
     setIsSyncing(true);
@@ -89,30 +107,48 @@ export function LeaderboardView({
           .eq("payment_status", "verified"),
         supabase
           .from("tournament_matches")
-          .select("id, round_name, map_name, status, match_day")
+          .select("id, round_name, map_name, status, match_day, stage_id, stage_group_id")
           .eq("tournament_id", initialTournament.id)
           .in("status", ["completed", "active", "live"]),
         supabase
           .from("tournaments")
-          .select("id, name, slug, game, status")
+          .select("id, name, slug, game, status, point_system, is_multi_stage")
           .eq("id", initialTournament.id)
           .single(),
       ]);
 
       if (tmRes.data) setTournament(tmRes.data);
-      if (tRes.data) setTeams(tRes.data);
+      if (tRes.data) {
+        setTeams(tRes.data);
+        const tIds = tRes.data.map((t) => t.id);
+        if (tIds.length > 0) {
+          const { data: pRows } = await supabase
+            .from("tournament_players")
+            .select("id, player_name, tournament_team_id, is_disqualified")
+            .in("tournament_team_id", tIds);
+          if (pRows) setPlayers(pRows);
+        }
+      }
 
       if (mRes.data) {
         setMatches(mRes.data);
         const matchIds = mRes.data.map((m) => m.id);
         if (matchIds.length > 0) {
-          const { data: results } = await supabase
-            .from("match_results")
-            .select("id, match_id, team_id, kills, placement, points, penalty_points, penalty_reason")
-            .in("match_id", matchIds);
+          const [{ data: results }, { data: pResults }] = await Promise.all([
+            supabase
+              .from("match_results")
+              .select("id, match_id, team_id, kills, placement, points, penalty_points, penalty_reason")
+              .in("match_id", matchIds),
+            supabase
+              .from("match_player_results")
+              .select("match_id, team_id, player_id, kills")
+              .in("match_id", matchIds),
+          ]);
           if (results) setMatchResults(results);
+          if (pResults) setPlayerResults(pResults);
         } else {
           setMatchResults([]);
+          setPlayerResults([]);
         }
       }
       setLastUpdated(new Date());
@@ -132,6 +168,13 @@ export function LeaderboardView({
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "match_results" },
+        () => {
+          fetchLatestData();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "match_player_results" },
         () => {
           fetchLatestData();
         }
@@ -209,17 +252,41 @@ export function LeaderboardView({
 
   const activeMatch = matches.find((m) => m.status === "active" || m.status === "live");
 
+  const filteredStageMatches = useMemo(() => {
+    if (selectedStageId === "all" && selectedGroupId === "all" && selectedRound === "Overall") {
+      const finalScope = resolveFinalStageScope({ stages, matches, matchResults });
+      if (finalScope.scoped) {
+        return finalScope.stageMatches as Match[];
+      }
+    }
+    return matches.filter((m: any) => {
+      if (selectedStageId !== "all" && m.stage_id && m.stage_id !== selectedStageId) return false;
+      if (selectedGroupId !== "all" && m.stage_group_id && m.stage_group_id !== selectedGroupId) return false;
+      return true;
+    });
+  }, [matches, matchResults, stages, selectedStageId, selectedGroupId, selectedRound]);
+
   const rounds = useMemo(() => {
-    const uniqueRounds = new Set(matches.map((m) => m.round_name));
+    const scopeMatches = matches.filter((m: any) => {
+      if (selectedStageId !== "all" && m.stage_id && m.stage_id !== selectedStageId) return false;
+      if (selectedGroupId !== "all" && m.stage_group_id && m.stage_group_id !== selectedGroupId) return false;
+      return true;
+    });
+    const uniqueRounds = new Set(scopeMatches.map((m) => m.round_name));
     return ["Overall", ...Array.from(uniqueRounds)];
-  }, [matches]);
+  }, [matches, selectedStageId, selectedGroupId]);
 
   const leaderboard = useMemo(() => {
     const activeStage = stages.find((s) => s.id === selectedStageId);
     const activeGroup = activeStage?.stage_groups?.find((g: any) => g.id === selectedGroupId);
 
-    // If a stage or group is selected, filter eligible teams
-    let eligibleTeamIds: Set<string> | null = null;
+    const finalScope =
+      selectedStageId === "all" && selectedGroupId === "all" && selectedRound === "Overall"
+        ? resolveFinalStageScope({ stages, matches, matchResults })
+        : null;
+
+    // If a stage or group is selected (or final-stage overall scope applies), filter eligible teams
+    let eligibleTeamIds: Set<string> | null = finalScope?.scoped ? finalScope.eligibleTeamIds : null;
     if (selectedGroupId !== "all" && activeGroup) {
       eligibleTeamIds = new Set((activeGroup.stage_group_teams || []).map((t: any) => t.team_id));
     } else if (selectedStageId !== "all" && activeStage) {
@@ -233,14 +300,16 @@ export function LeaderboardView({
     const teamStats = new Map();
     teams.forEach((team) => {
       if (eligibleTeamIds && !eligibleTeamIds.has(team.id)) return;
+      const carry = finalScope?.scoped ? finalScope.carryForwardByTeam.get(team.id) : undefined;
 
       teamStats.set(team.id, {
         ...team,
-        total_kills: 0,
+        total_kills: carry?.kills || 0,
         total_placement: 0,
         total_placement_points: 0,
-        total_points: 0,
+        total_points: carry?.points || 0,
         total_penalties: 0,
+        wwcd: carry?.wwcd || 0,
         matches_played: 0,
         round_results: {} as Record<
           string,
@@ -255,11 +324,14 @@ export function LeaderboardView({
       });
     });
 
-    // Filter matches by stage and group if specified
-    const filteredMatches = matches.filter((m: any) => {
-      if (selectedStageId !== "all" && m.stage_id && m.stage_id !== selectedStageId) return false;
-      if (selectedGroupId !== "all" && m.stage_group_id && m.stage_group_id !== selectedGroupId) return false;
-      if (selectedRound !== "Overall" && m.round_name !== selectedRound) return false;
+    // Filter matches by stage, group, and round
+    const filteredMatches = filteredStageMatches.filter((m: any) => {
+      if (
+        selectedRound !== "Overall" &&
+        normalizeRoundName(m.round_name) !== normalizeRoundName(selectedRound)
+      ) {
+        return false;
+      }
       return true;
     });
 
@@ -275,9 +347,10 @@ export function LeaderboardView({
       if (team) {
         team.total_kills += result.kills;
         team.total_placement += result.placement;
-        team.total_placement_points += getPlacementPoints(result.placement);
+        team.total_placement_points += getPlacementPoints(result.placement, tournament?.point_system);
         team.total_points += result.points;
         team.total_penalties += result.penalty_points || 0;
+        if (result.placement === 1) team.wwcd += 1;
         team.matches_played += 1;
         team.round_results[match.round_name] = {
           placement: result.placement,
@@ -297,9 +370,33 @@ export function LeaderboardView({
         if (!a.is_disqualified && b.is_disqualified) return -1;
         if (b.total_points !== a.total_points) return b.total_points - a.total_points;
         if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
-        return b.total_kills - a.total_kills;
+        if (b.total_kills !== a.total_kills) return b.total_kills - a.total_kills;
+        return (b.wwcd || 0) - (a.wwcd || 0);
       });
-  }, [teams, matches, matchResults, selectedRound, selectedStageId, selectedGroupId, stages]);
+  }, [teams, matches, matchResults, filteredStageMatches, selectedRound, selectedStageId, selectedGroupId, stages, tournament?.point_system]);
+
+  const mvpStandings = useMemo(() => {
+    const eligibleTeamIdSet = new Set(leaderboard.map((t: any) => t.id));
+    const scopedTeams = teams.filter((t) => eligibleTeamIdSet.size === 0 || eligibleTeamIdSet.has(t.id));
+    const teamPointsMap = new Map(leaderboard.map((t: any) => [t.id, t.total_points || 0]));
+
+    // For MVP counter across the whole tournament or selected stage/group/round:
+    const mvpScopeMatches = matches.filter((m: any) => {
+      if (selectedStageId !== "all" && m.stage_id && m.stage_id !== selectedStageId) return false;
+      if (selectedGroupId !== "all" && m.stage_group_id && m.stage_group_id !== selectedGroupId) return false;
+      return true;
+    });
+
+    return computeMvpStandings({
+      players,
+      teams: selectedStageId === "all" && selectedGroupId === "all" ? teams : scopedTeams,
+      matches: mvpScopeMatches,
+      playerResults,
+      teamPointsByTeamId: teamPointsMap,
+      round: selectedRound,
+      excludeDisqualified: true,
+    });
+  }, [players, teams, matches, playerResults, leaderboard, selectedStageId, selectedGroupId, selectedRound]);
 
   const activeStage = stages.find((s) => s.id === selectedStageId);
   const currentQualifyCutoff =
@@ -490,8 +587,166 @@ export function LeaderboardView({
         </div>
       )}
 
-      {/* 4. Leaderboard Table / Mobile Cards */}
-      {leaderboard.length === 0 ? (
+      {/* View Switcher: Team Standings vs Live MVP & Top Fraggers */}
+      <div className="flex items-center justify-center gap-2 p-1.5 bg-zinc-900/50 border border-zinc-800 rounded-xl w-fit mx-auto">
+        <button
+          type="button"
+          onClick={() => setActiveView("teams")}
+          className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${
+            activeView === "teams"
+              ? "bg-brand text-white shadow-md shadow-brand/30"
+              : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          Team Point Table
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveView("mvp")}
+          className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${
+            activeView === "mvp"
+              ? "bg-brand text-white shadow-md shadow-brand/30"
+              : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          <Crosshair className="h-3.5 w-3.5" />
+          MVP & Top Fraggers
+          {mvpStandings.length > 0 && (
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-black/30 text-amber-300">
+              {mvpStandings[0].total_kills} Kills
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* 4. Leaderboard Table / Mobile Cards OR Live MVP Counter */}
+      {activeView === "mvp" ? (
+        mvpStandings.length === 0 ? (
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-12 text-center glass-card">
+            <Crosshair className="h-12 w-12 text-zinc-600 mx-auto mb-4" />
+            <h3 className="text-lg font-bold text-zinc-400 uppercase tracking-wider">
+              No Player Kills Recorded Yet
+            </h3>
+            <p className="text-sm font-sans text-zinc-500 mt-2">
+              Individual fragger and MVP statistics for {selectedRound} will appear as player kills are recorded.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* Spotlight #1 Live MVP Card */}
+            {mvpStandings[0] && (
+              <div className="bg-gradient-to-br from-brand/20 via-zinc-900 to-zinc-950 p-6 sm:p-8 rounded-xl border border-brand/40 relative overflow-hidden shadow-xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10">
+                  <div className="flex items-center gap-5">
+                    <div className="relative shrink-0">
+                      {mvpStandings[0].logo_url ? (
+                        <img
+                          src={mvpStandings[0].logo_url}
+                          alt={mvpStandings[0].team_name}
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-brand bg-zinc-950"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-zinc-900 border-2 border-brand flex items-center justify-center text-brand text-xl font-bold">
+                          MVP
+                        </div>
+                      )}
+                      <span className="absolute -bottom-2 -right-2 bg-brand text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full border-2 border-zinc-950">
+                        #1 MVP
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-mono font-bold text-brand uppercase tracking-widest block mb-1">
+                        {selectedRound === "Overall" ? "Overall Tournament MVP Leader" : `${selectedRound} Top Fragger`}
+                      </span>
+                      <h3 className="text-2xl sm:text-3xl font-extrabold uppercase text-white tracking-wide">
+                        {mvpStandings[0].ign}
+                      </h3>
+                      <span className="text-xs sm:text-sm font-sans text-zinc-400">
+                        {mvpStandings[0].team_name} • {mvpStandings[0].matches_played} {mvpStandings[0].matches_played === 1 ? "Match" : "Matches"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bg-zinc-950/80 border border-zinc-800 rounded-xl px-6 py-4 flex flex-col justify-center items-center shrink-0 min-w-[140px]">
+                    <span className="text-[10px] font-mono text-zinc-500 font-bold uppercase tracking-widest mb-1">
+                      Total Finishes
+                    </span>
+                    <span className="text-4xl font-black text-brand font-mono leading-none">
+                      {mvpStandings[0].total_kills}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Top Fraggers Table */}
+            <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950/40 glass-card">
+              <table className="w-full text-left">
+                <thead className="border-b border-zinc-800 bg-zinc-900/60 uppercase tracking-wider text-zinc-400 text-xs font-mono font-bold">
+                  <tr>
+                    <th className="px-6 py-4 text-brand text-center w-20">Rank</th>
+                    <th className="px-6 py-4">Player (IGN)</th>
+                    <th className="px-6 py-4">Team</th>
+                    <th className="px-6 py-4 text-center border-l border-zinc-900/50">Matches</th>
+                    <th className="px-6 py-4 text-brand text-right border-l border-zinc-900/50">Total Kills</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-sm">
+                  {mvpStandings.slice(0, 50).map((player: any, idx: number) => {
+                    const rank = idx + 1;
+                    return (
+                      <tr
+                        key={player.id}
+                        className={`border-b border-zinc-900/50 transition-colors hover:bg-zinc-900/40 ${
+                          rank === 1 ? "bg-yellow-500/[0.03]" : ""
+                        }`}
+                      >
+                        <td className="px-6 py-3.5 text-center font-bold">
+                          {rank === 1 ? (
+                            <Flame className="h-5 w-5 text-yellow-500 mx-auto" />
+                          ) : (
+                            `#${rank}`
+                          )}
+                        </td>
+                        <td className="px-6 py-3.5 font-sans font-bold text-white">
+                          {player.ign}
+                        </td>
+                        <td className="px-6 py-3.5 font-sans text-zinc-300">
+                          <div className="flex items-center gap-2.5">
+                            {player.logo_url ? (
+                              <img
+                                src={player.logo_url}
+                                alt={player.team_name}
+                                className="h-6 w-6 rounded-full object-cover border border-zinc-800 bg-zinc-900"
+                              />
+                            ) : (
+                              <div className="h-6 w-6 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 font-bold">
+                                {player.team_name.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                            <span className="text-xs">{player.team_name}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-3.5 text-center text-zinc-400 border-l border-zinc-900/40 text-xs">
+                          {player.matches_played}
+                        </td>
+                        <td
+                          className={`px-6 py-3.5 font-bold text-right border-l border-zinc-900/40 text-base ${
+                            rank === 1 ? "text-yellow-500" : "text-brand"
+                          }`}
+                        >
+                          {player.total_kills}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )
+      ) : leaderboard.length === 0 ? (
         <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-12 text-center glass-card">
           <ShieldAlert className="h-12 w-12 text-zinc-600 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-zinc-400 uppercase tracking-wider">

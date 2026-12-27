@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { LeaderboardEntry, Settings } from "@/types";
 import { formatRank, getPlacementPoints } from "@/lib/utils";
-import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
+import { AppLogo } from "@/components/brand/app-logo";
 import { Trophy, Medal, Flame, Settings as SettingsIcon, Play, Pause } from "lucide-react";
 
 interface OverlayViewProps {
@@ -348,9 +348,9 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
         
         {/* Top Banner overlay container */}
         <div className="flex items-center justify-between border-b border-red-950/40 pb-6 mb-6">
-          {/* Left: Brand/Skullbreaker Logo (Larger esports branding with pulsing glow) */}
+          {/* Left: Brand / CHARUSAT SPOURAL Logo (Larger esports branding with pulsing glow) */}
           <div className="flex items-center gap-4 animate-logo-glow">
-            <SkullbreakerLogo
+            <AppLogo
               href={null}
               showWordmark
               imageClassName="h-24 sm:h-40 w-auto"
@@ -391,7 +391,7 @@ export function OverlayView({ entries, settings }: OverlayViewProps) {
 
         {/* Footer Branding Strip */}
         <div className="mt-6 pt-4 border-t border-red-950/30 flex items-center justify-between text-xs sm:text-sm text-zinc-500 font-mono">
-          <div>ORGANIZED BY: SKULLBREAKER ESPORTS</div>
+          <div>ORGANIZED BY: CHARUSAT SPOURAL ESPORTS</div>
           <div className="flex items-center gap-2 text-zinc-400 font-semibold">
             <Flame className="h-4 w-4 text-red-600 animate-pulse" />
             COMPETITIVE BGMI LOBBY

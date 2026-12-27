@@ -1,11 +1,14 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
+import { branding } from "@/config/branding";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import { ObsController } from "./obs-controller";
 
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "OBS Live Stream Overlay | SkullBreaker Esports",
+  title: `OBS Live Stream Overlay | ${branding.appName}`,
   robots: {
     index: false,
     follow: false,
@@ -20,11 +23,11 @@ export default async function OverlayPage({ params }: { params: Promise<{ slug: 
 
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("id, org_id, organizations (id, slug, features)")
+    .select("id, name, slug, point_system, org_id, organizations (id, slug, features)")
     .eq("slug", slug)
     .single();
 
-  if (!tournament) {
+  if (!tournament || !isSpouralTournament(tournament)) {
     notFound();
   }
 
@@ -38,7 +41,9 @@ export default async function OverlayPage({ params }: { params: Promise<{ slug: 
 
   return (
     <div className="w-full h-full relative">
-      <ObsController slug={slug} />
+      <Suspense fallback={null}>
+        <ObsController slug={slug} />
+      </Suspense>
     </div>
   );
 }

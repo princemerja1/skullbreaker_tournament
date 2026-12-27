@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { createServiceClient } from '@/lib/supabase/server'
 import { branding } from '@/config/branding'
+import { filterSpouralTournaments } from '@/lib/tournament-scope'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 86400 // Revalidate sitemap daily (24 hours)
@@ -13,10 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPaths = [
     '',
     '/tournaments',
-    '/rosters',
-    '/news',
     '/contact',
-    '/creators',
     '/fairplay',
     '/media',
     '/rules',
@@ -44,11 +42,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const supabase = createServiceClient()
 
-    // 1. Fetch Tournaments (both core and partner orgs)
-    const { data: tournaments } = await supabase
+    // 1. Fetch SPOURAL'27 Tournament only
+    const { data: rawTournaments } = await supabase
       .from('tournaments')
-      .select('slug, updated_at, org_id')
+      .select('name, slug, updated_at, org_id, point_system')
       .not('slug', 'like', '%-admin')
+
+    const tournaments = filterSpouralTournaments(rawTournaments || [])
 
     if (tournaments) {
       tournaments.forEach((t) => {
@@ -107,24 +107,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           lastModified: lastMod,
           changeFrequency: 'daily',
           priority: 0.75,
-        })
-      })
-    }
-
-    // 3. Fetch News / Content
-    const { data: news } = await supabase
-      .from('content')
-      .select('slug, updated_at')
-      .eq('type', 'news')
-
-    if (news) {
-      news.forEach((n) => {
-        const lastMod = n.updated_at ? new Date(n.updated_at) : new Date()
-        sitemapEntries.push({
-          url: `${baseUrl}/news/${n.slug}`,
-          lastModified: lastMod,
-          changeFrequency: 'monthly',
-          priority: 0.6,
         })
       })
     }

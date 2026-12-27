@@ -79,7 +79,7 @@ export function OrgPersonasSection() {
           Built for the Gaming Community
         </span>
         <h3 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
-          Who uses SkullBreaker?
+          Who uses CHARUSAT SPOURAL?
         </h3>
         <p className="text-zinc-400 text-xs sm:text-sm md:text-base leading-relaxed px-2">
           From student organizers hosting their first campus cup to established gaming clans running weekly competitive scrims.

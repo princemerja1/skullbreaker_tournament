@@ -4,6 +4,7 @@ import { simpleParser } from "mailparser";
 import { purgeCacheTag } from "@/lib/cached-queries";
 import { registrationFormSchema } from "@/lib/validators";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { filterSpouralTournaments, isSpouralTournament } from "@/lib/tournament-scope";
 import {
   generateRegistrationId,
   uploadPaymentScreenshot,
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
       .eq("id", tournamentId)
       .single();
 
-    if (tournamentError || !tournament) {
+    if (tournamentError || !tournament || !isSpouralTournament(tournament)) {
       return NextResponse.json({ error: "Tournament not found" }, { status: 404 });
     }
 
@@ -191,7 +192,7 @@ export async function POST(request: Request) {
     if (tournament.entry_fee > 0) {
       let tourneyQuery = supabase
         .from("tournaments")
-        .select("id, entry_fee, prize_distribution")
+        .select("id, name, slug, entry_fee, prize_distribution, point_system")
         .eq("status", "completed")
         .ilike("game", (tournament.game || "").trim())
         .neq("id", tournamentId);
@@ -202,9 +203,10 @@ export async function POST(request: Request) {
         tourneyQuery = tourneyQuery.is("org_id", null);
       }
 
-      const { data: lastCompletedTournaments } = await tourneyQuery
+      const { data: rawCompletedTournaments } = await tourneyQuery
         .order("created_at", { ascending: false })
-        .limit(10); // Query up to 10 completed tournaments within the same org scope to allow chaining fallbacks
+        .limit(10);
+      const lastCompletedTournaments = filterSpouralTournaments(rawCompletedTournaments || []);
 
       if (lastCompletedTournaments && lastCompletedTournaments.length > 0) {
         for (const targetTourney of lastCompletedTournaments) {

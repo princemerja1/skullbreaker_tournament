@@ -267,7 +267,7 @@ export async function addOrgAdminUser(orgId: string, email: string, role: OrgRol
 
   const targetUser = await findUserByEmail(email);
   if (!targetUser) {
-    throw new Error(`User with email "${email}" not found. Please ask them to sign up on SkullBreaker first.`);
+    throw new Error(`User with email "${email}" not found. Please ask them to sign up on CHARUSAT SPOURAL first.`);
   }
 
   const { error: insertError } = await serviceClient
@@ -316,7 +316,7 @@ export async function generateOrgAdminResetLink(orgId: string, email: string) {
 
   const orgSlug = org?.slug || "test";
   const isProd = process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
-  const domain = isProd ? `${orgSlug}.skullbreaker.in` : `${orgSlug}.localhost:3000`;
+  const domain = isProd ? `${orgSlug}.charusat.ac.in` : `${orgSlug}.localhost:3000`;
   const protocol = isProd ? "https" : "http";
   // Direct clean URL path without query params so Supabase Auth matches exact wildcard domain
   const redirectTo = `${protocol}://${domain}/set-password`;

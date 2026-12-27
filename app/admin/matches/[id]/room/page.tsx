@@ -5,6 +5,7 @@ import { ArrowLeft, Save } from "lucide-react";
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +14,11 @@ export default async function MatchRoomPage({ params }: { params: Promise<{ id: 
   const supabase = createServiceClient();
   const { data: match } = await supabase
     .from("tournament_matches")
-    .select("*, tournaments(name, id)")
+    .select("*, tournaments(name, id, slug, point_system)")
     .eq("id", resolvedParams.id)
     .single();
 
-  if (!match) return notFound();
+  if (!match || !isSpouralTournament((match as any).tournaments)) return notFound();
 
   return (
     <div className="p-6 md:p-10 w-full">
@@ -40,7 +41,7 @@ export default async function MatchRoomPage({ params }: { params: Promise<{ id: 
           
           <div>
             <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Password</label>
-            <Input name="room_pass" placeholder="e.g. skullbreaker" defaultValue={match.room_pass || ""} required />
+            <Input name="room_pass" placeholder="e.g. spoural2026" defaultValue={match.room_pass || ""} required />
           </div>
         </div>
 

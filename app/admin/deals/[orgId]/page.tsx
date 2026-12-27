@@ -184,7 +184,7 @@ export default async function AdminDealDetailPage({ params }: Props) {
                 </span>
               </div>
               <p className="text-zinc-400 font-mono text-xs mt-1">
-                Subdomain: <span className="text-brand font-bold">{org.slug}.skullbreaker.in</span>{" "}
+                Subdomain: <span className="text-brand font-bold">{org.slug}.charusat.ac.in</span>{" "}
                 (Path: /o/{org.slug}/)
               </p>
             </div>
@@ -463,7 +463,7 @@ export default async function AdminDealDetailPage({ params }: Props) {
                 <UserPlus className="h-5 w-5 text-brand" /> Organization Admin Team
               </CardTitle>
               <CardDescription className="text-zinc-400 text-xs">
-                Add existing SkullBreaker users as Org Owners or Admins.
+                Add existing CHARUSAT SPOURAL users as Org Owners or Admins.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

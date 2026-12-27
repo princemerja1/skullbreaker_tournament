@@ -36,7 +36,7 @@ export function PlatformUpiSettings({ initialUpiId }: { initialUpiId: string }) 
   };
 
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-    `upi://pay?pa=${upiId.trim() || "princemerja@yesfam"}&pn=${encodeURIComponent("SkullBreaker Esports")}&cu=INR`
+    `upi://pay?pa=${upiId.trim() || "princemerja@yesfam"}&pn=${encodeURIComponent("CHARUSAT SPOURAL Esports")}&cu=INR`
   )}`;
 
   return (
@@ -51,7 +51,7 @@ export function PlatformUpiSettings({ initialUpiId }: { initialUpiId: string }) 
               Platform Payment UPI ID
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Global UPI QR Code & ID for main SkullBreaker tournament entry fees
+              Global UPI QR Code & ID for main CHARUSAT SPOURAL tournament entry fees
             </p>
           </div>
         </div>

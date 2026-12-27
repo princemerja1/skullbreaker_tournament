@@ -6,6 +6,7 @@ import { useGSAP } from "@gsap/react";
 import { Flip } from "gsap/Flip";
 import { RankChangeIndicator } from "./rank-change-indicator";
 import { getPlacementPoints } from "@/lib/utils";
+import { filterMatchesByRound } from "@/lib/standings";
 
 gsap.registerPlugin(useGSAP, Flip);
 
@@ -16,6 +17,7 @@ export function InGameLeaderboard({ data, round, overlayStyle = "modern" }: { da
   const leaderboard = useMemo(() => {
     const teamStats = new Map();
     teams.forEach((team: any) => {
+      if (team.is_disqualified) return;
       teamStats.set(team.id, {
         ...team,
         total_kills: 0,
@@ -25,12 +27,7 @@ export function InGameLeaderboard({ data, round, overlayStyle = "modern" }: { da
       });
     });
 
-    const filteredMatches = round === "Overall" 
-      ? matches 
-      : round.startsWith("Overall - Day ")
-      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
-      : matches.filter((m: any) => m.round_name === round);
-
+    const filteredMatches = filterMatchesByRound(matches, round);
     const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
 
     matchResults.forEach((result: any) => {
@@ -39,7 +36,7 @@ export function InGameLeaderboard({ data, round, overlayStyle = "modern" }: { da
       if (team) {
         team.total_kills += result.kills;
         team.total_points += result.points;
-        team.total_pos_pts += getPlacementPoints(result.placement || 0);
+        team.total_pos_pts += getPlacementPoints(result.placement || 0, tournament?.point_system);
         team.matches_played += 1;
       }
     });
@@ -51,7 +48,7 @@ export function InGameLeaderboard({ data, round, overlayStyle = "modern" }: { da
         return (b.total_pos_pts || 0) - (a.total_pos_pts || 0);
       })
       .slice(0, 16); // Standard 16 teams for right-side view
-  }, [teams, matches, matchResults, round]);
+  }, [teams, matches, matchResults, round, tournament?.point_system]);
 
   const [renderedLeaderboard, setRenderedLeaderboard] = useState(leaderboard);
   const flipState = useRef<Flip.FlipState | null>(null);

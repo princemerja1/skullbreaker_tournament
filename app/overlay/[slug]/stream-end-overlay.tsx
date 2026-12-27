@@ -7,81 +7,42 @@ import { OverlayBackground } from "./overlay-background";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
-import { getPlacementPoints } from "@/lib/utils";
+import { computeTeamStandings, computeMvpStandings } from "@/lib/standings";
 
 gsap.registerPlugin(useGSAP);
 
 export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle = "modern" }: { data: any; round: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
-  const { tournament, teams, players, matches, matchResults, playerResults } = data;
+  const { tournament, teams, players, matches, matchResults, playerResults, stages } = data;
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Calculate Leaderboard
+  // Calculate Leaderboard (DQ excluded, multi-stage final stage respected)
   const leaderboard = useMemo(() => {
-    const teamStats = new Map();
-    teams.forEach((team: any) => {
-      teamStats.set(team.id, { ...team, total_kills: 0, total_points: 0, total_pos_pts: 0, matches_played: 0 });
+    return computeTeamStandings({
+      teams,
+      matches,
+      matchResults,
+      pointSystem: tournament?.point_system,
+      round,
+      stages,
+      excludeDisqualified: true,
+      preferFinalStageForOverall: true,
+      requireMatchesPlayedForSingleRound: true,
     });
+  }, [teams, matches, matchResults, round, tournament?.point_system, stages]);
 
-    const filteredMatches = round === "Overall"
-      ? matches
-      : round.startsWith("Overall - Day ")
-      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
-      : matches.filter((m: any) => m.round_name === round);
-    const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
-
-    matchResults.forEach((result: any) => {
-      if (!filteredMatchIds.has(result.match_id)) return;
-      const team = teamStats.get(result.team_id);
-      if (team) {
-        team.total_kills += result.kills;
-        team.total_points += result.points;
-        team.total_pos_pts += getPlacementPoints(result.placement || 0);
-        team.matches_played += 1;
-      }
-    });
-
-    return Array.from(teamStats.values())
-      .filter(team => team.matches_played > 0 || round.startsWith("Overall"))
-      .sort((a, b) => {
-        if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-        if (b.total_pos_pts !== a.total_pos_pts) return b.total_pos_pts - a.total_pos_pts;
-        return b.total_kills - a.total_kills;
-      });
-  }, [teams, matches, matchResults, round]);
-
-  // Calculate Top Fraggers
+  // Calculate Top Fraggers (DQ excluded, tiebroken by team points)
   const topFraggers = useMemo(() => {
-    const playerStats = new Map();
-    players.forEach((player: any) => {
-      const team = teams.find((t: any) => t.id === player.team_id);
-      playerStats.set(player.id, {
-        ...player,
-        team_name: team?.team_name || "Unknown",
-        total_kills: 0,
-        matches_played: 0,
-      });
+    const teamPointsMap = new Map(leaderboard.map((t: any) => [t.id, t.total_points || 0]));
+    return computeMvpStandings({
+      players,
+      teams,
+      matches,
+      playerResults,
+      teamPointsByTeamId: teamPointsMap,
+      round,
+      excludeDisqualified: true,
     });
-
-    const filteredMatches = round === "Overall"
-      ? matches
-      : round.startsWith("Overall - Day ")
-      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
-      : matches.filter((m: any) => m.round_name === round);
-    const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
-
-    playerResults.forEach((result: any) => {
-      if (!filteredMatchIds.has(result.match_id)) return;
-      const player = playerStats.get(result.player_id);
-      if (player) {
-        player.total_kills += result.kills;
-        player.matches_played += 1;
-      }
-    });
-
-    return Array.from(playerStats.values())
-      .filter(p => p.matches_played > 0 && p.total_kills > 0)
-      .sort((a, b) => b.total_kills - a.total_kills);
-  }, [players, teams, matches, playerResults, round]);
+  }, [players, teams, matches, playerResults, round, leaderboard]);
 
   const topTeam = leaderboard[0];
   const topFragger = topFraggers[0];
@@ -166,7 +127,7 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
   return (
     <div 
       ref={containerRef} 
-      className="absolute inset-0 w-full h-full min-h-screen flex flex-col items-center justify-between p-10 md:p-14 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0"
+      className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] flex flex-col items-center justify-between px-12 py-8 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0"
     >
       <OverlayBackground type={bg} />
 
@@ -183,12 +144,12 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
       {/* Grid Pattern overlay for depth */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
 
-      {/* Forced 1600px Content Wrapper */}
-      <div className="relative z-10 w-[1600px] max-w-full mx-auto h-full flex flex-col justify-between my-auto">
+      {/* Content Wrapper fitted for 1920x1080 */}
+      <div className="relative z-10 w-[1680px] max-w-full mx-auto h-full flex flex-col justify-between my-auto">
         
         {/* Header Container */}
-        <div className="w-full flex flex-col items-center text-center mt-4">
-          <div data-anim="fade-in" className="flex items-center gap-3 bg-zinc-950/40 backdrop-blur-2xl border border-white/15 px-6 py-2 rounded-full mb-4 shadow-xl relative overflow-hidden">
+        <div className="w-full flex flex-col items-center text-center mt-2">
+          <div data-anim="fade-in" className="flex items-center gap-3 bg-zinc-950/40 backdrop-blur-2xl border border-white/15 px-6 py-2 rounded-full mb-3 shadow-xl relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-transparent to-white/5 pointer-events-none" />
             <Gamepad2 className="h-5 w-5 text-[var(--theme-primary)] animate-pulse" />
             <span className="text-zinc-300 font-bold uppercase tracking-widest text-base">
@@ -197,25 +158,25 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
           </div>
 
           {/* Thank You Title */}
-          <h1 className="text-8xl md:text-[105px] font-black uppercase tracking-tighter flex gap-x-6 flex-wrap justify-center py-1 [perspective:1000px] leading-none">
+          <h1 className="text-7xl font-black uppercase tracking-tighter flex gap-x-6 flex-wrap justify-center py-1 [perspective:1000px] leading-none">
             <span className="thank-you-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400 drop-shadow-2xl">THANK</span>
             <span className="thank-you-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-600 drop-shadow-2xl">YOU</span>
             <span className="thank-you-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400 drop-shadow-2xl">FOR</span>
             <span className="thank-you-word inline-block text-[var(--theme-primary)] drop-shadow-[0_0_40px_var(--theme-glow)]">WATCHING</span>
           </h1>
-          <div data-anim="slide-up" className="bg-zinc-950/30 backdrop-blur-xl border border-white/10 px-8 py-3 rounded-2xl w-full mt-3 shadow-lg">
-            <p className="text-3xl text-zinc-300 font-semibold uppercase tracking-widest leading-relaxed">
+          <div data-anim="slide-up" className="bg-zinc-950/30 backdrop-blur-xl border border-white/10 px-8 py-2.5 rounded-2xl w-full mt-3 shadow-lg">
+            <p className="text-2xl text-zinc-300 font-semibold uppercase tracking-widest leading-relaxed">
               The action will resume shortly. Stay tuned for upcoming matches and events!
             </p>
           </div>
         </div>
 
-        {/* Stats Cards Showcase (Forced inside 1600px) */}
+        {/* Stats Cards Showcase */}
         <div className="w-full grid grid-cols-3 gap-6 my-auto px-2">
           
           {/* Card 1: Top Team */}
           <div 
-            className="stats-card bg-zinc-950/40 backdrop-blur-2xl border border-white/15 rounded-3xl p-8 flex flex-col justify-between shadow-[0_25px_60px_rgba(0,0,0,0.7)] relative overflow-hidden group min-h-[480px]"
+            className="stats-card bg-zinc-950/40 backdrop-blur-2xl border border-white/15 rounded-3xl p-7 flex flex-col justify-between shadow-[0_25px_60px_rgba(0,0,0,0.7)] relative overflow-hidden group min-h-[390px]"
           >
             {/* Accent Top Border Glow */}
             <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-transparent via-[var(--theme-primary)] to-transparent opacity-80" />
@@ -266,7 +227,7 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
 
           {/* Card 2: MVP / Top Fragger */}
           <div 
-            className="stats-card bg-zinc-950/40 backdrop-blur-2xl border border-white/15 rounded-3xl p-8 flex flex-col justify-between shadow-[0_25px_60px_rgba(0,0,0,0.7)] relative overflow-hidden group min-h-[480px]"
+            className="stats-card bg-zinc-950/40 backdrop-blur-2xl border border-white/15 rounded-3xl p-7 flex flex-col justify-between shadow-[0_25px_60px_rgba(0,0,0,0.7)] relative overflow-hidden group min-h-[390px]"
           >
             {/* Accent Top Border Glow */}
             <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-transparent via-[var(--theme-accent)] to-transparent opacity-80" />
@@ -311,7 +272,7 @@ export function StreamEndOverlay({ data, round, bg = "transparent", overlayStyle
 
           {/* Card 3: Tournament Statistics */}
           <div 
-            className="stats-card bg-zinc-950/40 backdrop-blur-2xl border border-white/15 rounded-3xl p-8 flex flex-col justify-between shadow-[0_25px_60px_rgba(0,0,0,0.7)] relative overflow-hidden group min-h-[480px]"
+            className="stats-card bg-zinc-950/40 backdrop-blur-2xl border border-white/15 rounded-3xl p-7 flex flex-col justify-between shadow-[0_25px_60px_rgba(0,0,0,0.7)] relative overflow-hidden group min-h-[390px]"
           >
             {/* Accent Top Border Glow */}
             <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-transparent via-zinc-400 to-transparent opacity-50" />

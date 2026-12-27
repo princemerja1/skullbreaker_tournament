@@ -3,9 +3,6 @@ import type { Metadata } from "next";
 import { SiteLayoutWrapper } from "@/components/layout/site-layout-wrapper";
 import { AuthProvider } from "@/contexts/auth-context";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
-import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
-import { PwaNotificationSubscriber } from "@/components/pwa/pwa-notification-subscriber";
 import "./globals.css";
 
 // Locally bundled / system font fallback definitions (offline build safe)
@@ -15,52 +12,37 @@ const oswald = { variable: "font-heading" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(branding.urls.appUrl),
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: branding.shortName,
-  },
   alternates: {
     canonical: "/",
   },
   title: branding.appName,
   description: branding.description,
   keywords: [
-    "Skull Break",
-    "Skull Breaker",
-    "SkullBreaker",
-    "Skullbreak",
-    "SkullBreaker Esports",
-    "SKB Esports",
-    "SKB",
-    "SB Esports",
-    "SB",
+    "CHARUSAT",
+    "CHARUSAT University",
+    "Charotar University of Science and Technology",
+    "SPOURAL",
+    "CHARUSAT SPOURAL",
+    "SPOURAL Esports",
+    "CHARUSAT Esports",
+    "CHARUSAT Gaming",
+    "Changa Esports",
+    "College Esports India",
+    "University Esports Championship",
     "Esports India",
     "Esports Tournaments",
     "BGMI Tournaments",
     "Valorant Tournaments",
-    "Gaming Organization",
-    "Esports Rosters",
-    "Content Creators",
-    "Gaming Community",
+    "Free Fire Tournaments",
+    "Campus Gaming Community",
     "Esports Platform",
-    "SkullBreaker Official",
-    "Official SkullBreaker",
-    "SkullBreaker Gaming Platform",
-    "SkullBreaker Esports India",
-    "SkullBreaker Community India",
-    "SkullBreaker Arena India",
-    "Play on SkullBreaker",
-    "SkullBreaker Hub",
-    "SkullBreaker League",
-    "SkullBreaker Championship",
-    "SkullBreaker Cup",
-    "SkullBreaker Series",
-    "SkullBreaker Masters",
-    "SkullBreaker Pro League",
-    "SkullBreaker Open",
-    "SkullBreaker Invitational",
+    "SPOURAL Championship",
+    "SPOURAL BGMI",
+    "SPOURAL Valorant",
+    "SPOURAL Free Fire",
+    "CSPIT Esports",
+    "DEPSTAR Esports",
+    "CMPICA Esports",
 
     // Tournament Types
     "Esports Cup",
@@ -213,11 +195,11 @@ export const metadata: Metadata = {
   ],
   icons: {
     icon: [
-      { url: branding.assets.logoUrl, sizes: "512x512", type: "image/webp" },
-      { url: branding.assets.logoSquareUrl, sizes: "16x16 32x32 48x48", type: "image/webp" },
+      { url: branding.assets.logoSquareUrl, type: "image/svg+xml" },
+      { url: branding.assets.faviconUrl, sizes: "any" },
     ],
     shortcut: branding.assets.logoSquareUrl,
-    apple: branding.assets.logoUrl,
+    apple: branding.assets.logoSquareUrl,
   },
   verification: {
     google: "UBhSzVqcQlRDH5LCOqPImXNlJTU9rsuwqSsmF30HmOI",
@@ -266,15 +248,15 @@ export default async function RootLayout({
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "SkullBreaker Esports",
-    "alternateName": ["SKB Esports", "SKB", "SkullBreaker", "SB Esports", "SB", "Skullbreak"],
-    "url": "https://www.skullbreaker.in",
-    "logo": "https://www.skullbreaker.in/SkullBreaker.webp",
+    "name": branding.appName,
+    "alternateName": ["CHARUSAT SPOURAL", "SPOURAL Esports", "CHARUSAT Esports", "SPOURAL"],
+    "url": branding.urls.appUrl,
+    "logo": `${branding.urls.appUrl.replace(/\/$/, "")}${branding.assets.logoUrl}`,
     "sameAs": [
-      "https://youtube.com/@5kullbreaker",
-      "https://www.instagram.com/skullbreakerrv",
-      "https://discord.gg/EM9Unap9gZ"
-    ]
+      branding.urls.youtubeUrl,
+      branding.urls.instagramUrl,
+      branding.urls.twitterUrl,
+    ].filter(Boolean),
   };
 
   return (
@@ -305,9 +287,6 @@ export default async function RootLayout({
           <SiteLayoutWrapper>
             <main className="flex-1">{children}</main>
           </SiteLayoutWrapper>
-          <PwaInstallPrompt />
-          <ServiceWorkerRegister />
-          <PwaNotificationSubscriber />
         </AuthProvider>
       </body>
     </html>

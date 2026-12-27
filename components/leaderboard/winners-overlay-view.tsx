@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { LeaderboardEntry, Settings } from "@/types";
-import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
+import { AppLogo } from "@/components/brand/app-logo";
 import { Trophy, Medal, Sparkles, Flame, RefreshCw, Settings as SettingsIcon } from "lucide-react";
 
 interface WinnersOverlayViewProps {
@@ -156,7 +156,7 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
         <div className="flex items-center justify-between border-b border-red-950/40 pb-8 mb-6">
           {/* Logo */}
           <div className="flex items-center gap-6 animate-logo-glow">
-            <SkullbreakerLogo
+            <AppLogo
               href={null}
               showWordmark
               imageClassName="h-24 sm:h-32 w-auto"
@@ -274,7 +274,7 @@ export function WinnersOverlayView({ entries, settings }: WinnersOverlayViewProp
 
         {/* Footer Branding Strip */}
         <div className="pt-4 border-t border-red-950/30 flex items-center justify-between text-xs sm:text-sm text-zinc-500 font-mono">
-          <div>ORGANIZED BY: SKULLBREAKER ESPORTS</div>
+          <div>ORGANIZED BY: CHARUSAT SPOURAL ESPORTS</div>
           <div className="flex items-center gap-2 text-zinc-400 font-semibold">
             <Flame className="h-4 w-4 text-red-600 animate-pulse" />
             COMPETITIVE BGMI CHAMPIONS CORNER

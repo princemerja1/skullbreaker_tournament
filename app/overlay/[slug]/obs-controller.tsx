@@ -36,6 +36,21 @@ export function ObsController({ slug }: { slug: string }) {
   const [liveElimPos, setLiveElimPos] = useState<string | null>(null);
   const [liveElimDuration, setLiveElimDuration] = useState<number | null>(null);
 
+  // Ensure transparent OBS canvas on both /overlay/[slug] and /o/[orgSlug]/overlay/[slug]
+  useEffect(() => {
+    document.body.className =
+      "bg-transparent text-white overflow-hidden font-sans antialiased m-0 p-0";
+    document.documentElement.style.background = "transparent";
+    document.documentElement.style.margin = "0";
+    document.documentElement.style.padding = "0";
+    document.body.style.background = "transparent";
+    document.body.style.margin = "0";
+    document.body.style.padding = "0";
+
+    const gridEl = document.querySelector(".grid-pattern") as HTMLElement | null;
+    if (gridEl) gridEl.style.display = "none";
+  }, []);
+
   useEffect(() => {
     let mounted = true;
 
@@ -45,7 +60,7 @@ export function ObsController({ slug }: { slug: string }) {
         if (mounted && !result.error) {
           setData(result);
           const dbRound = result.tournament?.point_system?.overlay_round;
-          if (dbRound) {
+          if (!urlRound && dbRound) {
             setRound(dbRound);
           }
         }
@@ -73,6 +88,9 @@ export function ObsController({ slug }: { slug: string }) {
       })
       .on('broadcast', { event: 'update_data' }, (payload) => {
         console.log("Broadcast received from admin panel! Updating data...");
+        loadData(false);
+      })
+      .on('broadcast', { event: 'overlay-update' }, () => {
         loadData(false);
       })
       .on('broadcast', { event: 'team_eliminated' }, (payload: any) => {
@@ -103,7 +121,7 @@ export function ObsController({ slug }: { slug: string }) {
       mounted = false;
       supabase.removeChannel(channel);
     };
-  }, [slug]);
+  }, [slug, stageId, groupId, urlRound]);
 
   // -------------------------------------------------------------
   // AUTO-CYCLING / ROTATION ENGINE (URL Params & DB Config)
@@ -247,7 +265,15 @@ export function ObsController({ slug }: { slug: string }) {
       content = <FullScreenOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
       break;
     case "countdown":
-      content = <CountdownOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
+      content = (
+        <CountdownOverlay
+          data={data}
+          round={activeRound}
+          bg={bg}
+          overlayStyle={activeStyle}
+          fallbackMinutes={Math.max(0, parseFloat(minutes) || 5)}
+        />
+      );
       break;
     case "in-game":
       content = <InGameLeaderboard data={data} round={activeRound} overlayStyle={activeStyle} />;
@@ -269,7 +295,7 @@ export function ObsController({ slug }: { slug: string }) {
     case "team-elimination":
     case "elimination":
       content = (
-        <div className="relative w-[2560px] h-[1600px] min-w-[2560px] min-h-[1600px] overflow-hidden bg-transparent">
+        <div className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] overflow-hidden bg-transparent">
           <TeamEliminationBanner 
             teams={data.teams}
             players={data.players}
@@ -297,7 +323,11 @@ export function ObsController({ slug }: { slug: string }) {
   return (
     <div 
       style={containerStyle} 
-      className={isSidebar ? "w-auto h-full relative" : "w-full h-full min-h-screen overflow-hidden relative select-none m-0 p-0 border-0"}
+      className={
+        isSidebar
+          ? "w-auto h-full relative"
+          : "w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] overflow-hidden relative select-none m-0 p-0 border-0"
+      }
     >
       {content}
     </div>

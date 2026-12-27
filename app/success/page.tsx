@@ -8,7 +8,7 @@ import { extractWhatsAppLink } from "@/lib/utils";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Registration Confirmed | SkullBreaker Esports",
+  title: "Registration Confirmed | CHARUSAT SPOURAL Esports",
   description: "Tournament registration received. View your team registration ID, room slot details, and official WhatsApp group.",
   robots: {
     index: false,

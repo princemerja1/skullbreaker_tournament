@@ -123,7 +123,7 @@ export async function GET(request: Request) {
       `- Rank ${w.position}: Team ${w.team_name} (Captain: ${w.captain_name}) - Prize: ${w.prize}`
     ).join("\n");
 
-    const prompt = `You are a professional esports journalist writing for Skullbreaker Esports. 
+    const prompt = `You are a professional esports journalist writing for CHARUSAT SPOURAL Esports. 
 Write a short, engaging, hype-filled news article celebrating the winners of our latest tournament.
 
 Tournament Name: ${tournament.name}

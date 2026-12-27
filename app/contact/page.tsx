@@ -1,10 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Mail, MessageCircle, Phone, Clock, ArrowRight } from "lucide-react";
+import { Mail, MessageCircle, Clock, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { ContactForm } from "./contact-form";
+import { branding } from "@/config/branding";
 
 export const metadata = {
-  title: "Contact Support | Skullbreaker Esports",
+  title: `Contact Support | ${branding.appName}`,
   alternates: {
     canonical: "/contact",
   },
@@ -127,15 +127,6 @@ export default function ContactPage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Contact Form Section */}
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-teko uppercase tracking-wider text-white mb-2">Send us a Message</h2>
-            <p className="text-zinc-400 text-sm">Prefer email? Fill out the form below and we'll get back to you.</p>
-          </div>
-          <ContactForm />
-        </div>
       </div>
     </div>
   );

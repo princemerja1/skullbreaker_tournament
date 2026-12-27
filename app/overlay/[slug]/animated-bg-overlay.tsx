@@ -100,8 +100,8 @@ export function AnimatedBgOverlay({ bg = "animated" }: { bg?: string }) {
       if (particles && particles.length > 0) {
         particles.forEach((p) => {
           gsap.set(p, {
-            x: gsap.utils.random(0, window.innerWidth || 1920),
-            y: gsap.utils.random(0, window.innerHeight || 1080),
+            x: gsap.utils.random(0, 1920),
+            y: gsap.utils.random(0, 1080),
             scale: gsap.utils.random(0.3, 1.2),
             opacity: gsap.utils.random(0.2, 0.8),
           });
@@ -116,8 +116,8 @@ export function AnimatedBgOverlay({ bg = "animated" }: { bg?: string }) {
             delay: gsap.utils.random(0, 5),
             onRepeat: function () {
               gsap.set(p, {
-                x: gsap.utils.random(0, window.innerWidth || 1920),
-                y: (window.innerHeight || 1080) + 40,
+                x: gsap.utils.random(0, 1920),
+                y: 1120,
                 opacity: gsap.utils.random(0.2, 0.8),
               });
             },
@@ -131,7 +131,7 @@ export function AnimatedBgOverlay({ bg = "animated" }: { bg?: string }) {
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full min-h-screen overflow-hidden bg-[#040407] text-white select-none m-0 p-0 border-0"
+      className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] overflow-hidden bg-[#040407] text-white select-none m-0 p-0 border-0"
     >
       {/* ------------------------------------------------------------- */}
       {/* FRAMER MOTION LAYER: Morphing Neon Ambient Orbs & Halos       */}

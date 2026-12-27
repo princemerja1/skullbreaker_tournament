@@ -55,12 +55,12 @@ export default function NotFound() {
 
         {/* Secondary Quick Links */}
         <div className="mt-12 pt-8 border-t border-neutral-800/80 flex items-center justify-center gap-6 text-xs text-neutral-500">
-          <Link href="/news" className="hover:text-neutral-300 transition-colors">
-            News & Updates
+          <Link href="/rules" className="hover:text-neutral-300 transition-colors">
+            Official Rules
           </Link>
           <span>•</span>
-          <Link href="/rosters" className="hover:text-neutral-300 transition-colors">
-            Rosters
+          <Link href="/fairplay" className="hover:text-neutral-300 transition-colors">
+            Fair Play
           </Link>
           <span>•</span>
           <Link href="/contact" className="hover:text-neutral-300 transition-colors">

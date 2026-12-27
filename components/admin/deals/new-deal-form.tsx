@@ -123,11 +123,11 @@ export function NewDealForm() {
               className="bg-zinc-950 border-zinc-800 text-white font-mono placeholder-zinc-700 text-sm"
             />
             <span className="text-zinc-500 font-mono text-xs whitespace-nowrap">
-              .skullbreaker.in
+              .charusat.ac.in
             </span>
           </div>
           <p className="text-[11px] text-zinc-500 font-mono">
-            Only lowercase letters, numbers, and hyphens. URL will be thunderbolt.skullbreaker.in.
+            Only lowercase letters, numbers, and hyphens. URL will be thunderbolt.charusat.ac.in.
           </p>
         </div>
 
@@ -181,7 +181,7 @@ export function NewDealForm() {
             className="bg-zinc-950 border-zinc-800 text-white placeholder-zinc-700 text-sm"
           />
           <p className="text-[11px] text-zinc-500">
-            If user exists in SkullBreaker, they will immediately be granted Org Owner role.
+            If user exists in CHARUSAT SPOURAL, they will immediately be granted Org Owner role.
           </p>
         </div>
       </div>

@@ -1,6 +1,6 @@
-# Skullbreaker Tournament & Esports Operations Platform
+# CHARUSAT SPOURAL — Esports Tournament & Operations Platform
 
-An enterprise-ready, open-source competitive esports tournament platform and multi-tenant management system built with **Next.js 16 (App Router)**, **TypeScript**, **PostgreSQL / Supabase**, **Tailwind CSS**, and an **Autonomous Hybrid OCR Computer Vision Pipeline**.
+Official competitive esports tournament portal and multi-tenant management system for **SPOURAL** at **Charotar University of Science and Technology (CHARUSAT)**, built with **Next.js 16 (App Router)**, **TypeScript**, **PostgreSQL / Supabase**, **Tailwind CSS**, and an **Autonomous Hybrid OCR Computer Vision Pipeline**.
 
 ---
 

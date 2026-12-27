@@ -29,7 +29,7 @@ export async function updateLiveStreamLink(link: string, isActive: boolean) {
   }
 
   // Google Indexing submission for updated home page (fire-and-forget)
-  notifyGoogleIndexing('https://www.skullbreaker.in', 'URL_UPDATED').catch(err => {
+  notifyGoogleIndexing('https://www.charusat.ac.in', 'URL_UPDATED').catch(err => {
     console.error("[Google Indexing] Failed in updateLiveStreamLink:", err);
   });
 
@@ -56,7 +56,7 @@ export async function updateHeroVideoLink(link: string) {
   }
 
   // Google Indexing submission for updated home page (fire-and-forget)
-  notifyGoogleIndexing('https://www.skullbreaker.in', 'URL_UPDATED').catch(err => {
+  notifyGoogleIndexing('https://www.charusat.ac.in', 'URL_UPDATED').catch(err => {
     console.error("[Google Indexing] Failed in updateHeroVideoLink:", err);
   });
 

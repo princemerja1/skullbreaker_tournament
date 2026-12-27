@@ -24,12 +24,12 @@ export async function generateMetadata({ params }: Props) {
     .single();
 
   const title = tournament 
-    ? `${tournament.name} - ${branding.orgName} | SkullBreaker`
-    : `${branding.orgName} - SkullBreaker`;
+    ? `${tournament.name} - ${branding.orgName} | CHARUSAT SPOURAL`
+    : `${branding.orgName} - CHARUSAT SPOURAL`;
 
   return {
     title: `Register: ${title}`,
-    description: `Register for ${tournament?.name || 'Tournament'} organized by ${branding.orgName} on SkullBreaker.`,
+    description: `Register for ${tournament?.name || 'Tournament'} organized by ${branding.orgName} on CHARUSAT SPOURAL.`,
   };
 }
 
@@ -87,7 +87,7 @@ export default async function OrgRegisterPage({ params }: Props) {
           {tournament.name}
         </h1>
         <p className="text-zinc-400 font-mono text-xs">
-          {tournament.name} - {branding.orgName} | SkullBreaker
+          {tournament.name} - {branding.orgName} | CHARUSAT SPOURAL
         </p>
       </div>
 

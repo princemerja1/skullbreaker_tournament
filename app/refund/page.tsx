@@ -5,17 +5,17 @@ import { CircleDollarSign } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy | ${branding.appName}",
+  title: `Refund & Cancellation Policy | ${branding.appName}`,
   description:
-    "Learn about ${branding.appName}'s cancellation and refund guidelines for tournament entry fees and prepaid organizer credit passes.",
+    `Learn about ${branding.appName}'s cancellation and refund guidelines for tournament entry fees and prepaid organizer credit passes.`,
   alternates: {
     canonical: "/refund",
   },
   openGraph: {
-    title: "Refund & Cancellation Policy | ${branding.appName}",
-    description: "Refund and cancellation guidelines for ${branding.shortName} tournament participants and organizations.",
-    url: "${branding.urls.appUrl}/refund",
-    siteName: "${branding.appName}",
+    title: `Refund & Cancellation Policy | ${branding.appName}`,
+    description: `Refund and cancellation guidelines for ${branding.shortName} tournament participants and organizations.`,
+    url: `${branding.urls.appUrl}/refund`,
+    siteName: branding.appName,
   },
 };
 

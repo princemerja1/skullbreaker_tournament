@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import { filterSpouralTournaments } from "@/lib/tournament-scope";
 import { AdminOverlayController } from "./admin-overlay-controller";
 
 export const dynamic = "force-dynamic";
@@ -6,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminOverlayPage() {
   const supabase = createServiceClient();
 
-  // 1. Fetch ALL tournaments (including external organization tournaments)
+  // 1. Fetch SPOURAL'27 tournament only
   const { data: tournaments, error: tourneyError } = await supabase
     .from("tournaments")
     .select(`
@@ -19,7 +20,7 @@ export default async function AdminOverlayPage() {
     console.error("Error fetching tournaments for overlay admin:", tourneyError.message || tourneyError);
   }
 
-  const sbTournaments = tournaments || [];
+  const sbTournaments = filterSpouralTournaments(tournaments || []);
   const tournamentIds = sbTournaments.map(t => t.id);
 
   let teams: any[] = [];

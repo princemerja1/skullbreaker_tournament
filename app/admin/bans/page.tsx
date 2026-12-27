@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import { BanManagementClient, type TournamentDisqualificationRecord } from "./ban-management-client";
 import type { BannedEntity } from "@/types";
 
@@ -14,12 +15,12 @@ export default async function AdminBansPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("tournament_teams")
-      .select("id, team_name, whatsapp, user_id, is_disqualified, disqualification_reason, disqualified_at, tournament_id, tournaments(name, slug)")
+      .select("id, team_name, whatsapp, user_id, is_disqualified, disqualification_reason, disqualified_at, tournament_id, tournaments(name, slug, point_system)")
       .eq("is_disqualified", true)
       .order("disqualified_at", { ascending: false }),
     supabase
       .from("tournament_players")
-      .select("id, player_name, is_disqualified, disqualification_reason, disqualified_at, tournament_team_id, tournament_teams(team_name, tournament_id, tournaments(name, slug))")
+      .select("id, player_name, is_disqualified, disqualification_reason, disqualified_at, tournament_team_id, tournament_teams(team_name, tournament_id, tournaments(name, slug, point_system))")
       .eq("is_disqualified", true)
       .order("disqualified_at", { ascending: false }),
   ]);
@@ -42,6 +43,7 @@ export default async function AdminBansPage() {
   const dqRecords: TournamentDisqualificationRecord[] = [];
 
   (dqTeamsRes.data || []).forEach((t: any) => {
+    if (!isSpouralTournament(t.tournaments)) return;
     dqRecords.push({
       id: t.id,
       type: "team",
@@ -55,6 +57,7 @@ export default async function AdminBansPage() {
   });
 
   (dqPlayersRes.data || []).forEach((p: any) => {
+    if (!isSpouralTournament((p.tournament_teams as any)?.tournaments)) return;
     dqRecords.push({
       id: p.id,
       type: "player",

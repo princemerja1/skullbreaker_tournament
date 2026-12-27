@@ -24,7 +24,7 @@ interface Props {
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Organization Admin Portal | SkullBreaker Esports",
+    title: "Organization Admin Portal | CHARUSAT SPOURAL Esports",
     robots: {
       index: false,
       follow: false,
@@ -55,7 +55,7 @@ export default async function OrgAdminLayout({ children, params }: Props) {
               Signed in as <span className="text-white font-bold">{adminCtx.user.email}</span>
             </p>
             <p className="text-zinc-500 text-xs mt-3 leading-relaxed">
-              Your account does not have administrator privileges for <strong className="text-zinc-300">{orgSlug}</strong>. Contact the organization owner or SkullBreaker support.
+              Your account does not have administrator privileges for <strong className="text-zinc-300">{orgSlug}</strong>. Contact the organization owner or CHARUSAT SPOURAL support.
             </p>
           </div>
           <div className="flex flex-col gap-2 pt-2 border-t border-zinc-900">

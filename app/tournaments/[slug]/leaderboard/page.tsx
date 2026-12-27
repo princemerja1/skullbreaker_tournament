@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { LeaderboardView } from "./leaderboard-view";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import { getCachedTournamentStages } from "@/lib/cached-queries";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -11,23 +12,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const slug = resolvedParams.slug;
 
   if (!(await isAdminTournamentAccessAllowed(slug))) {
-    return { title: "Leaderboard Not Found | SkullBreaker Esports" };
+    return { title: "Leaderboard Not Found | CHARUSAT SPOURAL Esports" };
   }
 
   const supabase = await createClient();
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("name, game, banner_url")
+    .select("name, slug, game, banner_url, point_system")
     .eq("slug", slug)
     .single();
   
-  if (!tournament) return { title: "Leaderboard Not Found | SkullBreaker Esports" };
+  if (!tournament || !isSpouralTournament(tournament)) return { title: "Leaderboard Not Found | CHARUSAT SPOURAL Esports" };
   
-  const title = `${tournament.name} (${tournament.game}) Live Leaderboard & Standings | SkullBreaker Esports`;
-  const description = `Check the live team standings, match points table, and rankings for ${tournament.name} on SkullBreaker Esports.`;
-  let banner = tournament.banner_url || "https://www.skullbreaker.in/SkullBreaker.webp";
+  const title = `${tournament.name} (${tournament.game}) Live Leaderboard & Standings | CHARUSAT SPOURAL Esports`;
+  const description = `Check the live team standings, match points table, and rankings for ${tournament.name} on CHARUSAT SPOURAL Esports.`;
+  let banner = tournament.banner_url || "/logos/charusat-logo.svg";
   if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
-    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+    banner = `https://www.charusat.ac.in${banner.startsWith("/") ? "" : "/"}${banner}`;
   }
   
   const keywords = [
@@ -48,10 +49,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     `${tournament.game} standings`,
     "live esports standings",
     "tournament overall rankings",
-    "SkullBreaker standings",
-    "SkullBreaker",
-    "Skullbreaker Esports",
-    `SkullBreaker ${tournament.name} standings`
+    "CHARUSAT SPOURAL standings",
+    "CHARUSAT SPOURAL",
+    "CHARUSAT SPOURAL Esports",
+    `CHARUSAT SPOURAL ${tournament.name} standings`
   ];
 
   return {
@@ -59,13 +60,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description,
     keywords,
     alternates: {
-      canonical: `https://www.skullbreaker.in/tournaments/${slug}/leaderboard`,
+      canonical: `https://www.charusat.ac.in/tournaments/${slug}/leaderboard`,
     },
     openGraph: {
       title,
       description,
-      url: `https://www.skullbreaker.in/tournaments/${slug}/leaderboard`,
-      siteName: "SkullBreaker Esports",
+      url: `https://www.charusat.ac.in/tournaments/${slug}/leaderboard`,
+      siteName: "CHARUSAT SPOURAL Esports",
       images: [
         {
           url: banner,
@@ -100,11 +101,11 @@ export default async function TournamentLeaderboardPage({ params }: { params: Pr
 
   const { data: tournament, error: tournamentError } = await supabase
     .from("tournaments")
-    .select("id, name, slug, game, status")
+    .select("id, name, slug, game, status, point_system, is_multi_stage")
     .eq("slug", slug)
     .single();
 
-  if (tournamentError || !tournament) {
+  if (tournamentError || !tournament || !isSpouralTournament(tournament)) {
     notFound();
   }
 
@@ -120,22 +121,38 @@ export default async function TournamentLeaderboardPage({ params }: { params: Pr
       .eq("payment_status", "verified"),
     supabase
       .from("tournament_matches")
-      .select("id, round_name, map_name, status, stage_id, stage_group_id")
+      .select("id, round_name, map_name, status, match_day, stage_id, stage_group_id")
       .eq("tournament_id", tournament.id)
       .in("status", ["completed", "active"]),
     getCachedTournamentStages(tournament.id)
   ]);
 
+  const teamIds = teams?.map((t) => t.id) || [];
   const matchIds = matches?.map(m => m.id) || [];
   
-  let matchResults: any[] = [];
-  if (matchIds.length > 0) {
-    const { data: results } = await supabase
-      .from("match_results")
-      .select("match_id, team_id, kills, placement, points, penalty_points, penalty_reason")
-      .in("match_id", matchIds);
-    matchResults = results || [];
-  }
+  const [matchResultsRes, playersRes, playerResultsRes] = await Promise.all([
+    matchIds.length > 0
+      ? supabase
+          .from("match_results")
+          .select("match_id, team_id, kills, placement, points, penalty_points, penalty_reason")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] as any[] }),
+    teamIds.length > 0
+      ? supabase
+          .from("tournament_players")
+          .select("id, player_name, tournament_team_id, is_disqualified")
+          .in("tournament_team_id", teamIds)
+      : Promise.resolve({ data: [] as any[] }),
+    matchIds.length > 0
+      ? supabase
+          .from("match_player_results")
+          .select("match_id, team_id, player_id, kills")
+          .in("match_id", matchIds)
+      : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const matchResults = matchResultsRes.data || [];
+  const players = playersRes.data || [];
+  const playerResults = playerResultsRes.data || [];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 pt-24 relative overflow-hidden min-h-screen">
@@ -166,6 +183,8 @@ export default async function TournamentLeaderboardPage({ params }: { params: Pr
           teams={teams || []}
           matches={matches || []}
           matchResults={matchResults}
+          players={players}
+          playerResults={playerResults}
           stages={stages || []}
         />
       </div>

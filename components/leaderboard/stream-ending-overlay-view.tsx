@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Settings } from "@/types";
-import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
+import { AppLogo } from "@/components/brand/app-logo";
 import { Settings as SettingsIcon } from "lucide-react";
 
 interface StreamEndingOverlayViewProps {
@@ -83,7 +83,7 @@ export function StreamEndingOverlayView({ settings }: StreamEndingOverlayViewPro
         <div className="flex flex-col items-center animate-slide-in-row">
           <div className="animate-logo-glow mb-12 relative">
             <div className="absolute inset-0 bg-[#00E5FF]/20 blur-[120px] rounded-full scale-150 pointer-events-none" />
-            <SkullbreakerLogo
+            <AppLogo
               href={null}
               showWordmark
               imageClassName="h-48 sm:h-[350px] w-auto drop-shadow-[0_0_30px_rgba(0,229,255,0.4)] relative z-10"

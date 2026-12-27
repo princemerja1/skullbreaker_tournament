@@ -202,7 +202,7 @@ export function TeamEliminationBanner({
   return (
     <div 
       ref={bannerRef}
-      className={`fixed z-50 ${positionClasses} pointer-events-none perspective-1000 ${!currentEvent ? 'opacity-0 invisible' : ''}`}
+      className={`absolute z-50 ${positionClasses} pointer-events-none perspective-1000 ${!currentEvent ? 'opacity-0 invisible' : ''}`}
     >
       {currentEvent && (
         <div className="relative flex items-center gap-8 bg-[#1a1a1a]/95 text-white border border-zinc-800 px-10 py-7 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.95)] overflow-hidden min-w-[750px] backdrop-blur-2xl">

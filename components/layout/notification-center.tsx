@@ -44,7 +44,6 @@ export function NotificationCenter() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [swRegistration, setSwRegistration] = useState<ServiceWorkerRegistration | null>(null);
   const [permissionStatus, setPermissionStatus] = useState<string>("default");
   const dropdownRef = useRef<HTMLDivElement>(null);
   const supabase = useMemo(() => createBrowserClient(), []);
@@ -60,7 +59,7 @@ export function NotificationCenter() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Initialize Service Worker and retrieve native notification permissions after idle
+  // Retrieve native notification permissions and unregister any legacy PWA service workers
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -68,24 +67,15 @@ export function NotificationCenter() {
       setPermissionStatus(Notification.permission);
     }
 
-    const registerSW = () => {
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker
-          .register("/sw.js")
-          .then((reg) => {
-            setSwRegistration(reg);
-          })
-          .catch((err) => {
-            console.error("Service Worker registration failed:", err);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => {
+          registrations.forEach((reg) => {
+            reg.unregister().catch(() => {});
           });
-      }
-    };
-
-    if ("requestIdleCallback" in window) {
-      (window as any).requestIdleCallback(registerSW, { timeout: 2500 });
-    } else {
-      const timer = setTimeout(registerSW, 1500);
-      return () => clearTimeout(timer);
+        })
+        .catch(() => {});
     }
   }, []);
 
@@ -118,26 +108,17 @@ export function NotificationCenter() {
         }
       };
 
-      if (swRegistration) {
-        swRegistration.showNotification(title, options)
-          .catch(err => {
-            console.error("Failed to show notification via Service Worker:", err);
-            // Fallback to standard native Notification
-            new Notification(title, options);
-          });
-      } else {
-        try {
-          const nativeNotif = new Notification(title, options);
-          nativeNotif.onclick = () => {
-            window.focus();
-            if (notif.link) {
-              router.push(notif.link);
-            }
-            markAsRead(notif.id);
-          };
-        } catch (err) {
-          console.error("Failed to show standard native notification:", err);
-        }
+      try {
+        const nativeNotif = new Notification(title, options);
+        nativeNotif.onclick = () => {
+          window.focus();
+          if (notif.link) {
+            router.push(notif.link);
+          }
+          markAsRead(notif.id);
+        };
+      } catch (err) {
+        console.error("Failed to show standard native notification:", err);
       }
     }
   };

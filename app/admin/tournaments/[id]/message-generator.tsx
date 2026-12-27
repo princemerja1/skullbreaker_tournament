@@ -70,7 +70,7 @@ export function MessageGenerator({
     { value: "winner_private", label: "🏆 Winner Congratulation (Private PM)" },
     { value: "winner_group", label: "🎖️ Winners Announcement (Group)" },
     { value: "thank_you", label: "🤝 Thank You Message to Teams" },
-    { value: "community", label: "💬 Join Skullbreaker Community" }
+    { value: "community", label: "💬 Join CHARUSAT SPOURAL Community" }
   ];
 
   const groupWiseMessageTypes = [

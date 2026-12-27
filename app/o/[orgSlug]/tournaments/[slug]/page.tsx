@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrgBranding } from "@/lib/org-context";
 import { createServiceClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDateTime, extractWhatsAppLink, getPlacementPoints } from "@/lib/utils";
+import { formatCurrency, formatDateTime, extractWhatsAppLink } from "@/lib/utils";
+import { computeTeamStandings, computeMvpStandings } from "@/lib/standings";
 import { ArrowLeft, Users, Calendar, Trophy, IndianRupee, Map as MapIcon, Crosshair, FileText, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +11,8 @@ import {
   getCachedMatches,
   getCachedContentBySlug,
   getCachedTournamentPlayers,
-  getCachedTournamentResults
+  getCachedTournamentResults,
+  getCachedTournamentStages
 } from "@/lib/cached-queries";
 
 export const dynamic = "force-dynamic";
@@ -38,13 +40,13 @@ export async function generateMetadata({ params }: Props) {
     .eq("slug", slug)
     .single();
 
-  if (!tournament) return { title: `${branding.orgName} - SkullBreaker` };
+  if (!tournament) return { title: `${branding.orgName} - CHARUSAT SPOURAL` };
 
-  const title = `${tournament.name} - ${branding.orgName} | SkullBreaker`;
-  const description = tournament.description || `${tournament.name} organized by ${branding.orgName} on SkullBreaker Esports platform.`;
-  let banner = tournament.banner_url || branding.logoUrl || "https://www.skullbreaker.in/SkullBreaker.webp";
+  const title = `${tournament.name} - ${branding.orgName} | CHARUSAT SPOURAL`;
+  const description = tournament.description || `${tournament.name} organized by ${branding.orgName} on CHARUSAT SPOURAL Esports platform.`;
+  let banner = tournament.banner_url || branding.logoUrl || "/logos/charusat-logo.svg";
   if (banner && !banner.startsWith("http://") && !banner.startsWith("https://")) {
-    banner = `https://www.skullbreaker.in${banner.startsWith("/") ? "" : "/"}${banner}`;
+    banner = `https://www.charusat.ac.in${banner.startsWith("/") ? "" : "/"}${banner}`;
   }
 
   return {
@@ -53,7 +55,7 @@ export async function generateMetadata({ params }: Props) {
     openGraph: {
       title,
       description,
-      siteName: `${branding.orgName} - SkullBreaker`,
+      siteName: `${branding.orgName} - CHARUSAT SPOURAL`,
       images: [
         {
           url: banner,
@@ -77,7 +79,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function OrgTournamentDetailPage({ params, searchParams }: Props) {
   const { orgSlug, slug } = await params;
   const sParams = (await searchParams) || {};
-  const isFromMain = sParams.from === "main" || sParams.from === "skullbreaker";
+  const isFromMain = sParams.from === "main" || sParams.from === "spoural";
   const fromQuery = isFromMain ? "?from=main" : "";
   const branding = await getOrgBranding(orgSlug);
 
@@ -103,7 +105,8 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
     liveStreamActiveContent,
     userRegistrationData,
     playersData,
-    resultsData
+    resultsData,
+    stagesData
   ] = await Promise.all([
     getCachedVerifiedTeams(tournament.id),
     getCachedMatches(tournament.id),
@@ -123,7 +126,8 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
       : Promise.resolve([]),
     tournament.status === "completed"
       ? getCachedTournamentResults(tournament.id)
-      : Promise.resolve({ teamResults: [], playerResults: [] })
+      : Promise.resolve({ teamResults: [], playerResults: [] }),
+    getCachedTournamentStages(tournament.id)
   ]);
   
   const liveStreamUrl = liveStreamContent?.content || "";
@@ -139,7 +143,7 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
 
   const userRegistration = userRegistrationData?.data || null;
 
-  // Calculate Winners & MVP if Completed
+  // Calculate Winners & MVP if Completed (DQ excluded, multi-stage Grand Finals respected)
   let winners: any[] = [];
   let overallMvp: any = null;
   
@@ -148,51 +152,31 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
     const playerKillsData = resultsData.playerResults;
     const players = playersData;
 
-    const teamStats = new Map();
-    verifiedTeams?.forEach(team => {
-      teamStats.set(team.id, { ...team, total_points: 0, total_kills: 0, total_placement_points: 0 });
-    });
+    const rankedStandings = computeTeamStandings({
+      teams: verifiedTeams || [],
+      matches: matchesData || [],
+      matchResults: results || [],
+      pointSystem: tournament.point_system,
+      round: "Overall",
+      stages: stagesData || [],
+      excludeDisqualified: true,
+      preferFinalStageForOverall: true,
+    }).filter((t: any) => t.total_points > 0 || t.total_kills > 0);
 
-    results?.forEach(result => {
-      const team = teamStats.get(result.team_id);
-      if (team) {
-        team.total_points += result.points;
-        team.total_kills += result.kills;
-        team.total_placement_points += getPlacementPoints(result.placement || 0);
-      }
-    });
-
-    winners = Array.from(teamStats.values())
-      .filter(t => t.total_points > 0 || t.total_kills > 0)
-      .sort((a, b) => {
-        if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-        if (b.total_placement_points !== a.total_placement_points) return b.total_placement_points - a.total_placement_points;
-        return b.total_kills - a.total_kills;
-      })
-      .slice(0, 4);
+    winners = rankedStandings.slice(0, 4);
 
     if (players && players.length > 0) {
-      const playerStats = new Map();
-      players.forEach(player => {
-        const team = verifiedTeams?.find(t => t.id === player.tournament_team_id);
-        playerStats.set(player.id, {
-          ...player,
-          team_name: team?.team_name || "Unknown",
-          team_logo: team?.logo_url,
-          total_kills: 0,
-        });
-      });
-
-      playerKillsData?.forEach(pk => {
-        const player = playerStats.get(pk.player_id);
-        if (player) {
-          player.total_kills += pk.kills;
-        }
-      });
-
-      overallMvp = Array.from(playerStats.values())
-        .filter(p => p.total_kills > 0)
-        .sort((a, b) => b.total_kills - a.total_kills)[0] || null;
+      const teamPointsMap = new Map(rankedStandings.map((t: any) => [t.id, t.total_points || 0]));
+      overallMvp =
+        computeMvpStandings({
+          players,
+          teams: verifiedTeams || [],
+          matches: matchesData || [],
+          playerResults: playerKillsData || [],
+          teamPointsByTeamId: teamPointsMap,
+          round: "Overall",
+          excludeDisqualified: true,
+        })[0] || null;
     }
   }
 
@@ -266,7 +250,7 @@ export default async function OrgTournamentDetailPage({ params, searchParams }: 
                 {tournament.name}
               </h1>
               <p className="text-xs font-mono text-zinc-400 mt-1">
-                {tournament.name} - {branding.orgName} | SkullBreaker
+                {tournament.name} - {branding.orgName} | CHARUSAT SPOURAL
               </p>
             </div>
           </div>

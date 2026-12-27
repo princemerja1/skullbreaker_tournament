@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { getPlacementPoints } from "@/lib/utils";
 import { isAdminTournamentAccessAllowed } from "@/lib/admin-tournament-guard";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import { QualificationBadge } from "@/components/tournaments/qualification-badge";
 
 export const dynamic = "force-dynamic";
@@ -34,16 +35,21 @@ export async function generateMetadata({
 
   const { data: group } = await supabase
     .from("stage_groups")
-    .select("group_name, tournament_stages(stage_name, tournaments(name, game))")
+    .select("group_name, tournament_stages(stage_name, tournaments(name, slug, game, point_system))")
     .eq("id", groupId)
     .single();
+
+  const metaTourney = (group?.tournament_stages as any)?.tournaments;
+  if (!metaTourney || !isSpouralTournament(metaTourney)) {
+    return { title: "Group Not Found | CHARUSAT SPOURAL Esports" };
+  }
 
   const groupName = group?.group_name || "Group";
   const stageName = (group?.tournament_stages as any)?.stage_name || "Stage";
   const tourneyName = (group?.tournament_stages as any)?.tournaments?.name || "Tournament";
 
   return {
-    title: `${groupName} — ${stageName} | ${tourneyName} | SkullBreaker Esports`,
+    title: `${groupName} — ${stageName} | ${tourneyName} | CHARUSAT SPOURAL Esports`,
     description: `Full standings, match schedules, qualified teams, and roster list for ${groupName} (${stageName}) in ${tourneyName}.`
   };
 }
@@ -84,7 +90,8 @@ export default async function GroupDetailsPage({
           slug,
           game,
           banner_url,
-          status
+          status,
+          point_system
         )
       )
     `)
@@ -98,7 +105,7 @@ export default async function GroupDetailsPage({
   const stage = group.tournament_stages as any;
   const tournament = stage.tournaments as any;
 
-  if (tournament.slug !== slug) {
+  if (tournament.slug !== slug || !isSpouralTournament(tournament)) {
     notFound();
   }
 

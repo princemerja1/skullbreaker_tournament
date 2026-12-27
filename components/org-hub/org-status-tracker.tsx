@@ -80,7 +80,7 @@ export function OrgStatusTracker() {
                 {result.name}
               </h3>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Subdomain: <strong className="text-white">{result.slug}.skullbreaker.in</strong>
+                Subdomain: <strong className="text-white">{result.slug}.charusat.ac.in</strong>
               </p>
             </div>
 
@@ -128,7 +128,7 @@ export function OrgStatusTracker() {
                   <span>Application Under Review</span>
                 </div>
                 <p className="text-zinc-400 leading-relaxed text-xs">
-                  Our operations team is currently reviewing your registration details for <strong>{result.slug}.skullbreaker.in</strong>. Typical review time is 2 to 4 hours.
+                  Our operations team is currently reviewing your registration details for <strong>{result.slug}.charusat.ac.in</strong>. Typical review time is 2 to 4 hours.
                 </p>
                 <p className="text-[11px] text-zinc-500 pt-1">
                   Applied on: {new Date(result.createdAt).toLocaleDateString()}
@@ -140,7 +140,7 @@ export function OrgStatusTracker() {
                   Status: {result.dealStatus}
                 </p>
                 <p className="text-zinc-400 mt-1">
-                  Please reach out to SkullBreaker business support on WhatsApp if you need assistance regarding this account.
+                  Please reach out to CHARUSAT SPOURAL business support on WhatsApp if you need assistance regarding this account.
                 </p>
               </div>
             )}

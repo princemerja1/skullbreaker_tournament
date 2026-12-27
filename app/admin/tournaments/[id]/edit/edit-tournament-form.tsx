@@ -32,7 +32,7 @@ export function EditTournamentForm({
       <div className="space-y-4">
         <div>
           <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Tournament Name</label>
-          <Input name="name" defaultValue={tournament.name} placeholder="e.g. SkullBreaker Championship S3" required />
+          <Input name="name" defaultValue={tournament.name} placeholder="e.g. CHARUSAT SPOURAL Championship S3" required />
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -100,7 +100,7 @@ export function EditTournamentForm({
         <div>
           <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">URL Slug</label>
           <Input name="slug" defaultValue={tournament.slug} placeholder="e.g. sb-champ-s3" required />
-          <p className="text-[10px] text-zinc-500 mt-1 font-mono">This will be the URL: skullbreaker.com/tournaments/your-slug</p>
+          <p className="text-[10px] text-zinc-500 mt-1 font-mono">This will be the URL: charusat.ac.in/tournaments/your-slug</p>
         </div>
 
         <div>

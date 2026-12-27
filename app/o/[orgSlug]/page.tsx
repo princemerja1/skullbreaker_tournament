@@ -21,8 +21,8 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { orgSlug } = await params;
   const branding = await getOrgBranding(orgSlug);
-  const title = `${branding.orgName} - SkullBreaker`;
-  const description = `Official esports platform and tournaments hosted by ${branding.orgName} on SkullBreaker.`;
+  const title = `${branding.orgName} - CHARUSAT SPOURAL`;
+  const description = `Official esports platform and tournaments hosted by ${branding.orgName} on CHARUSAT SPOURAL.`;
 
   return {
     title,
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props) {
     openGraph: {
       title,
       description,
-      siteName: `${branding.orgName} - SkullBreaker`,
+      siteName: `${branding.orgName} - CHARUSAT SPOURAL`,
       images: branding.bannerUrl ? [{ url: branding.bannerUrl }] : (branding.logoUrl ? [{ url: branding.logoUrl }] : []),
     },
     twitter: {
@@ -115,7 +115,7 @@ export default async function OrgPublicHomePage({ params }: Props) {
           </div>
 
           <h1 className="text-4xl md:text-6xl font-bold uppercase tracking-wider text-white mb-2">
-            {branding.orgName} <span className="text-zinc-500 font-light">- SkullBreaker</span>
+            {branding.orgName} <span className="text-zinc-500 font-light">- CHARUSAT SPOURAL</span>
           </h1>
 
           {branding.tagline && (
@@ -172,7 +172,7 @@ export default async function OrgPublicHomePage({ params }: Props) {
               Official Tournaments
             </h2>
             <p className="text-zinc-400 text-sm font-sans mt-1">
-              Competitions hosted by {branding.orgName} | SkullBreaker
+              Competitions hosted by {branding.orgName} | CHARUSAT SPOURAL
             </p>
           </div>
           <Link href={`/o/${orgSlug}/tournaments`}>
@@ -229,7 +229,7 @@ export default async function OrgPublicHomePage({ params }: Props) {
                         <span className="text-zinc-500 text-xs font-mono uppercase">{t.format}</span>
                       </div>
                       <h3 className="text-xl font-bold uppercase text-white mb-1 group-hover:text-white transition-colors">{t.name}</h3>
-                      <p className="text-xs font-mono text-zinc-400 mb-4">{branding.orgName} | SkullBreaker</p>
+                      <p className="text-xs font-mono text-zinc-400 mb-4">{branding.orgName} | CHARUSAT SPOURAL</p>
 
                       <div className="grid grid-cols-2 gap-3 text-xs font-mono text-zinc-400 mb-6">
                         <div>Prize Pool: <span className="text-white font-bold block">{t.prize_pool || 'TBA'}</span></div>

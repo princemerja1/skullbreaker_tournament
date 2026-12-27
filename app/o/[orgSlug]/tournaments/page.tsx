@@ -14,8 +14,8 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { orgSlug } = await params;
   const branding = await getOrgBranding(orgSlug);
-  const title = `${branding.orgName} - SkullBreaker`;
-  const description = `Browse esports tournaments hosted by ${branding.orgName} on SkullBreaker.`;
+  const title = `${branding.orgName} - CHARUSAT SPOURAL`;
+  const description = `Browse esports tournaments hosted by ${branding.orgName} on CHARUSAT SPOURAL.`;
 
   return {
     title,
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
     openGraph: {
       title,
       description,
-      siteName: `${branding.orgName} - SkullBreaker`,
+      siteName: `${branding.orgName} - CHARUSAT SPOURAL`,
       images: branding.logoUrl ? [{ url: branding.logoUrl }] : [],
     },
     twitter: {
@@ -62,10 +62,10 @@ export default async function OrgTournamentsPublicPage({ params }: Props) {
         )}
         <div>
           <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-wider text-white mb-1">
-            {branding.orgName} <span className="text-zinc-500 font-light">- SkullBreaker</span>
+            {branding.orgName} <span className="text-zinc-500 font-light">- CHARUSAT SPOURAL</span>
           </h1>
           <p className="text-zinc-400 font-sans max-w-2xl text-sm">
-            Browse and register for official esports tournaments organized by {branding.orgName} | SkullBreaker.
+            Browse and register for official esports tournaments organized by {branding.orgName} | CHARUSAT SPOURAL.
           </p>
         </div>
       </div>
@@ -120,7 +120,7 @@ export default async function OrgTournamentsPublicPage({ params }: Props) {
                       {t.name}
                     </h3>
                     <p className="text-xs font-mono text-zinc-400 mb-4">
-                      {t.name} - {branding.orgName} | SkullBreaker
+                      {t.name} - {branding.orgName} | CHARUSAT SPOURAL
                     </p>
 
                     <div className="grid grid-cols-2 gap-3 text-xs font-mono text-zinc-400 mb-6">

@@ -2,10 +2,12 @@
 
 import { useMemo, useRef, useState, useLayoutEffect, useEffect } from "react";
 import { OverlayBackground } from "./overlay-background";
+import { OverlayBrandLogo } from "@/components/brand/app-logo";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Flip } from "gsap/Flip";
 import { RankChangeIndicator } from "./rank-change-indicator";
+import { computeTeamStandings } from "@/lib/standings";
 
 gsap.registerPlugin(useGSAP, Flip);
 
@@ -30,8 +32,8 @@ const TeamRow = ({
   const currentRank = isLeft ? idx + 1 : idx + 9;
   
   return (
-    <div data-hud-element={animAttr} data-flip-id={team.id} className={`flex items-center h-16 px-4 ${isTop2 ? 'text-white font-extrabold' : 'bg-[#1a1a1a]/80 text-white border-b border-zinc-800'}`} style={isTop2 ? { backgroundColor: 'var(--theme-primary)' } : {}}>
-      <div className="w-16 flex items-center justify-center gap-2 font-oswald text-2xl font-bold">
+    <div data-hud-element={animAttr} data-flip-id={team.id} className={`flex items-center h-14 px-3.5 ${isTop2 ? 'text-white font-extrabold' : 'bg-[#1a1a1a]/80 text-white border-b border-zinc-800'}`} style={isTop2 ? { backgroundColor: 'var(--theme-primary)' } : {}}>
+      <div className="w-14 flex items-center justify-center gap-1.5 font-oswald text-xl font-bold shrink-0">
         <RankChangeIndicator
           previousRank={previousRank}
           currentRank={currentRank}
@@ -40,22 +42,22 @@ const TeamRow = ({
         />
         <span>{currentRank}</span>
       </div>
-      <div className="flex-1 flex items-center gap-4 pl-2 overflow-hidden">
+      <div className="flex-1 flex items-center gap-3 pl-2 overflow-hidden">
         {team.logo_url ? (
-          <img src={team.logo_url} className="w-8 h-8 object-cover aspect-square rounded" />
+          <img src={team.logo_url} className="w-8 h-8 object-cover aspect-square rounded shrink-0" />
         ) : (
-           <div className={`w-8 h-8 rounded bg-black/20 flex items-center justify-center font-bold text-xs ${isTop2 ? 'text-white' : 'text-zinc-400'}`}>
+           <div className={`w-8 h-8 rounded bg-black/20 flex items-center justify-center font-bold text-xs shrink-0 ${isTop2 ? 'text-white' : 'text-zinc-400'}`}>
              {team.team_name.substring(0, 2).toUpperCase()}
            </div>
         )}
-        <span className="font-oswald text-3xl font-medium tracking-wide truncate">{team.team_name}</span>
+        <span className="font-oswald text-2xl font-medium tracking-wide truncate">{team.team_name}</span>
       </div>
-      <div className="w-24 text-center font-oswald text-3xl">{team.wwcd}</div>
-      <div className="w-24 text-center font-oswald text-3xl">{team.total_kills}</div>
-      <div className="w-24 text-center font-oswald text-3xl">{posPts}</div>
+      <div className="w-20 text-center font-oswald text-2xl">{team.wwcd}</div>
+      <div className="w-20 text-center font-oswald text-2xl">{team.total_kills}</div>
+      <div className="w-20 text-center font-oswald text-2xl">{posPts}</div>
       <div 
         data-pts-id={team.id}
-        className={`w-24 text-center font-oswald text-3xl font-bold ${isTop2 ? 'text-white drop-shadow-none' : ''}`}
+        className={`w-20 text-center font-oswald text-2xl font-bold ${isTop2 ? 'text-white drop-shadow-none' : ''}`}
         style={isTop2 ? {} : { color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 5px var(--theme-glow))' }}
       >
         {team.total_points}
@@ -65,68 +67,33 @@ const TeamRow = ({
 };
 
 const TableHeader = () => (
-  <div data-hud-element="table-header" className="flex bg-[#0a0a0a] h-12 items-center px-4 font-oswald text-lg tracking-wider border-b" style={{ color: 'var(--theme-primary)', borderBottomColor: 'var(--theme-glow-light)' }}>
-    <div className="w-16 text-center">#</div>
-    <div className="flex-1 pl-14">TEAM</div>
-    <div className="w-24 text-center">WWCD</div>
-    <div className="w-24 text-center">FIN. PTS.</div>
-    <div className="w-24 text-center">POS. PTS.</div>
-    <div className="w-24 text-center">TOTAL</div>
+  <div data-hud-element="table-header" className="flex bg-[#0a0a0a] h-11 items-center px-3.5 font-oswald text-base tracking-wider border-b" style={{ color: 'var(--theme-primary)', borderBottomColor: 'var(--theme-glow-light)' }}>
+    <div className="w-14 text-center">#</div>
+    <div className="flex-1 pl-12">TEAM</div>
+    <div className="w-20 text-center">WWCD</div>
+    <div className="w-20 text-center">FIN. PTS.</div>
+    <div className="w-20 text-center">POS. PTS.</div>
+    <div className="w-20 text-center">TOTAL</div>
   </div>
 );
 
 export function LeaderboardOverlay({ data, round, bg = "transparent", overlayStyle = "modern" }: { data: any; round: string; bg?: string; overlayStyle?: "modern" | "classic" }) {
-  const { tournament, teams, matches, matchResults } = data;
+  const { tournament, teams, matches, matchResults, stages } = data;
   const containerRef = useRef<HTMLDivElement>(null);
   const isClassic = overlayStyle === "classic";
 
   const leaderboard = useMemo(() => {
-    const teamStats = new Map();
-    teams.forEach((team: any) => {
-      teamStats.set(team.id, {
-        ...team,
-        total_kills: 0,
-        total_points: 0,
-        wwcd: 0,
-        matches_played: 0,
-      });
-    });
-
-    const filteredMatches = round === "Overall" 
-      ? matches 
-      : round.startsWith("Overall - Day ")
-      ? matches.filter((m: any) => (m.match_day || 1) === parseInt(round.replace("Overall - Day ", "")))
-      : matches.filter((m: any) => m.round_name === round);
-
-    const filteredMatchIds = new Set(filteredMatches.map((m: any) => m.id));
-
-    const pointSystem = tournament?.point_system || {};
-    const placementMap = pointSystem.placement || { "1": 15, "2": 12, "3": 10, "4": 8, "5": 6, "6": 4, "7": 2, "8": 1, "9": 1, "10": 1, "11": 1, "12": 1 };
-
-    matchResults.forEach((result: any) => {
-      if (!filteredMatchIds.has(result.match_id)) return;
-      const team = teamStats.get(result.team_id);
-      if (team) {
-        team.total_kills += result.kills;
-        team.total_points += result.points;
-        const posPoints = result.placement ? (placementMap[result.placement.toString()] || 0) : 0;
-        team.total_pos_pts = (team.total_pos_pts || 0) + posPoints;
-        team.total_penalties = (team.total_penalties || 0) + (result.penalty_points || 0);
-        if (result.placement === 1) {
-          team.wwcd += 1;
-        }
-        team.matches_played += 1;
-      }
-    });
-
-    return Array.from(teamStats.values())
-      .sort((a, b) => {
-        if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-        if ((b.total_pos_pts || 0) !== (a.total_pos_pts || 0)) return (b.total_pos_pts || 0) - (a.total_pos_pts || 0);
-        return b.total_kills - a.total_kills;
-      })
-      .slice(0, 16); // Top 16
-  }, [teams, matches, matchResults, round]);
+    return computeTeamStandings({
+      teams,
+      matches,
+      matchResults,
+      pointSystem: tournament?.point_system,
+      round,
+      stages,
+      excludeDisqualified: true,
+      preferFinalStageForOverall: true,
+    }).slice(0, 16); // Top 16
+  }, [teams, matches, matchResults, round, tournament?.point_system, stages]);
 
   const [renderedLeaderboard, setRenderedLeaderboard] = useState(leaderboard);
   const flipState = useRef<Flip.FlipState | null>(null);
@@ -317,32 +284,32 @@ export function LeaderboardOverlay({ data, round, bg = "transparent", overlaySty
   }, { scope: containerRef, dependencies: [renderedLeaderboard] });
 
   return (
-    <div ref={containerRef} className="absolute inset-0 w-[2560px] h-[1600px] flex flex-col items-center justify-center p-12 overflow-hidden">
+    <div ref={containerRef} className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] flex flex-col items-center justify-center px-12 py-8 overflow-hidden">
       
       <OverlayBackground type={bg} />
       
-      <div className="relative z-10 w-full max-w-[2200px] flex flex-col items-center mt-8 scale-[1.1]">
+      <div className="relative z-10 w-full max-w-[1780px] flex flex-col items-center">
         {/* Logo & Title Section */}
         <div data-hud-element="title" className="mb-2">
-          <img 
-            src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
-            alt={tournament?.organizations?.name || "Logo"} 
-            className="h-20 max-w-[320px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]" 
+          <OverlayBrandLogo
+            orgLogoUrl={tournament?.organizations?.logo_url}
+            orgName={tournament?.organizations?.name}
+            imgClassName="h-14 max-w-[240px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]"
           />
         </div>
 
-        <h1 data-hud-element="title" className="font-oswald text-8xl md:text-[9rem] font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-4">
+        <h1 data-hud-element="title" className="font-oswald text-7xl font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-zinc-500 drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] leading-none mb-2">
           OVERALL RANKING
         </h1>
-        <div data-hud-element="subtitle" className="text-3xl font-oswald tracking-[0.2em] uppercase mb-16" style={{ color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 15px var(--theme-glow))' }}>
+        <div data-hud-element="subtitle" className="text-2xl font-oswald tracking-[0.2em] uppercase mb-8" style={{ color: 'var(--theme-primary)', filter: 'drop-shadow(0 0 15px var(--theme-glow))' }}>
           {round}
         </div>
 
         {/* Two Column Grid */}
-        <div className="grid grid-cols-2 gap-8 w-full px-12">
+        <div className="grid grid-cols-2 gap-6 w-full px-4">
           
           {/* Left Column */}
-          <div className="flex flex-col relative min-h-[500px]">
+          <div className="flex flex-col relative min-h-[492px]">
             <TableHeader />
             <div className="flex flex-col">
               {leftColumn.map((team, idx) => (
@@ -360,7 +327,7 @@ export function LeaderboardOverlay({ data, round, bg = "transparent", overlaySty
           </div>
 
           {/* Right Column */}
-          <div className="flex flex-col relative min-h-[500px]">
+          <div className="flex flex-col relative min-h-[492px]">
             <TableHeader />
             <div className="flex flex-col">
               {rightColumn.map((team, idx) => (

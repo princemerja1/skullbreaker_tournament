@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import { filterSpouralTournaments } from "@/lib/tournament-scope";
 import { VerifyDashboard } from "./verify-dashboard";
 
 export const dynamic = "force-dynamic";
@@ -6,13 +7,13 @@ export const dynamic = "force-dynamic";
 export default async function AdminVerifyPage() {
   const supabase = createServiceClient();
 
-  // 1. Fetch ALL tournaments (including external organization tournaments)
+  // 1. Fetch SPOURAL'27 tournament only
   const { data: tournaments } = await supabase
     .from("tournaments")
-    .select("id, name, game, slug, org_id, organizations ( id, name, slug )")
+    .select("id, name, game, slug, org_id, point_system, organizations ( id, name, slug )")
     .order("created_at", { ascending: false });
 
-  const sbTournaments = tournaments || [];
+  const sbTournaments = filterSpouralTournaments(tournaments || []);
   const sbTournamentIds = sbTournaments.map(t => t.id);
 
   let teams: any[] = [];

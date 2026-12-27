@@ -30,17 +30,17 @@ export interface ThemeColors {
 
 export interface BrandingAssets {
   logoUrl: string;
+  eventLogoUrl: string;
   logoSquareUrl: string;
   faviconUrl: string;
   defaultBannerUrl: string;
-  pwaIcon192: string;
-  pwaIcon512: string;
-  maskableIcon512: string;
 }
 
 export interface BrandingConfig {
   appName: string;
   shortName: string;
+  universityName: string;
+  eventName: string;
   tagline: string;
   description: string;
   organization: OrganizationContact;
@@ -56,45 +56,45 @@ export interface BrandingConfig {
 }
 
 export const branding: BrandingConfig = {
-  appName: process.env.NEXT_PUBLIC_APP_NAME || "Skullbreaker Esports",
-  shortName: process.env.NEXT_PUBLIC_SHORT_NAME || "Skullbreaker",
-  tagline: process.env.NEXT_PUBLIC_TAGLINE || "Competitive Esports Tournament Platform",
+  appName: process.env.NEXT_PUBLIC_APP_NAME || "CHARUSAT SPOURAL Esports",
+  shortName: process.env.NEXT_PUBLIC_SHORT_NAME || "SPOURAL",
+  universityName: process.env.NEXT_PUBLIC_UNIVERSITY_NAME || "CHARUSAT",
+  eventName: process.env.NEXT_PUBLIC_EVENT_NAME || "SPOURAL",
+  tagline: process.env.NEXT_PUBLIC_TAGLINE || "CHARUSAT Annual Sports & Esports Championship — SPOURAL",
   description:
     process.env.NEXT_PUBLIC_DESCRIPTION ||
-    "Production-ready competitive esports tournament platform featuring automated qualifiers, multi-stage brackets, OCR scoreboard parsing, and real-time live overlays.",
+    "Official esports tournament portal for SPOURAL at Charotar University of Science and Technology (CHARUSAT), featuring automated qualifiers, multi-stage brackets, live point tables, MVP counters, and broadcast overlays.",
   organization: {
-    name: process.env.NEXT_PUBLIC_ORG_NAME || "Skullbreaker Esports Platform",
-    website: process.env.NEXT_PUBLIC_ORG_WEBSITE || "https://skullbreaker.in",
-    supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@skullbreaker.in",
+    name: process.env.NEXT_PUBLIC_ORG_NAME || "CHARUSAT — SPOURAL Organizing Committee",
+    website: process.env.NEXT_PUBLIC_ORG_WEBSITE || "https://www.charusat.ac.in",
+    supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "skullbreakerrv@gmail.com",
     supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+91 97247 68500",
     address: "Esports Arena, Tech Hub",
   },
   urls: {
-    appUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    appUrl: process.env.NEXT_PUBLIC_APP_URL || "https://spoural27.skullbreaker.in",
     docsUrl: process.env.NEXT_PUBLIC_DOCS_URL || "/docs",
-    repoUrl: process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/skullbreaker/tournament-platform",
-    hubDomain: process.env.NEXT_PUBLIC_HUB_DOMAIN || "skullbreaker.in",
+    repoUrl: process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/charusat/spoural-esports",
+    hubDomain: process.env.NEXT_PUBLIC_HUB_DOMAIN || "spoural27.skullbreaker.in",
     discordUrl: process.env.NEXT_PUBLIC_DISCORD_URL || "https://discord.gg/esports",
-    twitterUrl: process.env.NEXT_PUBLIC_TWITTER_URL || "https://twitter.com",
-    instagramUrl: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://instagram.com",
-    youtubeUrl: process.env.NEXT_PUBLIC_YOUTUBE_URL || "https://youtube.com",
+    twitterUrl: process.env.NEXT_PUBLIC_TWITTER_URL || "https://twitter.com/thecharusat",
+    instagramUrl: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://www.instagram.com/thecharusat",
+    youtubeUrl: process.env.NEXT_PUBLIC_YOUTUBE_URL || "https://www.youtube.com/@charusatuniversity",
     githubUrl: process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com",
   },
   theme: {
-    primaryColor: process.env.NEXT_PUBLIC_PRIMARY_COLOR || "#dc2626", // Red-600
-    accentColor: process.env.NEXT_PUBLIC_ACCENT_COLOR || "#f97316",  // Orange-500
+    primaryColor: process.env.NEXT_PUBLIC_PRIMARY_COLOR || "#0066b3", // CHARUSAT Blue
+    accentColor: process.env.NEXT_PUBLIC_ACCENT_COLOR || "#38bdf8",  // Sky-400
     backgroundColor: "#09090b",                                      // Zinc-950
     surfaceColor: "#18181b",                                         // Zinc-900
     fontFamily: "var(--font-sans)",
   },
   assets: {
-    logoUrl: "/SkullBreaker.webp",
-    logoSquareUrl: "/SB.webp",
+    logoUrl: process.env.NEXT_PUBLIC_UNIVERSITY_LOGO_URL || "/logos/charusat-logo.svg",
+    eventLogoUrl: process.env.NEXT_PUBLIC_EVENT_LOGO_URL || "/logos/spoural-logo.svg",
+    logoSquareUrl: process.env.NEXT_PUBLIC_SQUARE_LOGO_URL || "/logos/spoural-icon.svg",
     faviconUrl: "/favicon.ico",
     defaultBannerUrl: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=1200",
-    pwaIcon192: "/icon-192.png",
-    pwaIcon512: "/icon-512.png",
-    maskableIcon512: "/icon-maskable-512.png",
   },
   version: "1.0.0",
 };

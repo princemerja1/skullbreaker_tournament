@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { motion } from "framer-motion";
 import { Trophy, Sparkles, Gamepad2, Heart } from "lucide-react";
 import { OverlayBackground } from "./overlay-background";
+import { OverlayBrandLogo } from "@/components/brand/app-logo";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -65,7 +66,7 @@ export function StreamStartOverlay({ data, round, bg = "transparent", overlaySty
   return (
     <div 
       ref={containerRef} 
-      className="absolute inset-0 w-full h-full min-h-screen flex flex-col items-center justify-between p-8 md:p-14 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0"
+      className="relative w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] flex flex-col items-center justify-between p-12 overflow-hidden bg-transparent text-white font-sans select-none m-0 border-0"
     >
       <OverlayBackground type={bg} />
 
@@ -82,8 +83,8 @@ export function StreamStartOverlay({ data, round, bg = "transparent", overlaySty
       {/* Grid structure overlay */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:50px_50px] pointer-events-none" />
 
-      {/* Forced 1600px Content Wrapper */}
-      <div className="relative z-10 w-[1600px] max-w-full mx-auto h-full flex flex-col items-center justify-between my-auto">
+      {/* Content Wrapper fitted for 1920x1080 */}
+      <div className="relative z-10 w-[1680px] max-w-full mx-auto h-full flex flex-col items-center justify-between my-auto">
         
         {/* Center Layout: Big Tournament Name, Stacked Words, and Subtitle */}
         <div className="w-full flex flex-col items-center justify-center text-center my-auto pt-6">
@@ -91,10 +92,10 @@ export function StreamStartOverlay({ data, round, bg = "transparent", overlaySty
           {/* Glassmorphic Tournament Name Badge */}
           <div data-anim="fade-in" className="flex items-center gap-6 bg-zinc-950/40 backdrop-blur-2xl border border-white/15 px-10 py-5 rounded-3xl mb-12 shadow-[0_20px_50px_rgba(0,0,0,0.7)] relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-transparent to-white/5 pointer-events-none" />
-            <img 
-              src={tournament?.organizations?.logo_url || "/SkullBreaker.webp"} 
-              alt={tournament?.organizations?.name || "Logo"} 
-              className="h-12 max-w-[180px] object-contain filter drop-shadow-[0_0_15px_rgba(0,0,0,0.8)]" 
+            <OverlayBrandLogo
+              orgLogoUrl={tournament?.organizations?.logo_url}
+              orgName={tournament?.organizations?.name}
+              imgClassName="h-12 max-w-[180px] object-contain filter drop-shadow-[0_0_15px_rgba(0,0,0,0.8)]"
             />
             <span className="text-[var(--theme-primary)] font-black uppercase tracking-widest text-3xl drop-shadow-[0_0_15px_var(--theme-glow)]">
               {tournament?.name || "Tournament Broadcast"}
@@ -102,7 +103,7 @@ export function StreamStartOverlay({ data, round, bg = "transparent", overlaySty
           </div>
 
           {/* Stream Starting Soon Title */}
-          <h1 className="text-8xl md:text-[115px] font-black uppercase tracking-tighter flex gap-x-8 flex-wrap justify-center py-2 [perspective:1000px] mb-8 leading-none">
+          <h1 className="text-8xl font-black uppercase tracking-tighter flex gap-x-8 flex-wrap justify-center py-2 [perspective:1000px] mb-8 leading-none">
             <span className="stream-start-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400 drop-shadow-2xl">STREAM</span>
             <span className="stream-start-word inline-block text-transparent bg-clip-text bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-600 drop-shadow-2xl">STARTING</span>
             <span className="stream-start-word inline-block text-[var(--theme-primary)] drop-shadow-[0_0_50px_var(--theme-glow)]">SOON</span>

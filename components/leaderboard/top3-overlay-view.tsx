@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { LeaderboardEntry, Settings } from "@/types";
 import { getPlacementPoints } from "@/lib/utils";
-import { SkullbreakerLogo } from "@/components/brand/skullbreaker-logo";
+import { AppLogo } from "@/components/brand/app-logo";
 import { Trophy, Settings as SettingsIcon, Play, Pause, Medal } from "lucide-react";
 
 interface Top3OverlayViewProps {
@@ -258,7 +258,7 @@ export function Top3OverlayView({ entries, settings }: Top3OverlayViewProps) {
         {/* Top Header */}
         <div className="flex items-center justify-between pb-6 mb-6">
           <div className="flex items-center gap-4 animate-logo-glow">
-            <SkullbreakerLogo
+            <AppLogo
               href={null}
               showWordmark
               imageClassName="h-24 sm:h-40 w-auto drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]"

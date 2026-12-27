@@ -5,6 +5,7 @@ import { ArrowLeft, Save } from "lucide-react";
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import { ScoreForm } from "./score-form";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function MatchScorePage({ params }: { params: Promise<{ id:
     .eq("id", resolvedParams.id)
     .single();
 
-  if (!match) return notFound();
+  if (!match || !isSpouralTournament((match as any).tournaments)) return notFound();
 
   // If match is assigned to a stage group, only show teams in that group
   let stageGroupTeamIds: string[] | null = null;

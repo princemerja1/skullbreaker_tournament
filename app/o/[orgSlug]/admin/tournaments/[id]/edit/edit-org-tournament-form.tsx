@@ -34,7 +34,7 @@ export function EditOrgTournamentForm({
       <div className="space-y-4">
         <div>
           <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">Tournament Name</label>
-          <Input name="name" defaultValue={tournament.name} placeholder="e.g. SKB Championship S3" required />
+          <Input name="name" defaultValue={tournament.name} placeholder="e.g. SPOURAL Championship" required />
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

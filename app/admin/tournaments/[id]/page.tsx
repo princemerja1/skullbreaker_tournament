@@ -1,5 +1,6 @@
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,11 +34,11 @@ export default async function TournamentDashboardPage({ params }: { params: Prom
   // Fetch Tournament
   const { data: tournament } = await supabase
     .from("tournaments")
-    .select("id, name, slug, game, status, max_teams, prize_pool, entry_fee, cost_of_organising, start_date, description, prize_distribution, is_multiple_days")
+    .select("id, name, slug, game, status, max_teams, prize_pool, entry_fee, cost_of_organising, start_date, description, prize_distribution, is_multiple_days, point_system")
     .eq("id", id)
     .single();
 
-  if (!tournament) return notFound();
+  if (!tournament || !isSpouralTournament(tournament)) return notFound();
 
   const [
     { data: teams },

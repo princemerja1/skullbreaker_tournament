@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { isSpouralTournament } from "@/lib/tournament-scope";
 
 export async function getUserProfiles(userId?: string, userEmail?: string | null) {
   const userClient = await createClient();
@@ -76,7 +77,8 @@ export async function getUserProfiles(userId?: string, userEmail?: string | null
           status,
           start_date,
           whatsapp_group_link,
-          is_multi_stage
+          is_multi_stage,
+          point_system
         ),
         tournament_players (
           id,
@@ -108,7 +110,8 @@ export async function getUserProfiles(userId?: string, userEmail?: string | null
           status,
           start_date,
           whatsapp_group_link,
-          is_multi_stage
+          is_multi_stage,
+          point_system
         ),
         tournament_players (
           id,
@@ -138,7 +141,9 @@ export async function getUserProfiles(userId?: string, userEmail?: string | null
     }
   }
 
-  const result = Array.from(teamsMap.values());
+  const result = Array.from(teamsMap.values()).filter((team) =>
+    isSpouralTournament(team.tournaments)
+  );
   result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   return result;

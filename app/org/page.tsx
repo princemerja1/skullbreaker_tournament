@@ -3,20 +3,20 @@ import { OrgHubClient } from "@/components/org-hub/org-hub-client";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://org.skullbreaker.in"),
+  metadataBase: new URL("https://org.charusat.ac.in"),
   title: {
-    default: "SkullBreaker for Organizations • Pay-As-You-Host Esports Platform (₹150 - ₹200 / Event)",
-    template: "%s | SkullBreaker Organizations",
+    default: "CHARUSAT SPOURAL for Institutes & Clubs • Pay-As-You-Host Esports Platform (₹150 - ₹200 / Event)",
+    template: "%s | CHARUSAT SPOURAL Organizations",
   },
   description:
     "Launch your branded esports tournament portal in 60s. Pay-as-you-host credits starting at ₹150/event (1 Credit: ₹200, 5 Credits: ₹750). 100% direct UPI payments to your bank (0% platform commission), animated OBS live stream overlays, automated points tables, and lifetime credit validity.",
-  applicationName: "SkullBreaker Organizations",
+  applicationName: "CHARUSAT SPOURAL Organizations",
   generator: "Next.js",
   keywords: [
     // Core Brand & Platform
-    "SkullBreaker",
-    "SkullBreaker Organizations",
-    "org.skullbreaker.in",
+    "CHARUSAT SPOURAL",
+    "CHARUSAT SPOURAL Organizations",
+    "org.charusat.ac.in",
     "esports tournament software",
     "white label esports platform",
     "esports SaaS India",
@@ -68,11 +68,11 @@ export const metadata: Metadata = {
     "BGMI esports points system",
   ],
   authors: [
-    { name: "SkullBreaker Esports Infrastructure", url: "https://org.skullbreaker.in" },
-    { name: "Prince Merja", url: "https://www.skullbreaker.in" },
+    { name: "CHARUSAT SPOURAL Esports Infrastructure", url: "https://org.charusat.ac.in" },
+    { name: "Prince Merja", url: "https://www.charusat.ac.in" },
   ],
-  creator: "SkullBreaker Esports",
-  publisher: "SkullBreaker Esports",
+  creator: "CHARUSAT SPOURAL Esports",
+  publisher: "CHARUSAT SPOURAL Esports",
   category: "esports technology",
   classification: "Esports Tournament Management SaaS Platform",
   referrer: "origin-when-cross-origin",
@@ -82,25 +82,25 @@ export const metadata: Metadata = {
     email: false,
   },
   alternates: {
-    canonical: "https://org.skullbreaker.in",
+    canonical: "https://org.charusat.ac.in",
     languages: {
-      "en-IN": "https://org.skullbreaker.in",
-      "en-US": "https://org.skullbreaker.in",
-      "hi-IN": "https://org.skullbreaker.in",
+      "en-IN": "https://org.charusat.ac.in",
+      "en-US": "https://org.charusat.ac.in",
+      "hi-IN": "https://org.charusat.ac.in",
     },
   },
   openGraph: {
-    title: "SkullBreaker for Organizations • Pay-As-You-Host Esports Platform (₹150 - ₹200 / Event)",
+    title: "CHARUSAT SPOURAL for Institutes & Clubs • Pay-As-You-Host Esports Platform (₹150 - ₹200 / Event)",
     description:
       "Host BGMI, Free Fire & Valorant tournaments with 100% direct UPI payments. Pay-as-you-host credits (₹150 - ₹200/event), animated OBS stream graphics, and automated leaderboards.",
-    url: "https://org.skullbreaker.in",
-    siteName: "SkullBreaker for Organizations",
+    url: "https://org.charusat.ac.in",
+    siteName: "CHARUSAT SPOURAL for Institutes & Clubs",
     images: [
       {
-        url: "https://www.skullbreaker.in/og-image.jpg",
+        url: "/logos/charusat-logo.svg",
         width: 1200,
         height: 630,
-        alt: "SkullBreaker for Organizations - Esports Tournament Infrastructure",
+        alt: "CHARUSAT SPOURAL for Institutes & Clubs - Esports Tournament Infrastructure",
         type: "image/jpeg",
       },
     ],
@@ -110,14 +110,14 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SkullBreaker for Organizations • ₹150 - ₹200 / Tournament Platform",
+    title: "CHARUSAT SPOURAL for Institutes & Clubs • ₹150 - ₹200 / Tournament Platform",
     description:
       "Host BGMI, Free Fire & Valorant tournaments with 100% direct UPI payments (0% commission), dynamic OBS stream overlays, and automated leaderboards.",
-    site: "@skullbreaker_in",
-    creator: "@skullbreaker_in",
+    site: "@thecharusat",
+    creator: "@thecharusat",
     images: {
-      url: "https://www.skullbreaker.in/og-image.jpg",
-      alt: "SkullBreaker for Organizations",
+      url: "/logos/charusat-logo.svg",
+      alt: "CHARUSAT SPOURAL for Institutes & Clubs",
     },
   },
   robots: {
@@ -137,7 +137,7 @@ export const metadata: Metadata = {
     "color-scheme": "dark",
     "apple-mobile-web-app-capable": "yes",
     "apple-mobile-web-app-status-bar-style": "black-translucent",
-    "apple-mobile-web-app-title": "SkullBreaker Orgs",
+    "apple-mobile-web-app-title": "SPOURAL Orgs",
     "geo.region": "IN",
     "geo.placename": "India",
     "rating": "general",
@@ -191,7 +191,7 @@ export default async function OrgHubPage() {
       priceValidUntil: "2026-12-31",
       seller: {
         "@type": "Organization",
-        name: "SkullBreaker Esports",
+        name: "CHARUSAT SPOURAL Esports",
       },
     },
     {
@@ -205,7 +205,7 @@ export default async function OrgHubPage() {
       priceValidUntil: "2026-12-31",
       seller: {
         "@type": "Organization",
-        name: "SkullBreaker Esports",
+        name: "CHARUSAT SPOURAL Esports",
       },
     },
     {
@@ -219,7 +219,7 @@ export default async function OrgHubPage() {
       priceValidUntil: "2026-12-31",
       seller: {
         "@type": "Organization",
-        name: "SkullBreaker Esports",
+        name: "CHARUSAT SPOURAL Esports",
       },
     },
     {
@@ -233,7 +233,7 @@ export default async function OrgHubPage() {
       priceValidUntil: "2026-12-31",
       seller: {
         "@type": "Organization",
-        name: "SkullBreaker Esports",
+        name: "CHARUSAT SPOURAL Esports",
       },
     },
     {
@@ -246,7 +246,7 @@ export default async function OrgHubPage() {
       priceValidUntil: "2026-12-31",
       seller: {
         "@type": "Organization",
-        name: "SkullBreaker Esports",
+        name: "CHARUSAT SPOURAL Esports",
       },
     },
   ];
@@ -258,20 +258,20 @@ export default async function OrgHubPage() {
       // 1. WebSite Schema with Sitelinks Search Box
       {
         "@type": "WebSite",
-        "@id": "https://org.skullbreaker.in/#website",
-        "url": "https://org.skullbreaker.in",
-        "name": "SkullBreaker for Organizations",
+        "@id": "https://org.charusat.ac.in/#website",
+        "url": "https://org.charusat.ac.in",
+        "name": "CHARUSAT SPOURAL for Institutes & Clubs",
         "headline": "White-Label Esports Tournament Management Platform",
         "description": "Create your branded esports organization portal with direct UPI payments and live OBS stream overlays for ₹150 - ₹200 per event.",
         "inLanguage": "en-IN",
         "publisher": {
-          "@id": "https://www.skullbreaker.in/#organization",
+          "@id": "https://www.charusat.ac.in/#organization",
         },
         "potentialAction": {
           "@type": "SearchAction",
           "target": {
             "@type": "EntryPoint",
-            "urlTemplate": "https://org.skullbreaker.in/org/status?q={search_term_string}",
+            "urlTemplate": "https://org.charusat.ac.in/org/status?q={search_term_string}",
           },
           "query-input": "required name=search_term_string",
         },
@@ -280,14 +280,14 @@ export default async function OrgHubPage() {
       // 2. Organization Schema
       {
         "@type": "Organization",
-        "@id": "https://www.skullbreaker.in/#organization",
-        "name": "SkullBreaker Esports",
-        "url": "https://www.skullbreaker.in",
-        "logo": "https://www.skullbreaker.in/logo.png",
+        "@id": "https://www.charusat.ac.in/#organization",
+        "name": "CHARUSAT SPOURAL Esports",
+        "url": "https://www.charusat.ac.in",
+        "logo": "/logos/charusat-logo.svg",
         "sameAs": [
-          "https://instagram.com/skullbreaker_esports",
-          "https://youtube.com/@skullbreaker_esports",
-          "https://discord.gg/skullbreaker",
+          "https://www.instagram.com/thecharusat",
+          "https://www.youtube.com/@charusatuniversity",
+          "https://discord.gg/esports",
         ],
         "contactPoint": {
           "@type": "ContactPoint",
@@ -301,14 +301,14 @@ export default async function OrgHubPage() {
       // 3. SoftwareApplication Schema with Dynamic Aggregate Offer and Aggregate Rating
       {
         "@type": "SoftwareApplication",
-        "@id": "https://org.skullbreaker.in/#software",
-        "name": "SkullBreaker for Organizations",
+        "@id": "https://org.charusat.ac.in/#software",
+        "name": "CHARUSAT SPOURAL for Institutes & Clubs",
         "applicationCategory": "BusinessApplication, SportsApplication, GameApplication",
         "applicationSubCategory": "Esports Tournament Management & Broadcast Software",
         "operatingSystem": "Web Browser / Cloud SaaS",
         "description":
           "White-label esports tournament management platform for gaming organizations, colleges, and event creators. Complete with custom subdomains, direct UPI collections, automated points tables, and live OBS broadcast overlays starting at ₹150 per tournament.",
-        "url": "https://org.skullbreaker.in",
+        "url": "https://org.charusat.ac.in",
         "inLanguage": "en-IN",
         "aggregateRating": {
           "@type": "AggregateRating",
@@ -329,7 +329,7 @@ export default async function OrgHubPage() {
         },
         "featureList": [
           "Pay-as-you-host credits from ₹150 to ₹200 per tournament",
-          "Dedicated Custom Subdomain (e.g. yourbrand.skullbreaker.in)",
+          "Dedicated Custom Subdomain (e.g. yourbrand.charusat.ac.in)",
           "100% Direct UPI Payment Collection with 0% Platform Commission",
           "Automated BGMI and Free Fire Points Standings Calculator",
           "Animated OBS Live Broadcast Overlay Graphics",
@@ -343,11 +343,11 @@ export default async function OrgHubPage() {
       // 4. Service Schema
       {
         "@type": "Service",
-        "@id": "https://org.skullbreaker.in/#service",
+        "@id": "https://org.charusat.ac.in/#service",
         "name": "White-Label Esports Tournament Infrastructure",
         "serviceType": "Esports SaaS & Tournament Management",
         "provider": {
-          "@id": "https://www.skullbreaker.in/#organization",
+          "@id": "https://www.charusat.ac.in/#organization",
         },
         "areaServed": "IN",
         "description": "End-to-end tournament automation platform providing custom subdomains, player roster validation, UPI collections, and broadcast graphics for BGMI, Free Fire, and Valorant at ₹150 - ₹200 per event.",
@@ -356,7 +356,7 @@ export default async function OrgHubPage() {
       // 5. HowTo Schema (Google Multi-Step Rich Snippet)
       {
         "@type": "HowTo",
-        "@id": "https://org.skullbreaker.in/#howto",
+        "@id": "https://org.charusat.ac.in/#howto",
         "name": "How to Launch a Branded Esports Tournament Portal",
         "description": "Three simple steps to launch your white-label tournament organization site with custom branding and direct UPI collections.",
         "step": [
@@ -364,22 +364,22 @@ export default async function OrgHubPage() {
             "@type": "HowToStep",
             "position": 1,
             "name": "Claim your branded subdomain",
-            "text": "Register your esports organization profile, choose your unique subdomain (e.g. yourname.skullbreaker.in), and upload your official team logos and brand colors.",
-            "url": "https://org.skullbreaker.in/#features",
+            "text": "Register your esports organization profile, choose your unique subdomain (e.g. yourname.charusat.ac.in), and upload your official team logos and brand colors.",
+            "url": "https://org.charusat.ac.in/#features",
           },
           {
             "@type": "HowToStep",
             "position": 2,
             "name": "Set entry fees and add payment UPI QR",
             "text": "Configure entry amounts and add your personal UPI ID or QR code. Player entry fees go directly to your bank account with 0% platform cuts.",
-            "url": "https://org.skullbreaker.in/#features",
+            "url": "https://org.charusat.ac.in/#features",
           },
           {
             "@type": "HowToStep",
             "position": 3,
             "name": "Publish brackets and stream with live OBS overlays",
             "text": "Share your registration link across WhatsApp and Discord. Review payments in the 1-click verification queue, allocate slots, and connect animated leaderboards into OBS Studio.",
-            "url": "https://org.skullbreaker.in/#features",
+            "url": "https://org.charusat.ac.in/#features",
           },
         ],
       },
@@ -387,19 +387,19 @@ export default async function OrgHubPage() {
       // 6. BreadcrumbList Schema
       {
         "@type": "BreadcrumbList",
-        "@id": "https://org.skullbreaker.in/#breadcrumb",
+        "@id": "https://org.charusat.ac.in/#breadcrumb",
         "itemListElement": [
           {
             "@type": "ListItem",
             "position": 1,
-            "name": "SkullBreaker",
-            "item": "https://www.skullbreaker.in",
+            "name": "CHARUSAT SPOURAL",
+            "item": "https://www.charusat.ac.in",
           },
           {
             "@type": "ListItem",
             "position": 2,
             "name": "Organizations",
-            "item": "https://org.skullbreaker.in",
+            "item": "https://org.charusat.ac.in",
           },
         ],
       },
@@ -407,7 +407,7 @@ export default async function OrgHubPage() {
       // 7. Complete FAQPage Schema (All 8 Questions from the FAQ Section)
       {
         "@type": "FAQPage",
-        "@id": "https://org.skullbreaker.in/#faq",
+        "@id": "https://org.charusat.ac.in/#faq",
         "mainEntity": [
           {
             "@type": "Question",
@@ -462,7 +462,7 @@ export default async function OrgHubPage() {
             "name": "What games and scoring rules are supported?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "SkullBreaker natively supports BGMI, Free Fire MAX, and Valorant. For battle royale titles, you can use official competitive scoring rules or configure custom placement and kill points.",
+              "text": "CHARUSAT SPOURAL natively supports BGMI, Free Fire MAX, and Valorant. For battle royale titles, you can use official competitive scoring rules or configure custom placement and kill points.",
             },
           },
           {

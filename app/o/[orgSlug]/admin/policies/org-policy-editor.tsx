@@ -184,7 +184,7 @@ export function OrgPolicyEditor({ orgSlug, orgName, existingPolicies }: OrgPolic
                   <p.icon className="h-5 w-5 text-brand" /> {p.name}
                 </h2>
                 <p className="text-xs text-zinc-400 font-sans mt-0.5">
-                  Configure whether {orgName} uses SkullBreaker's default policy or custom text.
+                  Configure whether {orgName} uses CHARUSAT SPOURAL's default policy or custom text.
                 </p>
               </div>
 
@@ -199,7 +199,7 @@ export function OrgPolicyEditor({ orgSlug, orgName, existingPolicies }: OrgPolic
                       : "text-zinc-500 hover:text-zinc-300"
                   }`}
                 >
-                  Use SkullBreaker Default
+                  Use CHARUSAT SPOURAL Default
                 </button>
                 <button
                   type="button"
@@ -221,7 +221,7 @@ export function OrgPolicyEditor({ orgSlug, orgName, existingPolicies }: OrgPolic
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white uppercase tracking-wider">Using SkullBreaker Standard {p.name}</h3>
+                  <h3 className="text-base font-bold text-white uppercase tracking-wider">Using CHARUSAT SPOURAL Standard {p.name}</h3>
                   <p className="text-xs text-zinc-400 font-sans max-w-md mx-auto mt-1">
                     Players registering for {orgName} tournaments will be directed to the platform's standard policy.
                   </p>
@@ -232,7 +232,7 @@ export function OrgPolicyEditor({ orgSlug, orgName, existingPolicies }: OrgPolic
                     target="_blank"
                     className="inline-flex items-center gap-1.5 text-xs font-mono text-brand hover:underline"
                   >
-                    Preview SkullBreaker Default Policy <ExternalLink className="h-3 w-3" />
+                    Preview CHARUSAT SPOURAL Default Policy <ExternalLink className="h-3 w-3" />
                   </Link>
                 </div>
               </div>
