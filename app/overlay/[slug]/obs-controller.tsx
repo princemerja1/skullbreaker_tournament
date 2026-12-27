@@ -330,6 +330,16 @@ export function ObsController({ slug }: { slug: string }) {
       }
     >
       {content}
+      <div className="pointer-events-none fixed top-5 right-6 z-50 flex items-center gap-2.5 rounded-full bg-black/75 border border-white/15 px-4 py-1.5 backdrop-blur-md shadow-xl">
+        <span className="text-xs font-bold uppercase tracking-widest text-zinc-300 font-mono">
+          By SkullBreakers
+        </span>
+        <img
+          src="/SB.webp"
+          alt="SkullBreakers"
+          className="h-6 w-6 object-contain rounded"
+        />
+      </div>
     </div>
   );
 }
