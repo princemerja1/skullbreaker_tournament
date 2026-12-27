@@ -15,8 +15,8 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 flex flex-col gap-8">
         
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 text-sm">
-          <div className="flex flex-col gap-3 text-zinc-400">
-            <AppLogo imageClassName="h-8 w-auto" className="mb-1" />
+          <div className="flex flex-col gap-3 text-zinc-400 min-w-0">
+            <AppLogo showDualLogo={false} imageClassName="h-8 w-auto max-w-[210px] object-contain" className="mb-1" />
             <h4 className="text-white font-orbitron font-bold uppercase tracking-wider">{branding.appName}</h4>
             <p className="text-xs leading-relaxed">
               {branding.description}
