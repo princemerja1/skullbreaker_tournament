@@ -9,6 +9,15 @@ export interface ThemeColors {
 }
 
 export const themes: Record<string, ThemeColors> = {
+  charusat: {
+    primary: "#0066b3",
+    accent: "#38bdf8",
+    glow: "rgba(0, 102, 179, 0.5)",
+    glowLight: "rgba(0, 102, 179, 0.12)",
+    bgRadial: "rgba(0, 102, 179, 0.25)",
+    bgOpacity: "rgba(0, 102, 179, 0.2)",
+    inGameHeader: "rgba(0, 102, 179, 0.9)",
+  },
   red: {
     primary: "#E60028",
     accent: "#ff3355",
