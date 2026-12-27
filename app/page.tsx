@@ -3,7 +3,8 @@ import Image from "next/image";
 import nextDynamic from "next/dynamic";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { getCachedContentBySlug } from "@/lib/cached-queries";
+import { getCachedContentBySlug, getCachedTournamentsWithOrgs, getCachedVerifiedTeams, getCachedMatches, getCachedTournamentResults } from "@/lib/cached-queries";
+import { LivePointTableSection } from "@/components/home/live-point-table-section";
 import { branding } from "@/config/branding";
 
 import type { Metadata } from "next";
@@ -50,15 +51,39 @@ export default async function BrandHomePage() {
     liveStreamContent,
     liveStreamActiveContent,
     heroVideoContent,
+    tournaments,
   ] = await Promise.all([
     getCachedContentBySlug("home-live-stream"),
     getCachedContentBySlug("home-live-stream-active"),
     getCachedContentBySlug("home-hero-video"),
+    getCachedTournamentsWithOrgs(),
   ]);
 
   const liveVideoId = getYoutubeVideoId(liveStreamContent?.content || "");
   const isLiveActive = liveStreamActiveContent?.content === "true";
   const heroVideoLink = heroVideoContent?.content || null;
+
+  const activeTournament = tournaments[0] || null;
+  const pointTableHref = activeTournament
+    ? `/tournaments/${activeTournament.slug}/leaderboard`
+    : "/tournaments";
+
+  let activeMatch: any = null;
+  let liveTeams: any[] = [];
+  let liveMatches: any[] = [];
+  let liveResults: any[] = [];
+
+  if (activeTournament) {
+    const [teamsData, matchesData, resultsData] = await Promise.all([
+      getCachedVerifiedTeams(activeTournament.id),
+      getCachedMatches(activeTournament.id),
+      getCachedTournamentResults(activeTournament.id),
+    ]);
+    liveTeams = teamsData || [];
+    liveMatches = matchesData || [];
+    liveResults = resultsData?.teamResults || [];
+    activeMatch = liveMatches.find((m: any) => m.status === "active") || null;
+  }
 
   return (
     <div className="min-h-screen">
@@ -107,9 +132,14 @@ export default async function BrandHomePage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-            <Link href="/tournaments">
+            <Link href={pointTableHref}>
               <Button size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-heading tracking-widest uppercase bg-brand hover:bg-brand-hover text-white rounded-none border-b-4 border-brand-muted active:border-b-0 active:mt-1 transition-all">
-                View Tournaments
+                Point Table
+              </Button>
+            </Link>
+            <Link href="/tournaments">
+              <Button variant="outline" size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-heading tracking-widest uppercase bg-transparent border-zinc-700 text-white hover:bg-zinc-900 rounded-none hover:border-brand transition-all">
+                View Tournament
               </Button>
             </Link>
             <Link href="/rules">
@@ -120,6 +150,20 @@ export default async function BrandHomePage() {
           </div>
         </div>
       </section>
+
+      {/* Live Point Table (only shown when a match is currently ongoing) */}
+      {activeTournament && activeMatch && (
+        <LivePointTableSection
+          tournamentId={activeTournament.id}
+          tournamentSlug={activeTournament.slug}
+          tournamentName={activeTournament.name}
+          pointSystem={activeTournament.point_system}
+          initialActiveMatch={activeMatch}
+          initialTeams={liveTeams}
+          initialMatches={liveMatches}
+          initialMatchResults={liveResults}
+        />
+      )}
 
       {/* Defer below-the-fold sections with Suspense */}
       {liveVideoId && (
