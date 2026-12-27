@@ -18,7 +18,7 @@ import { TeamEliminationBanner } from "./team-elimination-banner";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { getTheme } from "../overlay-themes";
 
-export function ObsController({ slug }: { slug: string }) {
+export function ObsController({ slug, initialData = null }: { slug: string; initialData?: any }) {
   const searchParams = useSearchParams();
   const explicitType = searchParams.get("type");
   const rawType = explicitType || "leaderboard";
@@ -27,8 +27,8 @@ export function ObsController({ slug }: { slug: string }) {
   const groupId = searchParams.get("groupId") || searchParams.get("group_id") || undefined;
   const minutes = searchParams.get("minutes") || "5";
   
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<any>(initialData);
+  const [loading, setLoading] = useState(!initialData);
   const [round, setRound] = useState(urlRound || "Overall");
   const lastRoundBroadcastTime = useRef<number>(0);
 
@@ -71,7 +71,9 @@ export function ObsController({ slug }: { slug: string }) {
       }
     }
 
-    loadData(true);
+    if (!initialData) {
+      loadData(true);
+    }
 
     const supabase = createBrowserClient();
     const channel = supabase.channel('overlay-updates')

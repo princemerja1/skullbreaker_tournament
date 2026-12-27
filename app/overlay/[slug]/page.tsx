@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { branding } from "@/config/branding";
 import { isSpouralTournament } from "@/lib/tournament-scope";
+import { fetchOverlayData } from "../overlay-actions";
 import { ObsController } from "./obs-controller";
 
 import type { Metadata } from "next";
@@ -39,10 +40,12 @@ export default async function OverlayPage({ params }: { params: Promise<{ slug: 
     }
   }
 
+  const initialData = await fetchOverlayData(slug);
+
   return (
     <div className="w-full h-full relative">
       <Suspense fallback={null}>
-        <ObsController slug={slug} />
+        <ObsController slug={slug} initialData={initialData && !("error" in initialData) ? initialData : null} />
       </Suspense>
     </div>
   );
