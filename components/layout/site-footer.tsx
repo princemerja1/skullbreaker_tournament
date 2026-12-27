@@ -50,7 +50,7 @@ export function SiteFooter() {
             </p>
             <div className="pt-2 border-t border-zinc-900 space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
-                Want this Tournament System?
+                Want this Tournament System or Live Broadcasting?
               </p>
               <p className="text-xs text-zinc-400">
                 WhatsApp Support:{" "}
