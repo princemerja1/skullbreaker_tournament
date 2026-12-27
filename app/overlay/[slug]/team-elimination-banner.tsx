@@ -36,18 +36,24 @@ export function TeamEliminationBanner({
   const isInitialMount = useRef(true);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
-  // Handle direct realtime broadcast elimination events
+  // Handle direct realtime broadcast elimination events (deduplicated)
   useEffect(() => {
     if (broadcastElimination && (broadcastElimination.teamId || broadcastElimination.teamName)) {
-      console.log("🚨 [TeamEliminationBanner] Received direct realtime broadcast elimination event:", broadcastElimination);
-      setQueue(prev => [...prev, {
-        teamId: broadcastElimination.teamId || "test-id",
-        teamName: broadcastElimination.teamName || "TEST TEAM",
-        logoUrl: broadcastElimination.logoUrl,
-        placement: broadcastElimination.placement || 16
-      }]);
+      const incomingId = broadcastElimination.teamId || "test-id";
+      if (broadcastElimination.placement === 1) return;
+      setQueue(prev => {
+        if (currentEvent?.teamId === incomingId || prev.some(e => e.teamId === incomingId)) {
+          return prev;
+        }
+        return [...prev, {
+          teamId: incomingId,
+          teamName: broadcastElimination.teamName || "TEST TEAM",
+          logoUrl: broadcastElimination.logoUrl,
+          placement: broadcastElimination.placement || Math.max(2, teams.length || 18)
+        }];
+      });
     }
-  }, [broadcastElimination]);
+  }, [broadcastElimination, currentEvent?.teamId, teams.length]);
 
   // Track eliminated teams from match results, disqualified status, or player alive status
   useEffect(() => {
@@ -61,7 +67,7 @@ export function TeamEliminationBanner({
       let isEliminated = !!team.is_disqualified;
 
       const result = matchResults.find((r: any) => r.team_id === team.id);
-      if (result && result.placement > 0) {
+      if (result && result.placement > 1) {
         isEliminated = true;
       }
 
@@ -76,12 +82,12 @@ export function TeamEliminationBanner({
       if (isEliminated) {
         currentEliminated.add(team.id);
         if (!isInitialMount.current && !prevEliminatedTeams.current.has(team.id)) {
-          console.log(`🚨 [TeamEliminationBanner] Team eliminated: ${team.team_name} (ID: ${team.id})`);
+          const fallbackPlacement = Math.max(2, teams.length - currentEliminated.size + 1);
           newEliminations.push({
             teamId: team.id,
             teamName: team.team_name,
             logoUrl: team.logo_url,
-            placement: result?.placement || 16
+            placement: (result?.placement && result.placement > 1) ? result.placement : fallbackPlacement
           });
         }
       }
@@ -98,16 +104,22 @@ export function TeamEliminationBanner({
             teamId: testTeam.id,
             teamName: testTeam.team_name,
             logoUrl: testTeam.logo_url,
-            placement: 14
+            placement: Math.max(2, teams.length)
           });
         }
       }
     } else {
-      prevEliminatedTeams.current = new Set([...Array.from(prevEliminatedTeams.current), ...Array.from(currentEliminated)]);
+      // Sync to currentEliminated so new matches and revived players reset cleanly
+      prevEliminatedTeams.current = currentEliminated;
     }
 
     if (newEliminations.length > 0) {
-      setQueue(prev => [...prev, ...newEliminations]);
+      setQueue(prev => {
+        const existingIds = new Set(prev.map(e => e.teamId));
+        if (currentEvent?.teamId) existingIds.add(currentEvent.teamId);
+        const uniqueNew = newEliminations.filter(e => !existingIds.has(e.teamId));
+        return uniqueNew.length > 0 ? [...prev, ...uniqueNew] : prev;
+      });
     }
   }, [teams, players, matchResults, pointSystem]);
 
