@@ -39,18 +39,19 @@ export function isSpouralTournament(tournament: ScopedTournamentLike | null | un
     }
   }
 
-  // 2. Canonical SPOURAL'27 slug matches (e.g., "spoural-27", "spoural27", "spoural-2027")
+  // 2. Canonical SPOURAL'27 slug matches (e.g., "spoural-27", "spoural27", "spoural27-x-charusat")
   if (
     slug === "spoural-27" ||
     slug === "spoural27" ||
     slug === "spoural-2027" ||
+    slug === "spoural27-x-charusat" ||
     slug.startsWith("spoural-27-") ||
     slug.startsWith("spoural27-")
   ) {
     return true;
   }
 
-  // 3. Canonical SPOURAL'27 name match (e.g., "SPOURAL'27", "Spoural '27", "SPOURAL 27", "SPOURAL 2027")
+  // 3. Canonical SPOURAL'27 name match (e.g., "SPOURAL'27", "Spoural27 x Charusat", "SPOURAL 2027")
   const normalizedName = (tournament.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   if (normalizedName.includes("spoural27") || normalizedName.includes("spoural2027")) {
     return true;

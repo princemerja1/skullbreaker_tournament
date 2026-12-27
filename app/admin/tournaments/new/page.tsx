@@ -21,7 +21,7 @@ export default function NewTournamentPage() {
   const [groupSize, setGroupSize] = useState(16);
   const [maxTeams, setMaxTeams] = useState<number | string>(100);
   const [entryFee, setEntryFee] = useState<number | string>(0);
-  const [isMultipleDays, setIsMultipleDays] = useState("false");
+  const [isMultipleDays, setIsMultipleDays] = useState("true");
   const [selectedTemplateName, setSelectedTemplateName] = useState<string>("");
 
   const handleSelectTemplate = (template: any) => {
@@ -70,8 +70,8 @@ export default function NewTournamentPage() {
             </label>
             <Input
               name="name"
-              defaultValue={DEFAULT_SPOURAL_TOURNAMENT_NAME}
-              placeholder="SPOURAL'27"
+              defaultValue="Spoural27 x Charusat"
+              placeholder="Spoural27 x Charusat"
               required
             />
           </div>
@@ -82,12 +82,12 @@ export default function NewTournamentPage() {
             </label>
             <Input
               name="slug"
-              defaultValue={DEFAULT_SPOURAL_TOURNAMENT_SLUG}
-              placeholder="spoural-27"
+              defaultValue="spoural27-x-charusat"
+              placeholder="spoural27-x-charusat"
               required
             />
             <p className="text-[10px] text-zinc-500 mt-1 font-mono">
-              Will be: /tournaments/{DEFAULT_SPOURAL_TOURNAMENT_SLUG}
+              Will be: /tournaments/spoural27-x-charusat
             </p>
           </div>
 

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getCachedTournamentsWithOrgs } from "@/lib/cached-queries";
 import { TournamentFeedClient } from "@/components/tournaments/tournament-feed-client";
 
 export const metadata: Metadata = {
-  title: "Esports Tournaments & Registrations | CHARUSAT SPOURAL Esports",
+  title: "Spoural27 x Charusat | CHARUSAT SPOURAL Esports",
   description:
-    "Register for upcoming high-stakes gaming tournaments, view live match brackets, schedules, and check team leaderboards organized by CHARUSAT SPOURAL and partner organizations.",
+    "Official BGMI tournament portal for Spoural27 x Charusat. View match schedules, live point tables, and standings.",
   alternates: {
     canonical: "/tournaments",
   },
@@ -18,6 +19,10 @@ export default async function TournamentsPage() {
 
   // Always hide admin-only tournaments from public listing (admins access via direct URL)
   const tournaments = allTournaments.filter(t => !t.slug?.endsWith("-admin"));
+
+  if (tournaments.length === 1) {
+    redirect(`/tournaments/${tournaments[0].slug}`);
+  }
 
   return (
     <div className="min-h-screen pt-20 sm:pt-28 pb-16 sm:pb-24 px-3 sm:px-6">

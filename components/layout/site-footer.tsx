@@ -71,7 +71,7 @@ export function SiteFooter() {
         <div className="border-t border-zinc-900 pt-8 text-center flex flex-col gap-3">
           <div className="text-[10px] sm:text-xs text-zinc-500 uppercase tracking-widest font-mono">
             <span className="text-zinc-400 font-bold">DISCLAIMER:</span> These events are independent community tournaments organized by {branding.organization.name}. 
-            They are NOT sponsored, endorsed, administered by, or associated with KRAFTON, Riot Games, Garena, Level Infinite, or any other game developer/publisher.
+            They are NOT sponsored, endorsed, administered by, or associated with KRAFTON or BGMI.
           </div>
           <div className="text-[10px] text-zinc-600 font-mono tracking-widest uppercase">
             © {new Date().getFullYear()} {branding.organization.name}. All Rights Reserved.

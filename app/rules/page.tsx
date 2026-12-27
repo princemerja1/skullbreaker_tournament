@@ -17,7 +17,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: `Official Esports Rules & Tournament Regulations | ${branding.appName}`,
   description:
-    `Review official tournament rules, competitive point matrices, anti-cheat regulations, and match code of conduct for BGMI, Free Fire, and Valorant on ${branding.appName}.`,
+    `Review official tournament rules, competitive point matrices, anti-cheat regulations, and match code of conduct for BGMI on ${branding.appName}.`,
   alternates: {
     canonical: "/rules",
   },
