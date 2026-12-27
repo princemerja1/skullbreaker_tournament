@@ -384,7 +384,7 @@ export async function POST(request: Request) {
           .not("room_slot", "is", null);
 
         const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
-        let nextSlot = tournament.game?.toLowerCase()?.includes("free fire") ? 1 : 5;
+        let nextSlot = 1;
         while (usedSlots.has(nextSlot)) {
           nextSlot++;
         }

@@ -86,7 +86,7 @@ export async function verifyPayment(formData: FormData) {
         .not("room_slot", "is", null);
 
       const usedSlots = new Set(existingTeams?.map(t => t.room_slot) || []);
-      let nextSlot = game.toLowerCase().includes("free fire") ? 1 : 5;
+      let nextSlot = 1;
       while (usedSlots.has(nextSlot)) {
         nextSlot++;
       }
@@ -1935,7 +1935,7 @@ export async function realignTournamentSlots(formData: FormData) {
 
   if (!verifiedTeams || verifiedTeams.length === 0) return;
 
-  const startingSlot = game === "Free Fire" ? 1 : 5;
+  const startingSlot = 1;
   
   // Re-sequence slots sequentially without gaps
   for (let i = 0; i < verifiedTeams.length; i++) {
