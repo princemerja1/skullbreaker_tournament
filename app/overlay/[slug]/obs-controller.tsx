@@ -318,16 +318,10 @@ export function ObsController({ slug }: { slug: string }) {
       content = <LeaderboardOverlay data={data} round={activeRound} bg={bg} overlayStyle={activeStyle} />;
   }
 
-  const isSidebar = activeType === "in-game";
-
   return (
     <div 
       style={containerStyle} 
-      className={
-        isSidebar
-          ? "w-auto h-full relative"
-          : "w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] overflow-hidden relative select-none m-0 p-0 border-0"
-      }
+      className="w-[1920px] h-[1080px] min-w-[1920px] max-w-[1920px] min-h-[1080px] max-h-[1080px] overflow-hidden relative select-none m-0 p-0 border-0"
     >
       {content}
       <div className="pointer-events-none fixed top-5 right-6 z-50 flex items-center gap-2.5 rounded-full bg-black/75 border border-white/15 px-4 py-1.5 backdrop-blur-md shadow-xl">
