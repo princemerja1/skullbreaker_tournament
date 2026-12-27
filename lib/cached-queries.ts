@@ -106,6 +106,7 @@ export const getCachedVerifiedTeams = (tournamentId: string) => {
         .select("id, team_name, logo_url, room_slot, is_disqualified, disqualification_reason")
         .eq("tournament_id", tournamentId)
         .eq("payment_status", "verified")
+        .order("room_slot", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: true });
       if (error) throw error;
       return data || [];
