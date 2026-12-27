@@ -91,7 +91,7 @@ export const branding: BrandingConfig = {
   },
   assets: {
     logoUrl: process.env.NEXT_PUBLIC_UNIVERSITY_LOGO_URL || "/idlpZXgVXj_logos.png",
-    eventLogoUrl: process.env.NEXT_PUBLIC_EVENT_LOGO_URL || "/spoural27.jpeg",
+    eventLogoUrl: process.env.NEXT_PUBLIC_EVENT_LOGO_URL || "/spoural27.png",
     logoSquareUrl: process.env.NEXT_PUBLIC_SQUARE_LOGO_URL || "/logos/spoural-icon.svg",
     faviconUrl: "/favicon.ico",
     defaultBannerUrl: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=1200",
