@@ -260,13 +260,6 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
           </Link>
           
           <div className="flex flex-wrap items-center gap-3 mb-4">
-            <span className={`px-3 py-1 text-xs font-bold uppercase tracking-widest ${
-              tournament.status === 'registration' ? 'bg-brand text-white' : 
-              tournament.status === 'ongoing' ? 'bg-yellow-500 text-black' :
-              'bg-zinc-800 text-zinc-300 border border-zinc-700'
-            }`}>
-              {tournament.status}
-            </span>
             <span className="bg-brand/10 text-brand border border-brand/20 px-3 py-1 text-xs font-bold uppercase tracking-widest flex items-center gap-2">
               {tournament.game === "BGMI" && <img src="/logos/bgmi.png" alt="BGMI" className="h-4 object-contain" />}
               {tournament.game === "Valorant" && <img src="/logos/valorant.png" alt="Valorant" className="h-4 object-contain" />}
@@ -562,85 +555,6 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
 
           {/* Sidebar / Actions */}
           <div className="order-1 lg:order-2 space-y-6 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-            <div className="glass-card p-6 border-t-4 border-t-brand">
-              <h3 className="text-2xl font-bold uppercase text-white mb-6 text-center">Registration Status</h3>
-              
-              <div className="flex justify-between items-end mb-2">
-                <span className="text-sm font-sans text-zinc-400">Registered Teams</span>
-                <span className="text-2xl font-bold text-white">
-                  {registered} <span className="text-sm text-zinc-500">/ {isUnlimited ? "∞ (Open)" : tournament.max_teams}</span>
-                </span>
-              </div>
-              
-              <div className="w-full bg-zinc-900 rounded-full h-2 mb-6 overflow-hidden">
-                <div 
-                  className="bg-brand h-full rounded-full transition-all" 
-                  style={{ width: isUnlimited ? "100%" : `${Math.min(100, (registered / (tournament.max_teams || 1)) * 100)}%` }}
-                />
-              </div>
-
-              {userRegistration ? (
-                <div className="space-y-4">
-                  <p className="text-sm text-brand font-bold uppercase tracking-widest text-center mb-2">
-                    Already Registered
-                  </p>
-                  <Button disabled className="w-full h-14 bg-zinc-800 text-brand font-bold text-lg uppercase tracking-wider rounded-none border border-brand/50">
-                    Status: {userRegistration.payment_status}
-                  </Button>
-                  {userRegistration.payment_status === 'verified' && extractWhatsAppLink(tournament.whatsapp_group_link) && (
-                    <div className="mt-4 border border-[#25D366]/30 bg-[#25D366]/10 p-4 rounded-lg">
-                      <p className="text-xs text-zinc-300 font-sans text-center mb-3">
-                        All tournament related information will be provided in the WhatsApp group.
-                      </p>
-                      <a href={extractWhatsAppLink(tournament.whatsapp_group_link)!} target="_blank" rel="noopener noreferrer" className="block w-full">
-                        <Button className="w-full bg-[#25D366] hover:bg-[#1DA851] text-black font-bold uppercase tracking-wider gap-2">
-                          Join WhatsApp Group
-                        </Button>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              ) : isOpen ? (
-                <div className="space-y-4">
-                  <p className="text-sm text-green-500 font-bold uppercase tracking-widest text-center mb-2">
-                    {isUnlimited ? "Open Registration" : `${slotsLeft} Slots Remaining`}
-                  </p>
-                  <Link href={`/tournaments/${slug}/register`} className="block w-full">
-                    <Button className="w-full h-14 bg-brand hover:bg-brand-hover text-white font-bold text-lg uppercase tracking-wider rounded-none">
-                      Register Team
-                    </Button>
-                  </Link>
-                </div>
-              ) : tournament.status === 'upcoming' ? (
-                <div className="space-y-4">
-                  <p className="text-sm text-yellow-500 font-bold uppercase tracking-widest text-center mb-2">
-                    Opening Soon
-                  </p>
-                  <Button disabled className="w-full h-14 bg-zinc-800 text-zinc-500 font-bold text-lg uppercase tracking-wider rounded-none">
-                    Registration Not Started
-                  </Button>
-                </div>
-              ) : tournament.status === 'registration' && !isUnlimited && registered >= (tournament.max_teams || 0) ? (
-                <div className="space-y-4">
-                  <p className="text-sm text-red-500 font-bold uppercase tracking-widest text-center mb-2">
-                    Registration Full
-                  </p>
-                  <Button disabled className="w-full h-14 bg-zinc-800 text-zinc-500 font-bold text-lg uppercase tracking-wider rounded-none">
-                    All Slots Booked
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <p className="text-sm text-red-500 font-bold uppercase tracking-widest text-center mb-2">
-                    Registration Closed
-                  </p>
-                  <Button disabled className="w-full h-14 bg-zinc-800 text-zinc-500 font-bold text-lg uppercase tracking-wider rounded-none">
-                    Tournament {tournament.status}
-                  </Button>
-                </div>
-              )}
-            </div>
-
             <div className="glass-card p-6">
               <h3 className="text-xl font-bold uppercase text-white mb-4">Quick Links</h3>
               <div className="space-y-3">
