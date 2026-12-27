@@ -45,10 +45,10 @@ export function AppLogo({
       <Image
         src={eventLogoUrl}
         alt={branding.eventName}
-        width={320}
-        height={96}
+        width={380}
+        height={112}
         unoptimized={eventLogoUrl.endsWith(".svg")}
-        className="h-16 w-auto sm:h-20 object-contain"
+        className="h-20 w-auto sm:h-24 object-contain"
         priority={priority}
       />
     </div>
@@ -117,7 +117,7 @@ export function OverlayBrandLogo({
       <img
         src={branding.assets.eventLogoUrl}
         alt={branding.eventName}
-        className="h-28 max-w-[440px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.85)]"
+        className="h-32 max-w-[520px] object-contain filter drop-shadow-[0_0_20px_rgba(0,0,0,0.85)]"
       />
     </div>
   );
