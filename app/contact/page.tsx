@@ -42,7 +42,7 @@ export default function ContactPage() {
                 Primary contact for fast response. Use this for quick queries, registration issues, and immediate match disputes.
               </p>
               <div className="flex flex-col gap-3">
-                {(process.env.NEXT_PUBLIC_ORGANIZER_CONTACTS || "WhatsApp:+91 98765 43210")
+                {(process.env.NEXT_PUBLIC_ORGANIZER_CONTACTS || "WhatsApp:+91 9724768500")
                   .split(",")
                   .map((c) => c.trim())
                   .filter(Boolean)
@@ -95,7 +95,9 @@ export default function ContactPage() {
               <div className="bg-black/50 border border-zinc-800 rounded-xl p-4">
                 <p className="text-xs text-zinc-500 uppercase tracking-widest font-mono mb-1">Support Email</p>
                 <p className="text-white font-mono font-bold tracking-wide truncate">
-                  skullbreakerrv@gmail.com
+                  <a href="mailto:merjaprince1020@gmail.com" className="hover:text-brand transition-colors">
+                    merjaprince1020@gmail.com
+                  </a>
                 </p>
               </div>
             </CardContent>
