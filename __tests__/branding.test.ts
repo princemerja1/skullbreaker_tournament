@@ -11,7 +11,7 @@ describe("Universal Branding Configuration", () => {
     expect(branding.organization.name).toContain("CHARUSAT");
     expect(branding.urls.appUrl).toBeDefined();
     expect(branding.theme.primaryColor).toBeDefined();
-    expect(branding.assets.logoUrl).toBe("/logos/charusat-logo.svg");
+    expect(branding.assets.logoUrl).toBe("/idlpZXgVXj_logos.png");
     expect(branding.assets.eventLogoUrl).toBe("/logos/spoural-logo.svg");
     expect(branding.assets.logoSquareUrl).toBe("/logos/spoural-icon.svg");
   });

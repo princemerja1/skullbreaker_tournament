@@ -90,7 +90,7 @@ export const branding: BrandingConfig = {
     fontFamily: "var(--font-sans)",
   },
   assets: {
-    logoUrl: process.env.NEXT_PUBLIC_UNIVERSITY_LOGO_URL || "/logos/charusat-logo.svg",
+    logoUrl: process.env.NEXT_PUBLIC_UNIVERSITY_LOGO_URL || "/idlpZXgVXj_logos.png",
     eventLogoUrl: process.env.NEXT_PUBLIC_EVENT_LOGO_URL || "/logos/spoural-logo.svg",
     logoSquareUrl: process.env.NEXT_PUBLIC_SQUARE_LOGO_URL || "/logos/spoural-icon.svg",
     faviconUrl: "/favicon.ico",
