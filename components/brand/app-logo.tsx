@@ -48,7 +48,7 @@ export function AppLogo({
         width={320}
         height={96}
         unoptimized={eventLogoUrl.endsWith(".svg")}
-        className="h-14 w-auto sm:h-16 object-contain scale-125 sm:scale-150 origin-left"
+        className="h-14 w-auto sm:h-16 object-contain scale-[2] origin-left"
         priority={priority}
       />
     </div>
