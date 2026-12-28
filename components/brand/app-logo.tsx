@@ -45,10 +45,10 @@ export function AppLogo({
       <Image
         src={eventLogoUrl}
         alt={branding.eventName}
-        width={760}
-        height={224}
+        width={320}
+        height={96}
         unoptimized={eventLogoUrl.endsWith(".svg")}
-        className="h-40 w-auto sm:h-48 object-contain"
+        className="h-14 w-auto sm:h-16 object-contain scale-125 sm:scale-150 origin-left"
         priority={priority}
       />
     </div>
