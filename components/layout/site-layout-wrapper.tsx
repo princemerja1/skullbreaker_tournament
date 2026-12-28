@@ -16,9 +16,17 @@ export function SiteLayoutWrapper({
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const host = window.location.host;
-      const hostParts = host.split(":")[0].split(".");
-      const isSub = hostParts.length >= 3 && !host.startsWith("www.");
+      const host = window.location.host.split(":")[0].toLowerCase();
+      const hubDomain = (process.env.NEXT_PUBLIC_HUB_DOMAIN || "spoural27.skullbreaker.in").toLowerCase();
+      const isMainHost =
+        host === hubDomain ||
+        host === `www.${hubDomain}` ||
+        host === "spoural27.skullbreaker.in" ||
+        host.endsWith(".vercel.app") ||
+        host === "localhost" ||
+        host === "127.0.0.1";
+      const hostParts = host.split(".");
+      const isSub = !isMainHost && hostParts.length >= 3 && !host.startsWith("www.");
       setIsSubdomainOrTenant(isSub);
     }
   }, []);
