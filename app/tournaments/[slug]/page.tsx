@@ -255,8 +255,8 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/20" />
         
         <div className="absolute inset-0 max-w-7xl mx-auto px-4 flex flex-col justify-end pb-12 z-10 animate-fade-in-up">
-          <Link href="/tournaments" className="inline-flex items-center text-zinc-400 hover:text-brand transition-colors mb-6 text-sm font-bold uppercase tracking-wider font-sans">
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back to Tournaments
+          <Link href="/" className="inline-flex items-center text-zinc-400 hover:text-brand transition-colors mb-6 text-sm font-bold uppercase tracking-wider font-sans">
+            <ArrowLeft className="h-4 w-4 mr-2" /> Back to Home
           </Link>
           
           <div className="flex flex-wrap items-center gap-3 mb-4">
