@@ -112,7 +112,7 @@ export const getCachedVerifiedTeams = (tournamentId: string) => {
       return data || [];
     },
     [`tournament-teams-${tournamentId}`],
-    { tags: [`tournament_teams_${tournamentId}`] }
+    { tags: [`tournament_teams_${tournamentId}`], revalidate: 30 }
   )();
 };
 
