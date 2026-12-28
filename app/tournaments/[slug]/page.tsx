@@ -521,7 +521,7 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                   {verifiedTeams?.map((team) => (
                     <div key={team.id} className={`glass-card p-4 flex items-center gap-3 border transition-colors ${team.is_disqualified ? 'border-red-900/40 bg-red-950/20' : 'border-zinc-800 hover:border-brand/50'}`}>
                       {team.logo_url ? (
-                        <img src={team.logo_url} alt={team.team_name} className={`w-10 h-10 rounded-full object-cover border ${team.is_disqualified ? 'border-red-900/60 opacity-60' : 'border-zinc-700'}`} />
+                        <img src={team.logo_url} alt={team.team_name} className={`w-11 h-11 rounded-lg object-contain bg-white/95 p-1 border shrink-0 ${team.is_disqualified ? 'border-red-900/60 opacity-60' : 'border-zinc-700'}`} />
                       ) : (
                         <div className="w-10 h-10 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-400">
                           {team.team_name.substring(0, 2).toUpperCase()}
