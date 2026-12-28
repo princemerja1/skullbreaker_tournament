@@ -424,15 +424,20 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                   {Object.entries(prizes)
                     .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
                     .map(([rank, item]: [string, any]) => {
-                      const medalLabel =
-                        item?.label ||
-                        (rank === "1"
-                          ? "Gold Medal & Trophy"
+                      const medalImg =
+                        rank === "1"
+                          ? "/medals/gold.svg"
                           : rank === "2"
-                          ? "Silver Medal"
+                          ? "/medals/silver.svg"
+                          : "/medals/bronze.svg";
+                      const medalName =
+                        rank === "1"
+                          ? "Gold"
+                          : rank === "2"
+                          ? "Silver"
                           : rank === "3"
-                          ? "Bronze Medal"
-                          : `Rank ${rank}`);
+                          ? "Bronze"
+                          : `Rank ${rank}`;
                       const medalColor =
                         rank === "1"
                           ? "border-l-amber-400 text-amber-400"
@@ -443,11 +448,11 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
                           : "border-l-brand text-brand";
 
                       return (
-                        <div key={rank} className={`glass-card p-5 text-center border-l-4 ${medalColor.split(" ")[0]} bg-gradient-to-r from-brand/5 to-transparent flex flex-col justify-center items-center gap-1.5`}>
+                        <div key={rank} className={`glass-card p-5 text-center border-l-4 ${medalColor.split(" ")[0]} bg-gradient-to-r from-brand/5 to-transparent flex flex-col justify-center items-center gap-2`}>
                           <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Rank {rank}</p>
-                          <p className={`text-lg font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 ${medalColor.split(" ")[1]}`}>
-                            <Trophy className="h-4 w-4 shrink-0" />
-                            <span>{medalLabel}</span>
+                          <img src={medalImg} alt={medalName} className="w-12 h-12 object-contain" />
+                          <p className={`text-lg font-extrabold uppercase tracking-wider ${medalColor.split(" ")[1]}`}>
+                            {medalName}
                           </p>
                           {item.amount > 0 && (
                             <p className="text-sm font-bold text-zinc-300">
