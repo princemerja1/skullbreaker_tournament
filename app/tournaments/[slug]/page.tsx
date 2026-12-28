@@ -418,26 +418,50 @@ export default async function TournamentDetailsPage({ params }: { params: Promis
             {hasPrizes && (
               <section className="animate-fade-in-up" style={{ animationDelay: '50ms' }}>
                 <h2 className="text-3xl font-bold uppercase text-white mb-6 flex items-center gap-3">
-                  <IndianRupee className="h-6 w-6 text-brand" /> Prize Pool
+                  <Trophy className="h-6 w-6 text-brand" /> Prize Pool
                 </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {Object.entries(prizes)
                     .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
-                    .map(([rank, item]) => (
-                    <div key={rank} className="glass-card p-5 text-center border-l-4 border-l-brand bg-gradient-to-r from-brand/5 to-transparent flex flex-col justify-center items-center">
-                      <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">Rank {rank}</p>
-                      {item.amount > 0 && (
-                        <p className="text-2xl font-bold text-white flex items-center justify-center gap-1">
-                          <IndianRupee className="h-5 w-5 text-brand" /> {item.amount}
-                        </p>
-                      )}
-                      {item.free_slot && (
-                        <p className="text-xs font-bold text-yellow-500 uppercase tracking-widest mt-2 border border-yellow-500/20 bg-yellow-500/5 px-2 py-0.5 rounded">
-                          + Free Slot in Upcoming Tournament
-                        </p>
-                      )}
-                    </div>
-                  ))}
+                    .map(([rank, item]: [string, any]) => {
+                      const medalLabel =
+                        item?.label ||
+                        (rank === "1"
+                          ? "Gold Medal & Trophy"
+                          : rank === "2"
+                          ? "Silver Medal"
+                          : rank === "3"
+                          ? "Bronze Medal"
+                          : `Rank ${rank}`);
+                      const medalColor =
+                        rank === "1"
+                          ? "border-l-amber-400 text-amber-400"
+                          : rank === "2"
+                          ? "border-l-zinc-300 text-zinc-200"
+                          : rank === "3"
+                          ? "border-l-orange-400 text-orange-400"
+                          : "border-l-brand text-brand";
+
+                      return (
+                        <div key={rank} className={`glass-card p-5 text-center border-l-4 ${medalColor.split(" ")[0]} bg-gradient-to-r from-brand/5 to-transparent flex flex-col justify-center items-center gap-1.5`}>
+                          <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Rank {rank}</p>
+                          <p className={`text-lg font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 ${medalColor.split(" ")[1]}`}>
+                            <Trophy className="h-4 w-4 shrink-0" />
+                            <span>{medalLabel}</span>
+                          </p>
+                          {item.amount > 0 && (
+                            <p className="text-sm font-bold text-zinc-300">
+                              ₹{item.amount}
+                            </p>
+                          )}
+                          {item.free_slot && (
+                            <p className="text-xs font-bold text-yellow-500 uppercase tracking-widest mt-1 border border-yellow-500/20 bg-yellow-500/5 px-2 py-0.5 rounded">
+                              + Free Slot in Upcoming Tournament
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                 </div>
               </section>
             )}
