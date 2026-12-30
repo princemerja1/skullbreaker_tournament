@@ -12,16 +12,6 @@ export async function proxy(request: NextRequest) {
   // Check if admin domain (production or local dev)
   const isAdminDomain = hostname === `admin.${hubDomain}` || hostname.startsWith('admin.')
 
-  // Disable /admin and /secret-admin access on the main production domain
-  const isMainProductionDomain = hostname === hubDomain || hostname === `www.${hubDomain}` || hostname === 'spoural27.skullbreaker.in'
-  if (isMainProductionDomain && (
-    pathname === '/admin' || pathname.startsWith('/admin/') ||
-    pathname === '/secret-admin' || pathname.startsWith('/secret-admin/')
-  )) {
-    url.pathname = '/404'
-    return NextResponse.rewrite(url)
-  }
-
   // Define route exclusions for rewrite
   const isLoginPage = pathname.startsWith('/login')
   const isAuthPage = pathname.startsWith('/auth')
